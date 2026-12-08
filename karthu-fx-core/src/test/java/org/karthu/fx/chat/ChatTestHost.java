@@ -23,6 +23,8 @@ import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CompletionStage;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 
@@ -116,6 +118,66 @@ final class ChatTestHost {
     /** A time of another day in the time zone of the computer. */
     static Instant at(int year, int month, int day, int hour, int minute) {
         return LocalDateTime.of(year, month, day, hour, minute).atZone(ZoneId.systemDefault()).toInstant();
+    }
+
+    // --- Older messages ----------------------------------------------------------------------------------------------
+
+    /** The rooms the view asked for older messages, in order. */
+    final List<ChatRoom> olderAsked = new ArrayList<>();
+    /** The stages the host answered them with, in order, which a test completes or fails. */
+    final List<CompletableFuture<Void>> olderLoads = new ArrayList<>();
+
+    /** A view of the model that asks this host for older messages, and whose link handler records the links. */
+    ChatView viewLoadingOlder() {
+        ChatView view = view();
+        view.setOnLoadOlder(this::loadOlder);
+        return view;
+    }
+
+    /** The host's answer to the view's call for older messages: it records the room and starts a load. */
+    private CompletionStage<?> loadOlder(ChatRoom room) {
+        CompletableFuture<Void> load = new CompletableFuture<>();
+        olderAsked.add(room);
+        olderLoads.add(load);
+        return load;
+    }
+
+    /**
+     * A page of messages older than the room's oldest, oldest first, as the host's backend gives them: one per text,
+     * written by the authors in turn, the newest of them a minute before the room's oldest. They are not in the room
+     * yet; the test puts them in front of its messages.
+     */
+    static List<ChatMessage> olderPage(ChatRoom room, List<ChatPerson> authors, List<String> texts) {
+        ChatMessage oldest = room.getMessages().get(0);
+        List<ChatMessage> page = new ArrayList<>();
+        for (int i = 0; i < texts.size(); i++) {
+            int before = texts.size() - i;
+            page.add(new ChatMessage(oldest.getNumber() - before, authors.get(i % authors.size()),
+                    oldest.getSentAt().minusSeconds(60L * before), texts.get(i)));
+        }
+        return page;
+    }
+
+    /**
+     * Runs what the view handed to the JavaFX thread until now, such as its call of a handler after a layout or its
+     * answer to a stage completed on another thread, and waits for it. Called on the JavaFX thread, in a test class
+     * that runs its tests there ({@link OnFxThread}), it runs them in a nested event loop.
+     */
+    static void fxEvents() {
+        if (Platform.isFxApplicationThread()) {
+            Object loop = new Object();
+            Platform.runLater(() -> Platform.exitNestedEventLoop(loop, null));
+            Platform.enterNestedEventLoop(loop);
+            return;
+        }
+        CountDownLatch done = new CountDownLatch(1);
+        Platform.runLater(done::countDown);
+        try {
+            assertTrue(done.await(10, TimeUnit.SECONDS), "the toolkit's thread did not run");
+        } catch (InterruptedException interrupted) {
+            Thread.currentThread().interrupt();
+            fail("interrupted");
+        }
     }
 
     // --- The view and its scene --------------------------------------------------------------------------------------

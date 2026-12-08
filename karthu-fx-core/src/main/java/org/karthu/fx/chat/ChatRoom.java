@@ -133,7 +133,9 @@ public class ChatRoom {
     }
 
     /**
-     * Whether older messages exist than the oldest of {@link #getMessages()}, false by default.
+     * Whether older messages exist than the oldest of {@link #getMessages()}, false by default. While true, the chat
+     * view asks the host for them through {@link ChatView#onLoadOlderProperty() onLoadOlder} as the reader scrolls near
+     * the oldest loaded message; while false, it says <i>This is the start of the conversation</i> above it.
      *
      * @return the property of older messages
      * @since 1.1.0-RC3
@@ -164,7 +166,9 @@ public class ChatRoom {
 
     /**
      * How many messages of the room the reader has not read, 0 by default, as the host's backend counts them. It
-     * rises while the room is closed and goes back to 0 when the host marks the room read.
+     * rises while the room is closed and goes back to 0 when the host marks the room read. The chat view reads it as
+     * the room opens, before the host marks it read, and draws the line <i>New messages</i> above the first of these
+     * messages.
      *
      * @return the property of the unread count
      * @since 1.1.0-RC3

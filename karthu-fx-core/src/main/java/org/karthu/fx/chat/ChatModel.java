@@ -24,7 +24,16 @@ public class ChatModel {
 
     private final ObjectProperty<ChatPerson> me = new SimpleObjectProperty<>(this, "me");
     private final ObservableList<ChatRoom> rooms = FXCollections.observableArrayList();
-    private final ObjectProperty<ChatRoom> openRoom = new SimpleObjectProperty<>(this, "openRoom");
+    private final ObjectProperty<ChatRoom> openRoom = new SimpleObjectProperty<>(this, "openRoom") {
+        /** Reads the room's unread count before any listener, such as the host's that marks the room read, runs. */
+        @Override
+        protected void invalidated() {
+            ChatRoom room = get();
+            unreadAtOpen = room == null ? 0 : room.getUnreadCount();
+        }
+    };
+    /** The open room's unread count at the moment it opened. */
+    private int unreadAtOpen;
     private final ChatTexts texts = new ChatTexts();
 
     /**
@@ -80,8 +89,9 @@ public class ChatModel {
 
     /**
      * The room the chat view shows, null, the default, while none is open. A list sets it when the reader opens a
-     * room, and the host may set it too. The host listens to it to mark the room read in its backend. A change shows
-     * at once.
+     * room, and the host may set it too. The host listens to it to mark the room read in its backend; the room's
+     * {@linkplain ChatRoom#unreadCountProperty() unread count} as it was when the room opened, before any listener ran,
+     * tells the chat view where to draw the line <i>New messages</i>. A change shows at once.
      *
      * @return the property of the open room
      * @since 1.1.0-RC3
@@ -108,6 +118,14 @@ public class ChatModel {
      */
     public final void setOpenRoom(ChatRoom room) {
         openRoom.set(room);
+    }
+
+    /**
+     * The open room's unread count at the moment it opened, read before any listener of the open room ran, such as the
+     * host's that marks the room read; 0 while no room is open.
+     */
+    int unreadAtOpen() {
+        return unreadAtOpen;
     }
 
     /**
