@@ -28,6 +28,10 @@ import java.util.Objects;
  *
  * <p><b>Nothing is stored.</b> The components store nothing; what the host's backend keeps, it keeps itself.
  *
+ * <p>The {@link ChatView} writes two properties of a room: its {@linkplain ChatRoom#saveModeProperty() save mode} and
+ * {@linkplain ChatRoom#saveFolderProperty() save folder}, from the room's settings and after a save into a folder the
+ * reader chose, which the host listens to, to store them per device.
+ *
  * @since 1.1.0-RC3
  */
 public class ChatModel {

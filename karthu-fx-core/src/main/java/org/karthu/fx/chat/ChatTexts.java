@@ -142,6 +142,39 @@ public final class ChatTexts {
             new SimpleStringProperty(this, "retryTransferText", "Try again");
     private final StringProperty dismissUploadText =
             new SimpleStringProperty(this, "dismissUploadText", "Close");
+    // Saving files and the chat settings
+    private final StringProperty saveFileText =
+            new SimpleStringProperty(this, "saveFileText", "Save");
+    private final StringProperty saveFileTitleText =
+            new SimpleStringProperty(this, "saveFileTitleText", "Save {0}");
+    private final StringProperty savedToText =
+            new SimpleStringProperty(this, "savedToText", "Saved to {0}");
+    private final StringProperty saveFailedText =
+            new SimpleStringProperty(this, "saveFailedText", "Not saved: {0}");
+    private final StringProperty openFileText =
+            new SimpleStringProperty(this, "openFileText", "Open");
+    private final StringProperty showInFolderText =
+            new SimpleStringProperty(this, "showInFolderText", "Show in folder");
+    private final StringProperty chatSettingsText =
+            new SimpleStringProperty(this, "chatSettingsText", "Chat settings");
+    private final StringProperty chatSettingsTitleText =
+            new SimpleStringProperty(this, "chatSettingsTitleText", "Chat settings: {0}");
+    private final StringProperty saveFilesText =
+            new SimpleStringProperty(this, "saveFilesText", "Save files");
+    private final StringProperty askEachTimeText =
+            new SimpleStringProperty(this, "askEachTimeText", "Ask each time");
+    private final StringProperty intoFolderText =
+            new SimpleStringProperty(this, "intoFolderText", "Into this folder");
+    private final StringProperty saveFolderPromptText =
+            new SimpleStringProperty(this, "saveFolderPromptText", "Choose a folder");
+    private final StringProperty browseFolderText =
+            new SimpleStringProperty(this, "browseFolderText", "Browse\u2026 (Alt+Down)");
+    private final StringProperty saveFolderTitleText =
+            new SimpleStringProperty(this, "saveFolderTitleText", "Folder for the files of {0}");
+    private final StringProperty applySettingsText =
+            new SimpleStringProperty(this, "applySettingsText", "OK");
+    private final StringProperty cancelSettingsText =
+            new SimpleStringProperty(this, "cancelSettingsText", "Cancel");
     private final StringProperty reconnectingText =
             new SimpleStringProperty(this, "reconnectingText", "Connection lost. Next try at {0}. {1}");
     private final StringProperty notConnectedText =
@@ -2090,6 +2123,503 @@ public final class ChatTexts {
      */
     public void setDismissUploadText(String text) {
         dismissUploadText.set(text);
+    }
+
+    // --- Saving files ------------------------------------------------------------------------------------------------
+
+    /**
+     * The button on a file's card that saves the file, <i>Save</i> by default.
+     *
+     * @return the property of the text
+     * @since 1.1.0-RC3
+     */
+    public StringProperty saveFileTextProperty() {
+        return saveFileText;
+    }
+
+    /**
+     * Returns the button that saves a file.
+     *
+     * @return the text
+     * @since 1.1.0-RC3
+     */
+    public String getSaveFileText() {
+        return saveFileText.get();
+    }
+
+    /**
+     * Sets the button that saves a file.
+     *
+     * @param text the text
+     * @since 1.1.0-RC3
+     */
+    public void setSaveFileText(String text) {
+        saveFileText.set(text);
+    }
+
+    /**
+     * The title of the save dialog that asks where to save a file, <i>Save {0}</i> by default: {@code {0}} the file's
+     * name.
+     *
+     * @return the property of the text
+     * @since 1.1.0-RC3
+     */
+    public StringProperty saveFileTitleTextProperty() {
+        return saveFileTitleText;
+    }
+
+    /**
+     * Returns the title of the save dialog.
+     *
+     * @return the text, {@code {0}} the file's name
+     * @since 1.1.0-RC3
+     */
+    public String getSaveFileTitleText() {
+        return saveFileTitleText.get();
+    }
+
+    /**
+     * Sets the title of the save dialog.
+     *
+     * @param text the text, {@code {0}} the file's name
+     * @since 1.1.0-RC3
+     */
+    public void setSaveFileTitleText(String text) {
+        saveFileTitleText.set(text);
+    }
+
+    /**
+     * The line of a saved file, one whose {@linkplain ChatFile#savedToProperty() savedTo} is set, while nothing moves,
+     * <i>Saved to {0}</i> by default: {@code {0}} the folder the file lies in. Its tooltip holds the saved file's path.
+     *
+     * @return the property of the text
+     * @since 1.1.0-RC3
+     */
+    public StringProperty savedToTextProperty() {
+        return savedToText;
+    }
+
+    /**
+     * Returns the line of a saved file.
+     *
+     * @return the text, {@code {0}} the folder of the saved file
+     * @since 1.1.0-RC3
+     */
+    public String getSavedToText() {
+        return savedToText.get();
+    }
+
+    /**
+     * Sets the line of a saved file.
+     *
+     * @param text the text, {@code {0}} the folder of the saved file
+     * @since 1.1.0-RC3
+     */
+    public void setSavedToText(String text) {
+        savedToText.set(text);
+    }
+
+    /**
+     * The line of a file of a message whose save {@linkplain ChatTransfer.Failed failed}, <i>Not saved: {0}</i> by
+     * default: {@code {0}} the reason, the host's text, nothing when there is none.
+     *
+     * @return the property of the text
+     * @since 1.1.0-RC3
+     */
+    public StringProperty saveFailedTextProperty() {
+        return saveFailedText;
+    }
+
+    /**
+     * Returns the line of a file whose save failed.
+     *
+     * @return the text, {@code {0}} the reason, the host's text
+     * @since 1.1.0-RC3
+     */
+    public String getSaveFailedText() {
+        return saveFailedText.get();
+    }
+
+    /**
+     * Sets the line of a file whose save failed.
+     *
+     * @param text the text, {@code {0}} the reason, the host's text
+     * @since 1.1.0-RC3
+     */
+    public void setSaveFailedText(String text) {
+        saveFailedText.set(text);
+    }
+
+    /**
+     * The button on a saved file's card that opens the saved file, <i>Open</i> by default.
+     *
+     * @return the property of the text
+     * @since 1.1.0-RC3
+     */
+    public StringProperty openFileTextProperty() {
+        return openFileText;
+    }
+
+    /**
+     * Returns the button that opens a saved file.
+     *
+     * @return the text
+     * @since 1.1.0-RC3
+     */
+    public String getOpenFileText() {
+        return openFileText.get();
+    }
+
+    /**
+     * Sets the button that opens a saved file.
+     *
+     * @param text the text
+     * @since 1.1.0-RC3
+     */
+    public void setOpenFileText(String text) {
+        openFileText.set(text);
+    }
+
+    /**
+     * The button on a saved file's card that shows the folder the file lies in, <i>Show in folder</i> by default.
+     *
+     * @return the property of the text
+     * @since 1.1.0-RC3
+     */
+    public StringProperty showInFolderTextProperty() {
+        return showInFolderText;
+    }
+
+    /**
+     * Returns the button that shows a saved file's folder.
+     *
+     * @return the text
+     * @since 1.1.0-RC3
+     */
+    public String getShowInFolderText() {
+        return showInFolderText.get();
+    }
+
+    /**
+     * Sets the button that shows a saved file's folder.
+     *
+     * @param text the text
+     * @since 1.1.0-RC3
+     */
+    public void setShowInFolderText(String text) {
+        showInFolderText.set(text);
+    }
+
+    // --- The chat settings -------------------------------------------------------------------------------------------
+
+    /**
+     * The tooltip and accessible text of the settings button at the end of the chat view's header, which opens the
+     * settings of the room, <i>Chat settings</i> by default.
+     *
+     * @return the property of the text
+     * @since 1.1.0-RC3
+     */
+    public StringProperty chatSettingsTextProperty() {
+        return chatSettingsText;
+    }
+
+    /**
+     * Returns the tooltip and accessible text of the settings button.
+     *
+     * @return the text
+     * @since 1.1.0-RC3
+     */
+    public String getChatSettingsText() {
+        return chatSettingsText.get();
+    }
+
+    /**
+     * Sets the tooltip and accessible text of the settings button.
+     *
+     * @param text the text
+     * @since 1.1.0-RC3
+     */
+    public void setChatSettingsText(String text) {
+        chatSettingsText.set(text);
+    }
+
+    /**
+     * The title of the dialog of a room's settings, <i>Chat settings: {0}</i> by default: {@code {0}} the room's
+     * title.
+     *
+     * @return the property of the text
+     * @since 1.1.0-RC3
+     */
+    public StringProperty chatSettingsTitleTextProperty() {
+        return chatSettingsTitleText;
+    }
+
+    /**
+     * Returns the title of the dialog of a room's settings.
+     *
+     * @return the text, {@code {0}} the room's title
+     * @since 1.1.0-RC3
+     */
+    public String getChatSettingsTitleText() {
+        return chatSettingsTitleText.get();
+    }
+
+    /**
+     * Sets the title of the dialog of a room's settings.
+     *
+     * @param text the text, {@code {0}} the room's title
+     * @since 1.1.0-RC3
+     */
+    public void setChatSettingsTitleText(String text) {
+        chatSettingsTitleText.set(text);
+    }
+
+    /**
+     * The name of the setting in the dialog of a room's settings that says how the room saves its files, <i>Save
+     * files</i> by default.
+     *
+     * @return the property of the text
+     * @since 1.1.0-RC3
+     */
+    public StringProperty saveFilesTextProperty() {
+        return saveFilesText;
+    }
+
+    /**
+     * Returns the name of the setting how a room saves its files.
+     *
+     * @return the text
+     * @since 1.1.0-RC3
+     */
+    public String getSaveFilesText() {
+        return saveFilesText.get();
+    }
+
+    /**
+     * Sets the name of the setting how a room saves its files.
+     *
+     * @param text the text
+     * @since 1.1.0-RC3
+     */
+    public void setSaveFilesText(String text) {
+        saveFilesText.set(text);
+    }
+
+    /**
+     * The choice in the dialog of a room's settings to ask where to save each file ({@link ChatSaveMode#ASK}), <i>Ask
+     * each time</i> by default.
+     *
+     * @return the property of the text
+     * @since 1.1.0-RC3
+     */
+    public StringProperty askEachTimeTextProperty() {
+        return askEachTimeText;
+    }
+
+    /**
+     * Returns the choice to ask where to save each file.
+     *
+     * @return the text
+     * @since 1.1.0-RC3
+     */
+    public String getAskEachTimeText() {
+        return askEachTimeText.get();
+    }
+
+    /**
+     * Sets the choice to ask where to save each file.
+     *
+     * @param text the text
+     * @since 1.1.0-RC3
+     */
+    public void setAskEachTimeText(String text) {
+        askEachTimeText.set(text);
+    }
+
+    /**
+     * The choice in the dialog of a room's settings to save the files into the folder below it
+     * ({@link ChatSaveMode#FOLDER}), <i>Into this folder</i> by default.
+     *
+     * @return the property of the text
+     * @since 1.1.0-RC3
+     */
+    public StringProperty intoFolderTextProperty() {
+        return intoFolderText;
+    }
+
+    /**
+     * Returns the choice to save the files into a folder.
+     *
+     * @return the text
+     * @since 1.1.0-RC3
+     */
+    public String getIntoFolderText() {
+        return intoFolderText.get();
+    }
+
+    /**
+     * Sets the choice to save the files into a folder.
+     *
+     * @param text the text
+     * @since 1.1.0-RC3
+     */
+    public void setIntoFolderText(String text) {
+        intoFolderText.set(text);
+    }
+
+    /**
+     * What the empty folder field in the dialog of a room's settings says, <i>Choose a folder</i> by default.
+     *
+     * @return the property of the text
+     * @since 1.1.0-RC3
+     */
+    public StringProperty saveFolderPromptTextProperty() {
+        return saveFolderPromptText;
+    }
+
+    /**
+     * Returns what the empty folder field says.
+     *
+     * @return the text
+     * @since 1.1.0-RC3
+     */
+    public String getSaveFolderPromptText() {
+        return saveFolderPromptText.get();
+    }
+
+    /**
+     * Sets what the empty folder field says.
+     *
+     * @param text the text
+     * @since 1.1.0-RC3
+     */
+    public void setSaveFolderPromptText(String text) {
+        saveFolderPromptText.set(text);
+    }
+
+    /**
+     * The tooltip and accessible text of the browse icon in the folder field of the dialog of a room's settings, which
+     * opens the platform's dialog for a folder, also by Alt+Down in the field, <i>Browse&hellip; (Alt+Down)</i> by
+     * default.
+     *
+     * @return the property of the text
+     * @since 1.1.0-RC3
+     */
+    public StringProperty browseFolderTextProperty() {
+        return browseFolderText;
+    }
+
+    /**
+     * Returns the tooltip of the folder field's browse icon.
+     *
+     * @return the text
+     * @since 1.1.0-RC3
+     */
+    public String getBrowseFolderText() {
+        return browseFolderText.get();
+    }
+
+    /**
+     * Sets the tooltip of the folder field's browse icon.
+     *
+     * @param text the text
+     * @since 1.1.0-RC3
+     */
+    public void setBrowseFolderText(String text) {
+        browseFolderText.set(text);
+    }
+
+    /**
+     * The title of the platform's dialog for a folder that the folder field in the dialog of a room's settings opens,
+     * <i>Folder for the files of {0}</i> by default: {@code {0}} the room's title.
+     *
+     * @return the property of the text
+     * @since 1.1.0-RC3
+     */
+    public StringProperty saveFolderTitleTextProperty() {
+        return saveFolderTitleText;
+    }
+
+    /**
+     * Returns the title of the dialog for the room's folder.
+     *
+     * @return the text, {@code {0}} the room's title
+     * @since 1.1.0-RC3
+     */
+    public String getSaveFolderTitleText() {
+        return saveFolderTitleText.get();
+    }
+
+    /**
+     * Sets the title of the dialog for the room's folder.
+     *
+     * @param text the text, {@code {0}} the room's title
+     * @since 1.1.0-RC3
+     */
+    public void setSaveFolderTitleText(String text) {
+        saveFolderTitleText.set(text);
+    }
+
+    /**
+     * The button of the dialog of a room's settings that writes the setting to the room, its default button,
+     * <i>OK</i> by default.
+     *
+     * @return the property of the text
+     * @since 1.1.0-RC3
+     */
+    public StringProperty applySettingsTextProperty() {
+        return applySettingsText;
+    }
+
+    /**
+     * Returns the button that writes a room's settings.
+     *
+     * @return the text
+     * @since 1.1.0-RC3
+     */
+    public String getApplySettingsText() {
+        return applySettingsText.get();
+    }
+
+    /**
+     * Sets the button that writes a room's settings.
+     *
+     * @param text the text
+     * @since 1.1.0-RC3
+     */
+    public void setApplySettingsText(String text) {
+        applySettingsText.set(text);
+    }
+
+    /**
+     * The button of the dialog of a room's settings that closes it and leaves the room as it was, also by Escape,
+     * <i>Cancel</i> by default.
+     *
+     * @return the property of the text
+     * @since 1.1.0-RC3
+     */
+    public StringProperty cancelSettingsTextProperty() {
+        return cancelSettingsText;
+    }
+
+    /**
+     * Returns the button that closes the dialog of a room's settings unchanged.
+     *
+     * @return the text
+     * @since 1.1.0-RC3
+     */
+    public String getCancelSettingsText() {
+        return cancelSettingsText.get();
+    }
+
+    /**
+     * Sets the button that closes the dialog of a room's settings unchanged.
+     *
+     * @param text the text
+     * @since 1.1.0-RC3
+     */
+    public void setCancelSettingsText(String text) {
+        cancelSettingsText.set(text);
     }
 
     // --- The notices -------------------------------------------------------------------------------------------------

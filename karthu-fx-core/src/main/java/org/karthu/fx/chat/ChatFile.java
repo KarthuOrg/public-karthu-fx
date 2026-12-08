@@ -147,7 +147,9 @@ public class ChatFile {
 
     /**
      * Where this device last saved the file, null, the default, while it did not. The host sets it once its backend
-     * saved the file.
+     * saved the file, and at the start for a file saved before. While nothing moves, the card of the message's file
+     * then says <i>Saved to</i> and the folder, the path in its tooltip, with <i>Open</i> and <i>Show in folder</i>
+     * (see {@link ChatView#onOpenFileProperty()} and {@link ChatView#onShowInFolderProperty()}).
      *
      * @return the property of the saved file's path
      * @since 1.1.0-RC3

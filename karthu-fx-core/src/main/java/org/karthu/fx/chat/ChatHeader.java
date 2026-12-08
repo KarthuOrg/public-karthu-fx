@@ -3,12 +3,17 @@ package org.karthu.fx.chat;
 import javafx.css.PseudoClass;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
+import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.control.Tooltip;
 import javafx.scene.layout.HBox;
+import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
+
+import org.kordamp.ikonli.bootstrapicons.BootstrapIcons;
+import org.kordamp.ikonli.javafx.FontIcon;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -19,7 +24,7 @@ import java.util.stream.Collectors;
  * A direct conversation shows the other person's initials with a presence dot and says whether they are online; a
  * group shows the group symbol and its members besides the reader, each with a presence dot, shortened to the first
  * names and the number of the others, with all names in the tooltip; the personal conversation shows the reader's
- * initials and says <i>Only you</i>.
+ * initials and says <i>Only you</i>. At its end the settings button opens the dialog of the room's settings.
  *
  * <p>It follows the room's title and members, every member's display name and presence, the model's reader and the
  * texts, through bindings and weak listeners, so the model never holds on to it.
@@ -75,8 +80,32 @@ final class ChatHeader extends HBox {
         VBox names = new VBox(title, subtitle, members);
         names.getStyleClass().add("chat-header-names");
         names.setAlignment(Pos.CENTER_LEFT);
-        getChildren().addAll(picture, names);
+        Region spacer = new Region();
+        HBox.setHgrow(spacer, Priority.ALWAYS);
+        getChildren().addAll(picture, names, spacer, settingsButton());
         show(null);
+    }
+
+    /**
+     * The settings button at the header's end, which opens the dialog of the room's settings: an icon button out of the
+     * tab order, its tooltip and accessible text bound to the same text, shown while the view saves files, since the
+     * room's one setting is how it saves them.
+     */
+    private Button settingsButton() {
+        Button settings = new Button();
+        settings.getStyleClass().addAll("icon-button", "chat-settings-button");
+        FontIcon icon = FontIcon.of(BootstrapIcons.GEAR);
+        icon.getStyleClass().add("chat-settings-icon");
+        settings.setGraphic(icon);
+        settings.setFocusTraversable(false);
+        Tooltip tooltip = new Tooltip();
+        tooltip.textProperty().bind(texts.chatSettingsTextProperty());
+        settings.setTooltip(tooltip);
+        settings.accessibleTextProperty().bind(texts.chatSettingsTextProperty());
+        settings.visibleProperty().bind(view.onSaveProperty().isNotNull());
+        settings.managedProperty().bind(settings.visibleProperty());
+        settings.setOnAction(event -> view.openSettings());
+        return settings;
     }
 
     /** Shows another room, or none. */

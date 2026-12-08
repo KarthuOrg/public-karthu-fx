@@ -15,6 +15,7 @@ import javafx.scene.layout.StackPane;
 import org.karthu.fx.markdown.MarkdownView;
 import org.karthu.fx.theme.ThemeManager;
 
+import java.nio.file.Path;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -224,6 +225,31 @@ final class ChatTestHost {
         file.setTransfer(transfer);
         room.getUploads().add(file);
         return file;
+    }
+
+    // --- Saving files ------------------------------------------------------------------------------------------------
+
+    /** A file and the path the view handed to {@code onSave}. */
+    record Saved(ChatFile file, Path target) {
+    }
+
+    /** The saves the view handed to {@code onSave}, in order. */
+    final List<Saved> saved = new ArrayList<>();
+    /** The files the view handed to {@code onOpenFile}, in order. */
+    final List<ChatFile> opened = new ArrayList<>();
+    /** The files the view handed to {@code onShowInFolder}, in order. */
+    final List<ChatFile> shownInFolder = new ArrayList<>();
+
+    /**
+     * A view of the model whose handlers of files, saving among them, record their calls, and whose link handler
+     * records the links.
+     */
+    ChatView viewSavingFiles() {
+        ChatView view = viewSendingFiles();
+        view.setOnSave((file, target) -> saved.add(new Saved(file, target)));
+        view.setOnOpenFile(opened::add);
+        view.setOnShowInFolder(shownInFolder::add);
+        return view;
     }
 
     // --- The view and its scene --------------------------------------------------------------------------------------
