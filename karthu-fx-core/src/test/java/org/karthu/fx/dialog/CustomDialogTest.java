@@ -1,0 +1,232 @@
+package org.karthu.fx.dialog;
+
+import javafx.application.Platform;
+import javafx.event.Event;
+import javafx.scene.Node;
+import javafx.scene.Parent;
+import javafx.scene.Scene;
+import javafx.scene.control.Button;
+import javafx.scene.control.Label;
+import javafx.scene.input.KeyCode;
+import javafx.scene.input.KeyEvent;
+import javafx.stage.Stage;
+import javafx.stage.WindowEvent;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import org.karthu.fx.dialog.CustomDialog.DefaultButton;
+import org.karthu.fx.dialog.CustomDialog.DialogResult;
+import org.karthu.fx.dialog.CustomDialog.DialogType;
+
+import java.util.List;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicReference;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+/**
+ * The confirmation of {@link CustomDialog} through its builder and the window it builds: made on the JavaFX
+ * Application Thread, as a window has to be, its buttons fired and keys pressed as the platform sends them, never
+ * shown.
+ */
+class CustomDialogTest {
+
+    @BeforeAll
+    static void initToolkit() throws InterruptedException {
+        try {
+            Platform.startup(() -> {});
+        } catch (IllegalStateException alreadyStarted) {
+            // toolkit already running from another test class
+        }
+        new Label();
+        CountDownLatch started = new CountDownLatch(1);
+        Platform.runLater(started::countDown);
+        assertTrue(started.await(10, TimeUnit.SECONDS), "the toolkit's thread did not run");
+    }
+
+    @Test
+    @DisplayName("with Cancel the default, Cancel has the focus and Enter cancels: Enter never deletes")
+    void cancelDefault() throws InterruptedException {
+        onFxThread(() -> {
+            CustomDialog dialog = deleteConfirmation(DefaultButton.CANCEL);
+            Scene scene = scene(dialog);
+
+            assertEquals(List.of("Cancel", "Delete"), texts(buttons(scene)));
+            Button cancel = button(scene, "Cancel");
+            assertSame(cancel, scene.getFocusOwner(), "the default button has the focus");
+            assertTrue(cancel.isDefaultButton());
+            assertFalse(button(scene, "Delete").isDefaultButton());
+
+            pressAndRelease(scene, KeyCode.ENTER);
+
+            assertEquals(DialogResult.NO, dialog.getResult(), "Enter cancelled");
+        });
+    }
+
+    @Test
+    @DisplayName("with Confirm the default, Delete has the focus and Enter confirms")
+    void confirmDefault() throws InterruptedException {
+        onFxThread(() -> {
+            CustomDialog dialog = deleteConfirmation(DefaultButton.CONFIRM);
+            Scene scene = scene(dialog);
+
+            Button delete = button(scene, "Delete");
+            assertSame(delete, scene.getFocusOwner(), "the default button has the focus");
+            assertTrue(delete.isDefaultButton());
+            assertFalse(button(scene, "Cancel").isDefaultButton());
+
+            pressAndRelease(scene, KeyCode.ENTER);
+
+            assertEquals(DialogResult.YES, dialog.getResult(), "Enter confirmed");
+        });
+    }
+
+    @Test
+    @DisplayName("Escape cancels, even with Confirm the default")
+    void escapeCancels() throws InterruptedException {
+        onFxThread(() -> {
+            CustomDialog dialog = deleteConfirmation(DefaultButton.CONFIRM);
+            Scene scene = scene(dialog);
+
+            assertTrue(button(scene, "Cancel").isCancelButton());
+
+            pressAndRelease(scene, KeyCode.ESCAPE);
+
+            assertEquals(DialogResult.NO, dialog.getResult(), "Escape pressed Cancel");
+        });
+    }
+
+    @Test
+    @DisplayName("the window's close button cancels, also in a dialog opened again after a confirmation")
+    void closeButtonCancels() throws InterruptedException {
+        onFxThread(() -> {
+            CustomDialog dialog = deleteConfirmation(DefaultButton.CONFIRM);
+            Scene scene = scene(dialog);
+            assertEquals(DialogResult.CANCEL, dialog.getResult(), "nothing chosen yet");
+
+            button(scene, "Delete").fire();
+            assertEquals(DialogResult.YES, dialog.getResult(), "the first time the user confirmed");
+
+            Stage window = dialog.getStage();
+            window.fireEvent(new WindowEvent(window, WindowEvent.WINDOW_CLOSE_REQUEST));
+
+            assertEquals(DialogResult.CANCEL, dialog.getResult(), "the second time they closed the window");
+        });
+    }
+
+    /**
+     * Run off the JavaFX Application Thread, where a window cannot be made: the arguments are checked before.
+     */
+    @Test
+    @DisplayName("the confirmation with own buttons needs both texts and the default button, before it opens")
+    void confirmNeedsTextsAndDefault() {
+        assertThrows(NullPointerException.class, () -> CustomDialog.confirm(
+                null, "Delete message", "Delete this message for everyone?", null, "Cancel", DefaultButton.CANCEL));
+        assertThrows(NullPointerException.class, () -> CustomDialog.confirm(
+                null, "Delete message", "Delete this message for everyone?", "Delete", null, DefaultButton.CANCEL));
+        assertThrows(NullPointerException.class, () -> CustomDialog.confirm(
+                null, "Delete message", "Delete this message for everyone?", "Delete", "Cancel", null));
+        assertThrows(NullPointerException.class,
+                () -> new CustomDialog.Builder(DialogType.CONFIRMATION).defaultButton(null));
+    }
+
+    @Test
+    @DisplayName("a confirmation without a chosen default keeps Yes and No, no default button and no Escape")
+    void existingConfirmationUnchanged() throws InterruptedException {
+        onFxThread(() -> {
+            CustomDialog dialog = new CustomDialog.Builder(DialogType.CONFIRMATION)
+                    .title("Delete")
+                    .headerText("Delete the job?")
+                    .build();
+            Scene scene = scene(dialog);
+
+            assertEquals(List.of("No", "Yes"), texts(buttons(scene)));
+            for (Button button : buttons(scene)) {
+                assertFalse(button.isDefaultButton(), button.getText());
+                assertFalse(button.isCancelButton(), button.getText());
+            }
+        });
+    }
+
+    /**
+     * The confirmation the chat asks before it deletes a message, with the given default button.
+     */
+    private static CustomDialog deleteConfirmation(DefaultButton defaultButton) {
+        return new CustomDialog.Builder(DialogType.CONFIRMATION)
+                .title("Delete message")
+                .headerText("Delete this message for everyone?")
+                .yesButtonText("Delete")
+                .noButtonText("Cancel")
+                .defaultButton(defaultButton)
+                .build();
+    }
+
+    /**
+     * The dialog's scene, styled and laid out as it would be when shown, which gives its buttons their skins.
+     */
+    private static Scene scene(CustomDialog dialog) {
+        Scene scene = dialog.getStage().getScene();
+        Parent root = scene.getRoot();
+        root.applyCss();
+        root.autosize();
+        root.layout();
+        return scene;
+    }
+
+    /**
+     * The dialog's buttons, from left to right.
+     */
+    private static List<Button> buttons(Scene scene) {
+        return scene.getRoot().lookupAll(".custom-dialog-button").stream()
+                .map(Button.class::cast)
+                .toList();
+    }
+
+    private static List<String> texts(List<Button> buttons) {
+        return buttons.stream().map(Button::getText).toList();
+    }
+
+    private static Button button(Scene scene, String text) {
+        return buttons(scene).stream()
+                .filter(button -> text.equals(button.getText()))
+                .findFirst()
+                .orElseThrow(() -> new AssertionError("no button " + text));
+    }
+
+    /**
+     * A key pressed and released as the platform sends it: to the scene's focus owner, or to the scene's root when
+     * nothing has the focus.
+     */
+    private static void pressAndRelease(Scene scene, KeyCode code) {
+        Node target = scene.getFocusOwner() != null ? scene.getFocusOwner() : scene.getRoot();
+        Event.fireEvent(target, new KeyEvent(KeyEvent.KEY_PRESSED, "", "", code, false, false, false, false));
+        Event.fireEvent(target, new KeyEvent(KeyEvent.KEY_RELEASED, "", "", code, false, false, false, false));
+    }
+
+    /**
+     * Runs an action on the JavaFX Application Thread, where a window has to be made even when it is never shown, and
+     * waits for it.
+     */
+    private static void onFxThread(Runnable action) throws InterruptedException {
+        CountDownLatch done = new CountDownLatch(1);
+        AtomicReference<Throwable> failure = new AtomicReference<>();
+        Platform.runLater(() -> {
+            try {
+                action.run();
+            } catch (Throwable thrown) {
+                failure.set(thrown);
+            } finally {
+                done.countDown();
+            }
+        });
+        assertTrue(done.await(10, TimeUnit.SECONDS), "the toolkit's thread did not run the action");
+        if (failure.get() != null) {
+            throw new AssertionError(failure.get());
+        }
+    }
+}

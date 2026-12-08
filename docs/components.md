@@ -66,6 +66,16 @@ the resources it includes one by one names all three stylesheets.
 `CustomDialog`: themed replacements for `Alert`/`TextInputDialog` with stage-icon inheritance
 (info, warning, error, confirm, input + builder API).
 
+- **Confirmation with own buttons** (from 1.1.0-RC3). `confirm` also takes the texts of the
+  confirm and the cancel button and a `DefaultButton`, the button Enter fires and that has the
+  focus when the dialog opens: *Delete* and *Cancel* with `DefaultButton.CANCEL`, and Enter never
+  deletes by mistake. Escape and the window's close button cancel. The builder's
+  `defaultButton` does the same for a `CONFIRMATION` built with it; without it a confirmation
+  keeps its Yes and No and has no default button.
+- **Result and window** (from 1.1.0-RC3). `getResult()` tells which button the user chose,
+  `CANCEL` when they closed the window; `getStage()` is the window, for a dialog opened with
+  `show()` whose closing the application waits for.
+
 ## Settings
 
 `SettingsDialog` with a hierarchical model (`SettingCategory`, `SettingGroup`, `SettingEntry`). It

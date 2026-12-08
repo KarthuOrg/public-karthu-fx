@@ -6,6 +6,16 @@ someone who uses the library. The sections follow [Keep a Changelog](https://kee
 
 ## [Unreleased]
 
+### Added
+
+- `CustomDialog.confirm` with own button texts and a default button, such as *Delete* and
+  *Cancel* with *Cancel* the default; Escape cancels.
+- `CustomDialog.getResult` and `getStage`, for a dialog opened with `show`.
+
+### Fixed
+
+- `CustomDialog`: closing a dialog shown again answers Cancel, not the earlier answer.
+
 ## [1.1.0-RC2] - 2026-12-08
 
 The second release candidate of 1.1.0. Details of each component: `docs/components.md`.

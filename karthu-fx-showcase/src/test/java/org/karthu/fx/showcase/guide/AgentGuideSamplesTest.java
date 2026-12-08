@@ -772,6 +772,8 @@ class AgentGuideSamplesTest {
         CustomDialog.info(owner, "Export", "The export is finished.");
         CustomDialog.error(owner, "Export", "The export failed", "The file is in use by another program.");
         boolean delete = CustomDialog.confirm(owner, "Delete", "Delete the job \"Nightly export\"?");
+        boolean deleteMessage = CustomDialog.confirm(owner, "Delete message", "Delete this message for everyone?",
+                "Delete", "Cancel", CustomDialog.DefaultButton.CANCEL);
         Optional<String> name = CustomDialog.input(owner, "Rename", "New name", "Nightly export");
 
         CustomDialog.DialogResult answer = new CustomDialog.Builder(CustomDialog.DialogType.CONFIRMATION)
