@@ -67,7 +67,9 @@ import java.util.function.Consumer;
  * in the theme's fonts: each column's widest cell on one line and its longest word, both with what lies around the
  * text. The table is never narrower than its columns' minimums together ({@link #computeMinWidth(double)}), so its
  * columns always fill it exactly. It fits them to every new width before it lays them out ({@link ColumnFit} keeps
- * what they were fitted to and the reader's widths), and the cells wrap their text to their column's width.
+ * what they were fitted to and the reader's widths), and the cells wrap their text to their column's width. Its
+ * preferred width is the columns' maximums together, every cell on one line ({@link #computePrefWidth(double)}),
+ * which a view fitted to its content asks for.
  *
  * <p><b>Height.</b> The table is as tall as its header and all its rows, so its flow shows every row. A
  * {@code TableView} has a fixed preferred height of its own; this one computes it for the width it is asked about: it
@@ -939,6 +941,20 @@ final class MarkdownTable extends TableView<MarkdownTable.Row> implements Select
             minimum = ColumnWidths.minimumTotal(measure(skin).minimum(), pixel());
         }
         return snappedLeftInset() + minimum + snappedRightInset();
+    }
+
+    /**
+     * The columns' maximums together, each its widest cell on one line: the narrowest width at which no cell wraps,
+     * which a view fitted to its content asks for.
+     */
+    @Override
+    protected double computePrefWidth(double height) {
+        double maximum = 0;
+        if (getSkin() instanceof TableSkin skin && getScene() != null) {
+            ColumnFit.Measurement measurement = measure(skin);
+            maximum = ColumnWidths.maximumTotal(measurement.content(), measurement.minimum(), pixel());
+        }
+        return snappedLeftInset() + maximum + snappedRightInset();
     }
 
     @Override

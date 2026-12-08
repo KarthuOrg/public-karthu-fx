@@ -36,7 +36,9 @@ import java.util.List;
  * a width before it gives it that width. A {@code VBox} measures with the padding it has, so the box measures at the
  * width that leaves its blocks as much room with that padding as the margins of the width asked leave them. It takes
  * the margins of its width as it gets that width, in the zoom box's layout, before it lays its blocks out, so the
- * scroll pane's measure and the box's layout agree within one pass.
+ * scroll pane's measure and the box's layout agree within one pass. Its preferred width, which a view fitted to its
+ * content asks for, is its widest block between the margins as set, never shrunk, whatever its width now: at that
+ * width no line wraps, as the margins shrink only to keep the text 300 pixels.
  */
 final class DocumentBox extends VBox {
 
@@ -105,6 +107,19 @@ final class DocumentBox extends VBox {
     @Override
     protected double computePrefHeight(double width) {
         return super.computePrefHeight(measuredWidth(width));
+    }
+
+    /**
+     * The widest block between the margins as set, never shrunk, whatever the width the box has now: at this width
+     * the blocks get at least their preferred width, so no line wraps. The margins shrink only where the text would
+     * keep less than 300 pixels, and then by no more than the room beyond the text's 300 pixels.
+     */
+    @Override
+    protected double computePrefWidth(double height) {
+        Insets now = getPadding();
+        Insets full = paddingAt(Double.POSITIVE_INFINITY);
+        return super.computePrefWidth(height) - snapSpaceX(now.getLeft()) - snapSpaceX(now.getRight())
+                + snapSpaceX(full.getLeft()) + snapSpaceX(full.getRight());
     }
 
     @Override

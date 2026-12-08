@@ -2,6 +2,7 @@ package org.karthu.fx.markdown;
 
 import javafx.application.ConditionalFeature;
 import javafx.application.Platform;
+import javafx.collections.FXCollections;
 import javafx.css.PseudoClass;
 import javafx.event.Event;
 import javafx.event.EventType;
@@ -21,6 +22,8 @@ import javafx.scene.control.ContentDisplay;
 import javafx.scene.control.ContextMenu;
 import javafx.scene.control.Label;
 import javafx.scene.control.Labeled;
+import javafx.scene.control.ListCell;
+import javafx.scene.control.ListView;
 import javafx.scene.control.MenuItem;
 import javafx.scene.control.ScrollBar;
 import javafx.scene.control.ScrollPane;
@@ -85,6 +88,9 @@ import static org.junit.jupiter.api.Assertions.assertTimeoutPreemptively;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.fail;
 import static org.junit.jupiter.api.Assumptions.assumeFalse;
+import static org.karthu.fx.markdown.MarkdownTestSupport.assertShowsWholeDocument;
+import static org.karthu.fx.markdown.MarkdownTestSupport.fitted;
+import static org.karthu.fx.markdown.MarkdownTestSupport.layOutFitted;
 
 /**
  * The Markdown view seen from outside: Markdown text in, rendered nodes found by their documented style classes.
@@ -247,6 +253,221 @@ class MarkdownViewTest {
         MarkdownView longText = layOut(new MarkdownView("word ".repeat(500)));
 
         assertEquals(shortText.prefWidth(-1), longText.prefWidth(-1));
+    }
+
+    @Test
+    @DisplayName("the view is not fitted to its content by default")
+    void notFittedByDefault() {
+        MarkdownView view = new MarkdownView("Short.");
+
+        assertFalse(view.isFitToContent());
+        assertEquals(new MarkdownView("word ".repeat(500)).prefWidth(-1), view.prefWidth(-1));
+        assertNull(view.getContentBias());
+    }
+
+    @Test
+    @DisplayName("the fit mode switches on and off on a view laid out: fitted, the zoom bar and the whole document;"
+            + " back off, the fixed size and the scroll bar")
+    void fitModeSwitchesOnAndOff() {
+        MarkdownView view = new MarkdownView(manyParagraphs(12));
+        view.setMaxWidth(300);
+        layOutFitted(view);
+        double fixedWidth = view.getWidth();
+        double fixedHeight = view.getHeight();
+        ScrollBar vertical = scrollBar(view.lookup(".scroll-pane"), Orientation.VERTICAL);
+        assertTrue(isShown(vertical), "a view that scrolls");
+
+        view.setFitToContent(true);
+        relayOut(view);
+
+        Region bar = (Region) view.lookup(".markdown-zoom-bar");
+        assertTrue(isShown(bar), "the zoom bar");
+        assertEquals(Orientation.HORIZONTAL, view.getContentBias());
+        assertTrue(view.getHeight() > fixedHeight, () -> view.getHeight() + " fitted, " + fixedHeight + " fixed");
+        assertTrue(view.getWidth() >= bar.minWidth(-1), "at least as wide as the zoom group");
+        assertEquals(view.getHeight(), view.snappedTopInset() + bar.getHeight()
+                + ((ScrollPane) view.lookup(".scroll-pane")).getHeight() + view.snappedBottomInset(), 0.5);
+        assertShowsWholeDocument(view);
+
+        view.setFitToContent(false);
+        relayOut(view);
+
+        assertEquals(fixedWidth, view.getWidth());
+        assertEquals(fixedHeight, view.getHeight());
+        assertTrue(isShown(vertical), "the view scrolls again");
+    }
+
+    @Test
+    @DisplayName("fitted to its content, a short text gives a narrow view as high as its one line")
+    void fittedShortText() {
+        MarkdownView view = layOutFitted(fitted("Short."));
+
+        TextFlow paragraph = paragraphs(view).get(0);
+        assertTrue(view.getWidth() < 120, () -> "view width " + view.getWidth());
+        assertEquals(lineHeight(runs(paragraph).get(0)), paragraph.getHeight(), 0.5, "one line");
+        assertShowsWholeDocument(view);
+    }
+
+    @Test
+    @DisplayName("fitted to its content, long paragraphs wrap at the maximum width, and the height follows the width")
+    void fittedWrappedParagraphs() {
+        MarkdownView view = fitted("word ".repeat(80) + "\n\n" + "more ".repeat(40));
+        view.setMaxWidth(200);
+        layOutFitted(view);
+
+        assertEquals(200, view.getWidth());
+        double narrowHeight = view.getHeight();
+        TextFlow first = paragraphs(view).get(0);
+        assertTrue(first.getHeight() > 5 * lineHeight(runs(first).get(0)), () -> "wrapped " + first.getHeight());
+        assertShowsWholeDocument(view);
+
+        view.setMaxWidth(350);
+        relayOut(view);
+
+        assertEquals(350, view.getWidth());
+        assertTrue(view.getHeight() < narrowHeight, () -> view.getHeight() + " not below " + narrowHeight);
+        assertShowsWholeDocument(view);
+        assertEquals(view.getHeight(), view.prefHeight(350));
+        assertEquals(narrowHeight, view.prefHeight(200), "measured at another width than the laid out one");
+    }
+
+    @Test
+    @DisplayName("fitted to its content, the view follows a new text in the next layout, its width and its height")
+    void fittedFollowsNewText() {
+        MarkdownView view = fitted("Short.");
+        view.setMaxWidth(300);
+        layOutFitted(view);
+        double shortWidth = view.getWidth();
+        double shortHeight = view.getHeight();
+
+        view.setMarkdown("# A heading\n\n" + "word ".repeat(60) + "\n\nThe end.");
+        relayOut(view);
+
+        assertEquals(300, view.getWidth());
+        assertTrue(view.getHeight() > shortHeight + 50, () -> view.getHeight() + " after " + shortHeight);
+        assertShowsWholeDocument(view);
+
+        view.updateMarkdown("Short.");
+        relayOut(view);
+
+        assertEquals(shortWidth, view.getWidth());
+        assertEquals(shortHeight, view.getHeight());
+        assertShowsWholeDocument(view);
+    }
+
+    @Test
+    @DisplayName("fitted to its content, a table of short cells gives a view as wide as its cells on one line, a long"
+            + " cell wraps at the maximum width, and every row shows")
+    void fittedTable() {
+        MarkdownView narrow = layOutFitted(fitted("| Name | Kind |\n|---|---|\n| alpha | first |\n| beta | second |"));
+        MarkdownView capped = fitted("| Step | What it does |\n|---|---|\n| plan | " + LONG_CELL + " |\n| bake | ovens |");
+        capped.setMaxWidth(300);
+        layOutFitted(capped);
+
+        assertTrue(narrow.getWidth() < 250, () -> "view width " + narrow.getWidth());
+        for (TableRow<?> row : shownRows(table(narrow))) {
+            for (int column = 0; column < 2; column++) {
+                TextFlow cell = cellFlow(row, column);
+                assertEquals(lineHeight(runs(cell).get(0)), cell.getHeight(), 0.5, () -> "one line: " + textOf(cell));
+            }
+        }
+        assertShowsWholeDocument(narrow);
+        assertEquals(300, capped.getWidth());
+        TextFlow longCell = cellFlow(shownRows(table(capped)).get(0), 1);
+        assertTrue(longCell.getHeight() > 3 * lineHeight(runs(longCell).get(0)), () -> "wrapped " + textOf(longCell));
+        assertAllRowsShown(table(capped), shownRows(table(capped)));
+        assertShowsWholeDocument(capped);
+    }
+
+    @Test
+    @DisplayName("fitted to its content, a code block with a long line keeps the view at its maximum width and scrolls"
+            + " sideways inside it, its bar below the last line")
+    void fittedCodeBlock() {
+        MarkdownView view = fitted("Intro.\n\n```java\n" + LONG_CODE_LINE + "\nshort();\n```");
+        view.setMaxWidth(300);
+        layOutFitted(view);
+        Region block = (Region) view.lookup(".markdown-code-block");
+        ScrollPane pane = innerScrollPane(block);
+        ScrollBar bar = scrollBar(pane, Orientation.HORIZONTAL);
+        Text code = codeText(block);
+
+        assertEquals(300, view.getWidth());
+        assertTrue(isShown(bar), "the block's own bar");
+        assertTrue(codeBounds(block).getMaxY() <= sceneBounds(bar).getMinY() + 0.5, "the bar covers no line");
+        assertShowsWholeDocument(view);
+
+        double codeX = sceneX(code);
+        Event.fireEvent(code, wheel(code, -40, 0, true));
+
+        assertTrue(pane.getHvalue() > pane.getHmin(), "the block scrolls right");
+        assertEquals(codeX - 40, sceneX(code), 0.5, "the code moves left by the wheel's 40 pixels");
+    }
+
+    @Test
+    @DisplayName("fitted to its content, the view keeps no part of the mouse wheel's vertical movement: over text, a code"
+            + " block and a table it goes on to the view's parent")
+    void fittedViewPassesTheWheelOn() {
+        MarkdownView view = fitted("Intro.\n\n```java\n" + LONG_CODE_LINE + "\n```\n\n" + SELECTION_TABLE);
+        view.setMaxWidth(300);
+        // Cut by a parent: a view that scrolled would take the wheel now.
+        view.setMaxHeight(120);
+        layOutFitted(view);
+        List<Double> passedOn = new ArrayList<>();
+        view.getParent().addEventHandler(ScrollEvent.SCROLL, event -> passedOn.add(event.getDeltaY()));
+        Node text = runs(paragraphs(view).get(0)).get(0);
+        Text code = codeText(view.lookup(".markdown-code-block"));
+        TableView<?> table = table(view);
+        Node cell = cellFlow(shownRows(table).get(0), 0);
+        ScrollPane own = (ScrollPane) view.lookup(".scroll-pane");
+
+        Event.fireEvent(text, wheel(text, 0, -40, false));
+        Event.fireEvent(code, wheel(code, -30, -20, false));
+        Event.fireEvent(cell, wheel(cell, 0, 30, false));
+
+        assertEquals(List.of(-40.0, -20.0, 30.0), passedOn);
+        assertEquals(own.getVmin(), own.getVvalue(), "the view itself never scrolls");
+        assertTrue(innerScrollPane(view.lookup(".markdown-code-block")).getHvalue() > 0, "the code's sideways part");
+    }
+
+    @Test
+    @DisplayName("fitted views in the cells of a virtual list: each cell as high as its view's whole document, also after"
+            + " the list scrolled and reused its cells")
+    void fittedViewsInAVirtualList() {
+        List<String> texts = new ArrayList<>();
+        for (int i = 0; i < 40; i++) {
+            texts.add(switch (i % 4) {
+                case 0 -> "Short " + i + ".";
+                case 1 -> "word ".repeat(20 + i);
+                case 2 -> "| Name | Kind |\n|---|---|\n| row " + i + " | " + LONG_CELL + " |";
+                default -> "```java\n" + LONG_CODE_LINE + "\n```";
+            });
+        }
+        ListView<String> list = new ListView<>(FXCollections.observableArrayList(texts));
+        list.setCellFactory(listView -> new ListCell<>() {
+            private final MarkdownView view = fitted(null);
+
+            {
+                view.setMaxWidth(260);
+                setPrefWidth(0);
+            }
+
+            @Override
+            protected void updateItem(String text, boolean empty) {
+                super.updateItem(text, empty);
+                view.setMarkdown(empty ? null : text);
+                setGraphic(empty ? null : view);
+            }
+        });
+        Scene scene = new Scene(new StackPane(list), SCENE_WIDTH, 600);
+        ThemeManager.apply(scene);
+        scene.getRoot().applyCss();
+        scene.getRoot().layout();
+
+        assertFittedCells(list);
+        list.scrollTo(21);
+        scene.getRoot().applyCss();
+        scene.getRoot().layout();
+        assertFittedCells(list);
     }
 
     @Test
@@ -4412,6 +4633,27 @@ class MarkdownViewTest {
         root.applyCss();
         root.layout();
         return view;
+    }
+
+    private static List<TextFlow> paragraphs(MarkdownView view) {
+        return textFlows(view, ".markdown-paragraph");
+    }
+
+    /**
+     * Asserts that every cell a list shows with a fitted view is as high as the view, and the view shows its whole
+     * document.
+     */
+    private static void assertFittedCells(ListView<?> list) {
+        int checked = 0;
+        for (Node node : list.lookupAll(".list-cell")) {
+            if (node instanceof ListCell<?> cell && cell.isVisible() && cell.getGraphic() instanceof MarkdownView view) {
+                assertEquals(cell.snappedTopInset() + view.getHeight() + cell.snappedBottomInset(), cell.getHeight(),
+                        1.0, () -> "cell " + cell.getIndex());
+                assertShowsWholeDocument(view);
+                checked++;
+            }
+        }
+        assertTrue(checked >= 4, () -> "cells checked: " + list.lookupAll(".list-cell").size());
     }
 
     private static String manyParagraphs(int count) {

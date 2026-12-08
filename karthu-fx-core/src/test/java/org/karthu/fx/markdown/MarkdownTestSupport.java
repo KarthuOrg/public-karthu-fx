@@ -10,6 +10,7 @@ import javafx.scene.Parent;
 import javafx.scene.Scene;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
+import javafx.scene.control.ScrollBar;
 import javafx.scene.control.ScrollPane;
 import javafx.scene.image.ImageView;
 import javafx.scene.input.KeyCode;
@@ -18,6 +19,7 @@ import javafx.scene.input.MouseButton;
 import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
+import javafx.scene.layout.VBox;
 import javafx.scene.paint.Color;
 import javafx.scene.shape.Path;
 import javafx.scene.text.Text;
@@ -39,6 +41,7 @@ import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
@@ -170,6 +173,58 @@ final class MarkdownTestSupport {
     static void relayOut(MarkdownView view) {
         view.getScene().getRoot().applyCss();
         view.getScene().getRoot().layout();
+    }
+
+    /**
+     * A view fitted to its content without its zoom bar, as a chat message shows its text.
+     *
+     * @param markdown the view's text
+     * @return the view, not laid out
+     */
+    static MarkdownView fitted(String markdown) {
+        MarkdownView view = new MarkdownView(markdown);
+        view.setZoomBarVisible(false);
+        view.setFitToContent(true);
+        return view;
+    }
+
+    /**
+     * Puts the view into a box that gives it its preferred size, as a chat card's column does, in a themed scene of
+     * {@value #SCENE_WIDTH} pixels' width that is never shown and tall enough for every fitted test document, applies
+     * CSS and lays it out.
+     *
+     * @param view the view
+     * @return the view
+     */
+    static MarkdownView layOutFitted(MarkdownView view) {
+        VBox root = new VBox(view);
+        root.setFillWidth(false);
+        Scene scene = new Scene(root, SCENE_WIDTH, 2000);
+        ThemeManager.apply(scene);
+        root.applyCss();
+        root.layout();
+        return view;
+    }
+
+    /**
+     * Asserts that a fitted view shows its whole document and nothing more: its visible area is exactly as high as the
+     * blocks need at the document's width, at the zoom, the document as wide as the visible area, and the view's own
+     * scroll bars hidden.
+     *
+     * @param view the view, laid out
+     */
+    static void assertShowsWholeDocument(MarkdownView view) {
+        Region document = document(view);
+        ScrollPane scrollPane = scrollPane(view);
+        double needed = document.prefHeight(document.getWidth()) * view.getZoom();
+        assertEquals(needed, scrollPane.getViewportBounds().getHeight(), 1.0, "visible height");
+        assertEquals(scrollPane.getViewportBounds().getWidth(), sceneBounds(document).getWidth(), 1.0,
+                "document width");
+        for (Node child : scrollPane.getChildrenUnmodifiable()) {
+            if (child instanceof ScrollBar bar) {
+                assertFalse(bar.isVisible(), () -> "the view's " + bar.getOrientation() + " scroll bar shows");
+            }
+        }
     }
 
     /**

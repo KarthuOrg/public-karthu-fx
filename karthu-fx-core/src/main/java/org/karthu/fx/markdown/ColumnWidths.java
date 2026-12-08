@@ -221,6 +221,24 @@ final class ColumnWidths {
     }
 
     /**
+     * The narrowest width at which every column gets its maximum, its widest cell on one line: the maximums rounded up
+     * to whole device pixels, added up. At this width or wider, {@link #distribute(double, double[], double[], double)}
+     * wraps no cell.
+     *
+     * @param content each column's widest cell on one line
+     * @param minimum each column's longest word; a content narrower than it counts as the minimum
+     * @param pixel   the width of a device pixel
+     * @return the maximums together
+     */
+    static double maximumTotal(double[] content, double[] minimum, double pixel) {
+        long total = 0;
+        for (int i = 0; i < content.length; i++) {
+            total += ceilPixels(Math.max(content[i], minimum[i]), pixel);
+        }
+        return total * pixel;
+    }
+
+    /**
      * The exact shares, in device pixels: in proportion to the weights, every column whose share falls below its
      * floor (its minimum, or its maximum when all maximums fit) fixed at the floor and the rest shared again, until no
      * share falls below. Fixing a column only takes width from the others, so a column below its floor stays below it

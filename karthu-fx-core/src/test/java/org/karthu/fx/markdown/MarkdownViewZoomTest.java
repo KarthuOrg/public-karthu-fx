@@ -27,12 +27,15 @@ import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.karthu.fx.markdown.MarkdownTestSupport.assertShowsWholeDocument;
 import static org.karthu.fx.markdown.MarkdownTestSupport.blocks;
 import static org.karthu.fx.markdown.MarkdownTestSupport.codeRuns;
 import static org.karthu.fx.markdown.MarkdownTestSupport.describeCodeRun;
 import static org.karthu.fx.markdown.MarkdownTestSupport.document;
 import static org.karthu.fx.markdown.MarkdownTestSupport.drag;
+import static org.karthu.fx.markdown.MarkdownTestSupport.fitted;
 import static org.karthu.fx.markdown.MarkdownTestSupport.layOut;
+import static org.karthu.fx.markdown.MarkdownTestSupport.layOutFitted;
 import static org.karthu.fx.markdown.MarkdownTestSupport.longParagraphs;
 import static org.karthu.fx.markdown.MarkdownTestSupport.manyParagraphs;
 import static org.karthu.fx.markdown.MarkdownTestSupport.paragraphs;
@@ -397,6 +400,30 @@ class MarkdownViewZoomTest {
 
         Bounds after = sceneCharacterBounds(paragraph, character);
         assertTrue(after.getMinY() <= top && after.getMaxY() > top, () -> "the line at the top: " + after);
+    }
+
+    @Test
+    @DisplayName("fitted to its content, the view follows a new zoom: a short text twice as large at 200 %, a long one"
+            + " wrapped anew at its maximum width")
+    void fittedViewFollowsTheZoom() {
+        MarkdownView short1 = layOutFitted(fitted("A short line."));
+        Bounds atNormal = sceneBounds(document(short1));
+        MarkdownView long1 = fitted(longParagraphs(2));
+        long1.setMaxWidth(300);
+        layOutFitted(long1);
+        double longHeight = long1.getHeight();
+
+        short1.setZoom(2.0);
+        relayOut(short1);
+        long1.setZoom(1.5);
+        relayOut(long1);
+
+        assertEquals(2 * atNormal.getWidth(), sceneBounds(document(short1)).getWidth(), 1.0);
+        assertEquals(2 * atNormal.getHeight(), sceneBounds(document(short1)).getHeight(), 1.0);
+        assertShowsWholeDocument(short1);
+        assertEquals(300, long1.getWidth());
+        assertTrue(long1.getHeight() > 1.5 * longHeight, () -> long1.getHeight() + " after " + longHeight);
+        assertShowsWholeDocument(long1);
     }
 
     /**

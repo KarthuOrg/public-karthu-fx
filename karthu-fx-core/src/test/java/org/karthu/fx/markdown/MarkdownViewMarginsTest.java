@@ -26,11 +26,14 @@ import java.util.Map;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.karthu.fx.markdown.MarkdownTestSupport.assertShowsWholeDocument;
 import static org.karthu.fx.markdown.MarkdownTestSupport.document;
 import static org.karthu.fx.markdown.MarkdownTestSupport.drag;
+import static org.karthu.fx.markdown.MarkdownTestSupport.fitted;
 import static org.karthu.fx.markdown.MarkdownTestSupport.image;
 import static org.karthu.fx.markdown.MarkdownTestSupport.isInside;
 import static org.karthu.fx.markdown.MarkdownTestSupport.layOut;
+import static org.karthu.fx.markdown.MarkdownTestSupport.layOutFitted;
 import static org.karthu.fx.markdown.MarkdownTestSupport.longParagraphs;
 import static org.karthu.fx.markdown.MarkdownTestSupport.paragraphs;
 import static org.karthu.fx.markdown.MarkdownTestSupport.pickAt;
@@ -407,6 +410,23 @@ class MarkdownViewMarginsTest {
         relayOut(view);
 
         before.assertAtTheTop(view, paragraphs(view).get(13));
+    }
+
+    @Test
+    @DisplayName("fitted to its content, the view asks for its widest line between its full margins: a line wider than"
+            + " 300 pixels shows unwrapped with the margins as set, from the first layout on")
+    void fittedViewKeepsItsMargins() {
+        String line = "A line of text a little wider than three hundred pixels.";
+        MarkdownView view = fitted(line);
+        view.setLeftMargin(40);
+        view.setRightMargin(25);
+        layOutFitted(view);
+
+        TextFlow paragraph = paragraphs(view).getFirst();
+        assertTrue(paragraph.prefWidth(-1) > 300, () -> "the line's width " + paragraph.prefWidth(-1));
+        assertEquals(paragraph.prefHeight(-1), paragraph.getHeight(), 0.5, "one line");
+        assertText(view, 40, 25, 1.0);
+        assertShowsWholeDocument(view);
     }
 
     @ParameterizedTest(name = "{0} and {1} to {2} and {3}")

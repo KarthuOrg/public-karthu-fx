@@ -16,6 +16,7 @@ import javafx.collections.FXCollections;
 import javafx.collections.MapChangeListener;
 import javafx.collections.ObservableMap;
 import javafx.event.EventTarget;
+import javafx.geometry.Orientation;
 import javafx.scene.Node;
 import javafx.scene.control.ContextMenu;
 import javafx.scene.control.MenuItem;
@@ -56,7 +57,8 @@ import java.util.function.Consumer;
  * not part of the API.
  * Its preferred size is fixed, 480 by 360 pixels plus its frame and, while it shows, the zoom bar, like a
  * {@code TextArea}'s: the content never sets it,
- * so a long paragraph does not ask the layout around the view for its width on one line. Like any JavaFX node, the
+ * so a long paragraph does not ask the layout around the view for its width on one line. A view fitted to its content
+ * is sized by its document instead and does not scroll (see <em>Fitted to the content</em>). Like any JavaFX node, the
  * view is used on the JavaFX Application Thread only.
  *
  * <h2>Markdown</h2>
@@ -139,8 +141,9 @@ import java.util.function.Consumer;
  * <p><b>Size.</b> An image is never enlarged. Its natural size counts one image pixel as one screen pixel: its pixel
  * size divided by the output scale of the view's window, so a screenshot shows as large as it was on the screen it
  * was taken on. A larger image shrinks to the width the text wraps at and to the height of the visible area at the
- * current zoom, keeping its aspect ratio. The zoom scales an image as it scales text, and a change of the window's
- * output scale computes every image's size anew.
+ * current zoom, keeping its aspect ratio; in a view fitted to its content to the width only (see <em>Fitted to the
+ * content</em>). The zoom scales an image as it scales text, and a change of the window's output scale computes every
+ * image's size anew.
  *
  * <p><b>Scaling.</b> The view shrinks an image itself, in the background, at its exact size in screen pixels (its shown
  * size times the zoom and the output scale, in whole pixels): each pixel is the average of the image pixels it covers,
@@ -636,6 +639,46 @@ import java.util.function.Consumer;
  * new zoom does, and a zoom and a {@link #updateMarkdown(String) text update} keep the reader's place with margins as
  * without them. A press in a margin is a press in the document, as one in the theme's padding is.
  *
+ * <h2>Fitted to the content</h2>
+ *
+ * <p>An application that shows short texts one below the other in a list, such as the messages of a chat, lets each
+ * view size itself to its text: {@link #fitToContentProperty()}, false by default, switches the view from scrolling
+ * its document to showing all of it.
+ * <pre>{@code
+ * MarkdownView message = new MarkdownView(text);
+ * message.setFitToContent(true);
+ * message.setZoomBarVisible(false);
+ * message.setMaxWidth(480);
+ * }</pre>
+ * <ul>
+ *   <li><b>Width.</b> The preferred width is the document's widest line: each block as wide as it asks to be without
+ *       wrapping, a heading or a paragraph on one line, a code or source block as wide as its longest line, a table
+ *       with every cell on one line, an image at its size; with the margins as set (see <em>Margins</em>) or the
+ *       theme's padding, the zoom and the view's frame. It is at least the zoom bar's minimum width while the bar
+ *       shows, and at most the view's maximum width ({@link #setMaxWidth(double)}) while one is set. So a short text
+ *       gives a narrow view, and a long one wraps at the maximum.</li>
+ *   <li><b>Height.</b> The view's content bias is horizontal: its preferred height at a width is the height of its
+ *       whole document laid out at that width, plus the zoom bar while it shows and the frame. A width beyond the
+ *       preferred one wraps no line more, so there the view measures at its preferred width: a parent that asks at
+ *       its own width and lays the view out at the view's preferred width, as a list cell does with its graphic, gets
+ *       the height the view takes. The view measures without laying anything out, at any width it is asked about.
+ *       Its minimum height is its frame alone, as a {@code TextFlow}'s is: a parent that gives it less than its
+ *       preferred height cuts it.</li>
+ *   <li><b>Changes.</b> A new text or an update, a new zoom or margin and an image that arrives change the preferred
+ *       size and ask the parents for a layout, which gives the view its new size; a new width gives it its new
+ *       height in the same layout.</li>
+ *   <li><b>No scrolling.</b> The view shows no scroll bars and never scrolls: its scroll pane gives the document the
+ *       height of the visible area. The vertical part of every mouse wheel movement goes on to the view's parent,
+ *       over a code block or a table too, so the list around the view scrolls. A code or source block with a line
+ *       wider than the view, and a table too wide for it, still scroll sideways inside it under their own bars. While
+ *       the zoom bar shows, the shortcut key plus the wheel zooms, as in a view that scrolls.</li>
+ *   <li><b>Images.</b> An image shrinks to the width the text wraps at only: the visible height, the document's own,
+ *       limits no image.</li>
+ * </ul>
+ * Everything else works as in a view that scrolls: selecting, copying, links, the context menu, the zoom and the
+ * search, whose current match the application brings into view by scrolling the list. Switched off again, the view has
+ * its fixed preferred size and scrolls.
+ *
  * <h2>Text updates</h2>
  *
  * <p>An application that shows a new version of the same document, such as one that reloads a file when it changes,
@@ -954,6 +997,7 @@ public class MarkdownView extends BaseComponent {
             DEFAULT_ZOOM_LEVELS_TEXT);
     private final StringProperty resetZoomText = new SimpleStringProperty(this, "resetZoomText",
             DEFAULT_RESET_ZOOM_TEXT);
+    private final BooleanProperty fitToContent = new SimpleBooleanProperty(this, "fitToContent", false);
     private final DoubleProperty leftMargin = new SimpleDoubleProperty(this, "leftMargin", Double.NaN);
     private final DoubleProperty rightMargin = new SimpleDoubleProperty(this, "rightMargin", Double.NaN);
     private final DocumentBox document = new DocumentBox(leftMargin, rightMargin);
@@ -1146,6 +1190,7 @@ public class MarkdownView extends BaseComponent {
         images.setAnimation(imageAnimation.get());
         imageAnimation.addListener((observable, wasOn, on) -> images.setAnimation(on));
         images.setWindow(request -> openImageWindow(request));
+        fitToContent.addListener(observable -> applyFitToContent());
     }
 
     /**
@@ -1368,6 +1413,39 @@ public class MarkdownView extends BaseComponent {
      */
     public final void setZoomBarVisible(boolean visible) {
         zoomBarVisible.set(visible);
+    }
+
+    /**
+     * Whether the view sizes itself to its content instead of scrolling, false by default. While true, its preferred
+     * width is the document's widest line, at most the view's maximum width, its preferred height that of the whole
+     * document at the width it gets, it shows no scroll bars, and the mouse wheel goes on to its parent. A change
+     * applies at the next layout. See <em>Fitted to the content</em> in the class description.
+     *
+     * @return the property of the fit mode
+     * @since 1.1.0-RC3
+     */
+    public final BooleanProperty fitToContentProperty() {
+        return fitToContent;
+    }
+
+    /**
+     * Returns whether the view sizes itself to its content.
+     *
+     * @return true while it does; false, the default, while it scrolls
+     * @since 1.1.0-RC3
+     */
+    public final boolean isFitToContent() {
+        return fitToContent.get();
+    }
+
+    /**
+     * Switches the fit mode on or off, see {@link #fitToContentProperty()}.
+     *
+     * @param fit true to size the view to its content
+     * @since 1.1.0-RC3
+     */
+    public final void setFitToContent(boolean fit) {
+        fitToContent.set(fit);
     }
 
     /**
@@ -2703,6 +2781,24 @@ public class MarkdownView extends BaseComponent {
     }
 
     /**
+     * Switches the scroll pane between scrolling the document and showing it whole: fitted to its content, the view
+     * shows no scroll bars and its scroll pane gives the document the height of the visible area, so there is nothing
+     * to scroll, and the images lose their height limit before the view is measured (see {@link #layoutChildren()}).
+     */
+    private void applyFitToContent() {
+        boolean fitted = fitToContent.get();
+        ScrollPane.ScrollBarPolicy policy = fitted ? ScrollPane.ScrollBarPolicy.NEVER
+                : ScrollPane.ScrollBarPolicy.AS_NEEDED;
+        scrollPane.setVbarPolicy(policy);
+        scrollPane.setHbarPolicy(policy);
+        scrollPane.setFitToHeight(fitted);
+        if (fitted) {
+            images.setVisibleHeight(0);
+        }
+        requestLayout();
+    }
+
+    /**
      * The zoom bar on top, as high as it asks to be, while it is visible; the scroll pane below it fills the rest.
      */
     @Override
@@ -2717,8 +2813,10 @@ public class MarkdownView extends BaseComponent {
             top += barHeight;
             height -= barHeight;
         }
-        // Known here, before the scroll pane lays the document out: the visible height limits the images' size.
-        images.setVisibleHeight(height - scrollPane.snappedTopInset() - scrollPane.snappedBottomInset());
+        // Known here, before the scroll pane lays the document out: the visible height limits the images' size. Not in
+        // a view fitted to its content, whose visible height is the document's own: 0, no limit.
+        images.setVisibleHeight(fitToContent.get() ? 0
+                : height - scrollPane.snappedTopInset() - scrollPane.snappedBottomInset());
         scrollPane.resizeRelocate(left, top, width, height);
         documentZoom.restoreReadingPosition();
         // After the reading position: the search marks what lies near the visible area where the document now is.
@@ -2727,19 +2825,73 @@ public class MarkdownView extends BaseComponent {
 
     // The view scrolls, so its size does not follow its content: a long paragraph would otherwise ask its parent
     // for the width of the whole paragraph on one line. Fixed preferred sizes, like a TextArea's, and small minimum
-    // ones let the layout decide.
+    // ones let the layout decide. Fitted to its content, it shows its document whole instead, and its preferred size
+    // is the document's.
 
+    /**
+     * Horizontal while the view is fitted to its content: its height depends on the width it gets, as a wrapping
+     * text's does. None otherwise: the view's preferred size is fixed.
+     */
+    @Override
+    public Orientation getContentBias() {
+        return fitToContent.get() ? Orientation.HORIZONTAL : null;
+    }
+
+    /**
+     * The fixed width; fitted to its content, the document's widest line, see {@link #fittedWidth()}.
+     */
     @Override
     protected double computePrefWidth(double height) {
+        if (fitToContent.get()) {
+            return fittedWidth();
+        }
         return snappedLeftInset() + PREF_WIDTH + snappedRightInset();
     }
 
     /**
-     * The fixed height of the document plus the zoom bar's while it is visible.
+     * The fixed height of the document plus the zoom bar's while it is visible; fitted to its content, the document's
+     * height at the width, see {@link #fittedHeight(double)}. A width beyond the preferred one wraps no line more, so
+     * the view measures at its preferred width there: a parent that asks at its own width and gives the view its
+     * preferred width, as a list cell does with its graphic, gets the height the view takes.
      */
     @Override
     protected double computePrefHeight(double width) {
-        return snappedTopInset() + (zoomBarVisible.get() ? zoomBarHeight() : 0) + PREF_HEIGHT + snappedBottomInset();
+        double bar = zoomBarVisible.get() ? zoomBarHeight() : 0;
+        if (fitToContent.get()) {
+            double preferred = prefWidth(-1);
+            double measured = width < 0 ? preferred : Math.min(width, preferred);
+            return snappedTopInset() + bar + fittedHeight(measured) + snappedBottomInset();
+        }
+        return snappedTopInset() + bar + PREF_HEIGHT + snappedBottomInset();
+    }
+
+    /**
+     * The view's width fitted to its content: the document's widest line, as wide as its blocks ask to be unwrapped,
+     * with the scroll pane's insets and the view's; at least as wide as the zoom bar's minimum while it is visible, and
+     * at most the view's maximum width, while one is set.
+     */
+    private double fittedWidth() {
+        double sides = snappedLeftInset() + snappedRightInset();
+        double width = sides + scrollPane.snappedLeftInset() + snapSizeX(zoomBox.prefWidth(-1))
+                + scrollPane.snappedRightInset();
+        if (zoomBarVisible.get()) {
+            width = Math.max(width, sides + zoomBar.minWidth(-1));
+        }
+        double max = getMaxWidth();
+        return max >= 0 ? Math.min(width, max) : width;
+    }
+
+    /**
+     * The height of the view's scroll pane fitted to its content at a width of the view: the document's height at the
+     * width of the visible area, as the zoom box measures it, with the scroll pane's insets.
+     *
+     * @param width the view's width
+     */
+    private double fittedHeight(double width) {
+        double visibleWidth = width - snappedLeftInset() - snappedRightInset() - scrollPane.snappedLeftInset()
+                - scrollPane.snappedRightInset();
+        return scrollPane.snappedTopInset() + snapSizeY(zoomBox.prefHeight(Math.max(0, visibleWidth)))
+                + scrollPane.snappedBottomInset();
     }
 
     /**
@@ -2754,8 +2906,15 @@ public class MarkdownView extends BaseComponent {
         return snappedLeftInset() + MIN_SIZE + snappedRightInset();
     }
 
+    /**
+     * Small; fitted to its content, the insets alone, as a {@code TextFlow}'s: never more than the preferred height of
+     * a short text, and the content is not measured twice.
+     */
     @Override
     protected double computeMinHeight(double width) {
+        if (fitToContent.get()) {
+            return snappedTopInset() + snappedBottomInset();
+        }
         return snappedTopInset() + MIN_SIZE + snappedBottomInset();
     }
 }

@@ -6,6 +6,10 @@ someone who uses the library. The sections follow [Keep a Changelog](https://kee
 
 ## [Unreleased]
 
+### Added
+
+- `MarkdownView.fitToContent`: the view sizes itself to its text, without scroll bars.
+
 ### Fixed
 
 - `SettingsDialog` shows the given title when no resource bundle holds it, not "Settings".

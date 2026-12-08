@@ -39,9 +39,12 @@ import static org.junit.jupiter.api.Assertions.assertNotSame;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.karthu.fx.markdown.MarkdownTestSupport.assertShowsWholeDocument;
+import static org.karthu.fx.markdown.MarkdownTestSupport.document;
 import static org.karthu.fx.markdown.MarkdownTestSupport.image;
 import static org.karthu.fx.markdown.MarkdownTestSupport.images;
 import static org.karthu.fx.markdown.MarkdownTestSupport.layOut;
+import static org.karthu.fx.markdown.MarkdownTestSupport.layOutFitted;
 import static org.karthu.fx.markdown.MarkdownTestSupport.paragraphs;
 import static org.karthu.fx.markdown.MarkdownTestSupport.relayOut;
 import static org.karthu.fx.markdown.MarkdownTestSupport.sceneBounds;
@@ -139,6 +142,32 @@ class MarkdownViewImagesTest {
         assertEquals(visible / 20, image.getWidth(), 0.5, "width");
         // The node's bounds are floats.
         assertEquals(Math.rint(image.getWidth()), image.getWidth(), 1e-4, "width in whole screen pixels");
+    }
+
+    @Test
+    @DisplayName("fitted to its content, the view's height limits no image: a tall image shows at its size after a short"
+            + " text, a wide one shrinks to the width")
+    void fittedViewLimitsImagesByTheWidthOnly() {
+        MarkdownView view = viewWithImages(Map.of("tall.png", png(100, 400, RED), "wide.png", png(1600, 400, BLUE)),
+                1.0);
+        view.setZoomBarVisible(false);
+        view.setFitToContent(true);
+        view.setMaxWidth(300);
+        view.setMarkdown("Short.");
+        layOutFitted(view);
+
+        view.setMarkdown("![tall](tall.png)\n\n![wide](wide.png)");
+        relayOut(view);
+
+        List<ImageView> images = images(view);
+        Bounds tall = images.get(0).getLayoutBounds();
+        Bounds wide = images.get(1).getLayoutBounds();
+        assertEquals(100, tall.getWidth(), "the tall image's width");
+        assertEquals(400, tall.getHeight(), "the tall image's height");
+        assertEquals(document(view).getWidth() - document(view).snappedLeftInset()
+                - document(view).snappedRightInset(), wide.getWidth(), 0.5, "the wide image, the text's width");
+        assertEquals(wide.getWidth() / 4, wide.getHeight(), 0.5, "its aspect ratio");
+        assertShowsWholeDocument(view);
     }
 
     @Test

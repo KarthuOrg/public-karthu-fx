@@ -145,6 +145,7 @@ Keep these; most mistakes come from breaking one of them.
 | A field that searches the text of a `MarkdownView` | `SearchInput`, connected with `search(view)` |
 | A value that comes from a variable instead of being typed | the input's `FieldBinding` |
 | Rendered Markdown (help texts, release notes, documentation) | `MarkdownView` |
+| Short Markdown texts one below the other in a list, such as chat messages or comments, each as large as its text | `MarkdownView` with `setFitToContent(true)` |
 | A message, a question, a one-line text prompt | `CustomDialog` |
 | A settings window with categories | `SettingsDialog` with a `SettingsModel` |
 | On/off | `ToggleSwitch` |
@@ -480,11 +481,32 @@ view.setContextMenuCallback((items, place) -> {
   no computing against the view's width. Not a number, the default, keeps the theme's 14 pixels.
   Do not pad the view or a box around it for this.
 - The view scrolls by itself: do not put it into a `ScrollPane`. Give it the room it may grow into
-  (`VBox.setVgrow(view, Priority.ALWAYS)`).
+  (`VBox.setVgrow(view, Priority.ALWAYS)`). A view fitted to its content (below) does not scroll.
 - It renders a subset of CommonMark with GFM tables and GFM task lists; raw HTML shows as source.
 - Task list items (`- [ ] open`, `- [x] done`) show as check boxes the reader cannot tick: the
   view never changes its text and has no event for a click on them. Their tooltip, also the
   screen reader's text, is `setTaskOpenText` and `setTaskDoneText`.
+
+From 1.1.0-RC3 on, a Markdown text among others in a list, such as a chat message, is sized to its
+text instead of scrolling:
+
+```java
+MarkdownView message = new MarkdownView("A short **message** with `code`.");
+message.setFitToContent(true);
+message.setZoomBarVisible(false);
+message.setMaxWidth(480);
+VBox card = new VBox(message);
+card.setFillWidth(false);
+```
+
+- Fitted, the view is as high as its whole document at the width it gets, and as wide as its
+  widest line up to `setMaxWidth`: a short text gives a narrow view, a long one wraps at the
+  maximum. It follows a new text, width or zoom by itself; set no sizes of your own.
+- It shows no scroll bars and hands the mouse wheel on, so the list around it scrolls. A code block
+  or a table wider than the view still scrolls sideways inside it.
+- A parent that stretches its children makes the view as wide as the parent allows: put it into a
+  box that gives it its preferred width, such as a `VBox` with `setFillWidth(false)`.
+- The list that holds such views, a `ListView` or a `VBox` in a `ScrollPane`, scrolls them.
 
 ### Search in a Markdown view
 

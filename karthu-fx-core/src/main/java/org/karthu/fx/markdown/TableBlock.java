@@ -15,7 +15,7 @@ import java.util.OptionalInt;
  * The block of a table in the document. It gives its table ({@link MarkdownTable}) the document's width, or the
  * table's minimum width when that is wider: the columns cannot be narrower than their longest words. A wider table
  * scrolls sideways under a horizontal bar below it, as a long line of a code block does, and the block is as tall as
- * the table and the bar, so the bar covers no row.
+ * the table and the bar, so the bar covers no row. Its preferred width is the table's, every cell on one line.
  *
  * <p>The table never scrolls by itself (see {@link MarkdownTable}), so the block does it: it moves the table, clipped
  * to the block, by the bar's value. The vertical part of every scroll event over the block goes on to the document,
@@ -74,9 +74,12 @@ final class TableBlock extends Region implements Searchable {
         return snappedLeftInset() + snappedRightInset();
     }
 
+    /**
+     * The table's preferred width, every cell on one line: what a view fitted to its content asks for.
+     */
     @Override
     protected double computePrefWidth(double height) {
-        return snappedLeftInset() + table.minWidth(-1) + snappedRightInset();
+        return snappedLeftInset() + table.prefWidth(-1) + snappedRightInset();
     }
 
     @Override

@@ -296,9 +296,9 @@ final class DocumentImages {
 
     /**
      * Sets the height of the view's visible area, which the view knows in its layout before its scroll pane lays the
-     * document out.
+     * document out; 0, no limit, in a view fitted to its content, whose visible height is the document's own.
      *
-     * @param height the height in the scene's pixels
+     * @param height the height in the scene's pixels; 0 for no limit
      */
     void setVisibleHeight(double height) {
         if (height != visibleHeight) {
