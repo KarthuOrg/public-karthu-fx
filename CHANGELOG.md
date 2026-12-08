@@ -12,6 +12,7 @@ someone who uses the library. The sections follow [Keep a Changelog](https://kee
 - The agent guide's settings sample stores only in `onApply`, not again after OK.
 - `SettingsDialog`: the first change turns Apply on, and a change back turns it off.
 - `SettingsDialog`: closing the window puts the values back, as Cancel does.
+- `MarkdownView`: coloured code with a long line leaves no empty room below its lines.
 
 ## [1.1.0-RC2] - 2026-12-08
 
