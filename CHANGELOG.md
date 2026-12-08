@@ -18,6 +18,8 @@ someone who uses the library. The sections follow [Keep a Changelog](https://kee
 - `MarkdownView.fitToContent`: the view sizes itself to its text, without scroll bars.
 - Package `org.karthu.fx.chat`: `ChatView` shows the open room of a `ChatModel` (persons, rooms,
   messages, texts) as message cards in a virtual list, under a header with presence.
+- `ChatView.onDelete`: the reader deletes their own messages after a confirmation, by the trash
+  or the cards' context menu, which also copies a message's text.
 
 ### Fixed
 
