@@ -15,7 +15,8 @@ someone who uses the library. The sections follow [Keep a Changelog](https://kee
   look, and tells a screen reader its role, text and state.
 - `SideBarTab.badge`, a count on the tab's stripe button, and `SideBar.menuButtonVisible`, which
   leaves out the header's menu button.
-- `MarkdownView.fitToContent`: the view sizes itself to its text, without scroll bars.
+- `MarkdownView.fitToContent`: the view sizes itself to its text, without scroll bars; a code
+  block's copy button covers no code.
 - A chat, package `org.karthu.fx.chat`: `ChatList`, the reader's conversations for a side bar tab,
   and `ChatView`, one conversation, both on a `ChatModel` that the application fills.
 - `ChatList`: unread counts, presence, a search, the reader's own folders (`ChatLayout`) and the
@@ -38,7 +39,6 @@ someone who uses the library. The sections follow [Keep a Changelog](https://kee
   leaves it as it was.
 - `CustomDialog`: closing a dialog shown again answers Cancel, not the earlier answer.
 - A label in a `TreeView` cell keeps its own text colour in the theme.
-- `MarkdownView` fitted to its content: a code block's copy button covers no code.
 
 ## [1.1.0-RC2] - 2026-12-08
 
