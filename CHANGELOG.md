@@ -10,6 +10,8 @@ someone who uses the library. The sections follow [Keep a Changelog](https://kee
 
 - `SettingsDialog` shows the given title when no resource bundle holds it, not "Settings".
 - The agent guide's settings sample stores only in `onApply`, not again after OK.
+- `SettingsDialog`: the first change turns Apply on, and a change back turns it off.
+- `SettingsDialog`: closing the window puts the values back, as Cancel does.
 
 ## [1.1.0-RC2] - 2026-12-08
 

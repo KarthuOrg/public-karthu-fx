@@ -62,8 +62,9 @@ import org.karthu.fx.theme.ThemeManager;
  * <p>The dialog stores nothing itself. Its controls change the model's entries as the user edits them, and the
  * application keeps the values in its {@linkplain Builder#onApply(Runnable) apply callback}: <em>Apply</em> calls it,
  * and so does <em>OK</em> when a value changed since the dialog opened or since the last <em>Apply</em>.
- * <em>Cancel</em> puts back the values of that moment. The result of {@link #showAndWait()} only says how the user
- * closed the dialog: after {@link SettingsDialogResult#OK} nothing is left to store.</p>
+ * <em>Cancel</em> and the window's close button put back the values of that moment. The result of
+ * {@link #showAndWait()} only says how the user closed the dialog: after {@link SettingsDialogResult#OK} nothing is
+ * left to store.</p>
  */
 public class SettingsDialog {
 
@@ -98,6 +99,7 @@ public class SettingsDialog {
         dialogStage.initModality(Modality.APPLICATION_MODAL);
         dialogStage.setResizable(true);
         dialogStage.setTitle(resolveTitle(builder.title));
+        dialogStage.setOnCloseRequest(e -> discardChanges());
 
         if (builder.owner != null) {
             dialogStage.initOwner(builder.owner);
@@ -213,7 +215,8 @@ public class SettingsDialog {
      * store them there, not again after this method returns.
      *
      * @return {@link SettingsDialogResult#OK} when the user closed the dialog with <em>OK</em>,
-     *         {@link SettingsDialogResult#CANCEL} otherwise; values applied with <em>Apply</em> before stay applied
+     *         {@link SettingsDialogResult#CANCEL} for <em>Cancel</em> or the window's close button, which put back
+     *         the values of the last <em>Apply</em> or those the dialog opened with
      */
     public SettingsDialogResult showAndWait() {
         dialogStage.showAndWait();
@@ -388,8 +391,8 @@ public class SettingsDialog {
             case STRING -> {
                 SettingEntry<String> stringEntry = (SettingEntry<String>) entry;
                 TextField textField = new TextField(stringEntry.getValue());
-                textField.textProperty().addListener(createDirtyListener());
                 textField.textProperty().addListener((obs, oldVal, newVal) -> stringEntry.setValue(newVal));
+                textField.textProperty().addListener(createDirtyListener());
                 stringEntry.valueProperty().addListener((obs, oldVal, newVal) -> {
                     if (!textField.getText().equals(newVal)) {
                         textField.setText(newVal);
@@ -401,8 +404,8 @@ public class SettingsDialog {
                 SettingEntry<Boolean> boolEntry = (SettingEntry<Boolean>) entry;
                 CheckBox checkBox = new CheckBox(model.resolve(entry.getLabelKey()));
                 checkBox.setSelected(boolEntry.getValue());
-                checkBox.selectedProperty().addListener(createDirtyListener());
                 checkBox.selectedProperty().addListener((obs, oldVal, newVal) -> boolEntry.setValue(newVal));
+                checkBox.selectedProperty().addListener(createDirtyListener());
                 boolEntry.valueProperty().addListener((obs, oldVal, newVal) -> {
                     if (checkBox.isSelected() != newVal) {
                         checkBox.setSelected(newVal);
@@ -419,8 +422,8 @@ public class SettingsDialog {
                 Spinner<Integer> spinner = new Spinner<>(factory);
                 spinner.setEditable(true);
                 spinner.setPrefWidth(120);
-                spinner.valueProperty().addListener(createDirtyListener());
                 spinner.valueProperty().addListener((obs, oldVal, newVal) -> intEntry.setValue(newVal));
+                spinner.valueProperty().addListener(createDirtyListener());
                 intEntry.valueProperty().addListener((obs, oldVal, newVal) -> {
                     if (!intEntry.getValue().equals(factory.getValue())) {
                         factory.setValue(newVal);
@@ -433,8 +436,8 @@ public class SettingsDialog {
                 ComboBox<String> comboBox = new ComboBox<>(
                         FXCollections.observableArrayList(choiceEntry.getChoices()));
                 comboBox.setValue(choiceEntry.getValue());
-                comboBox.valueProperty().addListener(createDirtyListener());
                 comboBox.valueProperty().addListener((obs, oldVal, newVal) -> choiceEntry.setValue(newVal));
+                comboBox.valueProperty().addListener(createDirtyListener());
                 choiceEntry.valueProperty().addListener((obs, oldVal, newVal) -> {
                     if (!newVal.equals(comboBox.getValue())) {
                         comboBox.setValue(newVal);
@@ -446,8 +449,8 @@ public class SettingsDialog {
                 SettingEntry<String> secretEntry = (SettingEntry<String>) entry;
                 PasswordField passwordField = new PasswordField();
                 passwordField.setText(secretEntry.getValue());
-                passwordField.textProperty().addListener(createDirtyListener());
                 passwordField.textProperty().addListener((obs, oldVal, newVal) -> secretEntry.setValue(newVal));
+                passwordField.textProperty().addListener(createDirtyListener());
                 secretEntry.valueProperty().addListener((obs, oldVal, newVal) -> {
                     if (!passwordField.getText().equals(newVal)) {
                         passwordField.setText(newVal);
@@ -459,8 +462,8 @@ public class SettingsDialog {
                 SettingEntry<LocalDate> dateEntry = (SettingEntry<LocalDate>) entry;
                 DatePicker datePicker = new DatePicker(dateEntry.getValue());
                 datePicker.setPrefWidth(180);
-                datePicker.valueProperty().addListener(createDirtyListener());
                 datePicker.valueProperty().addListener((obs, oldVal, newVal) -> dateEntry.setValue(newVal));
+                datePicker.valueProperty().addListener(createDirtyListener());
                 dateEntry.valueProperty().addListener((obs, oldVal, newVal) -> {
                     if (!java.util.Objects.equals(datePicker.getValue(), newVal)) {
                         datePicker.setValue(newVal);
@@ -498,6 +501,10 @@ public class SettingsDialog {
 
     // --- Dirty tracking ---
 
+    /**
+     * Turns Apply on while a value differs from the last applied ones. A control adds it after the listener that hands
+     * its value to the entry, so the check compares the new value.
+     */
     private <T> ChangeListener<T> createDirtyListener() {
         return (obs, oldVal, newVal) -> applyButton.setDisable(!model.isDirty(currentSnapshot));
     }
@@ -513,9 +520,14 @@ public class SettingsDialog {
     }
 
     private void handleCancel() {
+        discardChanges();
+        dialogStage.close();
+    }
+
+    /** Cancel and the window's close button: the values of the last Apply, or those the dialog opened with, again. */
+    private void discardChanges() {
         result = SettingsDialogResult.CANCEL;
         model.restore(currentSnapshot);
-        dialogStage.close();
     }
 
     private void handleApply() {
@@ -619,9 +631,9 @@ public class SettingsDialog {
         /**
          * Sets the callback that applies the values, the one place where the application stores them. It runs when
          * the user clicks <em>Apply</em>, and when the user clicks <em>OK</em> after changing a value since the dialog
-         * opened or since the last <em>Apply</em>; once per click, never on <em>Cancel</em>. When it runs, the model's
-         * entries hold the values the user chose. An application that stores here does not store again after
-         * {@link SettingsDialog#showAndWait()} returns {@link SettingsDialogResult#OK}.
+         * opened or since the last <em>Apply</em>; once per click, never on <em>Cancel</em> or when the user closes the
+         * window. When it runs, the model's entries hold the values the user chose. An application that stores here
+         * does not store again after {@link SettingsDialog#showAndWait()} returns {@link SettingsDialogResult#OK}.
          *
          * @param onApply the callback, or null for none (the default)
          * @return this builder

@@ -773,8 +773,9 @@ new SettingsDialog.Builder()
   `model.snapshot()` gives every value by its key, `model.restore(map)` puts stored values back
   before the dialog opens.
 - `onApply` is the one place to store. It runs on *Apply*, and on *OK* when a value changed
-  since the dialog opened or since the last *Apply*; *Cancel* puts back the values of that
-  moment. Do not store again when `showAndWait()` returns `SettingsDialogResult.OK`.
+  since the dialog opened or since the last *Apply*; *Cancel* and the window's close button
+  put back the values of that moment. Do not store again when `showAndWait()` returns
+  `SettingsDialogResult.OK`.
 - Entry kinds: `ofString`, `ofBoolean`, `ofInteger`, `ofChoice`, `ofSecret`, `ofDateTime`,
   `ofPath`. Each has a variant with a description. `ofPath` takes a `PathMode` and a list of
   `PathFilter`s and shows a `PathInput`; its value is the path's text, empty for no path.
