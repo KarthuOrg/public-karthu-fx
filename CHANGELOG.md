@@ -22,6 +22,7 @@ someone who uses the library. The sections follow [Keep a Changelog](https://kee
 - `NavigationTree` in `SELECTION` mode folds a folder on the click, not on the press: a drag
   leaves it as it was.
 - `CustomDialog`: closing a dialog shown again answers Cancel, not the earlier answer.
+- A label in a `TreeView` cell keeps its own text colour in the theme.
 
 ## [1.1.0-RC2] - 2026-12-08
 

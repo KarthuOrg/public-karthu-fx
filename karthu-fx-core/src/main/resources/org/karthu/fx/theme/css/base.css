@@ -914,11 +914,15 @@
     -fx-background-color: -fx-selection-color;
 }
 
-.tree-view .tree-cell:selected .text {
+/* The cell's own text only, a child of the cell: a label's text fill is
+ * the fill of its text node, so a rule on every text in the cell would
+ * take the colour a label in the cell's graphic sets for itself, such as
+ * white initials on a coloured circle. */
+.tree-view .tree-cell:selected > .text {
     -fx-fill: -fx-selection-text-color;
 }
 
-.tree-view .tree-cell .text {
+.tree-view .tree-cell > .text {
     -fx-fill: -fx-text-color;
 }
 
