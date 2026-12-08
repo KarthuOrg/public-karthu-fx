@@ -28,7 +28,7 @@ public class SettingsDialogShowcaseController {
     @FXML private Button openDialogBtn;
     @FXML private Label resultLabel;
 
-    /** The values applied last, or null before the first Apply or OK. */
+    /** The values applied last, or null before the first Apply or OK after a change. */
     private Map<String, Object> appliedValues;
 
     @FXML
@@ -171,8 +171,8 @@ public class SettingsDialogShowcaseController {
                 .build()
                 .showAndWait();
 
+        // OK after a change has run onApply already: nothing is left to keep here.
         if (dialogResult == SettingsDialogResult.OK) {
-            appliedValues = model.snapshot();
             resultLabel.setText("OK — Density: " + density.getValue()
                     + ", Font: " + fontFamily.getValue()
                     + ", Size: " + fontSize.getValue()

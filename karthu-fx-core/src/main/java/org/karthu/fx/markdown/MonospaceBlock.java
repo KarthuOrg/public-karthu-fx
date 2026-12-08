@@ -520,9 +520,14 @@ final class MonospaceBlock extends StackPane implements Searchable {
             return Orientation.HORIZONTAL;
         }
 
+        /**
+         * The content's height at its own width, where the pane lays it out, plus the bar when it is wider than the
+         * pane. The skin would ask the content for its height at the pane's width, where a text flow of several runs
+         * wraps: the block would be as tall as wrapped text and show the unwrapped lines with empty room below.
+         */
         @Override
         protected double computePrefHeight(double width) {
-            double height = super.computePrefHeight(width);
+            double height = super.computePrefHeight(-1);
             if (width >= 0 && getContent() != null
                     && getContent().prefWidth(-1) > width - snappedLeftInset() - snappedRightInset()) {
                 height += horizontalBarHeight();
