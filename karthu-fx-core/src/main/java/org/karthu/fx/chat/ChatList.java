@@ -85,7 +85,7 @@ import java.util.function.Function;
  *       that starts the drag of a room opens the room, as any press does.</li>
  *   <li><b>The context menu</b> of a row, by a right click, which neither selects the row nor opens its room, or by the
  *       menu key and Shift+F10 on the row with the keyboard focus. A room's: <i>Move to folder</i> with every folder by
- *       its path, such as <i>Family / School</i>, but the one the room lies in; <i>New folder...</i>, which makes a
+ *       its path, such as <i>Family / School</i>, the one the room lies in disabled; <i>New folder...</i>, which makes a
  *       folder at the top level and moves the room into it; <i>Remove from folder</i>, to the top level, while the room
  *       lies in a folder. A folder's: <i>Move folder to</i> with <i>Top level</i> while the folder lies in another, and
  *       every folder by its path but itself, those inside it and the one it lies in; <i>Rename...</i>;

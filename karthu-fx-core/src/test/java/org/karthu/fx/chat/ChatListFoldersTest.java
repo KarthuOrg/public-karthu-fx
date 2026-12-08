@@ -562,8 +562,8 @@ class ChatListFoldersTest {
     }
 
     @Test
-    @DisplayName("a room's context menu: Move to folder with every folder by its path but the one the room lies in, New"
-            + " folder..., and Remove from folder while it lies in a folder")
+    @DisplayName("a room's context menu: Move to folder with every folder by its path, the one the room lies in"
+            + " disabled, New folder..., and Remove from folder while it lies in a folder")
     void roomMenu() {
         Sample sample = new Sample();
 
@@ -574,8 +574,13 @@ class ChatListFoldersTest {
                 entries(submenu(anna, "Move to folder")));
         assertTrue(entry(anna.getItems(), "Remove from folder").isDisable());
 
+        assertTrue(submenu(anna, "Move to folder").stream().noneMatch(MenuItem::isDisable));
+
         ContextMenu ben = rightClick(sample.list, "Ben");
-        assertEquals(List.of("Home / School", "Home / Music", "Work"), entries(submenu(ben, "Move to folder")));
+        assertEquals(List.of("Home", "Home / School", "Home / Music", "Work"),
+                entries(submenu(ben, "Move to folder")));
+        assertTrue(entry(submenu(ben, "Move to folder"), "Home").isDisable(), "the room's own folder");
+        assertFalse(entry(submenu(ben, "Move to folder"), "Work").isDisable());
         assertFalse(entry(ben.getItems(), "Remove from folder").isDisable());
     }
 

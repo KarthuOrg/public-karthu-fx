@@ -308,8 +308,8 @@ final class ListActions {
     }
 
     /**
-     * The entries for a room, by its id: <i>Move to folder</i> with every folder but the one the room lies in,
-     * <i>New folder...</i> and <i>Remove from folder</i>, disabled where they would change nothing.
+     * The entries for a room, by its id: <i>Move to folder</i> with every folder by its path, the one the room lies in
+     * disabled, <i>New folder...</i> and <i>Remove from folder</i>, disabled where they would change nothing.
      */
     private List<MenuItem> roomEntries(String id) {
         ChatTexts texts = model.getTexts();
@@ -318,11 +318,11 @@ final class ListActions {
         ChatFolder in = parent == null ? layout.top : parent;
         Menu move = new Menu(texts.getMoveToFolderText());
         for (ChatFolder folder : layout.folders()) {
-            if (folder != in) {
-                move.getItems().add(moveEntry(ListLayout.path(folder), id, folder));
-            }
+            MenuItem entry = moveEntry(ListLayout.path(folder), id, folder);
+            entry.setDisable(folder == in);
+            move.getItems().add(entry);
         }
-        move.setDisable(move.getItems().isEmpty());
+        move.setDisable(move.getItems().stream().allMatch(MenuItem::isDisable));
         MenuItem newFolder = new MenuItem(texts.getNewFolderText());
         newFolder.setOnAction(event -> askName(texts.getNewFolderTitleText(), "", name -> list.change(() -> {
             ListLayout now = list.folders();
