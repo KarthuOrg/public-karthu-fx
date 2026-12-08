@@ -1,6 +1,8 @@
 package org.karthu.fx.showcase.controller.showcase;
 
 import javafx.beans.binding.Bindings;
+import javafx.beans.property.IntegerProperty;
+import javafx.beans.property.SimpleIntegerProperty;
 import javafx.collections.FXCollections;
 import javafx.fxml.FXML;
 import javafx.geometry.Side;
@@ -22,12 +24,16 @@ import org.kordamp.ikonli.Ikon;
 import org.kordamp.ikonli.bootstrapicons.BootstrapIcons;
 import org.kordamp.ikonli.javafx.FontIcon;
 
+import java.util.HashSet;
+import java.util.Set;
+
 /**
  * Showcase page of the side bar: an example window with a side bar of three tabs beside the application's content.
  * <i>Project</i> is a navigation tree of a project's files that opens a file on a double click or Enter, <i>Guide</i>
- * a navigation tree of a guide's chapters and pages that opens a page when the user selects it, and <i>Notes</i> a list
- * of the application's own with a header button and a menu item of its tab. A switch moves the side bar to the other
- * side of the content, and read-outs name what was opened and the state an application would keep.
+ * a navigation tree of a guide's chapters and pages that opens a page when the user selects it, its stripe button's
+ * badge counting the pages not opened yet, and <i>Notes</i> a list of the application's own with a header button and a
+ * menu item of its tab. A switch moves the side bar to the other side of the content, and read-outs name what was
+ * opened and the state an application would keep.
  */
 public class SideBarShowcaseController {
 
@@ -37,6 +43,10 @@ public class SideBarShowcaseController {
     @FXML private Label stateLabel;
 
     private final SideBar sideBar = new SideBar();
+    /** The guide's pages the user has opened, by name: read, so that the guide's badge no longer counts them. */
+    private final Set<String> readGuidePages = new HashSet<>();
+    /** The guide's pages the user has not opened yet, the count of the guide tab's badge. */
+    private final IntegerProperty unreadGuidePages = new SimpleIntegerProperty(this, "unreadGuidePages");
 
     @FXML
     private void initialize() {
@@ -52,6 +62,9 @@ public class SideBarShowcaseController {
     private void fillSideBar() {
         SideBarTab project = new SideBarTab("project", "Project", BootstrapIcons.FOLDER2, projectTree());
         SideBarTab guide = new SideBarTab("guide", "Guide", BootstrapIcons.BOOK, guideTree());
+        // The pages not read yet, as a chat list's unread messages: the stripe shows them while collapsed too.
+        guide.badgeProperty().bind(unreadGuidePages);
+        guide.setBadgeTextFormat("{0} unread");
         ListView<String> notesList = notesList();
         SideBarTab notes = new SideBarTab("notes", "Notes", BootstrapIcons.STICKY, notesList);
         // The tab's own action, a button of its header, as the list offers none, and its own item in its menu.
@@ -118,7 +131,7 @@ public class SideBarShowcaseController {
 
     /**
      * The tab <i>Guide</i>: a guide's chapters and pages, opened as soon as the user selects them. A chapter has no
-     * icon and opens nothing.
+     * icon and opens nothing. A page opened is read.
      */
     private NavigationTree<SampleEntry> guideTree() {
         TreeItem<SampleEntry> root = new TreeItem<>(SampleEntry.folder("Guide"));
@@ -130,8 +143,23 @@ public class SideBarShowcaseController {
         tree.setOpenMode(OpenMode.SELECTION);
         tree.setTextFunction(entry -> entry.name());
         tree.setIconFunction(entry -> entry.folder() ? null : BootstrapIcons.FILE_TEXT);
-        tree.setOnOpen(entry -> opened(entry, "Guide"));
+        tree.setOnOpen(entry -> {
+            opened(entry, "Guide");
+            if (!entry.folder() && readGuidePages.add(entry.name())) {
+                unreadGuidePages.set(unreadGuidePages.get() - 1);
+            }
+        });
+        unreadGuidePages.set(pages(root));
         return tree;
+    }
+
+    /** The count of the pages under a tree item: its entries that are no folders, at every depth. */
+    private static int pages(TreeItem<SampleEntry> item) {
+        int pages = 0;
+        for (TreeItem<SampleEntry> child : item.getChildren()) {
+            pages += child.getValue().folder() ? pages(child) : 1;
+        }
+        return pages;
     }
 
     /** The tab <i>Notes</i>: a list of the application's own, which takes no part in the side bar's contract. */

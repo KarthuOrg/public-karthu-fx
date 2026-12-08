@@ -3,6 +3,7 @@ package org.karthu.fx.sidebar;
 import javafx.application.Platform;
 import javafx.beans.property.DoubleProperty;
 import javafx.beans.property.SimpleDoubleProperty;
+import javafx.beans.property.SimpleIntegerProperty;
 import javafx.css.PseudoClass;
 import javafx.event.Event;
 import javafx.event.EventType;
@@ -33,9 +34,12 @@ import javafx.scene.layout.HBox;
 import javafx.scene.layout.Region;
 import javafx.scene.paint.Color;
 import javafx.scene.paint.Paint;
+import javafx.scene.text.Text;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.karthu.fx.command.CommandRegistry;
+import org.karthu.fx.theme.Appearance;
 import org.karthu.fx.theme.ThemeManager;
 import org.kordamp.ikonli.Ikon;
 import org.kordamp.ikonli.bootstrapicons.BootstrapIcons;
@@ -119,6 +123,86 @@ class SideBarTest {
         assertNull(files.getContent());
         assertThrows(NullPointerException.class, () -> new SideBarTab(null, "Files", null, null));
         assertThrows(IllegalArgumentException.class, () -> new SideBarTab(" ", "Files", null, null));
+    }
+
+    // --- Badge ---------------------------------------------------------------------------------------
+
+    @Test
+    @DisplayName("a tab's badge shows a positive count on its stripe button, nothing for zero or less, 99+ above 99")
+    void badgeOnTheStripeButton() {
+        SideBarTab chats = tab("chats", "Chats", BootstrapIcons.CHAT);
+        SideBarTab files = tab("files", "Files", BootstrapIcons.FOLDER);
+        SideBar sideBar = new SideBar();
+        sideBar.getTabs().addAll(chats, files);
+        laidOut(sideBar);
+
+        assertEquals(0, chats.getBadge(), "no count by default");
+        assertNull(shownBadge(stripeButtons(sideBar).get(0)), "and no badge");
+
+        chats.setBadge(3);
+        assertEquals("3", shownBadge(stripeButtons(sideBar).get(0)));
+        assertNull(shownBadge(stripeButtons(sideBar).get(1)), "on the tab's own button only");
+        chats.setBadge(99);
+        assertEquals("99", shownBadge(stripeButtons(sideBar).get(0)));
+        chats.setBadge(100);
+        assertEquals("99+", shownBadge(stripeButtons(sideBar).get(0)), "a large count shortened");
+        chats.setBadge(12345);
+        assertEquals("99+", shownBadge(stripeButtons(sideBar).get(0)));
+        chats.setBadge(0);
+        assertNull(shownBadge(stripeButtons(sideBar).get(0)), "zero shows nothing");
+        chats.setBadge(-4);
+        assertNull(shownBadge(stripeButtons(sideBar).get(0)), "nor does less");
+
+        SimpleIntegerProperty unread = new SimpleIntegerProperty(5);
+        chats.badgeProperty().bind(unread);
+        assertEquals("5", shownBadge(stripeButtons(sideBar).get(0)), "bound to the application's count");
+        unread.set(6);
+        assertEquals("6", shownBadge(stripeButtons(sideBar).get(0)));
+        chats.setIcon(BootstrapIcons.CHAT_DOTS);
+        assertEquals("6", shownBadge(stripeButtons(sideBar).get(0)), "the badge stays when the icon changes");
+        assertEquals(BootstrapIcons.CHAT_DOTS, ((FontIcon) stripeButtons(sideBar).get(0).getGraphic()).getIconCode());
+    }
+
+    @Test
+    @DisplayName("the badge's count stands in the stripe button's tooltip and accessible text, by a text the "
+            + "application translates, before the key of the tab's command")
+    void badgeInTooltipAndAccessibleText() {
+        SideBarTab chats = tab("chats", "Chats", BootstrapIcons.CHAT);
+        SideBar sideBar = new SideBar();
+        sideBar.getTabs().add(chats);
+        Scene scene = laidOut(sideBar);
+        ToggleButton button = stripeButtons(sideBar).get(0);
+
+        assertEquals("{0} new", chats.getBadgeTextFormat());
+        chats.setBadge(3);
+        assertEquals("Chats, 3 new", button.getTooltip().getText());
+        assertEquals("Chats, 3 new", button.getAccessibleText());
+        chats.setBadge(120);
+        assertEquals("Chats, 120 new", button.getTooltip().getText(), "the whole count, which the badge shortens");
+        assertEquals("Chats, 120 new", button.getAccessibleText());
+
+        chats.setTitle("Unterhaltungen");
+        chats.setBadgeTextFormat("{0} ungelesen");
+        assertEquals("Unterhaltungen, 120 ungelesen", button.getTooltip().getText());
+        assertEquals("Unterhaltungen, 120 ungelesen", button.getAccessibleText());
+
+        CommandRegistry registry = new CommandRegistry(scene);
+        sideBar.registerCommands(registry, registry.addGroup("view", "View"), "sidebar");
+        assertEquals("Unterhaltungen, 120 ungelesen (Alt+1)", button.getTooltip().getText(), "the key last");
+        assertEquals("Unterhaltungen, 120 ungelesen", button.getAccessibleText(), "no key in the accessible text");
+
+        chats.setBadge(0);
+        assertEquals("Unterhaltungen (Alt+1)", button.getTooltip().getText(), "no count, no text of it");
+        assertEquals("Unterhaltungen", button.getAccessibleText());
+        chats.setBadge(-1);
+        assertEquals("Unterhaltungen", button.getAccessibleText());
+
+        chats.setBadge(2);
+        chats.setBadgeTextFormat(null);
+        assertEquals("Unterhaltungen", button.getAccessibleText(), "no format, no text of the count");
+        chats.setBadgeTextFormat("{0} ungelesen");
+        chats.setTitle(null);
+        assertEquals("2 ungelesen", button.getAccessibleText(), "without a title the count's text alone");
     }
 
     // --- Open tab and collapsing ---------------------------------------------------------------------
@@ -660,6 +744,34 @@ class SideBarTest {
         assertEquals(List.of(false), stripeMarks(sideBar));
     }
 
+    @Test
+    @DisplayName("a side bar can leave out its menu button: the header keeps the title, the buttons and Hide, and a "
+            + "right click still opens the menu")
+    void withoutTheMenuButton() {
+        NavigationTree<String> tree = new NavigationTree<>(new TreeItem<>("root"));
+        SideBarTab pages = new SideBarTab("pages", "Pages", BootstrapIcons.BOOK, tree);
+        SideBarTab notes = tab("notes", "Notes", BootstrapIcons.STICKY);
+        SideBar sideBar = new SideBar();
+        sideBar.getTabs().addAll(pages, notes);
+        sideBar.setSelectedTab(pages);
+        laidOut(sideBar);
+
+        assertTrue(sideBar.isMenuButtonVisible(), "the menu button shows by default");
+        assertEquals(List.of("Pages", "Expand All", "Collapse All", "More", "Hide"), headerTexts(sideBar));
+
+        sideBar.setMenuButtonVisible(false);
+        assertEquals(List.of("Pages", "Expand All", "Collapse All", "Hide"), headerTexts(sideBar));
+        assertNull(sideBar.lookup(".side-bar-menu-button"));
+        rightClick(headerRow(sideBar).get(0));
+        assertEquals(List.of("Hide"), menuTexts(sideBar), "a right click on the header opens the menu");
+
+        click(stripeButton(sideBar, "Notes"));
+        assertEquals(List.of("Notes", "Hide"), headerTexts(sideBar), "for every tab");
+
+        sideBar.setMenuButtonVisible(true);
+        assertEquals(List.of("Notes", "More", "Hide"), headerTexts(sideBar), "back again");
+    }
+
     // --- Menu ----------------------------------------------------------------------------------------
 
     @Test
@@ -821,6 +933,54 @@ class SideBarTest {
         assertEquals(0, mirroredEdgeLine.getWidths().getRight());
     }
 
+    @Test
+    @DisplayName("the badge lies small on the stripe button's top right corner, its count in the accent's text colour "
+            + "on the accent colour, in both schemes, and leaves the button's size alone")
+    void badgeLook() {
+        for (Appearance appearance : List.of(Appearance.DARK, Appearance.LIGHT)) {
+            ThemeManager.setAppearance(appearance);
+            try {
+                SideBarTab chats = tab("chats", "Chats", BootstrapIcons.CHAT);
+                SideBarTab files = tab("files", "Files", BootstrapIcons.FOLDER);
+                chats.setBadge(7);
+                SideBar sideBar = new SideBar();
+                sideBar.getTabs().addAll(chats, files);
+                sideBar.setSelectedTab(chats);
+                Region accent = swatch("-fx-accent-color");
+                Region accentText = swatch("-fx-accent-text-color");
+                laidOut(sideBar, accent, accentText);
+
+                ToggleButton button = stripeButtons(sideBar).get(0);
+                Label badge = badge(button);
+                assertEquals(fill(accent), badge.getBackground().getFills().get(0).getFill(),
+                        appearance + ": the badge in the accent colour");
+                assertEquals(fill(accentText), ((Text) badge.lookup(".text")).getFill(),
+                        appearance + ": its count in the accent's text colour");
+                assertTrue(badge.getFont().getSize() < 12, "a small count: " + badge.getFont().getSize());
+                Bounds buttonBounds = sceneBounds(button);
+                Bounds badgeBounds = sceneBounds(badge);
+                assertEquals(buttonBounds.getMaxX(), badgeBounds.getMaxX(), 0.5, "at the button's right edge");
+                assertEquals(buttonBounds.getMinY(), badgeBounds.getMinY(), 0.5, "at its top");
+                assertTrue(badgeBounds.getHeight() <= buttonBounds.getHeight() / 2,
+                        "at most half as high as the button: " + badgeBounds.getHeight());
+                assertTrue(badgeBounds.getWidth() >= badgeBounds.getHeight(), "a single figure in a round badge");
+                assertEquals(28, button.getWidth(), "the button keeps its size");
+                assertEquals(28, button.getHeight());
+
+                chats.setBadge(100);
+                button = stripeButtons(sideBar).get(0);
+                badgeBounds = sceneBounds(badge(button));
+                assertEquals(buttonBounds.getMaxX(), badgeBounds.getMaxX(), 0.5, "99+ at the right edge too");
+                assertTrue(badgeBounds.getMinX() >= buttonBounds.getMinX(), "and within the button");
+                assertEquals("99+", badge(button).getText());
+                assertTrue(badge(button).getWidth() >= badge(button).prefWidth(-1), "not cut");
+                assertEquals(28, button.getWidth());
+            } finally {
+                ThemeManager.setAppearance(Appearance.DARK);
+            }
+        }
+    }
+
     // --- Helpers -------------------------------------------------------------------------------------
 
     /** A content that offers a menu item through the contract, and nothing else. */
@@ -909,6 +1069,17 @@ class SideBarTest {
             marks.add(button.isSelected());
         }
         return marks;
+    }
+
+    /** The badge of a stripe button, laid out with it by {@link #stripeButtons(SideBar)}; null for none. */
+    private static Label badge(ToggleButton button) {
+        return (Label) button.lookup(".side-bar-badge");
+    }
+
+    /** The text of the badge a stripe button shows; null while it shows none. */
+    private static String shownBadge(ToggleButton button) {
+        Label badge = badge(button);
+        return badge == null || !badge.isVisible() ? null : badge.getText();
     }
 
     /** The stripe: the column of the tabs' buttons. */

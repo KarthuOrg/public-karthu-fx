@@ -6,6 +6,11 @@ someone who uses the library. The sections follow [Keep a Changelog](https://kee
 
 ## [Unreleased]
 
+### Added
+
+- `SideBarTab.badge`, a count on the tab's stripe button, and `SideBar.menuButtonVisible`, which
+  leaves out the header's menu button.
+
 ## [1.1.0-RC2] - 2026-12-08
 
 The second release candidate of 1.1.0. Details of each component: `docs/components.md`.

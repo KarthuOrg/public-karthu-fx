@@ -445,10 +445,18 @@ dependency.
   the order of their stripe buttons. The application adds, removes and hides tabs at any time; a
   hidden tab has no button, and removing or hiding the open tab collapses the side bar and selects
   no tab. The user does not reorder them.
+- **Badge.** A tab's `badge` (from 1.1.0-RC3), a count such as unread messages, shows as a small
+  round badge on the top right corner of its stripe button while it is positive, also while the
+  side bar is collapsed; zero or less shows none, and a count above 99 shows as *99+*. The
+  application sets the count or binds it to its own. The tab's `badgeTextFormat` (*{0} new*) says
+  what the count counts: the stripe button's tooltip and accessible text add it with the whole
+  count, *Chats, 3 new (Alt+1)*, so that a screen reader names it too.
 - **Header and menu.** The panel's header is one row: the tab's title, the tab's own buttons, the
   content's buttons, the three-dot menu button and the hide button. The menu, which the menu button
   opens and a right click on the header or on a stripe button too, lists the tab's items, the
-  content's items and, below a separator, *Hide*. Buttons follow the toolbar rule in
+  content's items and, below a separator, *Hide*. A side bar whose menus hold only *Hide* leaves the
+  menu button out with `menuButtonVisible` false (from 1.1.0-RC3); a right click still opens the
+  menu. Buttons follow the toolbar rule in
   [`STYLEGUIDE.md`](../STYLEGUIDE.md): actions first, view options next, settings last in the
   menu, and only what more than 5 % of the users need as a button.
 - **What the content tells the side bar.** A content node that implements `SideBarContent` adds
@@ -511,15 +519,17 @@ dependency.
   places itself.
 - **Texts and styling.** Every text is a property with an English default: *More*, *Hide*, the
   names of the commands and of their context (*Show {0}*, *Hide Side Bar*, *Search in Side Bar*,
-  *Side Bar*), *Expand All*, *Collapse All* and *No matches*. Colours come from the theme's tokens,
-  in both schemes; the style classes (`side-bar`, `side-bar-tab`, `navigation-tree` and their
-  parts) are listed in [`STYLEGUIDE.md`](../STYLEGUIDE.md) (*Side bar and navigation tree*).
+  *Side Bar*), a tab's badge text (*{0} new*), *Expand All*, *Collapse All* and *No matches*.
+  Colours come from the theme's tokens, in both schemes; the style classes (`side-bar`,
+  `side-bar-tab`, `navigation-tree` and their parts) are listed in
+  [`STYLEGUIDE.md`](../STYLEGUIDE.md) (*Side bar and navigation tree*).
 - **In the showcase.** The *Side Bar* page in the *Components* group: an example window with a
   side bar of three tabs, a project's files in a navigation tree that opens a file on a double
   click or Enter and finds a file by its kind too, a guide in a navigation tree that opens a page
-  as soon as it is selected, and notes, a list of the application's own with a *New Note* button
-  in its header and *Clear Notes* in its menu; a switch puts the side bar on the left or the right,
-  and read-outs name what was opened and the state an application would keep. The showcase's
+  as soon as it is selected, its stripe button's badge counting the pages not opened yet, and
+  notes, a list of the application's own with a *New Note* button in its header and *Clear Notes*
+  in its menu; a switch puts the side bar on the left or the right, and read-outs name what was
+  opened and the state an application would keep. The showcase's
   window has no command registry of its own, so the page's side bar registers no commands. The
   window's own navigation is a side bar as well: its one tab, *Components*, is a navigation tree
   of the showcase's sections, groups and pages that opens a page as soon as it is selected. When a
