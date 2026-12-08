@@ -15,6 +15,7 @@ import org.kordamp.ikonli.Ikon;
 import org.kordamp.ikonli.bootstrapicons.BootstrapIcons;
 import org.kordamp.ikonli.javafx.FontIcon;
 
+import java.nio.file.Path;
 import java.util.Locale;
 import java.util.function.Consumer;
 import java.util.function.Function;
@@ -26,10 +27,16 @@ import java.util.function.Function;
  * its end the state's actions, <i>Cancel</i>, <i>Try again</i> and, for an upload that was not sent, the close button.
  *
  * <p>A card shows a file of a message or an upload. Waiting, moving and waiting for the connection look the same for
- * both; an upload that is cancelled or failed says <i>Not sent</i>, and a file of a message, whose transfers are
- * saves, shows its size and type in the other states. An action shows while the view has its handler: <i>Cancel</i>
- * goes to {@link ChatView#getOnCancel()}, <i>Try again</i> to {@link ChatView#getOnRetry()} and is disabled while
- * the connection is not there, the close button to {@link ChatView#getOnDismiss()}.
+ * both; an upload that is cancelled or failed says <i>Not sent</i>. A file of a message, whose transfers are saves,
+ * has the save lines: while nothing moves, it shows its size and type, or once {@linkplain ChatFile#savedToProperty()
+ * saved} <i>Saved to</i> and its folder, the saved file's path in the tooltip, with <i>Open</i> and <i>Show in
+ * folder</i>; a failed save says <i>Not saved</i> and why, with <i>Try again</i>; and <i>Save</i> while its save
+ * neither waits nor moves. An action shows while the view has its handler: <i>Cancel</i> goes to
+ * {@link ChatView#getOnCancel()}, <i>Try again</i> to {@link ChatView#getOnRetry()} and is disabled while the
+ * connection is not there, the close button to {@link ChatView#getOnDismiss()}, <i>Open</i> to
+ * {@link ChatView#getOnOpenFile()}, <i>Show in folder</i> to {@link ChatView#getOnShowInFolder()}, and <i>Save</i>
+ * asks the view's {@link FileSaving} for the path, which hands it to {@link ChatView#getOnSave()}. The chat view's
+ * cards and its <i>Files</i> tab show a file through such a card, so both have the same lines and actions.
  *
  * <p>A card is reused for another file as the list scrolls: {@link #show(ChatFile)} takes the new one and lets go of
  * the old one. It follows the file's transfer, the texts and the handlers through weak listeners, so the model never
@@ -43,6 +50,8 @@ final class FileCard extends HBox {
     private static final PseudoClass WAITING = PseudoClass.getPseudoClass("waiting");
     /** On the card of an upload that was not sent. */
     private static final PseudoClass NOT_SENT = PseudoClass.getPseudoClass("not-sent");
+    /** On the card of a file of a message whose save failed. */
+    private static final PseudoClass NOT_SAVED = PseudoClass.getPseudoClass("not-saved");
 
     private final ChatView view;
     private final ChatTexts texts;
@@ -55,6 +64,9 @@ final class FileCard extends HBox {
     private final Button cancel = new Button();
     private final Button retry = new Button();
     private final Button dismiss = new Button();
+    private final Button open = new Button();
+    private final Button showInFolder = new Button();
+    private final Button save = new Button();
     private final Watch watch = new Watch(this::showState);
     private ChatFile file;
 
@@ -104,7 +116,10 @@ final class FileCard extends HBox {
         dismiss.accessibleTextProperty().bind(texts.dismissUploadTextProperty());
         dismiss.setOnAction(event -> hand(view.getOnDismiss()));
         dismiss.managedProperty().bind(dismiss.visibleProperty());
-        HBox actions = new HBox(cancel, retry, dismiss);
+        action(open, "chat-file-open", texts.openFileTextProperty(), ChatView::getOnOpenFile);
+        action(showInFolder, "chat-file-show", texts.showInFolderTextProperty(), ChatView::getOnShowInFolder);
+        action(save, "chat-file-save", texts.saveFileTextProperty(), chatView -> chatView.fileSaving()::save);
+        HBox actions = new HBox(cancel, retry, open, showInFolder, save, dismiss);
         actions.getStyleClass().add("chat-file-actions");
         actions.setAlignment(Pos.CENTER_RIGHT);
         actions.setMinWidth(Region.USE_PREF_SIZE);
@@ -142,6 +157,10 @@ final class FileCard extends HBox {
                 texts.transferMovingTextProperty(), texts.transferMovingWithoutTimeTextProperty(),
                 texts.transferWaitingForConnectionTextProperty(), texts.uploadCancelledTextProperty(),
                 texts.uploadFailedTextProperty());
+        if (!upload) {
+            watch.values(file.savedToProperty(), view.onSaveProperty(), view.onOpenFileProperty(),
+                    view.onShowInFolderProperty(), texts.savedToTextProperty(), texts.saveFailedTextProperty());
+        }
         showState();
     }
 
@@ -154,6 +173,7 @@ final class FileCard extends HBox {
         boolean canCancel = false;
         boolean canRetry = false;
         boolean canDismiss = false;
+        boolean canOpen = false;
         switch (transfer) {
             case ChatTransfer.Waiting waiting -> {
                 line = ChatFormat.fill(texts.getTransferWaitingText(), waiting.place());
@@ -185,8 +205,19 @@ final class FileCard extends HBox {
                 canRetry = true;
                 canDismiss = true;
             }
+            case ChatTransfer.Failed failed -> {
+                line = ChatFormat.fill(texts.getSaveFailedText(), failed.reason()).strip();
+                canRetry = true;
+            }
             case null, default -> {
-                // Nothing moves, or a transfer ended that leaves the file as it was: its size and type.
+                // Nothing moves, or a transfer ended that leaves the file as it was: its size and type, or where this
+                // device saved it.
+                Path savedTo = upload ? null : file.getSavedTo();
+                if (savedTo != null) {
+                    line = ChatFormat.fill(texts.getSavedToText(), folderOf(savedTo));
+                    why = savedTo.toString();
+                    canOpen = true;
+                }
             }
         }
         info.setText(line);
@@ -194,11 +225,27 @@ final class FileCard extends HBox {
         info.setTooltip(why == null || why.isBlank() ? null : reason);
         pseudoClassStateChanged(WAITING, transfer instanceof ChatTransfer.WaitingForConnection);
         pseudoClassStateChanged(NOT_SENT, upload && notSent(transfer));
+        pseudoClassStateChanged(NOT_SAVED, !upload && transfer instanceof ChatTransfer.Failed);
         bar.setVisible(progress >= 0);
         bar.setProgress(Math.max(0, progress));
         cancel.setVisible(canCancel && view.getOnCancel() != null);
         retry.setVisible(canRetry && view.getOnRetry() != null);
         dismiss.setVisible(canDismiss && view.getOnDismiss() != null);
+        open.setVisible(canOpen && view.getOnOpenFile() != null);
+        showInFolder.setVisible(canOpen && view.getOnShowInFolder() != null);
+        save.setVisible(!upload && !moves(transfer) && view.getOnSave() != null);
+    }
+
+    /** The folder a saved file lies in, the path itself for one without. */
+    private static Path folderOf(Path savedTo) {
+        Path folder = savedTo.getParent();
+        return folder == null ? savedTo : folder;
+    }
+
+    /** Whether a transfer waits or moves: in the queue, moving, or waiting for the connection. */
+    private static boolean moves(ChatTransfer transfer) {
+        return transfer instanceof ChatTransfer.Waiting || transfer instanceof ChatTransfer.Moving
+                || transfer instanceof ChatTransfer.WaitingForConnection;
     }
 
     /** Whether a transfer leaves an upload not sent: cancelled or failed. */
