@@ -46,6 +46,24 @@ public final class ChatTexts {
             new SimpleStringProperty(this, "onlyYouText", "Only you");
     private final StringProperty moreMembersText =
             new SimpleStringProperty(this, "moreMembersText", "and {0} more");
+    private final StringProperty textModeText =
+            new SimpleStringProperty(this, "textModeText", "Text");
+    private final StringProperty codeModeText =
+            new SimpleStringProperty(this, "codeModeText", "Code");
+    private final StringProperty codeLanguageText =
+            new SimpleStringProperty(this, "codeLanguageText", "Language of the code");
+    private final StringProperty textPromptText =
+            new SimpleStringProperty(this, "textPromptText", "Write to {0}");
+    private final StringProperty codePromptText =
+            new SimpleStringProperty(this, "codePromptText", "Write {1} code for {0}");
+    private final StringProperty sendHintText =
+            new SimpleStringProperty(this, "sendHintText", "Enter sends, Shift+Enter makes a new line");
+    private final StringProperty sendText =
+            new SimpleStringProperty(this, "sendText", "Send");
+    private final StringProperty sendingText =
+            new SimpleStringProperty(this, "sendingText", "Sending ...");
+    private final StringProperty notSentText =
+            new SimpleStringProperty(this, "notSentText", "Not sent: {0}");
 
     /**
      * Created by the {@link ChatModel}, which holds the texts of its components.
@@ -520,5 +538,284 @@ public final class ChatTexts {
      */
     public void setMoreMembersText(String text) {
         moreMembersText.set(text);
+    }
+
+    // --- The input ---------------------------------------------------------------------------------------------------
+
+    /**
+     * The side of the input's switch that sends the text as Markdown, <i>Text</i> by default.
+     *
+     * @return the property of the text
+     * @since 1.1.0-RC3
+     */
+    public StringProperty textModeTextProperty() {
+        return textModeText;
+    }
+
+    /**
+     * Returns the side of the input's switch that sends the text as Markdown.
+     *
+     * @return the text
+     * @since 1.1.0-RC3
+     */
+    public String getTextModeText() {
+        return textModeText.get();
+    }
+
+    /**
+     * Sets the side of the input's switch that sends the text as Markdown.
+     *
+     * @param text the text
+     * @since 1.1.0-RC3
+     */
+    public void setTextModeText(String text) {
+        textModeText.set(text);
+    }
+
+    /**
+     * The side of the input's switch that sends the text as a code block, <i>Code</i> by default.
+     *
+     * @return the property of the text
+     * @since 1.1.0-RC3
+     */
+    public StringProperty codeModeTextProperty() {
+        return codeModeText;
+    }
+
+    /**
+     * Returns the side of the input's switch that sends the text as a code block.
+     *
+     * @return the text
+     * @since 1.1.0-RC3
+     */
+    public String getCodeModeText() {
+        return codeModeText.get();
+    }
+
+    /**
+     * Sets the side of the input's switch that sends the text as a code block.
+     *
+     * @param text the text
+     * @since 1.1.0-RC3
+     */
+    public void setCodeModeText(String text) {
+        codeModeText.set(text);
+    }
+
+    /**
+     * The tooltip and the accessible text of the input's choice of the code's language, <i>Language of the code</i> by
+     * default.
+     *
+     * @return the property of the text
+     * @since 1.1.0-RC3
+     */
+    public StringProperty codeLanguageTextProperty() {
+        return codeLanguageText;
+    }
+
+    /**
+     * Returns the tooltip and the accessible text of the choice of the code's language.
+     *
+     * @return the text
+     * @since 1.1.0-RC3
+     */
+    public String getCodeLanguageText() {
+        return codeLanguageText.get();
+    }
+
+    /**
+     * Sets the tooltip and the accessible text of the choice of the code's language.
+     *
+     * @param text the text
+     * @since 1.1.0-RC3
+     */
+    public void setCodeLanguageText(String text) {
+        codeLanguageText.set(text);
+    }
+
+    /**
+     * What the empty input says on <i>Text</i>, <i>Write to {0}</i> by default: {@code {0}} the open room's title.
+     *
+     * @return the property of the text
+     * @since 1.1.0-RC3
+     */
+    public StringProperty textPromptTextProperty() {
+        return textPromptText;
+    }
+
+    /**
+     * Returns what the empty input says on <i>Text</i>.
+     *
+     * @return the text, {@code {0}} the room's title
+     * @since 1.1.0-RC3
+     */
+    public String getTextPromptText() {
+        return textPromptText.get();
+    }
+
+    /**
+     * Sets what the empty input says on <i>Text</i>.
+     *
+     * @param text the text, {@code {0}} the room's title
+     * @since 1.1.0-RC3
+     */
+    public void setTextPromptText(String text) {
+        textPromptText.set(text);
+    }
+
+    /**
+     * What the empty input says on <i>Code</i>, <i>Write {1} code for {0}</i> by default: {@code {0}} the open room's
+     * title, {@code {1}} the chosen language, such as <i>Java</i>.
+     *
+     * @return the property of the text
+     * @since 1.1.0-RC3
+     */
+    public StringProperty codePromptTextProperty() {
+        return codePromptText;
+    }
+
+    /**
+     * Returns what the empty input says on <i>Code</i>.
+     *
+     * @return the text, {@code {0}} the room's title and {@code {1}} the language
+     * @since 1.1.0-RC3
+     */
+    public String getCodePromptText() {
+        return codePromptText.get();
+    }
+
+    /**
+     * Sets what the empty input says on <i>Code</i>.
+     *
+     * @param text the text, {@code {0}} the room's title and {@code {1}} the language
+     * @since 1.1.0-RC3
+     */
+    public void setCodePromptText(String text) {
+        codePromptText.set(text);
+    }
+
+    /**
+     * The hint beside the input's switch that tells its keys, <i>Enter sends, Shift+Enter makes a new line</i> by
+     * default.
+     *
+     * @return the property of the text
+     * @since 1.1.0-RC3
+     */
+    public StringProperty sendHintTextProperty() {
+        return sendHintText;
+    }
+
+    /**
+     * Returns the hint that tells the input's keys.
+     *
+     * @return the text
+     * @since 1.1.0-RC3
+     */
+    public String getSendHintText() {
+        return sendHintText.get();
+    }
+
+    /**
+     * Sets the hint that tells the input's keys.
+     *
+     * @param text the text
+     * @since 1.1.0-RC3
+     */
+    public void setSendHintText(String text) {
+        sendHintText.set(text);
+    }
+
+    // --- Sending -----------------------------------------------------------------------------------------------------
+
+    /**
+     * The tooltip and the accessible text of the input's send button, <i>Send</i> by default.
+     *
+     * @return the property of the text
+     * @since 1.1.0-RC3
+     */
+    public StringProperty sendTextProperty() {
+        return sendText;
+    }
+
+    /**
+     * Returns the tooltip and the accessible text of the send button.
+     *
+     * @return the text
+     * @since 1.1.0-RC3
+     */
+    public String getSendText() {
+        return sendText.get();
+    }
+
+    /**
+     * Sets the tooltip and the accessible text of the send button.
+     *
+     * @param text the text
+     * @since 1.1.0-RC3
+     */
+    public void setSendText(String text) {
+        sendText.set(text);
+    }
+
+    /**
+     * What the line under the input says while the host sends the reader's text, <i>Sending ...</i> by default.
+     *
+     * @return the property of the text
+     * @since 1.1.0-RC3
+     */
+    public StringProperty sendingTextProperty() {
+        return sendingText;
+    }
+
+    /**
+     * Returns what the line under the input says while the host sends the reader's text.
+     *
+     * @return the text
+     * @since 1.1.0-RC3
+     */
+    public String getSendingText() {
+        return sendingText.get();
+    }
+
+    /**
+     * Sets what the line under the input says while the host sends the reader's text.
+     *
+     * @param text the text
+     * @since 1.1.0-RC3
+     */
+    public void setSendingText(String text) {
+        sendingText.set(text);
+    }
+
+    /**
+     * What the line under the input says when the host could not send the reader's text, <i>Not sent: {0}</i> by
+     * default: {@code {0}} the reason, the message of the exception the host's stage failed with. The text stays in
+     * the input, and the line until the reader changes it.
+     *
+     * @return the property of the text
+     * @since 1.1.0-RC3
+     */
+    public StringProperty notSentTextProperty() {
+        return notSentText;
+    }
+
+    /**
+     * Returns what the line under the input says when the host could not send the reader's text.
+     *
+     * @return the text, {@code {0}} the reason
+     * @since 1.1.0-RC3
+     */
+    public String getNotSentText() {
+        return notSentText.get();
+    }
+
+    /**
+     * Sets what the line under the input says when the host could not send the reader's text.
+     *
+     * @param text the text, {@code {0}} the reason
+     * @since 1.1.0-RC3
+     */
+    public void setNotSentText(String text) {
+        notSentText.set(text);
     }
 }

@@ -162,7 +162,8 @@ class ChatViewListTest {
         Region newest = cards.get(cards.size() - 1);
         assertEquals(newestText, cardText(newest));
         Bounds bounds = sceneBounds(newest);
-        assertEquals(view.getHeight(), bounds.getMaxY(), 1.0, () -> "the newest at " + bounds);
+        double listBottom = sceneBounds(view.lookup(".chat-messages")).getMaxY();
+        assertEquals(listBottom, bounds.getMaxY(), 1.0, () -> "the newest at " + bounds);
     }
 
     @Test

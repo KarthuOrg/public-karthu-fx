@@ -18,6 +18,8 @@ someone who uses the library. The sections follow [Keep a Changelog](https://kee
 - `MarkdownView.fitToContent`: the view sizes itself to its text, without scroll bars.
 - Package `org.karthu.fx.chat`: `ChatView` shows the open room of a `ChatModel` (persons, rooms,
   messages, texts) as message cards in a virtual list, under a header with presence.
+- `ChatView`: an input that sends text and code (*Text* / *Code* with a language, `codeLanguages`)
+  through `onSend`, showing *Sending ...*, and the reason when it was not sent.
 - `ChatView.onDelete`: the reader deletes their own messages after a confirmation, by the trash
   or the cards' context menu, which also copies a message's text.
 
@@ -32,6 +34,7 @@ someone who uses the library. The sections follow [Keep a Changelog](https://kee
   leaves it as it was.
 - `CustomDialog`: closing a dialog shown again answers Cancel, not the earlier answer.
 - A label in a `TreeView` cell keeps its own text colour in the theme.
+- `MarkdownView` fitted to its content: a code block's copy button covers no code.
 
 ## [1.1.0-RC2] - 2026-12-08
 

@@ -4525,6 +4525,107 @@ Text {
     -fx-icon-size: 16;
 }
 
+/* --- The input -------------------------------------------------------- */
+/* Under the list on the surface: the text area, the line under it
+ * (Sending ..., or why a text was not sent in the error colour while
+ * :failed), and the row of the switch Text / Code, the language while
+ * the switch is on Code (:code on the input), the hint and the send
+ * button in the accent colour. */
+.chat-view .chat-input {
+    -fx-padding: 8 16 12 16;
+    -fx-spacing: 6;
+    -fx-background-color: -fx-surface-color;
+}
+
+/* Three lines of text, in the font of text and of code alike, so that the
+ * input keeps its height when the switch changes. */
+.chat-view .chat-input-text {
+    -fx-pref-height: 76;
+}
+
+.chat-view .chat-input-status {
+    -fx-font-size: 12px;
+    -fx-text-fill: -fx-text-secondary-color;
+    -fx-padding: 0 4 0 4;
+}
+
+.chat-view .chat-input-status:failed {
+    -fx-text-fill: -fx-status-error;
+}
+
+.chat-view .chat-input-tools {
+    -fx-spacing: 8;
+}
+
+/* The switch as one segmented control: joined buttons in one frame, the
+ * chosen one raised in the button colour and bold, as the shortcut
+ * editor's filters. */
+.chat-view .chat-mode .toggle-button {
+    -fx-background-color: -fx-surface-color;
+    -fx-background-radius: 0;
+    -fx-border-color: -fx-control-border;
+    -fx-border-width: 1 0 1 1;
+    -fx-border-radius: 0;
+    -fx-text-fill: -fx-text-secondary-color;
+    -fx-padding: 3 10 3 10;
+    -fx-font-size: 12px;
+    -fx-graphic-text-gap: 5;
+}
+
+.chat-view .chat-mode .toggle-button:hover {
+    -fx-background-color: -fx-hover-color;
+}
+
+.chat-view .chat-mode .toggle-button:selected {
+    -fx-background-color: -fx-button-color;
+    -fx-text-fill: -fx-text-color;
+    -fx-font-weight: bold;
+}
+
+.chat-view .chat-mode .chat-mode-text {
+    -fx-background-radius: 4 0 0 4;
+    -fx-border-radius: 4 0 0 4;
+}
+
+.chat-view .chat-mode .chat-mode-code {
+    -fx-background-radius: 0 4 4 0;
+    -fx-border-width: 1;
+    -fx-border-radius: 0 4 4 0;
+}
+
+.chat-view .chat-mode .ikonli-font-icon {
+    -fx-icon-color: -fx-text-secondary-color;
+    -fx-icon-size: 13;
+}
+
+.chat-view .chat-mode .toggle-button:selected .ikonli-font-icon {
+    -fx-icon-color: -fx-text-color;
+}
+
+.chat-view .chat-language {
+    -fx-font-size: 12px;
+}
+
+.chat-view .chat-input-hint {
+    -fx-font-size: 11px;
+    -fx-text-fill: -fx-text-secondary-color;
+}
+
+.chat-view .chat-send {
+    -fx-background-color: -fx-accent-color;
+    -fx-background-radius: 6;
+    -fx-padding: 5 12 5 12;
+}
+
+.chat-view .chat-send:hover {
+    -fx-background-color: -fx-accent-hover-color;
+}
+
+.chat-view .chat-send .chat-send-icon {
+    -fx-icon-color: -fx-accent-text-color;
+    -fx-icon-size: 15;
+}
+
 /* ===================================================================
  * Showcase Layout — toolbar, content area, cards
  * =================================================================== */
