@@ -1,0 +1,241 @@
+package org.karthu.fx.chat;
+
+import javafx.beans.InvalidationListener;
+import javafx.beans.WeakInvalidationListener;
+import javafx.beans.property.ObjectProperty;
+import javafx.beans.property.SimpleObjectProperty;
+import javafx.collections.FXCollections;
+import javafx.scene.control.IndexedCell;
+import javafx.scene.control.Label;
+import javafx.scene.control.ListView;
+import javafx.scene.control.skin.VirtualFlow;
+import javafx.scene.input.KeyEvent;
+import javafx.scene.input.MouseEvent;
+import javafx.scene.input.ScrollEvent;
+import javafx.scene.layout.BorderPane;
+import javafx.scene.layout.Region;
+import javafx.scene.layout.StackPane;
+
+import java.util.Objects;
+import java.util.function.Consumer;
+
+/**
+ * One conversation of the chat: the {@linkplain ChatModel#openRoomProperty() open room} of a {@link ChatModel}, with a
+ * header above its messages, which are cards in a list. While no room is open, the view says <i>Choose a
+ * conversation</i>.
+ *
+ * <pre>{@code
+ * ChatModel model = new ChatModel();
+ * model.setMe(lena);
+ * model.getRooms().add(room);
+ * ChatView view = new ChatView(model);
+ * view.setOnOpenLink(address -> getHostServices().showDocument(address));
+ * model.setOpenRoom(room);
+ * }</pre>
+ *
+ * <p><b>The header</b> shows the room's avatar and title, and under the title what the room's
+ * {@linkplain ChatRoomKind kind} tells about its people:
+ * <ul>
+ *   <li>a {@link ChatRoomKind#DIRECT direct conversation} the other person's initials with a presence dot, and whether
+ *       they are online;</li>
+ *   <li>a {@link ChatRoomKind#GROUP group} the group symbol and its members besides the reader, each with a presence
+ *       dot: up to three names, else the first two and the number of the others (<i>Anna, Ben and 4 more</i>), with
+ *       all names in the line's tooltip;</li>
+ *   <li>the {@link ChatRoomKind#PERSONAL personal conversation} the reader's initials and <i>Only you</i>.</li>
+ * </ul>
+ *
+ * <p><b>The cards</b> lie in a virtual list: only the cards in sight exist, and they are reused for other messages as
+ * the reader scrolls, so a room of thousands of messages opens and scrolls as fast as a short one. Others' cards sit
+ * on the left, the reader's own on the right: a message is the reader's when its author has the
+ * {@linkplain ChatModel#meProperty() reader's} id. A card shows the author's avatar, the initials in a circle of one
+ * of eight colours chosen by the person's id; the display name, with the full name and the person name (the id) in
+ * its tooltip; the time, with the date for a message of another day; and the text, rendered as Markdown and as high as
+ * the whole text, never collapsed. Its bubble is as wide as the text needs, at most 72&nbsp;% of the view's width, and
+ * 94&nbsp;% for a message that holds a code block, whose lines do not wrap. A
+ * {@linkplain ChatMessage#deletedAtProperty() deleted} message shows a placeholder with the time of the deletion, an
+ * {@linkplain ChatMessage#readableProperty() unreadable} one a placeholder that says so, and a message that is not
+ * {@linkplain ChatMessage#verifiedProperty() verified} the mark <i>Not verified</i> beside the name, with the
+ * {@linkplain ChatMessage#verificationNoteProperty() note} in its tooltip. A link the reader clicks goes to
+ * {@link #onOpenLinkProperty() onOpenLink}; the view opens nothing by itself.
+ *
+ * <p>A room opens at its newest message, whole at the bottom of the list, and keeps it there, also as the list
+ * measures its cards and while the view's size changes, until the reader scrolls, presses a key or a mouse button in
+ * the list.
+ *
+ * <p>The view follows the model at once: the open room, the room's title, members and messages, every message's and
+ * person's properties, the reader and the {@linkplain ChatModel#getTexts() texts}, through bindings and weak
+ * listeners, so the model, which the host keeps, never holds on to a view it let go. The view stores nothing and
+ * changes nothing of the model. Like every node it belongs to the JavaFX application thread, and so do the model's
+ * changes.
+ *
+ * <p>The theme styles it, and an application may restyle it, through these style classes and pseudo-classes:
+ * <ul>
+ *   <li>{@code chat-view} the view; {@code chat-no-room} the text while no room is open; {@code chat-room} the open
+ *       room, header and list;</li>
+ *   <li>{@code chat-header} the header, holding {@code chat-header-picture} (the avatar and, for a direct
+ *       conversation, its presence dot) and {@code chat-header-names} with {@code chat-title}, {@code chat-subtitle}
+ *       (online or offline, or <i>Only you</i>) and {@code chat-members} (a group's members, whose graphic
+ *       {@code chat-member-line} holds a {@code chat-member} per name, a label with its presence dot as graphic, and
+ *       {@code chat-more-members});</li>
+ *   <li>{@code chat-presence} a presence dot, {@code :online} while its person is online;</li>
+ *   <li>{@code chat-messages} the list, {@code chat-message-cell} a row of it, never {@code :selected};</li>
+ *   <li>{@code chat-card} a message's card, {@code :own} for the reader's own; in it {@code chat-card-header} the
+ *       line of {@code chat-name}, {@code chat-time} and {@code chat-not-verified} (with the icon
+ *       {@code chat-not-verified-icon}), and {@code chat-bubble}, {@code :placeholder} while it shows a placeholder,
+ *       holding the Markdown view {@code chat-text} or the label {@code chat-placeholder} with the icon
+ *       {@code chat-placeholder-icon};</li>
+ *   <li>{@code chat-avatar} an avatar, with {@code chat-avatar-1} to {@code chat-avatar-8} for a person's colour or
+ *       {@code chat-avatar-group} for a group, holding {@code chat-avatar-circle}, {@code chat-initials} and
+ *       {@code chat-avatar-icon}, the group symbol.</li>
+ * </ul>
+ * The avatars' colours are the theme's tokens {@code -fx-chat-avatar-1-color} to {@code -fx-chat-avatar-8-color} and
+ * {@code -fx-chat-avatar-text-color} for the initials.
+ *
+ * @since 1.1.0-RC3
+ */
+public class ChatView extends StackPane {
+
+    private final ChatModel model;
+    private final ObjectProperty<Consumer<String>> onOpenLink = new SimpleObjectProperty<>(this, "onOpenLink");
+    private final Label noRoom = new Label();
+    private final BorderPane roomPane = new BorderPane();
+    private final ChatHeader header;
+    private final ListView<ChatMessage> messages = new ListView<>();
+    private final InvalidationListener openRoomListener = observable -> showOpenRoom();
+    private final InvalidationListener meListener = observable -> messages.refresh();
+    /** How often the list is laid out and scrolled at most in one layout to show the newest message at its bottom. */
+    private static final int NEWEST_ROUNDS = 4;
+
+    /**
+     * Whether every layout shows the newest message at the bottom: from the opening of a room until the reader scrolls,
+     * presses a key or a mouse button in the list.
+     */
+    private boolean followNewest;
+
+    /**
+     * Creates a view of the model's open room.
+     *
+     * @param model the chat's model, shared with the chat's other components
+     * @throws NullPointerException when the model is null
+     * @since 1.1.0-RC3
+     */
+    public ChatView(ChatModel model) {
+        this.model = Objects.requireNonNull(model, "model");
+        getStyleClass().add("chat-view");
+        noRoom.getStyleClass().add("chat-no-room");
+        noRoom.textProperty().bind(model.getTexts().chooseConversationTextProperty());
+        messages.getStyleClass().add("chat-messages");
+        messages.setCellFactory(list -> new MessageCell(this));
+        messages.setPlaceholder(new Region());
+        messages.addEventFilter(ScrollEvent.SCROLL, event -> followNewest = false);
+        messages.addEventFilter(MouseEvent.MOUSE_PRESSED, event -> followNewest = false);
+        messages.addEventFilter(KeyEvent.KEY_PRESSED, event -> followNewest = false);
+        header = new ChatHeader(this);
+        roomPane.getStyleClass().add("chat-room");
+        roomPane.setTop(header);
+        roomPane.setCenter(messages);
+        getChildren().addAll(roomPane, noRoom);
+        model.openRoomProperty().addListener(new WeakInvalidationListener(openRoomListener));
+        model.meProperty().addListener(new WeakInvalidationListener(meListener));
+        showOpenRoom();
+    }
+
+    /**
+     * Returns the model the view shows.
+     *
+     * @return the model given to the constructor
+     * @since 1.1.0-RC3
+     */
+    public final ChatModel getModel() {
+        return model;
+    }
+
+    /**
+     * The handler of a link the reader clicks in a message, given the address as written. Null, the default, leaves
+     * links without action: the view opens nothing by itself.
+     *
+     * @return the property of the link handler
+     * @since 1.1.0-RC3
+     */
+    public final ObjectProperty<Consumer<String>> onOpenLinkProperty() {
+        return onOpenLink;
+    }
+
+    /**
+     * Returns the handler of a link the reader clicks in a message.
+     *
+     * @return the handler, null for none
+     * @since 1.1.0-RC3
+     */
+    public final Consumer<String> getOnOpenLink() {
+        return onOpenLink.get();
+    }
+
+    /**
+     * Sets the handler of a link the reader clicks in a message.
+     *
+     * @param handler the handler, given the address as written; null for none
+     * @since 1.1.0-RC3
+     */
+    public final void setOnOpenLink(Consumer<String> handler) {
+        onOpenLink.set(handler);
+    }
+
+    /** Whether a person is the reader: the model's reader has the person's id. */
+    boolean isMine(ChatPerson person) {
+        ChatPerson me = model.getMe();
+        return me != null && person != null && me.getId().equals(person.getId());
+    }
+
+    /** Shows the model's open room, or the text that asks for one. */
+    private void showOpenRoom() {
+        ChatRoom room = model.getOpenRoom();
+        roomPane.setVisible(room != null);
+        noRoom.setVisible(room == null);
+        header.show(room);
+        messages.setItems(room == null ? FXCollections.emptyObservableList() : room.getMessages());
+        followNewest = room != null;
+        requestLayout();
+    }
+
+    /**
+     * Lays out the view and, while it follows the newest message, shows that message at the bottom, once the list has
+     * its skin.
+     */
+    @Override
+    protected void layoutChildren() {
+        super.layoutChildren();
+        if (followNewest && messages.lookup(".virtual-flow") instanceof VirtualFlow<?> flow) {
+            showNewest(flow);
+        }
+    }
+
+    /**
+     * Shows the newest message whole at the bottom of the list. The list places its cards by an estimate of their
+     * heights, which grows better with every card it lays out, and moves them again as it does; so the view lays out
+     * the list and scrolls it by the pixels the newest card's bottom lies off the list's, until it lies there or the
+     * list cannot scroll further, and does so again in every layout while it follows the newest message.
+     */
+    private void showNewest(VirtualFlow<?> flow) {
+        int newest = messages.getItems().size() - 1;
+        if (newest < 0) {
+            return;
+        }
+        if (flow.getVisibleCell(newest) == null) {
+            messages.scrollTo(newest);
+        }
+        for (int round = 0; round < NEWEST_ROUNDS; round++) {
+            messages.layout();
+            IndexedCell<?> cell = flow.getVisibleCell(newest);
+            if (cell == null) {
+                messages.scrollTo(newest);
+                continue;
+            }
+            double bottom = flow.sceneToLocal(cell.localToScene(0, cell.getHeight())).getY();
+            double off = bottom - flow.getHeight();
+            if (Math.abs(off) < 0.5 || flow.scrollPixels(off) == 0) {
+                return;
+            }
+        }
+    }
+}

@@ -27,7 +27,8 @@
  * side bar with a stripe of tabs that opens one panel at a time ({@link org.karthu.fx.sidebar.SideBar},
  * {@link org.karthu.fx.sidebar.SideBarTab}), a tree of the application's entries
  * ({@link org.karthu.fx.sidebar.NavigationTree}) and the contract of a side bar's content
- * ({@link org.karthu.fx.sidebar.SideBarContent}).
+ * ({@link org.karthu.fx.sidebar.SideBarContent}), and a chat: the view of one conversation
+ * ({@link org.karthu.fx.chat.ChatView}) and the model its host feeds it ({@link org.karthu.fx.chat.ChatModel}).
  *
  * <p>The module requires only {@code slf4j-api} for logging; the consuming application provides
  * the binding.
@@ -73,4 +74,7 @@ module org.karthu.fx {
     // Navigation for the edge of a window: the side bar and its tabs, the navigation tree and the contract of a side
     // bar's content.
     exports org.karthu.fx.sidebar;
+    // A chat: the chat view and the shared model its host feeds it. Its building blocks (cards, avatars) stay inside
+    // the package.
+    exports org.karthu.fx.chat;
 }

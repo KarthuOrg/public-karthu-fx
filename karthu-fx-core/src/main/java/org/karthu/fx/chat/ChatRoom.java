@@ -1,0 +1,206 @@
+package org.karthu.fx.chat;
+
+import javafx.beans.property.BooleanProperty;
+import javafx.beans.property.IntegerProperty;
+import javafx.beans.property.SimpleBooleanProperty;
+import javafx.beans.property.SimpleIntegerProperty;
+import javafx.beans.property.SimpleStringProperty;
+import javafx.beans.property.StringProperty;
+import javafx.collections.FXCollections;
+import javafx.collections.ObservableList;
+
+import java.util.Objects;
+
+/**
+ * A conversation: the reader with one other person ({@link ChatRoomKind#DIRECT}), with several
+ * ({@link ChatRoomKind#GROUP}) or alone ({@link ChatRoomKind#PERSONAL}). The host creates a room per conversation, puts
+ * it into {@link ChatModel#getRooms()}, and keeps its properties and lists up to date as its backend reports changes;
+ * the components show every change at once.
+ *
+ * <p>A room has a fixed {@linkplain #getId() id} and {@linkplain #getKind() kind}, a {@linkplain #titleProperty()
+ * title}, its {@linkplain #getMembers() members}, the {@linkplain #getMessages() messages} the host has loaded, oldest
+ * first, whether {@linkplain #hasOlderProperty() older messages} exist that are not loaded, and how many messages the
+ * reader has {@linkplain #unreadCountProperty() not read}.
+ *
+ * <p>Like every model object of the chat, a room is changed by the host on the JavaFX Application Thread only.
+ *
+ * @since 1.1.0-RC3
+ */
+public class ChatRoom {
+
+    private final String id;
+    private final ChatRoomKind kind;
+    private final StringProperty title = new SimpleStringProperty(this, "title");
+    private final ObservableList<ChatPerson> members = FXCollections.observableArrayList();
+    private final ObservableList<ChatMessage> messages = FXCollections.observableArrayList();
+    private final BooleanProperty hasOlder = new SimpleBooleanProperty(this, "hasOlder", false);
+    private final IntegerProperty unreadCount = new SimpleIntegerProperty(this, "unreadCount", 0);
+
+    /**
+     * Creates a room without members and messages, with nothing older and nothing unread.
+     *
+     * @param id    the room's id, fixed, such as the room name of the host's backend
+     * @param kind  the kind of the conversation, fixed
+     * @param title the room's title, such as <i>Family</i> or, for a direct conversation, the other person's display
+     *              name; null for none
+     * @throws NullPointerException     when the id or the kind is null
+     * @throws IllegalArgumentException when the id is blank
+     * @since 1.1.0-RC3
+     */
+    public ChatRoom(String id, ChatRoomKind kind, String title) {
+        Objects.requireNonNull(id, "id");
+        Objects.requireNonNull(kind, "kind");
+        if (id.isBlank()) {
+            throw new IllegalArgumentException("the id of a chat room is blank");
+        }
+        this.id = id;
+        this.kind = kind;
+        setTitle(title);
+    }
+
+    /**
+     * Returns the room's id, which never changes.
+     *
+     * @return the id
+     * @since 1.1.0-RC3
+     */
+    public final String getId() {
+        return id;
+    }
+
+    /**
+     * Returns the kind of the conversation, which never changes.
+     *
+     * @return the kind
+     * @since 1.1.0-RC3
+     */
+    public final ChatRoomKind getKind() {
+        return kind;
+    }
+
+    /**
+     * The room's title, set by the host, such as <i>Family</i>, or for a direct conversation the other person's
+     * display name. The header shows it; a change shows at once.
+     *
+     * @return the title property
+     * @since 1.1.0-RC3
+     */
+    public final StringProperty titleProperty() {
+        return title;
+    }
+
+    /**
+     * Returns the room's title.
+     *
+     * @return the title, null for none
+     * @since 1.1.0-RC3
+     */
+    public final String getTitle() {
+        return title.get();
+    }
+
+    /**
+     * Sets the room's title.
+     *
+     * @param title the title, null for none
+     * @since 1.1.0-RC3
+     */
+    public final void setTitle(String title) {
+        this.title.set(title);
+    }
+
+    /**
+     * Returns the room's members, the reader among them: for a direct conversation the reader and the other person,
+     * for a group everyone in it, for the personal conversation the reader alone. A change of the list shows at once.
+     *
+     * @return the live list of the members
+     * @since 1.1.0-RC3
+     */
+    public final ObservableList<ChatPerson> getMembers() {
+        return members;
+    }
+
+    /**
+     * Returns the messages the host has loaded, ordered by {@linkplain ChatMessage#getNumber() number}, oldest first:
+     * the newest part of the conversation, not necessarily the whole history (see {@link #hasOlderProperty()}). The
+     * host adds a new message at the end; a change of the list shows at once.
+     *
+     * @return the live list of the loaded messages
+     * @since 1.1.0-RC3
+     */
+    public final ObservableList<ChatMessage> getMessages() {
+        return messages;
+    }
+
+    /**
+     * Whether older messages exist than the oldest of {@link #getMessages()}, false by default.
+     *
+     * @return the property of older messages
+     * @since 1.1.0-RC3
+     */
+    public final BooleanProperty hasOlderProperty() {
+        return hasOlder;
+    }
+
+    /**
+     * Returns whether older messages exist than the loaded ones.
+     *
+     * @return true while older messages exist
+     * @since 1.1.0-RC3
+     */
+    public final boolean hasOlder() {
+        return hasOlder.get();
+    }
+
+    /**
+     * Sets whether older messages exist than the loaded ones.
+     *
+     * @param hasOlder true while older messages exist
+     * @since 1.1.0-RC3
+     */
+    public final void setHasOlder(boolean hasOlder) {
+        this.hasOlder.set(hasOlder);
+    }
+
+    /**
+     * How many messages of the room the reader has not read, 0 by default, as the host's backend counts them. It
+     * rises while the room is closed and goes back to 0 when the host marks the room read.
+     *
+     * @return the property of the unread count
+     * @since 1.1.0-RC3
+     */
+    public final IntegerProperty unreadCountProperty() {
+        return unreadCount;
+    }
+
+    /**
+     * Returns how many messages the reader has not read.
+     *
+     * @return the unread count
+     * @since 1.1.0-RC3
+     */
+    public final int getUnreadCount() {
+        return unreadCount.get();
+    }
+
+    /**
+     * Sets how many messages the reader has not read.
+     *
+     * @param count the unread count
+     * @since 1.1.0-RC3
+     */
+    public final void setUnreadCount(int count) {
+        unreadCount.set(count);
+    }
+
+    /**
+     * Returns a text that names the room by id, kind and title, for logs and tests.
+     *
+     * @return the room's id, kind and title
+     * @since 1.1.0-RC3
+     */
+    @Override
+    public String toString() {
+        return "ChatRoom[" + id + ", " + kind + ", " + getTitle() + "]";
+    }
+}

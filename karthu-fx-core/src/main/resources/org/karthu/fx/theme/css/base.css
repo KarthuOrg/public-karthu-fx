@@ -4270,6 +4270,241 @@ Text {
 }
 
 /* ===================================================================
+ * Chat view (ChatView, package org.karthu.fx.chat) — one conversation
+ * on the surface: the messages as cards in a virtual list without
+ * frame, selection or hover. A card holds the author's avatar, a line
+ * of the display name (bold) and the time (secondary), and the bubble
+ * with the text: others' on the raised grey with the border colour,
+ * the reader's own (:own) on the accent's tint. The bubble's Markdown
+ * view lies on the bubble without frame of its own, with small margins.
+ * An avatar is a circle in one of the eight avatar colours with the
+ * initials in white, a group's the group symbol on the accent's tint.
+ * The list's rule for every text of a cell (.list-view .list-cell
+ * .text) fills the texts of labels, so the chat's labels set the fill
+ * of their .text. A deleted or unreadable message shows a dashed frame
+ * without fill (.chat-bubble:placeholder) with its text in italics, a
+ * message that is not verified the mark in the warning colour. The
+ * header above the list lies on the raised colour with a divider below:
+ * the room's avatar, its title (bold) and a secondary line, with
+ * presence dots in the status colour while a person is online (:online)
+ * and hollow while not. The style classes and pseudo-classes are a
+ * documented contract (ChatView's JavaDoc); colours are the theme's
+ * tokens, the avatar colours tokens of their own.
+ * =================================================================== */
+.chat-view {
+    -fx-background-color: -fx-surface-color;
+}
+
+.chat-view .chat-no-room {
+    -fx-font-size: 14px;
+    -fx-text-fill: -fx-text-secondary-color;
+}
+
+/* --- The header ------------------------------------------------------- */
+.chat-view .chat-header {
+    -fx-padding: 10 16 10 16;
+    -fx-spacing: 10;
+    -fx-background-color: -fx-raised-color;
+    -fx-border-color: -fx-row-divider-color;
+    -fx-border-width: 0 0 1 0;
+}
+
+.chat-view .chat-header-names {
+    -fx-spacing: 2;
+}
+
+.chat-view .chat-title {
+    -fx-font-size: 15px;
+    -fx-font-weight: bold;
+    -fx-text-fill: -fx-text-color;
+}
+
+.chat-view .chat-subtitle,
+.chat-view .chat-member,
+.chat-view .chat-more-members {
+    -fx-font-size: 11.5px;
+    -fx-text-fill: -fx-text-secondary-color;
+}
+
+.chat-view .chat-member {
+    -fx-graphic-text-gap: 4;
+}
+
+.chat-view .chat-member-line {
+    -fx-spacing: 6;
+}
+
+/* A presence dot: filled in the status colour while its person is online,
+ * a hollow ring while not; a ring of the surface keeps it apart from the
+ * avatar it sits on. */
+.chat-view .chat-presence {
+    -fx-background-color: -fx-raised-color, -fx-text-secondary-color, -fx-raised-color;
+    -fx-background-insets: 0, 2, 4;
+    -fx-background-radius: 20;
+}
+
+.chat-view .chat-presence:online {
+    -fx-background-color: -fx-raised-color, -fx-status-normal;
+    -fx-background-insets: 0, 2;
+}
+
+.chat-view .chat-member-line .chat-presence {
+    -fx-background-color: -fx-text-secondary-color, -fx-raised-color;
+    -fx-background-insets: 0, 1.5;
+}
+
+.chat-view .chat-member-line .chat-presence:online {
+    -fx-background-color: -fx-status-normal;
+    -fx-background-insets: 0;
+}
+
+/* --- The list of messages --------------------------------------------- */
+.chat-view .chat-messages,
+.chat-view .chat-messages:focused {
+    -fx-background-color: -fx-surface-color;
+    -fx-border-color: transparent;
+    -fx-padding: 0;
+}
+
+.chat-view .chat-messages .list-cell,
+.chat-view .chat-messages .list-cell:hover:filled,
+.chat-view .chat-messages .list-cell:focused {
+    -fx-background-color: transparent;
+    -fx-padding: 0;
+}
+
+/* --- Cards ------------------------------------------------------------ */
+.chat-view .chat-card {
+    -fx-padding: 6 16 6 16;
+}
+
+.chat-view .chat-card-header {
+    -fx-spacing: 8;
+}
+
+.chat-view .chat-card .chat-name .text {
+    -fx-font-size: 12px;
+    -fx-font-weight: bold;
+    -fx-fill: -fx-text-color;
+}
+
+.chat-view .chat-card .chat-time .text {
+    -fx-font-size: 11px;
+    -fx-fill: -fx-text-secondary-color;
+}
+
+.chat-view .chat-bubble {
+    -fx-background-color: -fx-control-border, -fx-raised-color;
+    -fx-background-insets: 0, 1;
+    -fx-background-radius: 8, 7;
+}
+
+.chat-view .chat-card:own .chat-bubble {
+    -fx-background-color: -fx-accent-tint-color;
+    -fx-background-insets: 0;
+    -fx-background-radius: 8;
+}
+
+/* The Markdown view inside a bubble: no frame of its own, small margins. */
+.chat-view .chat-bubble .markdown-view {
+    -fx-background-color: transparent;
+    -fx-padding: 0;
+}
+
+.chat-view .chat-bubble .markdown-view .markdown-document {
+    -fx-padding: 7 10 7 10;
+    -fx-spacing: 6;
+}
+
+/* A deleted or unreadable message: a dashed frame without fill. */
+.chat-view .chat-bubble:placeholder,
+.chat-view .chat-card:own .chat-bubble:placeholder {
+    -fx-background-color: transparent;
+    -fx-border-color: -fx-control-border;
+    -fx-border-style: segments(5, 4);
+    -fx-border-radius: 8;
+    -fx-padding: 6 12 6 12;
+}
+
+.chat-view .chat-bubble .chat-placeholder {
+    -fx-graphic-text-gap: 6;
+}
+
+.chat-view .chat-bubble .chat-placeholder .text {
+    -fx-font-style: italic;
+    -fx-fill: -fx-text-secondary-color;
+}
+
+.chat-view .chat-placeholder-icon {
+    -fx-icon-color: -fx-text-secondary-color;
+    -fx-icon-size: 13;
+}
+
+/* The mark of a message that is not verified, in the warning colour. */
+.chat-view .chat-card .chat-not-verified {
+    -fx-graphic-text-gap: 4;
+}
+
+.chat-view .chat-card .chat-not-verified .text {
+    -fx-font-size: 11px;
+    -fx-font-weight: bold;
+    -fx-fill: -fx-warning-text;
+}
+
+.chat-view .chat-not-verified-icon {
+    -fx-icon-color: -fx-warning-text;
+    -fx-icon-size: 12;
+}
+
+/* --- Avatars ---------------------------------------------------------- */
+.chat-view .chat-initials .text {
+    -fx-font-size: 12px;
+    -fx-font-weight: bold;
+    -fx-fill: -fx-chat-avatar-text-color;
+}
+
+.chat-avatar-1 > .chat-avatar-circle {
+    -fx-fill: -fx-chat-avatar-1-color;
+}
+
+.chat-avatar-2 > .chat-avatar-circle {
+    -fx-fill: -fx-chat-avatar-2-color;
+}
+
+.chat-avatar-3 > .chat-avatar-circle {
+    -fx-fill: -fx-chat-avatar-3-color;
+}
+
+.chat-avatar-4 > .chat-avatar-circle {
+    -fx-fill: -fx-chat-avatar-4-color;
+}
+
+.chat-avatar-5 > .chat-avatar-circle {
+    -fx-fill: -fx-chat-avatar-5-color;
+}
+
+.chat-avatar-6 > .chat-avatar-circle {
+    -fx-fill: -fx-chat-avatar-6-color;
+}
+
+.chat-avatar-7 > .chat-avatar-circle {
+    -fx-fill: -fx-chat-avatar-7-color;
+}
+
+.chat-avatar-8 > .chat-avatar-circle {
+    -fx-fill: -fx-chat-avatar-8-color;
+}
+
+.chat-avatar-group > .chat-avatar-circle {
+    -fx-fill: -fx-accent-tint-color;
+}
+
+.chat-avatar-group > .chat-avatar-icon {
+    -fx-icon-color: -fx-accent-color;
+    -fx-icon-size: 16;
+}
+
+/* ===================================================================
  * Showcase Layout — toolbar, content area, cards
  * =================================================================== */
 

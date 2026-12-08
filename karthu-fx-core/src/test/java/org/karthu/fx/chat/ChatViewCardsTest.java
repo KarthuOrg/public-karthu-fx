@@ -1,0 +1,413 @@
+package org.karthu.fx.chat;
+
+import javafx.css.PseudoClass;
+import javafx.scene.Node;
+import javafx.scene.control.Label;
+import javafx.scene.layout.Region;
+import javafx.scene.layout.StackPane;
+import javafx.scene.paint.Paint;
+import javafx.scene.shape.Shape;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.karthu.fx.chat.ChatTestHost.card;
+import static org.karthu.fx.chat.ChatTestHost.cardTexts;
+import static org.karthu.fx.chat.ChatTestHost.cards;
+import static org.karthu.fx.chat.ChatTestHost.click;
+import static org.karthu.fx.chat.ChatTestHost.laidOut;
+import static org.karthu.fx.chat.ChatTestHost.relayOut;
+import static org.karthu.fx.chat.ChatTestHost.sceneBounds;
+import static org.karthu.fx.chat.ChatTestHost.shownNode;
+import static org.karthu.fx.chat.ChatTestHost.shownText;
+
+/**
+ * The chat view's cards through its public interface, driven by a small test host in a themed scene that is never
+ * shown: which room it shows, the cards' sides, names, times, avatars and widths, the placeholders of deleted and
+ * unreadable messages, the mark of messages that are not verified, and links.
+ */
+class ChatViewCardsTest {
+
+    @BeforeAll
+    static void initToolkit() throws InterruptedException {
+        ChatTestHost.startToolkit();
+    }
+
+    @Test
+    @DisplayName("while no room is open the view shows Choose a conversation; an open room shows its messages as cards,"
+            + " oldest first, and closing it shows the text again")
+    void followsTheOpenRoom() {
+        ChatTestHost host = new ChatTestHost();
+        ChatRoom room = host.direct(host.anna);
+        host.write(room, host.anna, "Hello Lena");
+        host.write(room, host.me, "Hi Anna");
+        ChatView view = laidOut(host.view());
+
+        assertEquals("Choose a conversation", shownText(view, ".chat-no-room"));
+        assertEquals(List.of(), cards(view));
+
+        host.model.setOpenRoom(room);
+        relayOut(view);
+
+        assertEquals(List.of("Hello Lena", "Hi Anna"), cardTexts(view));
+        assertNull(shownNode(view, ".chat-no-room"));
+
+        host.model.setOpenRoom(null);
+        relayOut(view);
+
+        assertEquals("Choose a conversation", shownText(view, ".chat-no-room"));
+        assertEquals(List.of(), cards(view));
+    }
+
+    @Test
+    @DisplayName("others' cards sit on the left with the avatar before the text, the reader's own on the right with the"
+            + " avatar after it, each with the author's initials, display name and the time")
+    void sidesNamesAndTimes() {
+        ChatTestHost host = new ChatTestHost();
+        ChatRoom room = host.direct(host.anna);
+        host.write(room, host.anna, "Hello Lena", ChatTestHost.today(9, 5));
+        host.write(room, host.me, "Hi Anna", ChatTestHost.today(9, 7));
+        host.model.setOpenRoom(room);
+        ChatView view = laidOut(host.view());
+
+        Region annas = card(view, "Hello Lena");
+        Region mine = card(view, "Hi Anna");
+        assertFalse(isOwn(annas));
+        assertTrue(isOwn(mine));
+        assertTrue(sceneBounds(bubble(annas)).getMinX() < 80, () -> "Anna's text at " + sceneBounds(bubble(annas)));
+        assertTrue(sceneBounds(avatar(annas)).getMaxX() <= sceneBounds(bubble(annas)).getMinX());
+        assertTrue(sceneBounds(bubble(mine)).getMaxX() > ChatTestHost.WIDTH - 80,
+                () -> "my text at " + sceneBounds(bubble(mine)));
+        assertTrue(sceneBounds(avatar(mine)).getMinX() >= sceneBounds(bubble(mine)).getMaxX());
+        assertEquals("Anna", shownText(annas, ".chat-name"));
+        assertEquals("09:05", shownText(annas, ".chat-time"));
+        assertEquals("A", shownText(avatar(annas), ".chat-initials"));
+        assertEquals("Lena", shownText(mine, ".chat-name"));
+        assertEquals("09:07", shownText(mine, ".chat-time"));
+        assertEquals("L", shownText(avatar(mine), ".chat-initials"));
+    }
+
+    @Test
+    @DisplayName("the name's tooltip holds the full name and the person name, and name, tooltip and initials follow"
+            + " changes of the person")
+    void nameTooltipFollowsThePerson() {
+        ChatTestHost host = new ChatTestHost();
+        ChatRoom room = host.direct(host.anna);
+        host.write(room, host.anna, "Hello Lena");
+        host.model.setOpenRoom(room);
+        ChatView view = laidOut(host.view());
+        Region card = card(view, "Hello Lena");
+        Label name = (Label) shownNode(card, ".chat-name");
+
+        assertEquals("Anna Keller\nPerson name: anna", name.getTooltip().getText());
+
+        host.anna.setDisplayName("Anna Maria");
+        host.anna.setFullName("Anna Maria Weber");
+        relayOut(view);
+
+        assertEquals("Anna Maria", name.getText());
+        assertEquals("Anna Maria Weber\nPerson name: anna", name.getTooltip().getText());
+        assertEquals("AM", shownText(avatar(card), ".chat-initials"));
+    }
+
+    @Test
+    @DisplayName("a message of another day shows its date with the time")
+    void timeOfAnotherDay() {
+        ChatTestHost host = new ChatTestHost();
+        ChatRoom room = host.direct(host.anna);
+        host.write(room, host.anna, "Long ago", ChatTestHost.at(2025, 3, 4, 18, 30));
+        host.model.setOpenRoom(room);
+        ChatView view = laidOut(host.view());
+
+        String time = shownText(card(view, "Long ago"), ".chat-time");
+        assertTrue(time.startsWith("4 ") && time.endsWith(" 2025, 18:30"), time);
+    }
+
+    @Test
+    @DisplayName("the reader's own messages are told by the reader's id; while the reader is not known every card is"
+            + " someone else's, and a reader set later moves their cards to the right at once")
+    void ownMessagesByTheReadersId() {
+        ChatTestHost host = new ChatTestHost();
+        ChatRoom room = host.direct(host.anna);
+        host.write(room, host.anna, "Hello Lena");
+        host.write(room, host.me, "Hi Anna");
+        host.model.setOpenRoom(room);
+        host.model.setMe(null);
+        ChatView view = laidOut(host.view());
+
+        assertFalse(isOwn(card(view, "Hi Anna")));
+
+        host.model.setMe(new ChatPerson("lena", "Lena", "Lena Berg"));
+        relayOut(view);
+
+        assertTrue(isOwn(card(view, "Hi Anna")), "the same id, another object");
+        assertFalse(isOwn(card(view, "Hello Lena")));
+        assertTrue(sceneBounds(bubble(card(view, "Hi Anna"))).getMaxX() > ChatTestHost.WIDTH - 80);
+    }
+
+    @Test
+    @DisplayName("a person's avatar has a colour of the theme that comes from the id: the same for every object of the"
+            + " person and after a new name, and not the same for everyone")
+    void avatarColourFromTheId() {
+        ChatTestHost host = new ChatTestHost();
+        ChatRoom room = host.group("Friends", host.anna, host.ben, host.carl, host.dora, host.emil);
+        ChatPerson annaAgain = new ChatPerson("anna", "Annie", "Anna Keller");
+        List<ChatPerson> authors = List.of(host.anna, annaAgain, host.ben, host.carl, host.dora, host.emil, host.me);
+        for (ChatPerson author : authors) {
+            host.write(room, author, "From " + author.getDisplayName());
+        }
+        host.model.setOpenRoom(room);
+        ChatView view = laidOut(host.view());
+
+        Paint annas = avatarFill(card(view, "From Anna"));
+        assertEquals(annas, avatarFill(card(view, "From Annie")), "another object of the same person");
+        Set<Paint> fills = new HashSet<>();
+        for (ChatPerson author : authors) {
+            Paint fill = avatarFill(card(view, "From " + author.getDisplayName()));
+            assertTrue(themeAvatarColours(view).contains(fill), () -> author + ": " + fill);
+            fills.add(fill);
+        }
+        assertTrue(fills.size() > 1, "everyone in one colour");
+
+        host.anna.setDisplayName("Anna K.");
+        relayOut(view);
+
+        assertEquals(annas, avatarFill(card(view, "From Anna")));
+    }
+
+    @Test
+    @DisplayName("a card is as wide as its text needs: a short text gives a narrow bubble, a long text wraps at 72 % of"
+            + " the view, a message with a code block at 94 %, on both sides and after the view's width changed")
+    void widths() {
+        ChatTestHost host = new ChatTestHost();
+        ChatRoom room = host.direct(host.anna);
+        host.write(room, host.anna, LONG_TEXT);
+        host.write(room, host.me, "Mine: " + LONG_TEXT);
+        host.write(room, host.me, CODE);
+        host.write(room, host.anna, "Short.");
+        host.model.setOpenRoom(room);
+        ChatView view = laidOut(host.view(), 800, TALL);
+
+        assertTrue(bubbleWidth(view, "Short.") < 120, () -> "short " + bubbleWidth(view, "Short."));
+        assertShare(view, LONG_TEXT, 0.6, 0.72);
+        assertShare(view, "Mine: " + LONG_TEXT, 0.6, 0.72);
+        assertShare(view, CODE, 0.8, 0.94);
+
+        ((Region) view.getScene().getRoot()).resize(500, TALL);
+        view.getScene().getRoot().layout();
+        relayOut(view);
+
+        assertShare(view, LONG_TEXT, 0.6, 0.72);
+        assertShare(view, CODE, 0.8, 0.94);
+        assertTrue(bubbleWidth(view, "Short.") < 120);
+    }
+
+    @Test
+    @DisplayName("a message deleted later shows a placeholder with Deleted at and the time instead of its text, its"
+            + " author's name kept")
+    void deletedMessage() {
+        ChatTestHost host = new ChatTestHost();
+        ChatRoom room = host.direct(host.anna);
+        ChatMessage secret = host.write(room, host.anna, "A secret");
+        ChatMessage old = host.write(room, host.me, "Long gone");
+        old.setDeletedAt(ChatTestHost.at(2025, 3, 4, 18, 30));
+        host.model.setOpenRoom(room);
+        ChatView view = laidOut(host.view());
+
+        assertEquals(List.of("A secret", "Deleted at 4 Mar 2025, 18:30"), cardTexts(view).stream()
+                .map(text -> text.replaceAll("Deleted at 4 \\S+ 2025", "Deleted at 4 Mar 2025")).toList());
+
+        secret.setDeletedAt(ChatTestHost.today(10, 15));
+        relayOut(view);
+
+        Region card = card(view, "Deleted at 10:15");
+        assertNull(ChatTestHost.markdown(card), "no text");
+        assertEquals("Anna", shownText(card, ".chat-name"));
+        assertTrue(isPlaceholder(card));
+    }
+
+    @Test
+    @DisplayName("a message the device cannot read shows so, and its text once the host sets text and readable")
+    void unreadableMessage() {
+        ChatTestHost host = new ChatTestHost();
+        ChatRoom room = host.direct(host.anna);
+        ChatMessage later = host.write(room, host.anna, null);
+        host.model.setOpenRoom(room);
+        ChatView view = laidOut(host.view());
+
+        Region card = card(view, "This device cannot read this message yet.");
+        assertTrue(isPlaceholder(card));
+
+        later.setText("Now **readable**");
+        later.setReadable(true);
+        relayOut(view);
+
+        assertEquals(List.of("Now **readable**"), cardTexts(view));
+        assertFalse(isPlaceholder(card(view, "Now **readable**")));
+    }
+
+    @Test
+    @DisplayName("a message that is not verified carries Not verified with the note in its tooltip, beside the name on"
+            + " either side, and follows changes; a verified one carries no mark")
+    void notVerifiedMark() {
+        ChatTestHost host = new ChatTestHost();
+        ChatRoom room = host.direct(host.anna);
+        ChatMessage annas = host.write(room, host.anna, "Trust me");
+        ChatMessage mine = host.write(room, host.me, "Me too");
+        annas.setVerified(false);
+        annas.setVerificationNote("No confirmed device of Anna's signed exactly this message.");
+        host.model.setOpenRoom(room);
+        ChatView view = laidOut(host.view());
+
+        Label mark = (Label) shownNode(card(view, "Trust me"), ".chat-not-verified");
+        assertEquals("Not verified", mark.getText());
+        assertEquals("No confirmed device of Anna's signed exactly this message.", mark.getTooltip().getText());
+        assertNull(shownNode(card(view, "Me too"), ".chat-not-verified"));
+
+        annas.setVerificationNote(null);
+        mine.setVerified(false);
+        relayOut(view);
+
+        assertNull(mark.getTooltip(), "no note, no tooltip");
+        Label myMark = (Label) shownNode(card(view, "Me too"), ".chat-not-verified");
+        assertTrue(sceneBounds(myMark).getMaxX() <= sceneBounds(shownNode(card(view, "Me too"), ".chat-name")).getMinX(),
+                "before the name on the right side");
+
+        annas.setVerified(true);
+        relayOut(view);
+
+        assertNull(shownNode(card(view, "Trust me"), ".chat-not-verified"));
+    }
+
+    @Test
+    @DisplayName("a click on a link in a message hands its address to onOpenLink, the handler of the moment; without"
+            + " one the click does nothing")
+    void links() {
+        ChatTestHost host = new ChatTestHost();
+        ChatRoom room = host.direct(host.anna);
+        host.write(room, host.anna, "See [the plan](https://example.com/plan) and https://example.com/b.");
+        host.model.setOpenRoom(room);
+        ChatView view = laidOut(host.view());
+        Region card = card(view, "See [the plan](https://example.com/plan) and https://example.com/b.");
+        List<Node> links = List.copyOf(card.lookupAll(".markdown-link"));
+
+        click(links.get(0));
+
+        assertEquals(List.of("https://example.com/plan"), host.openedLinks);
+
+        List<String> later = new ArrayList<>();
+        view.setOnOpenLink(later::add);
+        click(links.get(links.size() - 1));
+        view.setOnOpenLink(null);
+        click(links.get(0));
+
+        assertEquals(List.of("https://example.com/b"), later);
+        assertEquals(List.of("https://example.com/plan"), host.openedLinks);
+        assertNull(view.getOnOpenLink());
+    }
+
+    @Test
+    @DisplayName("the view's and the cards' texts come from the model's texts and follow their changes")
+    void texts() {
+        ChatTestHost host = new ChatTestHost();
+        ChatRoom room = host.direct(host.anna);
+        host.write(room, host.anna, "Gone").setDeletedAt(ChatTestHost.today(10, 15));
+        host.write(room, host.anna, null);
+        host.write(room, host.anna, "Doubtful").setVerified(false);
+        ChatView view = laidOut(host.view());
+        ChatTexts texts = host.model.getTexts();
+
+        texts.setChooseConversationText("Pick a chat");
+        relayOut(view);
+        assertEquals("Pick a chat", shownText(view, ".chat-no-room"));
+
+        host.model.setOpenRoom(room);
+        texts.setDeletedText("Removed {0}");
+        texts.setUnreadableText("Locked");
+        texts.setNotVerifiedText("Unchecked");
+        texts.setPersonTooltipText("{1}: {0}");
+        relayOut(view);
+
+        assertEquals(List.of("Removed 10:15", "Locked", "Doubtful"), cardTexts(view));
+        assertEquals("Unchecked", shownText(card(view, "Doubtful"), ".chat-not-verified"));
+        assertEquals("anna: Anna Keller",
+                ((Label) shownNode(card(view, "Doubtful"), ".chat-name")).getTooltip().getText());
+    }
+
+    @Test
+    @DisplayName("the view keeps the model it was given and rejects none")
+    void model() {
+        ChatModel model = new ChatModel();
+
+        assertSame(model, new ChatView(model).getModel());
+        assertThrows(NullPointerException.class, () -> new ChatView(null));
+    }
+
+    // --- Helpers -----------------------------------------------------------------------------------------------------
+
+    private static final PseudoClass OWN = PseudoClass.getPseudoClass("own");
+    /** A view's height that shows all cards of a few long messages, also when narrow. */
+    private static final double TALL = 1200;
+    private static final String LONG_TEXT = "This is a long message that goes on and on. ".repeat(12);
+    private static final String CODE = "Look at this:\n\n```java\nint answer = compute(\"" + "x".repeat(150)
+            + "\");\n```";
+
+    private static double bubbleWidth(ChatView view, String text) {
+        return bubble(card(view, text)).getWidth();
+    }
+
+    /** Asserts that the bubble of a text takes a share of the view's width between the bounds. */
+    private static void assertShare(ChatView view, String text, double atLeast, double atMost) {
+        double share = bubbleWidth(view, text) / view.getWidth();
+        assertTrue(share >= atLeast && share <= atMost,
+                () -> "a share of " + share + " of " + view.getWidth() + " for " + text.substring(0, 12));
+    }
+
+    private static final PseudoClass PLACEHOLDER = PseudoClass.getPseudoClass("placeholder");
+
+    private static boolean isOwn(Region card) {
+        return card.getPseudoClassStates().contains(OWN);
+    }
+
+    private static boolean isPlaceholder(Region card) {
+        return bubble(card).getPseudoClassStates().contains(PLACEHOLDER);
+    }
+
+    private static Region bubble(Region card) {
+        return (Region) shownNode(card, ".chat-bubble");
+    }
+
+    private static Region avatar(Region card) {
+        return (Region) shownNode(card, ".chat-avatar");
+    }
+
+    private static Paint avatarFill(Region card) {
+        return ((Shape) shownNode(avatar(card), ".chat-avatar-circle")).getFill();
+    }
+
+    /** The eight avatar colours of the theme, as its tokens resolve in the view's scene. */
+    private static Set<Paint> themeAvatarColours(ChatView view) {
+        Set<Paint> colours = new HashSet<>();
+        StackPane root = (StackPane) view.getScene().getRoot();
+        for (int i = 1; i <= 8; i++) {
+            Region swatch = new Region();
+            swatch.setStyle("-fx-background-color: -fx-chat-avatar-" + i + "-color;");
+            root.getChildren().add(swatch);
+            swatch.applyCss();
+            colours.add(swatch.getBackground().getFills().get(0).getFill());
+            root.getChildren().remove(swatch);
+        }
+        return colours;
+    }
+}

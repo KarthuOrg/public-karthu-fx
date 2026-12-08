@@ -168,6 +168,18 @@
     -fx-code-quote-color: -fx-code-comment-color;
     -fx-code-emphasis-color: -fx-code-text-color;
 
+    /* Chat: the avatars' circles, one of eight colours chosen by the person's id, each with white initials on it
+     * (contrast 5.0:1 or more); the same colours in both schemes, so that a person keeps their colour. */
+    -fx-chat-avatar-1-color: #4F5BD5;
+    -fx-chat-avatar-2-color: #1F7A4D;
+    -fx-chat-avatar-3-color: #B4531F;
+    -fx-chat-avatar-4-color: #A8326E;
+    -fx-chat-avatar-5-color: #2563A8;
+    -fx-chat-avatar-6-color: #6B44B8;
+    -fx-chat-avatar-7-color: #1F6F72;
+    -fx-chat-avatar-8-color: #A33A3A;
+    -fx-chat-avatar-text-color: #FFFFFF;
+
     /* Base color for JavaFX default styling */
     -fx-base: #24273c;
     -fx-control-inner-background: #1b1d30;

@@ -1,0 +1,266 @@
+package org.karthu.fx.chat;
+
+import javafx.application.Platform;
+import javafx.event.Event;
+import javafx.geometry.Bounds;
+import javafx.scene.Node;
+import javafx.scene.Parent;
+import javafx.scene.Scene;
+import javafx.scene.control.Label;
+import javafx.scene.input.MouseButton;
+import javafx.scene.input.MouseEvent;
+import javafx.scene.input.ScrollEvent;
+import javafx.scene.layout.Region;
+import javafx.scene.layout.StackPane;
+import org.karthu.fx.markdown.MarkdownView;
+import org.karthu.fx.theme.ThemeManager;
+
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.LocalTime;
+import java.time.ZoneId;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
+
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.fail;
+
+/**
+ * A small host of the chat for the tests: a model with the reader Lena and the people Anna, Ben, Carl, Dora and Emil,
+ * rooms and messages made the way a host makes them, handlers that record their calls, and the scene the view lies in,
+ * themed and never shown. The helpers find what the view shows through the style classes its JavaDoc documents.
+ */
+final class ChatTestHost {
+
+    /** The width and height of the scene a view lies in, unless a test gives its own. */
+    static final double WIDTH = 800;
+    static final double HEIGHT = 600;
+
+    final ChatModel model = new ChatModel();
+    final ChatPerson me = new ChatPerson("lena", "Lena", "Lena Berg");
+    final ChatPerson anna = new ChatPerson("anna", "Anna", "Anna Keller");
+    final ChatPerson ben = new ChatPerson("ben", "Ben", "Ben Ott");
+    final ChatPerson carl = new ChatPerson("carl", "Carl", "Carl Brandt");
+    final ChatPerson dora = new ChatPerson("dora", "Dora", "Dora Lang");
+    final ChatPerson emil = new ChatPerson("emil", "Emil", "Emil Roth");
+    /** The links the view handed to its link handler, in order. */
+    final List<String> openedLinks = new ArrayList<>();
+    private long nextNumber = 1;
+
+    ChatTestHost() {
+        model.setMe(me);
+    }
+
+    /** Starts the JavaFX toolkit once for the test run, as every class of the chat's tests needs it. */
+    static void startToolkit() throws InterruptedException {
+        try {
+            Platform.startup(() -> {});
+        } catch (IllegalStateException alreadyStarted) {
+            // toolkit already running from another test class
+        }
+        new Label();
+        CountDownLatch started = new CountDownLatch(1);
+        Platform.runLater(started::countDown);
+        assertTrue(started.await(10, TimeUnit.SECONDS), "the toolkit's thread did not run");
+    }
+
+    // --- The model ---------------------------------------------------------------------------------------------------
+
+    /** A direct conversation of the reader with another person, titled with the other's display name. */
+    ChatRoom direct(ChatPerson other) {
+        ChatRoom room = new ChatRoom("direct-" + other.getId(), ChatRoomKind.DIRECT, other.getDisplayName());
+        room.getMembers().addAll(me, other);
+        model.getRooms().add(room);
+        return room;
+    }
+
+    /** A group of the reader and the others, in this order. */
+    ChatRoom group(String title, ChatPerson... others) {
+        ChatRoom room = new ChatRoom("group-" + title, ChatRoomKind.GROUP, title);
+        room.getMembers().add(me);
+        room.getMembers().addAll(others);
+        model.getRooms().add(room);
+        return room;
+    }
+
+    /** The reader's personal conversation. */
+    ChatRoom personal() {
+        ChatRoom room = new ChatRoom("personal", ChatRoomKind.PERSONAL, "Notes");
+        room.getMembers().add(me);
+        model.getRooms().add(room);
+        return room;
+    }
+
+    /** A message the author writes into the room today, a minute after the one before, from 09:00 on. */
+    ChatMessage write(ChatRoom room, ChatPerson author, String text) {
+        long number = nextNumber;
+        return write(room, author, text, today(9, 0).plusSeconds(60 * (number - 1)));
+    }
+
+    /** A message the author writes into the room at the given time. */
+    ChatMessage write(ChatRoom room, ChatPerson author, String text, Instant sentAt) {
+        ChatMessage message = new ChatMessage(nextNumber++, author, sentAt, text);
+        room.getMessages().add(message);
+        return message;
+    }
+
+    /** A time of today in the time zone of the computer, which the cards show. */
+    static Instant today(int hour, int minute) {
+        return LocalDate.now().atTime(LocalTime.of(hour, minute)).atZone(ZoneId.systemDefault()).toInstant();
+    }
+
+    /** A time of another day in the time zone of the computer. */
+    static Instant at(int year, int month, int day, int hour, int minute) {
+        return LocalDateTime.of(year, month, day, hour, minute).atZone(ZoneId.systemDefault()).toInstant();
+    }
+
+    // --- The view and its scene --------------------------------------------------------------------------------------
+
+    /** A view of the model whose link handler records the links. */
+    ChatView view() {
+        ChatView view = new ChatView(model);
+        view.setOnOpenLink(openedLinks::add);
+        return view;
+    }
+
+    /** Puts the view into a themed scene of the default size, never shown, and lays it out. */
+    static ChatView laidOut(ChatView view) {
+        return laidOut(view, WIDTH, HEIGHT);
+    }
+
+    /** Puts the view into a themed scene of the given size, never shown, and lays it out. */
+    static ChatView laidOut(ChatView view, double width, double height) {
+        StackPane root = new StackPane(view);
+        Scene scene = new Scene(root, width, height);
+        ThemeManager.apply(scene);
+        relayOut(view);
+        return view;
+    }
+
+    /**
+     * Lays the view's scene out again after a change: a few passes, as the pulses after a change would, since a card
+     * that gets a new message measures its text in the pass that lays it out.
+     */
+    static void relayOut(Node node) {
+        Parent root = node.getScene().getRoot();
+        for (int pass = 0; pass < 3; pass++) {
+            root.applyCss();
+            root.layout();
+        }
+    }
+
+    // --- What the view shows -----------------------------------------------------------------------------------------
+
+    /** The cards the view shows, from top to bottom. */
+    static List<Region> cards(ChatView view) {
+        List<Region> cards = new ArrayList<>();
+        for (Node node : view.lookupAll(".chat-card")) {
+            if (shown(node, view)) {
+                cards.add((Region) node);
+            }
+        }
+        cards.sort(Comparator.comparingDouble(card -> sceneBounds(card).getMinY()));
+        return cards;
+    }
+
+    /** Every card the view holds, shown or kept for reuse: what the virtual list has built. */
+    static int builtCards(ChatView view) {
+        return view.lookupAll(".chat-card").size();
+    }
+
+    /** The Markdown texts of the cards the view shows, from top to bottom; a placeholder's text for a card without. */
+    static List<String> cardTexts(ChatView view) {
+        List<String> texts = new ArrayList<>();
+        for (Region card : cards(view)) {
+            texts.add(cardText(card));
+        }
+        return texts;
+    }
+
+    /** A card's Markdown text, or the text of its placeholder. */
+    static String cardText(Region card) {
+        MarkdownView text = markdown(card);
+        if (text != null) {
+            return text.getMarkdown();
+        }
+        return ((Label) card.lookup(".chat-placeholder")).getText();
+    }
+
+    /** The shown card whose Markdown text, or placeholder text, is the given one. */
+    static Region card(ChatView view, String text) {
+        for (Region card : cards(view)) {
+            if (text.equals(cardText(card))) {
+                return card;
+            }
+        }
+        return fail("no card shows " + text + ", the cards: " + cardTexts(view));
+    }
+
+    /** The card's Markdown view while it shows a text, else null. */
+    static MarkdownView markdown(Region card) {
+        Node view = card.lookup(".markdown-view");
+        return view != null && shown(view, card) ? (MarkdownView) view : null;
+    }
+
+    /** The shown node of a style class inside a parent, or null. */
+    static Node shownNode(Parent parent, String selector) {
+        for (Node node : parent.lookupAll(selector)) {
+            if (shown(node, parent)) {
+                return node;
+            }
+        }
+        return null;
+    }
+
+    /** The text of the shown label of a style class inside a parent. */
+    static String shownText(Parent parent, String selector) {
+        Node node = shownNode(parent, selector);
+        if (node == null) {
+            return fail("nothing shown of " + selector);
+        }
+        return ((Label) node).getText();
+    }
+
+    /** Whether the node and every parent up to the given one are visible. */
+    static boolean shown(Node node, Node upTo) {
+        for (Node at = node; at != null; at = at.getParent()) {
+            if (!at.isVisible()) {
+                return false;
+            }
+            if (at == upTo) {
+                return true;
+            }
+        }
+        return true;
+    }
+
+    /** The node's bounds in the scene. */
+    static Bounds sceneBounds(Node node) {
+        return node.localToScene(node.getLayoutBounds());
+    }
+
+    // --- Events ------------------------------------------------------------------------------------------------------
+
+    /** A single primary click on the middle of the node, as JavaFX delivers it. */
+    static void click(Node node) {
+        Bounds bounds = sceneBounds(node);
+        double x = bounds.getCenterX();
+        double y = bounds.getCenterY();
+        Event.fireEvent(node, new MouseEvent(MouseEvent.MOUSE_CLICKED, x, y, x, y, MouseButton.PRIMARY, 1,
+                false, false, false, false, true, false, false, false, false, true, null));
+    }
+
+    /** Turns the mouse wheel over the node by the given vertical distance, negative to scroll down. */
+    static void wheel(Node node, double deltaY) {
+        Bounds bounds = sceneBounds(node);
+        double x = bounds.getCenterX();
+        double y = bounds.getCenterY();
+        Event.fireEvent(node, new ScrollEvent(ScrollEvent.SCROLL, x, y, x, y, false, false, false, false, false, false,
+                0, deltaY, 0, deltaY, ScrollEvent.HorizontalTextScrollUnits.NONE, 0,
+                ScrollEvent.VerticalTextScrollUnits.NONE, 0, 0, null));
+    }
+}

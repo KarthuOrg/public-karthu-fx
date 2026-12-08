@@ -216,6 +216,23 @@ Eclipse's bold keywords are left out.
 | `-fx-code-quote-color` | Markdown quote lines (fine) | `-fx-code-comment-color` | `-fx-code-comment-color` | — | as its fallback |
 | `-fx-code-emphasis-color` | Markdown emphasis and strong emphasis (fine) | `-fx-code-text-color` | `-fx-code-block-text-color` | — | black, as the plain code |
 
+### Chat
+A person's avatar in the chat is a circle in one of eight colours, chosen by the person's id, with
+the initials in white. The colours are the same in both schemes, so that a person keeps their colour
+when the scheme changes.
+
+| Token | Use | Dark | Light | Design | Contrast in light |
+|---|---|---|---|---|---|
+| `-fx-chat-avatar-1-color` | the circle of an avatar of colour 1, an indigo | `#4F5BD5` | `#4F5BD5` | — | white initials on it 5.5:1 |
+| `-fx-chat-avatar-2-color` | the circle of an avatar of colour 2, a green | `#1F7A4D` | `#1F7A4D` | — | white initials on it 5.3:1 |
+| `-fx-chat-avatar-3-color` | the circle of an avatar of colour 3, a rust | `#B4531F` | `#B4531F` | — | white initials on it 5.0:1 |
+| `-fx-chat-avatar-4-color` | the circle of an avatar of colour 4, a raspberry | `#A8326E` | `#A8326E` | — | white initials on it 6.3:1 |
+| `-fx-chat-avatar-5-color` | the circle of an avatar of colour 5, a blue | `#2563A8` | `#2563A8` | — | white initials on it 6.1:1 |
+| `-fx-chat-avatar-6-color` | the circle of an avatar of colour 6, a violet | `#6B44B8` | `#6B44B8` | — | white initials on it 6.7:1 |
+| `-fx-chat-avatar-7-color` | the circle of an avatar of colour 7, a teal | `#1F6F72` | `#1F6F72` | — | white initials on it 5.9:1 |
+| `-fx-chat-avatar-8-color` | the circle of an avatar of colour 8, a brick red | `#A33A3A` | `#A33A3A` | — | white initials on it 6.5:1 |
+| `-fx-chat-avatar-text-color` | the initials on an avatar's circle | `#FFFFFF` | `#FFFFFF` | — | 5.0:1 or more on every avatar colour |
+
 ### JavaFX's own tokens
 Tokens of JavaFX's default stylesheet, which its own rules read where the theme does not style a
 control itself.

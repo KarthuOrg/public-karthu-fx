@@ -16,6 +16,8 @@ someone who uses the library. The sections follow [Keep a Changelog](https://kee
 - `SideBarTab.badge`, a count on the tab's stripe button, and `SideBar.menuButtonVisible`, which
   leaves out the header's menu button.
 - `MarkdownView.fitToContent`: the view sizes itself to its text, without scroll bars.
+- Package `org.karthu.fx.chat`: `ChatView` shows the open room of a `ChatModel` (persons, rooms,
+  messages, texts) as message cards in a virtual list, under a header with presence.
 
 ### Fixed
 
