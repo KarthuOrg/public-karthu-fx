@@ -3,10 +3,14 @@ package org.karthu.fx.chat;
 import javafx.beans.InvalidationListener;
 import javafx.beans.WeakInvalidationListener;
 import javafx.beans.property.ObjectProperty;
+import javafx.beans.property.ReadOnlyObjectProperty;
+import javafx.beans.property.ReadOnlyObjectWrapper;
 import javafx.beans.property.SimpleObjectProperty;
 import javafx.beans.value.ObservableValue;
 import javafx.collections.FXCollections;
+import javafx.collections.ListChangeListener;
 import javafx.collections.ObservableList;
+import javafx.collections.WeakListChangeListener;
 import javafx.scene.Scene;
 import javafx.scene.control.IndexedCell;
 import javafx.scene.control.Label;
@@ -16,7 +20,6 @@ import javafx.scene.input.KeyEvent;
 import javafx.scene.input.MouseEvent;
 import javafx.scene.input.ScrollEvent;
 import javafx.scene.layout.BorderPane;
-import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import org.karthu.fx.dialog.CustomDialog;
@@ -26,6 +29,7 @@ import java.util.Objects;
 import java.util.concurrent.CompletionStage;
 import java.util.function.BiFunction;
 import java.util.function.Consumer;
+import java.util.function.Function;
 
 /**
  * One conversation of the chat: the {@linkplain ChatModel#openRoomProperty() open room} of a {@link ChatModel}, with a
@@ -77,9 +81,35 @@ import java.util.function.Consumer;
  * {@code onDelete} once the reader confirms. The view deletes nothing by itself: the host deletes the message in its
  * backend and sets its deletion time, which turns the card into its placeholder.
  *
- * <p>A room opens at its newest message, whole at the bottom of the list, and keeps it there, also as the list
- * measures its cards and while the view's size changes, until the reader scrolls, presses a key or a mouse button in
- * the list.
+ * <p><b>Where a room opens.</b> The view reads the room's {@linkplain ChatRoom#unreadCountProperty() unread count} as
+ * it was when the room became the {@linkplain ChatModel#openRoomProperty() open room}, before the host marked it
+ * read. With <i>N</i> unread messages it draws the line <i>New messages</i> above the first of the last <i>N</i>
+ * messages written by others, the reader's own left out, or above the oldest loaded one by others when fewer are
+ * loaded; it waits for the room's messages when the room opens without. The room opens with the line at the top of the
+ * list, or with the newest message at the bottom when the unread messages fit below the line. The line stays, also
+ * when the host marks the room read and new messages arrive, until another room opens. A room without unread messages
+ * opens at its newest message, whole at the bottom of the list.
+ *
+ * <p><b>The place in the list.</b> The view keeps where the room opened, also as the list measures its cards and while
+ * the view's size changes, until the reader scrolls, presses a key or a mouse button in the list. When the room's
+ * messages change, it keeps the message the reader sees at the top of the list in place, so older messages the host
+ * puts in front, whatever their heights, and new ones after it never move what the reader reads; while the reader
+ * sees the newest message whole at the bottom, a new message shows whole at the bottom.
+ *
+ * <p><b>Older messages</b> load as the reader scrolls up. When the reader comes within a screen of the oldest loaded
+ * message and the room {@linkplain ChatRoom#hasOlderProperty() has older ones}, the view calls
+ * {@link #onLoadOlderProperty() onLoadOlder} once, as also when a room's loaded messages fill less than a screen, and
+ * not again while the host's stage runs; a row at the top says <i>Loading older messages ...</i> meanwhile:
+ * <pre>{@code
+ * view.setOnLoadOlder(room -> backend.loadOlder(room.getId())
+ *         .thenAccept(page -> Platform.runLater(() -> {
+ *             room.getMessages().addAll(0, page.messages());
+ *             room.setHasOlder(page.hasOlder());
+ *         })));
+ * }</pre>
+ * When the stage fails, the row says <i>Could not load older messages</i> with <i>Try again</i>, which asks again;
+ * the view does not ask again by itself. Without older messages the row says <i>This is the start of the
+ * conversation</i>, in an empty room in the middle of the list.
  *
  * <p><b>The input</b> below the list sends what the reader writes to the open room through
  * {@link #onSendProperty() onSend}, which the host answers with a stage:
@@ -95,8 +125,8 @@ import java.util.function.Consumer;
  * back to <i>Text</i>, the language staying chosen for the next code; when it fails, the text stays and the line says
  * <i>Not sent:</i> and the reason, the message of the stage's exception, until the reader changes the text. The view
  * makes no size check: the host's backend knows its limits and fails the stage with the reason. Sending also brings
- * the list back to the newest message and keeps it there, as after opening a room, so that the reader sees their
- * message arrive. Without {@code onSend} the input sends nothing and its send button is off.
+ * the list back to the newest message and keeps it there, as in a room opened without unread messages, so that the
+ * reader sees their message arrive. Without {@code onSend} the input sends nothing and its send button is off.
  *
  * <p><b>The connection.</b> While the model's {@linkplain ChatModel#connectionProperty() connection} is not
  * {@linkplain ChatConnection#isConnected() there}, a notice lies above the input, also while no room is open, with
@@ -123,6 +153,11 @@ import java.util.function.Consumer;
  *   <li>{@code chat-presence} a presence dot, {@code :online} while its person is online;</li>
  *   <li>{@code chat-messages} the list, {@code chat-message-cell} a row of it, never {@code :selected};
  *       {@code chat-message-menu} the cards' context menu, which is the list's;</li>
+ *   <li>{@code chat-older} the row above the oldest loaded message and in an empty room's list, {@code :loading},
+ *       {@code :failed} or {@code :start} by what it says, holding the label {@code chat-older-text} and, while it is
+ *       {@code :failed}, the button {@code chat-older-retry};</li>
+ *   <li>{@code chat-unread-line} the line <i>New messages</i> above the first unread message, holding the label
+ *       {@code chat-unread-text} between two {@code chat-unread-rule}s;</li>
  *   <li>{@code chat-card} a message's card, {@code :own} for the reader's own; in it {@code chat-card-header} the
  *       line of {@code chat-name}, {@code chat-time} and {@code chat-not-verified} (with the icon
  *       {@code chat-not-verified-icon}), {@code chat-bubble}, {@code :placeholder} while it shows a placeholder,
@@ -148,6 +183,8 @@ public class ChatView extends StackPane {
 
     private final ChatModel model;
     private final ObjectProperty<Consumer<String>> onOpenLink = new SimpleObjectProperty<>(this, "onOpenLink");
+    private final ObjectProperty<Function<ChatRoom, CompletionStage<?>>> onLoadOlder =
+            new SimpleObjectProperty<>(this, "onLoadOlder");
     private final ObjectProperty<Consumer<ChatMessage>> onDelete = new SimpleObjectProperty<>(this, "onDelete");
     private final ObjectProperty<BiFunction<ChatRoom, String, CompletionStage<?>>> onSend =
             new SimpleObjectProperty<>(this, "onSend");
@@ -159,6 +196,17 @@ public class ChatView extends StackPane {
     private final ListView<ChatMessage> messages = new ListView<>();
     private final InvalidationListener openRoomListener = observable -> showOpenRoom();
     private final InvalidationListener meListener = observable -> messages.refresh();
+    private final OlderMessages older;
+    private final MessagePlace place = new MessagePlace(messages);
+    private final ListChangeListener<ChatMessage> messagesListener = change -> messagesChange();
+    private final WeakListChangeListener<ChatMessage> weakMessagesListener =
+            new WeakListChangeListener<>(messagesListener);
+    /** The messages of the room shown, which the view watches; null while no room is open. */
+    private ObservableList<ChatMessage> watched;
+    /** The message with the line <i>New messages</i> above it, from the opening of its room on; null for none. */
+    private final ReadOnlyObjectWrapper<ChatMessage> unreadLine = new ReadOnlyObjectWrapper<>(this, "unreadLine");
+    /** The unread count the open room had when it opened, while its line waits to be placed; 0 once placed. */
+    private int unreadToPlace;
     private final MessageActions actions = new MessageActions(this, messages);
     private final ObservableValue<Boolean> listFocused = messages.sceneProperty()
             .flatMap(Scene::focusOwnerProperty)
@@ -174,8 +222,9 @@ public class ChatView extends StackPane {
     private static final int NEWEST_ROUNDS = 4;
 
     /**
-     * Whether every layout shows the newest message at the bottom: from the opening of a room until the reader scrolls,
-     * presses a key or a mouse button in the list.
+     * Whether every layout shows the newest message at the bottom, until the reader scrolls, presses a key or a mouse
+     * button in the list: from the opening of a room without unread messages, from a change of the room's messages
+     * while the reader saw the newest whole at the bottom, and after the reader's own send.
      */
     private boolean followNewest;
 
@@ -188,15 +237,16 @@ public class ChatView extends StackPane {
      */
     public ChatView(ChatModel model) {
         this.model = Objects.requireNonNull(model, "model");
+        older = new OlderMessages(this);
         getStyleClass().add("chat-view");
         noRoom.getStyleClass().add("chat-no-room");
         noRoom.textProperty().bind(model.getTexts().chooseConversationTextProperty());
         messages.getStyleClass().add("chat-messages");
         messages.setCellFactory(list -> new MessageCell(this));
-        messages.setPlaceholder(new Region());
-        messages.addEventFilter(ScrollEvent.SCROLL, event -> followNewest = false);
-        messages.addEventFilter(MouseEvent.MOUSE_PRESSED, event -> followNewest = false);
-        messages.addEventFilter(KeyEvent.KEY_PRESSED, event -> followNewest = false);
+        messages.setPlaceholder(older.row());
+        messages.addEventFilter(ScrollEvent.SCROLL, event -> readerMoves());
+        messages.addEventFilter(MouseEvent.MOUSE_PRESSED, event -> readerMoves());
+        messages.addEventFilter(KeyEvent.KEY_PRESSED, event -> readerMoves());
         header = new ChatHeader(this);
         roomPane.getStyleClass().add("chat-room");
         roomPane.setTop(header);
@@ -250,6 +300,49 @@ public class ChatView extends StackPane {
      */
     public final void setOnOpenLink(Consumer<String> handler) {
         onOpenLink.set(handler);
+    }
+
+    /**
+     * The handler that loads older messages of a room, called on the JavaFX application thread when the reader scrolls
+     * within a screen of the oldest loaded message while the room {@linkplain ChatRoom#hasOlderProperty() has older
+     * ones}. The host puts the older messages it loads in front of the room's
+     * {@linkplain ChatRoom#getMessages() messages}, sets {@linkplain ChatRoom#setHasOlder(boolean) hasOlder}, and
+     * completes the stage it returned; the view keeps the message the reader looks at in place. The view calls the
+     * handler once and not again while its stage runs; it shows <i>Loading older messages ...</i> at the top meanwhile,
+     * and <i>Could not load older messages</i> with <i>Try again</i> when the stage fails. The stage may complete on
+     * any thread, the view takes its outcome onto the JavaFX application thread. A handler that throws, or returns no
+     * stage, counts as a failed load. Null, the default, loads nothing.
+     *
+     * @return the property of the handler, given the open room and returning the stage of the load
+     * @since 1.1.0-RC3
+     */
+    public final ObjectProperty<Function<ChatRoom, CompletionStage<?>>> onLoadOlderProperty() {
+        return onLoadOlder;
+    }
+
+    /**
+     * Returns the handler that loads older messages of a room.
+     *
+     * @return the handler, null for none
+     * @since 1.1.0-RC3
+     */
+    public final Function<ChatRoom, CompletionStage<?>> getOnLoadOlder() {
+        return onLoadOlder.get();
+    }
+
+    /**
+     * Sets the handler that loads older messages of a room.
+     *
+     * @param handler the handler, given the open room and returning the stage of the load; null for none
+     * @since 1.1.0-RC3
+     */
+    public final void setOnLoadOlder(Function<ChatRoom, CompletionStage<?>> handler) {
+        onLoadOlder.set(handler);
+    }
+
+    /** What loads the open room's older messages; the search loads them page by page through it too. */
+    OlderMessages olderMessages() {
+        return older;
     }
 
     /**
@@ -398,20 +491,128 @@ public class ChatView extends StackPane {
         header.show(room);
         input.show(room);
         messages.setItems(room == null ? FXCollections.emptyObservableList() : room.getMessages());
-        followNewest = room != null;
+        watchMessages(room);
+        older.open(room);
+        openWhereTheReaderLeftOff(room);
         requestLayout();
     }
 
     /**
-     * Lays out the view and, while it follows the newest message, shows that message at the bottom, once the list has
-     * its skin.
+     * Lays out the view and, once the list has its skin, places the line <i>New messages</i> of a room that opened with
+     * unread messages, shows the newest message at the bottom while the view follows it or else the message it holds
+     * in place, and asks for older messages when the list shows a part near its top.
      */
     @Override
     protected void layoutChildren() {
         super.layoutChildren();
-        if (followNewest && messages.lookup(".virtual-flow") instanceof VirtualFlow<?> flow) {
-            showNewest(flow);
+        placeTheLine();
+        if (messages.lookup(".virtual-flow") instanceof VirtualFlow<?> flow) {
+            place(flow);
+            older.check(flow);
         }
+    }
+
+    /** The message with the line <i>New messages</i> above it; null for none. */
+    ReadOnlyObjectProperty<ChatMessage> unreadLineProperty() {
+        return unreadLine.getReadOnlyProperty();
+    }
+
+    /**
+     * Opens a room where the reader left off: with the unread count the room had when it opened, at the line <i>New
+     * messages</i>, which the next layout places once the room has messages; without, at the newest message.
+     */
+    private void openWhereTheReaderLeftOff(ChatRoom room) {
+        place.release();
+        unreadLine.set(null);
+        unreadToPlace = room == null ? 0 : model.unreadAtOpen();
+        followNewest = room != null && unreadToPlace <= 0;
+    }
+
+    /**
+     * Places the line <i>New messages</i> above the first of the open room's last unread messages written by others,
+     * once the room has messages, and holds it at the top of the list. It does so in a layout, after the host put
+     * all the messages it had at hand into the room. Without a message by others the room opens at the newest.
+     */
+    private void placeTheLine() {
+        if (unreadToPlace <= 0 || watched == null || watched.isEmpty()) {
+            return;
+        }
+        ChatMessage first = firstUnread(watched, unreadToPlace);
+        unreadToPlace = 0;
+        unreadLine.set(first);
+        if (first == null) {
+            followNewest = true;
+        } else {
+            followNewest = false;
+            place.hold(first, 0);
+        }
+    }
+
+    /**
+     * The first of the last messages written by others, as many as the count; the oldest loaded one by others when
+     * fewer are loaded; null when none is.
+     */
+    private ChatMessage firstUnread(List<ChatMessage> loaded, int count) {
+        ChatMessage first = null;
+        int found = 0;
+        for (int i = loaded.size() - 1; i >= 0 && found < count; i--) {
+            if (!isMine(loaded.get(i).getAuthor())) {
+                first = loaded.get(i);
+                found++;
+            }
+        }
+        return first;
+    }
+
+    /** Shows the newest message at the bottom while the view follows it, else the message it holds in place. */
+    private void place(VirtualFlow<?> flow) {
+        if (followNewest) {
+            place.release();
+            showNewest(flow);
+        } else {
+            place.keep(flow);
+        }
+    }
+
+    /**
+     * The reader scrolls, presses a key or a mouse button in the list: the view lets go of the place it held, after it
+     * brought the list there once more, so the reader's move starts from what they saw.
+     */
+    private void readerMoves() {
+        if ((followNewest || place.holding()) && messages.lookup(".virtual-flow") instanceof VirtualFlow<?> flow) {
+            place(flow);
+        }
+        followNewest = false;
+        place.release();
+        older.arm();
+    }
+
+    /** Watches the messages of the room shown, and no longer those of the room shown before. */
+    private void watchMessages(ChatRoom room) {
+        if (watched != null) {
+            watched.removeListener(weakMessagesListener);
+        }
+        watched = room == null ? null : room.getMessages();
+        if (watched != null) {
+            watched.addListener(weakMessagesListener);
+        }
+    }
+
+    /**
+     * The open room's messages change, before the change reaches the list's cells: unless the view follows the newest
+     * message or holds one already, it holds the message the reader sees at the top in place, or follows the newest
+     * when the list shows it whole at its bottom.
+     */
+    private void messagesChange() {
+        older.arm();
+        if (!followNewest && !place.holding() && messages.lookup(".virtual-flow") instanceof VirtualFlow<?> flow) {
+            if (MessagePlace.showsNewest(flow)) {
+                followNewest = true;
+            } else {
+                place.holdTop(flow);
+            }
+        }
+        requestLayout();
     }
 
     /**

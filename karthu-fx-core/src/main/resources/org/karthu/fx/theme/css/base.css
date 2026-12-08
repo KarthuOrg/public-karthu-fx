@@ -4453,6 +4453,49 @@ Text {
     -fx-padding: 0;
 }
 
+/* --- Older messages and the unread line ------------------------------- */
+/* The row above the oldest loaded message, and in the list of an empty
+ * room: a small secondary text in the middle (Loading older messages ...,
+ * Could not load older messages with the button Try again, or This is the
+ * start of the conversation). The line New messages above the first
+ * unread message: its text bold in the link colour (5.5:1 on the surface)
+ * between two rules in the accent colour. */
+.chat-view .chat-older {
+    -fx-padding: 10 16 6 16;
+    -fx-spacing: 10;
+}
+
+.chat-view .chat-older-text {
+    -fx-font-size: 11.5px;
+    -fx-text-fill: -fx-text-secondary-color;
+}
+
+.chat-view .chat-older-text .text {
+    -fx-fill: -fx-text-secondary-color;
+}
+
+.chat-view .chat-unread-line {
+    -fx-padding: 8 16 2 16;
+    -fx-spacing: 10;
+}
+
+.chat-view .chat-unread-rule {
+    -fx-min-height: 1;
+    -fx-pref-height: 1;
+    -fx-max-height: 1;
+    -fx-background-color: -fx-accent-color;
+}
+
+.chat-view .chat-unread-text {
+    -fx-font-size: 11px;
+    -fx-font-weight: bold;
+    -fx-text-fill: -fx-link-color;
+}
+
+.chat-view .chat-unread-text .text {
+    -fx-fill: -fx-link-color;
+}
+
 /* --- Cards ------------------------------------------------------------ */
 .chat-view .chat-card {
     -fx-padding: 6 16 6 16;

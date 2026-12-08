@@ -26,6 +26,16 @@ public final class ChatTexts {
             new SimpleStringProperty(this, "unreadText", "{0} unread");
     private final StringProperty chooseConversationText =
             new SimpleStringProperty(this, "chooseConversationText", "Choose a conversation");
+    private final StringProperty loadingOlderText =
+            new SimpleStringProperty(this, "loadingOlderText", "Loading older messages ...");
+    private final StringProperty loadOlderFailedText =
+            new SimpleStringProperty(this, "loadOlderFailedText", "Could not load older messages");
+    private final StringProperty tryAgainText =
+            new SimpleStringProperty(this, "tryAgainText", "Try again");
+    private final StringProperty conversationStartText =
+            new SimpleStringProperty(this, "conversationStartText", "This is the start of the conversation");
+    private final StringProperty newMessagesText =
+            new SimpleStringProperty(this, "newMessagesText", "New messages");
     private final StringProperty personTooltipText =
             new SimpleStringProperty(this, "personTooltipText", "{0}\nPerson name: {1}");
     private final StringProperty deletedText =
@@ -243,6 +253,160 @@ public final class ChatTexts {
      */
     public void setChooseConversationText(String text) {
         chooseConversationText.set(text);
+    }
+
+    // --- Older messages and the unread line --------------------------------------------------------------------------
+
+    /**
+     * The row at the top of the list while the view loads older messages, <i>Loading older messages ...</i> by default.
+     *
+     * @return the property of the text
+     * @since 1.1.0-RC3
+     */
+    public StringProperty loadingOlderTextProperty() {
+        return loadingOlderText;
+    }
+
+    /**
+     * Returns the row at the top of the list while older messages load.
+     *
+     * @return the text
+     * @since 1.1.0-RC3
+     */
+    public String getLoadingOlderText() {
+        return loadingOlderText.get();
+    }
+
+    /**
+     * Sets the row at the top of the list while older messages load.
+     *
+     * @param text the text
+     * @since 1.1.0-RC3
+     */
+    public void setLoadingOlderText(String text) {
+        loadingOlderText.set(text);
+    }
+
+    /**
+     * The row at the top of the list after older messages failed to load, <i>Could not load older messages</i> by
+     * default, followed by the button {@linkplain #tryAgainTextProperty() Try again}.
+     *
+     * @return the property of the text
+     * @since 1.1.0-RC3
+     */
+    public StringProperty loadOlderFailedTextProperty() {
+        return loadOlderFailedText;
+    }
+
+    /**
+     * Returns the row at the top of the list after older messages failed to load.
+     *
+     * @return the text
+     * @since 1.1.0-RC3
+     */
+    public String getLoadOlderFailedText() {
+        return loadOlderFailedText.get();
+    }
+
+    /**
+     * Sets the row at the top of the list after older messages failed to load.
+     *
+     * @param text the text
+     * @since 1.1.0-RC3
+     */
+    public void setLoadOlderFailedText(String text) {
+        loadOlderFailedText.set(text);
+    }
+
+    /**
+     * The button that tries again what failed, such as loading older messages, <i>Try again</i> by default.
+     *
+     * @return the property of the text
+     * @since 1.1.0-RC3
+     */
+    public StringProperty tryAgainTextProperty() {
+        return tryAgainText;
+    }
+
+    /**
+     * Returns the button that tries again what failed.
+     *
+     * @return the text
+     * @since 1.1.0-RC3
+     */
+    public String getTryAgainText() {
+        return tryAgainText.get();
+    }
+
+    /**
+     * Sets the button that tries again what failed.
+     *
+     * @param text the text
+     * @since 1.1.0-RC3
+     */
+    public void setTryAgainText(String text) {
+        tryAgainText.set(text);
+    }
+
+    /**
+     * The row at the top of the list when no older messages exist than the loaded ones, <i>This is the start of the
+     * conversation</i> by default.
+     *
+     * @return the property of the text
+     * @since 1.1.0-RC3
+     */
+    public StringProperty conversationStartTextProperty() {
+        return conversationStartText;
+    }
+
+    /**
+     * Returns the row at the top of the list at the start of the conversation.
+     *
+     * @return the text
+     * @since 1.1.0-RC3
+     */
+    public String getConversationStartText() {
+        return conversationStartText.get();
+    }
+
+    /**
+     * Sets the row at the top of the list at the start of the conversation.
+     *
+     * @param text the text
+     * @since 1.1.0-RC3
+     */
+    public void setConversationStartText(String text) {
+        conversationStartText.set(text);
+    }
+
+    /**
+     * The line above the first message the reader has not read when the room opened, <i>New messages</i> by default.
+     *
+     * @return the property of the text
+     * @since 1.1.0-RC3
+     */
+    public StringProperty newMessagesTextProperty() {
+        return newMessagesText;
+    }
+
+    /**
+     * Returns the line above the first unread message.
+     *
+     * @return the text
+     * @since 1.1.0-RC3
+     */
+    public String getNewMessagesText() {
+        return newMessagesText.get();
+    }
+
+    /**
+     * Sets the line above the first unread message.
+     *
+     * @param text the text
+     * @since 1.1.0-RC3
+     */
+    public void setNewMessagesText(String text) {
+        newMessagesText.set(text);
     }
 
     // --- The cards ---------------------------------------------------------------------------------------------------

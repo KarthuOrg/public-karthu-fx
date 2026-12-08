@@ -24,6 +24,8 @@ someone who uses the library. The sections follow [Keep a Changelog](https://kee
   or the cards' context menu, which also copies a message's text.
 - `ChatModel.connection` (`ChatConnection`): `ChatView` shows a notice while the connection is
   lost, not there, waiting for confirmation or stopped, and disables the input, keeping its text.
+- `ChatView.onLoadOlder`: older messages load as the reader scrolls up, the message in view stays
+  in place; a room opens at the line *New messages*.
 - `ChatList`: the rooms of a `ChatModel` with avatar, presence, unread count and a search, for a
   side bar tab; a click opens a room. At the bottom the switch *Show me online*
   (`ChatModel.showMeOnline`), disabled while not connected.
