@@ -70,7 +70,10 @@ the resources it includes one by one names all three stylesheets.
 
 `SettingsDialog` with a hierarchical model (`SettingCategory`, `SettingGroup`, `SettingEntry`). It
 stores nothing: an application reads the values from the entries, or all at once with
-`SettingsModel.snapshot()`, and keeps them wherever it keeps its data.
+`SettingsModel.snapshot()`, and keeps them wherever it keeps its data. It does so in the dialog's
+`onApply`, which *Apply* calls, and *OK* when a value changed since the dialog opened or since the
+last *Apply*; *Cancel* and the window's close button put back the values of that moment. Without
+a `ResourceBundle` the title and the labels are shown as they are given.
 
 An entry's `SettingType` decides its control: `STRING` a text field, `BOOLEAN` a check box,
 `INTEGER` a spinner, `CHOICE` a combo box, `SECRET` a password field, `DATETIME` a date picker and
@@ -485,8 +488,9 @@ dependency.
   double click or Enter, as in a file manager; `SELECTION` as soon as the user selects it, by a
   click or an arrow key, as in a list of pages. The open handler (`onOpen`) receives the entry's
   value, the application's own; a folder's too, which the application ignores when it has no use
-  for it. A double click or Enter (a single click in `SELECTION` mode) also folds or unfolds a
-  folder, and the disclosure arrow always does. `selectedValue` is read-only, `select(value)`
+  for it. A double click or Enter (a single click in `SELECTION` mode, on the click, not on the
+  press, so a drag that starts on a folder leaves it as it was) also folds or unfolds a folder,
+  and the disclosure arrow always does. `selectedValue` is read-only, `select(value)`
   selects the entry that holds a value, unfolds the folders above it and scrolls to it, and
   `expandAll()` and `collapseAll()` unfold and fold the whole tree. A placeholder shows while the
   tree has no entry. The inner `TreeView` is exposed, for a context menu or the application's own
