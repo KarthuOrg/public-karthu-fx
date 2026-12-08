@@ -189,6 +189,34 @@ public final class ChatTexts {
             new SimpleStringProperty(this, "openFileText", "Open");
     private final StringProperty showInFolderText =
             new SimpleStringProperty(this, "showInFolderText", "Show in folder");
+    private final StringProperty chatTabText =
+            new SimpleStringProperty(this, "chatTabText", "Chat");
+    private final StringProperty filesTabText =
+            new SimpleStringProperty(this, "filesTabText", "Files");
+    private final StringProperty showChatCommandText =
+            new SimpleStringProperty(this, "showChatCommandText", "Show Chat tab");
+    private final StringProperty showFilesCommandText =
+            new SimpleStringProperty(this, "showFilesCommandText", "Show Files tab");
+    private final StringProperty searchFilesText =
+            new SimpleStringProperty(this, "searchFilesText", "Search files");
+    private final StringProperty shareFileText =
+            new SimpleStringProperty(this, "shareFileText", "Share a file");
+    private final StringProperty fileNameColumnText =
+            new SimpleStringProperty(this, "fileNameColumnText", "Name");
+    private final StringProperty fileSenderColumnText =
+            new SimpleStringProperty(this, "fileSenderColumnText", "Sent by");
+    private final StringProperty fileDateColumnText =
+            new SimpleStringProperty(this, "fileDateColumnText", "Shared on");
+    private final StringProperty fileSizeColumnText =
+            new SimpleStringProperty(this, "fileSizeColumnText", "Size");
+    private final StringProperty fileStateColumnText =
+            new SimpleStringProperty(this, "fileStateColumnText", "State");
+    private final StringProperty noFilesText =
+            new SimpleStringProperty(this, "noFilesText", "No files in this conversation yet");
+    private final StringProperty noFileFoundText =
+            new SimpleStringProperty(this, "noFileFoundText", "No file matches the search");
+    private final StringProperty storageText =
+            new SimpleStringProperty(this, "storageText", "{0} of {1} used");
     private final StringProperty chatSettingsText =
             new SimpleStringProperty(this, "chatSettingsText", "Chat settings");
     private final StringProperty chatSettingsTitleText =
@@ -2865,6 +2893,436 @@ public final class ChatTexts {
      */
     public void setShowInFolderText(String text) {
         showInFolderText.set(text);
+    }
+
+    // --- The Files tab -----------------------------------------------------------------------------------------------
+
+    /**
+     * The tab in the header that shows the conversation, <i>Chat</i> by default.
+     *
+     * @return the property of the text
+     * @since 1.1.0-RC3
+     */
+    public StringProperty chatTabTextProperty() {
+        return chatTabText;
+    }
+
+    /**
+     * Returns the tab that shows the conversation.
+     *
+     * @return the text
+     * @since 1.1.0-RC3
+     */
+    public String getChatTabText() {
+        return chatTabText.get();
+    }
+
+    /**
+     * Sets the tab that shows the conversation.
+     *
+     * @param text the text
+     * @since 1.1.0-RC3
+     */
+    public void setChatTabText(String text) {
+        chatTabText.set(text);
+    }
+
+    /**
+     * The tab in the header that shows every file of the conversation, <i>Files</i> by default.
+     *
+     * @return the property of the text
+     * @since 1.1.0-RC3
+     */
+    public StringProperty filesTabTextProperty() {
+        return filesTabText;
+    }
+
+    /**
+     * Returns the tab that shows the conversation's files.
+     *
+     * @return the text
+     * @since 1.1.0-RC3
+     */
+    public String getFilesTabText() {
+        return filesTabText.get();
+    }
+
+    /**
+     * Sets the tab that shows the conversation's files.
+     *
+     * @param text the text
+     * @since 1.1.0-RC3
+     */
+    public void setFilesTabText(String text) {
+        filesTabText.set(text);
+    }
+
+    /**
+     * The name of the view's command that shows the tab <i>Chat</i>, <i>Show Chat tab</i> by default, as the window's
+     * list of keys shows it (see {@link ChatView#registerCommands}).
+     *
+     * @return the property of the text
+     * @since 1.1.0-RC3
+     */
+    public StringProperty showChatCommandTextProperty() {
+        return showChatCommandText;
+    }
+
+    /**
+     * Returns the name of the command that shows the tab <i>Chat</i>.
+     *
+     * @return the text
+     * @since 1.1.0-RC3
+     */
+    public String getShowChatCommandText() {
+        return showChatCommandText.get();
+    }
+
+    /**
+     * Sets the name of the command that shows the tab <i>Chat</i>.
+     *
+     * @param text the text
+     * @since 1.1.0-RC3
+     */
+    public void setShowChatCommandText(String text) {
+        showChatCommandText.set(text);
+    }
+
+    /**
+     * The name of the view's command that shows the tab <i>Files</i>, <i>Show Files tab</i> by default, as the window's
+     * list of keys shows it (see {@link ChatView#registerCommands}).
+     *
+     * @return the property of the text
+     * @since 1.1.0-RC3
+     */
+    public StringProperty showFilesCommandTextProperty() {
+        return showFilesCommandText;
+    }
+
+    /**
+     * Returns the name of the command that shows the tab <i>Files</i>.
+     *
+     * @return the text
+     * @since 1.1.0-RC3
+     */
+    public String getShowFilesCommandText() {
+        return showFilesCommandText.get();
+    }
+
+    /**
+     * Sets the name of the command that shows the tab <i>Files</i>.
+     *
+     * @param text the text
+     * @since 1.1.0-RC3
+     */
+    public void setShowFilesCommandText(String text) {
+        showFilesCommandText.set(text);
+    }
+
+    /**
+     * What the empty search field of the tab <i>Files</i> says, <i>Search files</i> by default.
+     *
+     * @return the property of the text
+     * @since 1.1.0-RC3
+     */
+    public StringProperty searchFilesTextProperty() {
+        return searchFilesText;
+    }
+
+    /**
+     * Returns what the empty search field of the files says.
+     *
+     * @return the text
+     * @since 1.1.0-RC3
+     */
+    public String getSearchFilesText() {
+        return searchFilesText.get();
+    }
+
+    /**
+     * Sets what the empty search field of the files says.
+     *
+     * @param text the text
+     * @since 1.1.0-RC3
+     */
+    public void setSearchFilesText(String text) {
+        searchFilesText.set(text);
+    }
+
+    /**
+     * The button of the tab <i>Files</i> that chooses files to send into the conversation, <i>Share a file</i> by
+     * default.
+     *
+     * @return the property of the text
+     * @since 1.1.0-RC3
+     */
+    public StringProperty shareFileTextProperty() {
+        return shareFileText;
+    }
+
+    /**
+     * Returns the button that shares a file.
+     *
+     * @return the text
+     * @since 1.1.0-RC3
+     */
+    public String getShareFileText() {
+        return shareFileText.get();
+    }
+
+    /**
+     * Sets the button that shares a file.
+     *
+     * @param text the text
+     * @since 1.1.0-RC3
+     */
+    public void setShareFileText(String text) {
+        shareFileText.set(text);
+    }
+
+    /**
+     * The heading of the column of the files' names in the tab <i>Files</i>, <i>Name</i> by default.
+     *
+     * @return the property of the text
+     * @since 1.1.0-RC3
+     */
+    public StringProperty fileNameColumnTextProperty() {
+        return fileNameColumnText;
+    }
+
+    /**
+     * Returns the heading of the column of the names.
+     *
+     * @return the text
+     * @since 1.1.0-RC3
+     */
+    public String getFileNameColumnText() {
+        return fileNameColumnText.get();
+    }
+
+    /**
+     * Sets the heading of the column of the names.
+     *
+     * @param text the text
+     * @since 1.1.0-RC3
+     */
+    public void setFileNameColumnText(String text) {
+        fileNameColumnText.set(text);
+    }
+
+    /**
+     * The heading of the column of the persons who shared the files in the tab <i>Files</i>, <i>Sent by</i> by default.
+     *
+     * @return the property of the text
+     * @since 1.1.0-RC3
+     */
+    public StringProperty fileSenderColumnTextProperty() {
+        return fileSenderColumnText;
+    }
+
+    /**
+     * Returns the heading of the column of the senders.
+     *
+     * @return the text
+     * @since 1.1.0-RC3
+     */
+    public String getFileSenderColumnText() {
+        return fileSenderColumnText.get();
+    }
+
+    /**
+     * Sets the heading of the column of the senders.
+     *
+     * @param text the text
+     * @since 1.1.0-RC3
+     */
+    public void setFileSenderColumnText(String text) {
+        fileSenderColumnText.set(text);
+    }
+
+    /**
+     * The heading of the column of the times the files were shared in the tab <i>Files</i>, <i>Shared on</i> by
+     * default.
+     *
+     * @return the property of the text
+     * @since 1.1.0-RC3
+     */
+    public StringProperty fileDateColumnTextProperty() {
+        return fileDateColumnText;
+    }
+
+    /**
+     * Returns the heading of the column of the times.
+     *
+     * @return the text
+     * @since 1.1.0-RC3
+     */
+    public String getFileDateColumnText() {
+        return fileDateColumnText.get();
+    }
+
+    /**
+     * Sets the heading of the column of the times.
+     *
+     * @param text the text
+     * @since 1.1.0-RC3
+     */
+    public void setFileDateColumnText(String text) {
+        fileDateColumnText.set(text);
+    }
+
+    /**
+     * The heading of the column of the files' sizes in the tab <i>Files</i>, <i>Size</i> by default.
+     *
+     * @return the property of the text
+     * @since 1.1.0-RC3
+     */
+    public StringProperty fileSizeColumnTextProperty() {
+        return fileSizeColumnText;
+    }
+
+    /**
+     * Returns the heading of the column of the sizes.
+     *
+     * @return the text
+     * @since 1.1.0-RC3
+     */
+    public String getFileSizeColumnText() {
+        return fileSizeColumnText.get();
+    }
+
+    /**
+     * Sets the heading of the column of the sizes.
+     *
+     * @param text the text
+     * @since 1.1.0-RC3
+     */
+    public void setFileSizeColumnText(String text) {
+        fileSizeColumnText.set(text);
+    }
+
+    /**
+     * The heading of the column of the files' states and actions in the tab <i>Files</i>, <i>State</i> by default.
+     *
+     * @return the property of the text
+     * @since 1.1.0-RC3
+     */
+    public StringProperty fileStateColumnTextProperty() {
+        return fileStateColumnText;
+    }
+
+    /**
+     * Returns the heading of the column of the states.
+     *
+     * @return the text
+     * @since 1.1.0-RC3
+     */
+    public String getFileStateColumnText() {
+        return fileStateColumnText.get();
+    }
+
+    /**
+     * Sets the heading of the column of the states.
+     *
+     * @param text the text
+     * @since 1.1.0-RC3
+     */
+    public void setFileStateColumnText(String text) {
+        fileStateColumnText.set(text);
+    }
+
+    /**
+     * What the table of the tab <i>Files</i> says while the conversation has no file, <i>No files in this conversation
+     * yet</i> by default.
+     *
+     * @return the property of the text
+     * @since 1.1.0-RC3
+     */
+    public StringProperty noFilesTextProperty() {
+        return noFilesText;
+    }
+
+    /**
+     * Returns what the table says without files.
+     *
+     * @return the text
+     * @since 1.1.0-RC3
+     */
+    public String getNoFilesText() {
+        return noFilesText.get();
+    }
+
+    /**
+     * Sets what the table says without files.
+     *
+     * @param text the text
+     * @since 1.1.0-RC3
+     */
+    public void setNoFilesText(String text) {
+        noFilesText.set(text);
+    }
+
+    /**
+     * What the table of the tab <i>Files</i> says while no file matches the search, <i>No file matches the search</i>
+     * by default.
+     *
+     * @return the property of the text
+     * @since 1.1.0-RC3
+     */
+    public StringProperty noFileFoundTextProperty() {
+        return noFileFoundText;
+    }
+
+    /**
+     * Returns what the table says when no file matches.
+     *
+     * @return the text
+     * @since 1.1.0-RC3
+     */
+    public String getNoFileFoundText() {
+        return noFileFoundText.get();
+    }
+
+    /**
+     * Sets what the table says when no file matches.
+     *
+     * @param text the text
+     * @since 1.1.0-RC3
+     */
+    public void setNoFileFoundText(String text) {
+        noFileFoundText.set(text);
+    }
+
+    /**
+     * The line of the tab <i>Files</i> that tells the reader's storage use, <i>{0} of {1} used</i> by default: {@code
+     * {0}} what the reader uses, {@code {1}} the limit, as in <i>9.8 GB of 50 GB used</i>. The view shows it while the
+     * model knows both (see {@link ChatModel#storageUsedProperty()}).
+     *
+     * @return the property of the text
+     * @since 1.1.0-RC3
+     */
+    public StringProperty storageTextProperty() {
+        return storageText;
+    }
+
+    /**
+     * Returns the line of the reader's storage use.
+     *
+     * @return the text, {@code {0}} what the reader uses, {@code {1}} the limit
+     * @since 1.1.0-RC3
+     */
+    public String getStorageText() {
+        return storageText.get();
+    }
+
+    /**
+     * Sets the line of the reader's storage use.
+     *
+     * @param text the text, {@code {0}} what the reader uses, {@code {1}} the limit
+     * @since 1.1.0-RC3
+     */
+    public void setStorageText(String text) {
+        storageText.set(text);
     }
 
     // --- The chat settings -------------------------------------------------------------------------------------------

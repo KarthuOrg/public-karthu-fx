@@ -4491,6 +4491,37 @@ Text {
     -fx-icon-color: -fx-accent-color;
 }
 
+/* The tabs Chat and Files after the room's names: plain words in the
+ * secondary colour, the shown one bold in the text colour on a bar of the
+ * accent colour below it. Every tab keeps a transparent bar, so the choice
+ * moves nothing. */
+.chat-view .chat-tabs {
+    -fx-spacing: 4;
+    -fx-padding: 0 0 0 12;
+}
+
+.chat-view .chat-tabs .chat-tab,
+.chat-view .chat-tabs .chat-tab:selected {
+    -fx-background-color: transparent;
+    -fx-background-insets: 0;
+    -fx-background-radius: 0;
+    -fx-border-color: transparent;
+    -fx-border-width: 0 0 3 0;
+    -fx-border-radius: 0;
+    -fx-padding: 4 10 3 10;
+    -fx-text-fill: -fx-text-secondary-color;
+}
+
+.chat-view .chat-tabs .chat-tab:hover {
+    -fx-text-fill: -fx-text-color;
+}
+
+.chat-view .chat-tabs .chat-tab:selected {
+    -fx-border-color: -fx-accent-color;
+    -fx-text-fill: -fx-text-color;
+    -fx-font-weight: bold;
+}
+
 /* --- The list of messages --------------------------------------------- */
 .chat-view .chat-messages,
 .chat-view .chat-messages:focused {
@@ -4925,6 +4956,73 @@ Text {
 
 .chat-view .chat-attach:hover .chat-attach-icon {
     -fx-icon-color: -fx-accent-color;
+}
+
+/* --- The tab Files ---------------------------------------------------- */
+/* The room's files on the surface: the search field and Share a file
+ * above the table, the storage line small in the secondary colour below
+ * it. A name has its type's icon in the accent colour; the state is the
+ * card of the conversation laid out in one line, without padding, with a
+ * short bar and small actions. In a selected row every text and the icon
+ * take the selection's text colour. */
+.chat-view .chat-files {
+    -fx-padding: 12 16 12 16;
+    -fx-spacing: 10;
+    -fx-background-color: -fx-surface-color;
+}
+
+.chat-view .chat-files-toolbar {
+    -fx-spacing: 10;
+}
+
+.chat-view .chat-files-search {
+    -fx-max-width: 360;
+}
+
+.chat-view .chat-files-share .chat-files-share-icon {
+    -fx-icon-size: 14;
+    -fx-icon-color: -fx-text-color;
+}
+
+.chat-view .chat-files-name-box {
+    -fx-spacing: 8;
+}
+
+.chat-view .chat-files-icon {
+    -fx-icon-size: 16;
+    -fx-icon-color: -fx-accent-color;
+}
+
+.chat-view .chat-files-placeholder,
+.chat-view .chat-storage {
+    -fx-text-fill: -fx-text-secondary-color;
+}
+
+.chat-view .chat-storage {
+    -fx-font-size: 11.5px;
+}
+
+.chat-view .chat-file-row {
+    -fx-padding: 0;
+    -fx-spacing: 8;
+}
+
+.chat-view .chat-file-row .chat-file-progress {
+    -fx-min-width: 60;
+    -fx-pref-width: 90;
+}
+
+.chat-view .chat-file-row .chat-file-action {
+    -fx-padding: 1 8 1 8;
+    -fx-font-size: 11.5px;
+}
+
+.chat-view .table-row-cell:selected .chat-file .chat-file-info .text {
+    -fx-fill: -fx-selection-text-color;
+}
+
+.chat-view .table-row-cell:selected .chat-files-icon {
+    -fx-icon-color: -fx-selection-text-color;
 }
 
 /* --- Dropping files --------------------------------------------------- */

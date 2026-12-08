@@ -200,6 +200,17 @@ import java.util.function.Function;
  * which the bar then says. <i>Stop</i> ends it at any time; a page that fails to load ends it with <i>Could not load
  * older messages</i>, and the button tries again. Another room closes the search.
  *
+ * <p><b>The tabs and the files.</b> The header holds the tabs <i>Chat</i>, the conversation and the input, and
+ * <i>Files</i>, a table of the room's {@linkplain ChatRoom#getFiles() files}, which the host fills, complete and
+ * independent of the loaded messages. The table shows each file's name with its type's icon, who shared it, when, its
+ * size and its state or <i>Save</i>, as the file's card in the conversation does, through the same {@code onSave}, so
+ * a file saved in one place shows as saved in the other. It follows the list and each file's transfer, sorts by every
+ * column, newest first at the start, and the search field above it narrows it by the files' names. <i>Share a file</i>
+ * chooses files to send as the paperclip does, through {@link #onSendFilesProperty() onSendFiles}. While the model
+ * knows the reader's {@linkplain ChatModel#storageUsedProperty() storage use} and
+ * {@linkplain ChatModel#storageLimitProperty() limit}, a line under the table says <i>9.8 GB of 50 GB used</i>. Every
+ * room opens on <i>Chat</i> with the files' search empty; the input keeps its text while <i>Files</i> hides it.
+ *
  * <p>The view follows the model at once: the open room, the room's title, members and messages, every message's and
  * person's properties, the reader and the {@linkplain ChatModel#getTexts() texts}, through bindings and weak
  * listeners, so the model, which the host keeps, never holds on to a view it let go. The view stores nothing and
@@ -214,8 +225,10 @@ import java.util.function.Function;
  *       conversation, its presence dot), {@code chat-header-names} with {@code chat-title}, {@code chat-subtitle}
  *       (online or offline, or <i>Only you</i>) and {@code chat-members} (a group's members, whose graphic
  *       {@code chat-member-line} holds a {@code chat-member} per name, a label with its presence dot as graphic, and
- *       {@code chat-more-members}), and the settings button {@code chat-settings-button}, an {@code icon-button}
- *       with the icon {@code chat-settings-icon};</li>
+ *       {@code chat-more-members}), the tabs {@code chat-tabs}, and the settings button {@code chat-settings-button},
+ *       an {@code icon-button} with the icon {@code chat-settings-icon};</li>
+ *   <li>{@code chat-tab} a tab, a toggle button, {@code :selected} while it is shown, also {@code chat-tab-chat} or
+ *       {@code chat-tab-files};</li>
  *   <li>{@code chat-presence} a presence dot, {@code :online} while its person is online;</li>
  *   <li>{@code chat-messages} the list, {@code chat-message-cell} a row of it, never {@code :selected};
  *       {@code chat-message-menu} the cards' context menu, which is the list's;</li>
@@ -242,6 +255,14 @@ import java.util.function.Function;
  *       buttons {@code chat-file-cancel}, {@code chat-file-retry}, {@code chat-file-open}, {@code chat-file-show} and
  *       {@code chat-file-save}, each a {@code chat-file-action}, and the close button {@code chat-file-dismiss}, an
  *       {@code icon-button};</li>
+ *   <li>{@code chat-files} the tab <i>Files</i>, holding {@code chat-files-toolbar} with the search field
+ *       {@code chat-files-search}, a {@link org.karthu.fx.form.SearchInput}, and the button {@code chat-files-share}
+ *       with the icon {@code chat-files-share-icon}, the table {@code chat-files-table}, whose columns, their headers
+ *       and cells are {@code chat-files-name}, {@code chat-files-sender}, {@code chat-files-date},
+ *       {@code chat-files-size} and {@code chat-files-state}, its placeholder {@code chat-files-placeholder}, and the
+ *       label {@code chat-storage}; a name cell holds {@code chat-files-name-box} with the icon
+ *       {@code chat-files-icon}, a state cell a {@code chat-file} that is also {@code chat-file-row}, without icon and
+ *       name;</li>
  *   <li>{@code chat-uploads} the scroll pane of the uploads after the list, holding {@code chat-upload-cards}, a
  *       {@code chat-upload} per upload, a {@code chat-card} that is always {@code :own} and {@code :not-sent} while
  *       its file was not sent;</li>
@@ -322,6 +343,10 @@ public class ChatView extends StackPane {
     private final ConversationSearch search;
     /** The view's commands in the window's registry; null until they are registered. */
     private ChatCommands commands;
+    /** The tabs <i>Chat</i> and <i>Files</i> in the header. */
+    private final ChatTabs tabs;
+    /** The page of the tab <i>Files</i>. */
+    private final FilesTab files;
     private final ObservableValue<Boolean> listFocused = messages.sceneProperty()
             .flatMap(Scene::focusOwnerProperty)
             .map(owner -> owner == messages)
@@ -361,11 +386,13 @@ public class ChatView extends StackPane {
         messages.addEventFilter(ScrollEvent.SCROLL, event -> readerMoves());
         messages.addEventFilter(MouseEvent.MOUSE_PRESSED, event -> readerMoves());
         messages.addEventFilter(KeyEvent.KEY_PRESSED, event -> readerMoves());
+        tabs = new ChatTabs(model.getTexts());
+        files = new FilesTab(this);
         header = new ChatHeader(this);
         search = new ConversationSearch(this);
         roomPane.getStyleClass().add("chat-room");
         roomPane.setTop(header);
-        roomPane.setCenter(conversation());
+        roomPane.setCenter(pages());
         input = new ChatInput(this);
         // The connection's notice above the input, shown also while no room is open.
         fileSending = new FileSending(this);
@@ -523,10 +550,18 @@ public class ChatView extends StackPane {
      * <ul>
      *   <li><i>Search in conversation</i>, {@code <prefix>.search}, on Ctrl+F (Cmd+F on macOS): it opens the search
      *       above the messages with the focus in its field, or puts the focus back into the open search's field and
-     *       selects its text. It is disabled while no room is open.</li>
+     *       selects its text; on the tab <i>Files</i> it puts the focus into the files' search field and selects its
+     *       text. It is disabled while no room is open.</li>
+     *   <li><i>Show Chat tab</i>, {@code <prefix>.show.chat}, on Ctrl+Shift+1: it selects the tab <i>Chat</i> with the
+     *       focus in the input. It is disabled while no room is open.</li>
+     *   <li><i>Show Files tab</i>, {@code <prefix>.show.files}, on Ctrl+Shift+2: it selects the tab <i>Files</i> with
+     *       the focus in its search field. It is disabled while no room is open.</li>
      * </ul>
-     * The names follow the model's texts {@linkplain ChatTexts#searchCommandTextProperty() Search in conversation}
-     * and {@linkplain ChatTexts#commandContextTextProperty() Chat}. The registry's rules hold as for any command: one
+     * The tabs' tooltips name the keys of their commands, <i>Files (Ctrl+Shift+2)</i>. The names follow the model's
+     * texts {@linkplain ChatTexts#searchCommandTextProperty() Search in conversation},
+     * {@linkplain ChatTexts#showChatCommandTextProperty() Show Chat tab},
+     * {@linkplain ChatTexts#showFilesCommandTextProperty() Show Files tab} and
+     * {@linkplain ChatTexts#commandContextTextProperty() Chat}. The registry's rules hold as for any command: one
      * registry per window, and the keys the user changed come back through
      * {@link CommandRegistry#setChangedShortcuts(java.util.Map)}, after the view's commands are registered. Without a
      * registry the view has no keys of its own. A view registers its commands once.
@@ -856,6 +891,61 @@ public class ChatView extends StackPane {
         return conversation;
     }
 
+    // --- The tabs and the files -------------------------------------------------------------------------------------
+
+    /** The tabs <i>Chat</i> and <i>Files</i>, which the header shows after the room's names. */
+    ChatTabs tabs() {
+        return tabs;
+    }
+
+    /**
+     * The pages of the tabs: the conversation under the header while <i>Chat</i> is selected, the room's files while
+     * <i>Files</i> is, which also hides the input, keeping its text.
+     */
+    private StackPane pages() {
+        BorderPane conversation = conversation();
+        conversation.visibleProperty().bind(tabs.filesShownProperty().not());
+        files.visibleProperty().bind(tabs.filesShownProperty());
+        tabs.filesShownProperty().addListener((observable, before, now) -> showInput());
+        return new StackPane(conversation, files);
+    }
+
+    /** Shows another room's files, and the tab <i>Chat</i>, the conversation, as every room opens. */
+    private void showRoomsFiles(ChatRoom room) {
+        files.show(room);
+        tabs.showChat();
+        showInput();
+    }
+
+    /** Shows the input while a room is open on the tab <i>Chat</i>. */
+    private void showInput() {
+        boolean shown = model.getOpenRoom() != null && !tabs.filesShown();
+        input.setVisible(shown);
+        input.setManaged(shown);
+    }
+
+    /** Whether the tab <i>Files</i> is selected. */
+    boolean filesShown() {
+        return tabs.filesShown();
+    }
+
+    /** Selects the tab <i>Chat</i> and puts the focus into the input: the command of the tab. */
+    void showChatTab() {
+        tabs.showChat();
+        focusInput();
+    }
+
+    /** Selects the tab <i>Files</i> and puts the focus into its search field: the command of the tab. */
+    void showFilesTab() {
+        tabs.showFiles();
+        files.focusSearch();
+    }
+
+    /** Puts the focus into the search field of the tab <i>Files</i> and selects its text. */
+    void focusFilesSearch() {
+        files.focusSearch();
+    }
+
     // --- Deleting ----------------------------------------------------------------------------------------------------
 
     /**
@@ -951,6 +1041,7 @@ public class ChatView extends StackPane {
         input.show(room);
         uploads.show(room);
         search.show(room);
+        showRoomsFiles(room);
         messages.setItems(room == null ? FXCollections.emptyObservableList() : room.getMessages());
         watchMessages(room);
         older.open(room);

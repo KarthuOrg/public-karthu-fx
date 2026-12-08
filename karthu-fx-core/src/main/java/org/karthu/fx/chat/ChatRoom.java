@@ -22,8 +22,9 @@ import java.util.Objects;
  *
  * <p>A room has a fixed {@linkplain #getId() id} and {@linkplain #getKind() kind}, a {@linkplain #titleProperty()
  * title}, its {@linkplain #getMembers() members}, the {@linkplain #getMessages() messages} the host has loaded, oldest
- * first, whether {@linkplain #hasOlderProperty() older messages} exist that are not loaded, and how many messages the
- * reader has {@linkplain #unreadCountProperty() not read}.
+ * first, whether {@linkplain #hasOlderProperty() older messages} exist that are not loaded, every
+ * {@linkplain #getFiles() file} of the room, and how many messages the reader has {@linkplain #unreadCountProperty() not
+ * read}.
  *
  * <p>Two properties the chat view writes: the room's {@linkplain #saveModeProperty() save mode} and
  * {@linkplain #saveFolderProperty() save folder}, which the reader sets in the view's settings of the room and a save
@@ -41,6 +42,7 @@ public class ChatRoom {
     private final ObservableList<ChatPerson> members = FXCollections.observableArrayList();
     private final ObservableList<ChatMessage> messages = FXCollections.observableArrayList();
     private final ObservableList<ChatFile> uploads = FXCollections.observableArrayList();
+    private final ObservableList<ChatFile> files = FXCollections.observableArrayList();
     private final BooleanProperty hasOlder = new SimpleBooleanProperty(this, "hasOlder", false);
     private final IntegerProperty unreadCount = new SimpleIntegerProperty(this, "unreadCount", 0);
     private final ObjectProperty<ChatSaveMode> saveMode =
@@ -161,6 +163,22 @@ public class ChatRoom {
      */
     public final ObservableList<ChatFile> getUploads() {
         return uploads;
+    }
+
+    /**
+     * Returns every file of the room, for the chat view's tab <i>Files</i>: the files of all its messages, also of
+     * those not {@linkplain #getMessages() loaded}, complete and independent of the loaded messages, in any order, as
+     * the tab sorts them itself. The host fills it from its backend, adds the file of a new message and takes out the
+     * file of a deleted one. A file that is also a loaded message's {@linkplain ChatMessage#getFile() file} is the same
+     * object in both places, so that its {@linkplain ChatFile#transferProperty() transfer} and
+     * {@linkplain ChatFile#savedToProperty() savedTo} show alike in the conversation and in the tab. A change of the
+     * list shows at once.
+     *
+     * @return the live list of the room's files
+     * @since 1.1.0-RC3
+     */
+    public final ObservableList<ChatFile> getFiles() {
+        return files;
     }
 
     /**

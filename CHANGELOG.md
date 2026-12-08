@@ -40,6 +40,9 @@ someone who uses the library. The sections follow [Keep a Changelog](https://kee
 - `ChatView.registerCommands`: Ctrl+F searches the loaded messages' texts and file names, newest
   first with a counter, the hit marked in its card; *Search older messages* loads older pages
   until a hit, with *Stop*.
+- `ChatView` tabs *Chat* and *Files* (Ctrl+Shift+1, Ctrl+Shift+2): `ChatRoom.files` in a table
+  sortable by every column and searchable by name, with *Share a file*, *Save* and the reader's
+  storage use (`ChatModel.storageUsed`, `storageLimit`).
 
 ### Fixed
 

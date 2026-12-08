@@ -13,7 +13,8 @@ import java.util.Objects;
 /**
  * The commands of a chat view in an application's registry, in a context of the view's own node, so that their keys
  * hold while the focus is in the view and a command of the whole window on the same key holds elsewhere: <i>Search in
- * conversation</i> on Ctrl+F. Their names and the context's follow the model's {@link ChatTexts}.
+ * conversation</i> on Ctrl+F, which searches the files on the tab <i>Files</i>, and the tabs <i>Chat</i> and
+ * <i>Files</i> on Ctrl+Shift+1 and Ctrl+Shift+2. Their names and the context's follow the model's {@link ChatTexts}.
  */
 final class ChatCommands {
 
@@ -40,10 +41,11 @@ final class ChatCommands {
         this.group = group;
         this.idPrefix = idPrefix;
         this.texts = view.getModel().getTexts();
-        checkFree(List.of(idPrefix + ".search"));
+        checkFree(List.of(idPrefix + ".search", idPrefix + ".show.chat", idPrefix + ".show.files"));
         context = registry.addContext(idPrefix, texts.getCommandContextText(), view);
         context.nameProperty().bind(texts.commandContextTextProperty());
         addSearchCommand();
+        addTabCommands();
     }
 
     /**
@@ -70,11 +72,39 @@ final class ChatCommands {
         }
     }
 
-    /** <i>Search in conversation</i> on Ctrl+F, disabled while no room is open. */
+    /**
+     * <i>Search in conversation</i> on Ctrl+F, disabled while no room is open. On the tab <i>Files</i> it puts the focus
+     * into the search field of the files instead.
+     */
     private void addSearchCommand() {
         Command search = registry.addCommand(group, context, idPrefix + ".search", texts.getSearchCommandText(),
-                Shortcut.of(KeyCode.F, Shortcut.Modifier.CTRL), view.conversationSearch()::open);
+                Shortcut.of(KeyCode.F, Shortcut.Modifier.CTRL), this::search);
         search.nameProperty().bind(texts.searchCommandTextProperty());
         search.disabledProperty().bind(view.getModel().openRoomProperty().isNull());
+    }
+
+    /** Searches the tab that is shown: the conversation, or the files. */
+    private void search() {
+        if (view.filesShown()) {
+            view.focusFilesSearch();
+        } else {
+            view.conversationSearch().open();
+        }
+    }
+
+    /**
+     * The tabs <i>Chat</i> on Ctrl+Shift+1 and <i>Files</i> on Ctrl+Shift+2, each putting the focus into its tab, both
+     * disabled while no room is open. The tabs' tooltips name their keys.
+     */
+    private void addTabCommands() {
+        Command chat = registry.addCommand(group, context, idPrefix + ".show.chat", texts.getShowChatCommandText(),
+                Shortcut.of(KeyCode.DIGIT1, Shortcut.Modifier.CTRL, Shortcut.Modifier.SHIFT), view::showChatTab);
+        chat.nameProperty().bind(texts.showChatCommandTextProperty());
+        chat.disabledProperty().bind(view.getModel().openRoomProperty().isNull());
+        Command files = registry.addCommand(group, context, idPrefix + ".show.files", texts.getShowFilesCommandText(),
+                Shortcut.of(KeyCode.DIGIT2, Shortcut.Modifier.CTRL, Shortcut.Modifier.SHIFT), view::showFilesTab);
+        files.nameProperty().bind(texts.showFilesCommandTextProperty());
+        files.disabledProperty().bind(view.getModel().openRoomProperty().isNull());
+        view.tabs().nameKeys(chat, files);
     }
 }

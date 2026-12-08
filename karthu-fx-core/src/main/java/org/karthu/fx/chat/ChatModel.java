@@ -2,10 +2,12 @@ package org.karthu.fx.chat;
 
 import javafx.beans.binding.Bindings;
 import javafx.beans.property.BooleanProperty;
+import javafx.beans.property.LongProperty;
 import javafx.beans.property.ObjectProperty;
 import javafx.beans.property.ReadOnlyBooleanProperty;
 import javafx.beans.property.ReadOnlyBooleanWrapper;
 import javafx.beans.property.SimpleBooleanProperty;
+import javafx.beans.property.SimpleLongProperty;
 import javafx.beans.property.SimpleObjectProperty;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
@@ -15,7 +17,7 @@ import java.util.Objects;
 /**
  * The chat's shared model, one per window, given to the constructor of each of the chat's components: the reader,
  * the rooms, the room that is open, the connection, the reader's switch <i>Show me online</i>, the layout of the
- * list's folders, and the texts. The host creates it, fills it from its backend, and keeps it up to date as its
+ * list's folders, the reader's storage use, and the texts. The host creates it, fills it from its backend, and keeps it up to date as its
  * backend reports changes; the components show every change at once.
  *
  * <p><b>Who writes what.</b> The host creates the model objects ({@link ChatPerson}, {@link ChatRoom},
@@ -36,6 +38,9 @@ import java.util.Objects;
  * @since 1.1.0-RC3
  */
 public class ChatModel {
+
+    /** The storage use or limit the host does not know. */
+    private static final long UNKNOWN = -1;
 
     private final ObjectProperty<ChatPerson> me = new SimpleObjectProperty<>(this, "me");
     private final ObservableList<ChatRoom> rooms = FXCollections.observableArrayList();
@@ -66,6 +71,8 @@ public class ChatModel {
                     super.set(Objects.requireNonNull(newLayout, "layout"));
                 }
             };
+    private final LongProperty storageUsed = new SimpleLongProperty(this, "storageUsed", UNKNOWN);
+    private final LongProperty storageLimit = new SimpleLongProperty(this, "storageLimit", UNKNOWN);
     private final ChatTexts texts = new ChatTexts();
 
     /**
@@ -278,6 +285,75 @@ public class ChatModel {
      */
     public final void setLayout(ChatLayout layout) {
         this.layout.set(layout);
+    }
+
+    // --- The reader's storage ----------------------------------------------------------------------------------------
+
+    /**
+     * How many bytes of the host's storage the reader's files take, -1, the default, while the host does not know it;
+     * every negative value means unknown. The host sets it from its backend and again whenever it changes, such as
+     * after a file was sent or deleted. While both this and the {@linkplain #storageLimitProperty() limit} are known,
+     * the chat view's tab <i>Files</i> shows the line <i>9.8 GB of 50 GB used</i> (see
+     * {@link ChatTexts#storageTextProperty()}). A change shows at once.
+     *
+     * @return the property of the reader's storage use in bytes
+     * @since 1.1.0-RC3
+     */
+    public final LongProperty storageUsedProperty() {
+        return storageUsed;
+    }
+
+    /**
+     * Returns how many bytes of the host's storage the reader's files take.
+     *
+     * @return the bytes, negative while not known
+     * @since 1.1.0-RC3
+     */
+    public final long getStorageUsed() {
+        return storageUsed.get();
+    }
+
+    /**
+     * Sets how many bytes of the host's storage the reader's files take.
+     *
+     * @param bytes the bytes, negative for unknown
+     * @since 1.1.0-RC3
+     */
+    public final void setStorageUsed(long bytes) {
+        storageUsed.set(bytes);
+    }
+
+    /**
+     * How many bytes of the host's storage the reader's files may take at most, -1, the default, while the host does
+     * not know it or has no limit; every negative value means unknown. The host sets it from its backend. While both
+     * this and the {@linkplain #storageUsedProperty() use} are known, the chat view's tab <i>Files</i> shows the line
+     * of the reader's storage use. A change shows at once.
+     *
+     * @return the property of the reader's storage limit in bytes
+     * @since 1.1.0-RC3
+     */
+    public final LongProperty storageLimitProperty() {
+        return storageLimit;
+    }
+
+    /**
+     * Returns how many bytes of the host's storage the reader's files may take at most.
+     *
+     * @return the bytes, negative while not known
+     * @since 1.1.0-RC3
+     */
+    public final long getStorageLimit() {
+        return storageLimit.get();
+    }
+
+    /**
+     * Sets how many bytes of the host's storage the reader's files may take at most.
+     *
+     * @param bytes the bytes, negative for unknown
+     * @since 1.1.0-RC3
+     */
+    public final void setStorageLimit(long bytes) {
+        storageLimit.set(bytes);
     }
 
     /**

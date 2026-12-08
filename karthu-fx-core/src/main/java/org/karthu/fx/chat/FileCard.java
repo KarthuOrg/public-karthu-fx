@@ -56,6 +56,8 @@ final class FileCard extends HBox {
     private final ChatView view;
     private final ChatTexts texts;
     private final boolean upload;
+    /** Whether the card is the state of a file in a row of the tab <i>Files</i>, whose other cells show the rest. */
+    private final boolean inRow;
     private final FontIcon icon = new FontIcon();
     private final Label name = new Label();
     private final ProgressBar bar = new ProgressBar();
@@ -76,9 +78,24 @@ final class FileCard extends HBox {
      * @param upload true for the card of a file the reader sends, which says <i>Not sent</i> when it was not
      */
     FileCard(ChatView view, boolean upload) {
+        this(view, upload, false);
+    }
+
+    /**
+     * Makes the state of a file of the room in a row of the tab <i>Files</i>: a card of a file of a message without
+     * the icon and the name, which the row's other cells show, its bar, line and actions side by side, the line empty
+     * while nothing moves and the file was not saved. Its actions are the card's in the conversation, so a file saved
+     * in one place shows as saved in the other.
+     */
+    static FileCard inRow(ChatView view) {
+        return new FileCard(view, false, true);
+    }
+
+    private FileCard(ChatView view, boolean upload, boolean inRow) {
         this.view = view;
         this.texts = view.getModel().getTexts();
         this.upload = upload;
+        this.inRow = inRow;
         getStyleClass().add("chat-file");
         setAlignment(Pos.CENTER_LEFT);
         icon.getStyleClass().add("chat-file-icon");
@@ -92,6 +109,14 @@ final class FileCard extends HBox {
         info.setWrapText(true);
         reason.setWrapText(true);
         reason.setMaxWidth(TOOLTIP_WIDTH);
+        if (inRow) {
+            getStyleClass().add("chat-file-row");
+            info.setWrapText(false);
+            info.setMaxWidth(Double.MAX_VALUE);
+            HBox.setHgrow(info, Priority.ALWAYS);
+            getChildren().addAll(bar, info, actions());
+            return;
+        }
         VBox lines = new VBox(name, bar, info);
         lines.getStyleClass().add("chat-file-lines");
         lines.setMinWidth(0);
@@ -217,6 +242,8 @@ final class FileCard extends HBox {
                     line = ChatFormat.fill(texts.getSavedToText(), folderOf(savedTo));
                     why = savedTo.toString();
                     canOpen = true;
+                } else if (inRow) {
+                    line = "";
                 }
             }
         }
