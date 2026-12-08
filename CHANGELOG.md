@@ -13,6 +13,8 @@ someone who uses the library. The sections follow [Keep a Changelog](https://kee
 - `CustomDialog.getResult` and `getStage`, for a dialog opened with `show`.
 - `ToggleSwitch` takes the focus with Tab, toggles with Space, shows a focus ring and a disabled
   look, and tells a screen reader its role, text and state.
+- `SideBarTab.badge`, a count on the tab's stripe button, and `SideBar.menuButtonVisible`, which
+  leaves out the header's menu button.
 
 ### Fixed
 

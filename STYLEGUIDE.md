@@ -716,11 +716,12 @@ under *Side bar* and *Navigation tree*, colours through the theme's tokens only,
 own: `-fx-surface-color` (the stripe, the panel, the resize edge), `-fx-control-border` (the
 stripe's line towards the panel, the edge's line towards the content), `-fx-hover-color` (a stripe
 button and a tree row under the pointer), `-fx-button-color` and `-fx-button-hover-color` (the open
-tab's stripe button), `-fx-accent-color` (the open tab's icon, the selected row's bar, icon and
-text), `-fx-selection-color` (the selected row), `-fx-text-color` (the title, an icon under the
-pointer, the entries' text) and `-fx-text-secondary-color` (the icons at rest, the disclosure
-arrows, the placeholder and *No matches*). The style classes are a public contract, also listed in
-the classes' JavaDoc: renaming one is a breaking change.
+tab's stripe button), `-fx-accent-color` (the open tab's icon, a tab's badge, the selected row's
+bar, icon and text), `-fx-accent-text-color` (the badge's count), `-fx-selection-color` (the
+selected row), `-fx-text-color` (the title, an icon under the pointer, the entries' text) and
+`-fx-text-secondary-color` (the icons at rest, the disclosure arrows, the placeholder and *No
+matches*). The style classes are a public contract, also listed in the classes' JavaDoc: renaming
+one is a breaking change.
 
 The header follows the toolbar rule of IntelliJ's tool windows: left to right, actions first (the
 tab's own buttons, such as *New*), view options next (the content's buttons, *Expand All* and
@@ -728,17 +729,19 @@ tab's own buttons, such as *New*), view options next (the content's buttons, *Ex
 the content's further items and, below a separator, *Hide*), then the hide button. Icon buttons
 only, no separators between them. A button goes into the header only when more than 5 % of the
 users need it; everything else is an item of the menu, which a right click on the header or on a
-stripe button opens too.
+stripe button opens too. A side bar whose menus hold only *Hide* leaves the menu button out
+(`menuButtonVisible`); the menu stays on a right click.
 
 | Style class | On | Look |
 |---|---|---|
 | `side-bar` | the side bar, an `HBox`: the stripe, the panel and the resize edge, the panel's inner side towards the content | no look of its own; `:left` or `:right`, its side |
 | `side-bar-stripe` | the stripe at the window's edge, a `VBox` of the stripe buttons | `-fx-surface-color`, padding 4, 4px between the buttons, a 1px `-fx-control-border` line towards the panel (on its right on the left side, on its left on the right side) |
-| `side-bar-tab` | a tab's stripe button, a `ToggleButton` with the tab's icon only, the title as tooltip and accessible text, the tooltip with the key of the tab's command once the commands are registered (*Files (Alt+1)*); not focus traversable; `:selected` while its tab is open | flat like the key-value editor's lock: 28 x 28, radius 3, no frame, transparent, `-fx-hover-color` under the pointer, hand cursor; icon 16px in `-fx-text-secondary-color`, `-fx-text-color` under the pointer; `:selected` the icon in `-fx-accent-color` on `-fx-button-color` (`-fx-button-hover-color` under the pointer). Collapsed, no button is selected |
+| `side-bar-tab` | a tab's stripe button, a `ToggleButton` with the tab's icon only, the title as tooltip and accessible text, followed by the text of the badge's whole count while the tab shows one (*Chats, 3 new*), the tooltip with the key of the tab's command once the commands are registered (*Files (Alt+1)*); not focus traversable; `:selected` while its tab is open | flat like the key-value editor's lock: 28 x 28, radius 3, no frame, transparent, `-fx-hover-color` under the pointer, hand cursor; icon 16px in `-fx-text-secondary-color`, `-fx-text-color` under the pointer; `:selected` the icon in `-fx-accent-color` on `-fx-button-color` (`-fx-button-hover-color` under the pointer). Collapsed, no button is selected |
+| `side-bar-badge` | a tab's badge, a `Label` inside its stripe button, on the button's top right corner over the icon, placed in code; shown while the tab's count is positive, a count above 99 as *99+*; the button keeps its size | 9px bold `-fx-accent-text-color` on `-fx-accent-color`, at least 14 x 14 and 14 high, radius 7, padding `0 3`, centred: round for one figure, wider for two and *99+*; the same in every state of the button |
 | `side-bar-panel` | the open tab's panel, a `VBox` of the header and the content, as wide as the content width (260px by default) | `-fx-surface-color` |
 | `side-bar-header` | the header row, an `HBox`: the title, the tab's buttons, the content's buttons, the menu button, the hide button | padding `4 4 4 8`, 2px between its parts, centred vertically |
 | `side-bar-title` | the tab's title, a `Label` that takes the room left of the buttons | 13px, regular weight, `-fx-text-color` |
-| `side-bar-menu-button` | the three-dot menu button, a `Button` beside `icon-button`, Bootstrap `THREE_DOTS_VERTICAL`, tooltip *More*; always shown | the theme's icon button; icon 14px in `-fx-text-secondary-color`, `-fx-text-color` under the pointer, as every `icon-button` of the header, the tab's and the content's included |
+| `side-bar-menu-button` | the three-dot menu button, a `Button` beside `icon-button`, Bootstrap `THREE_DOTS_VERTICAL`, tooltip *More*; left out of the header while `menuButtonVisible` is false | the theme's icon button; icon 14px in `-fx-text-secondary-color`, `-fx-text-color` under the pointer, as every `icon-button` of the header, the tab's and the content's included |
 | `side-bar-hide-button` | the hide button, a `Button` beside `icon-button`, Bootstrap `DASH`, tooltip *Hide*, with the key of *Hide Side Bar* once the commands are registered (*Hide (Shift+Escape)*) | as the menu button |
 | `side-bar-menu` | the menu, a `ContextMenu` (keeps `context-menu`): the tab's items, the content's, a separator and *Hide* | the theme's context menu |
 | `side-bar-hide-item` | the menu's *Hide*, a `MenuItem`; disabled in the menu of a tab that is not open | the theme's menu item |
