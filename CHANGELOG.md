@@ -18,6 +18,8 @@ someone who uses the library. The sections follow [Keep a Changelog](https://kee
 - `MarkdownView.fitToContent`: the view sizes itself to its text, without scroll bars.
 - Package `org.karthu.fx.chat`: `ChatView` shows the open room of a `ChatModel` (persons, rooms,
   messages, texts) as message cards in a virtual list, under a header with presence.
+- `ChatView`: an input that sends text and code (*Text* / *Code* with a language, `codeLanguages`)
+  through `onSend`, showing *Sending ...*, and the reason when it was not sent.
 
 ### Fixed
 

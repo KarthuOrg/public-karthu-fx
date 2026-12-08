@@ -5,6 +5,7 @@ import javafx.beans.WeakInvalidationListener;
 import javafx.beans.property.ObjectProperty;
 import javafx.beans.property.SimpleObjectProperty;
 import javafx.collections.FXCollections;
+import javafx.collections.ObservableList;
 import javafx.scene.control.IndexedCell;
 import javafx.scene.control.Label;
 import javafx.scene.control.ListView;
@@ -16,13 +17,16 @@ import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 
+import java.util.List;
 import java.util.Objects;
+import java.util.concurrent.CompletionStage;
+import java.util.function.BiFunction;
 import java.util.function.Consumer;
 
 /**
  * One conversation of the chat: the {@linkplain ChatModel#openRoomProperty() open room} of a {@link ChatModel}, with a
- * header above its messages, which are cards in a list. While no room is open, the view says <i>Choose a
- * conversation</i>.
+ * header above its messages, which are cards in a list, and the input below them. While no room is open, the view
+ * says <i>Choose a conversation</i>.
  *
  * <pre>{@code
  * ChatModel model = new ChatModel();
@@ -62,6 +66,23 @@ import java.util.function.Consumer;
  * measures its cards and while the view's size changes, until the reader scrolls, presses a key or a mouse button in
  * the list.
  *
+ * <p><b>The input</b> below the list sends what the reader writes to the open room through
+ * {@link #onSendProperty() onSend}, which the host answers with a stage:
+ * <pre>{@code
+ * view.setOnSend((room, markdown) -> backend.send(room.getId(), markdown));
+ * }</pre>
+ * Enter sends, Shift+Enter makes a new line; an empty input, or one of spaces and new lines only, sends nothing, and a
+ * text goes without the empty lines before it and the spaces and lines after it. A switch <i>Text</i> / <i>Code</i>
+ * chooses what the text is: on <i>Text</i> it goes as written, as Markdown; on <i>Code</i> it is written in the font of
+ * code and goes as one fenced block in the language chosen beside the switch, from the view's
+ * {@linkplain #getCodeLanguages() code languages}, Java first. While the stage runs the input keeps the text, is
+ * disabled and says <i>Sending ...</i> under the text. When the stage completes, the input clears and the switch goes
+ * back to <i>Text</i>, the language staying chosen for the next code; when it fails, the text stays and the line says
+ * <i>Not sent:</i> and the reason, the message of the stage's exception, until the reader changes the text. The view
+ * makes no size check: the host's backend knows its limits and fails the stage with the reason. Sending also brings
+ * the list back to the newest message and keeps it there, as after opening a room, so that the reader sees their
+ * message arrive. Without {@code onSend} the input sends nothing and its send button is off.
+ *
  * <p>The view follows the model at once: the open room, the room's title, members and messages, every message's and
  * person's properties, the reader and the {@linkplain ChatModel#getTexts() texts}, through bindings and weak
  * listeners, so the model, which the host keeps, never holds on to a view it let go. The view stores nothing and
@@ -86,7 +107,13 @@ import java.util.function.Consumer;
  *       {@code chat-placeholder-icon};</li>
  *   <li>{@code chat-avatar} an avatar, with {@code chat-avatar-1} to {@code chat-avatar-8} for a person's colour or
  *       {@code chat-avatar-group} for a group, holding {@code chat-avatar-circle}, {@code chat-initials} and
- *       {@code chat-avatar-icon}, the group symbol.</li>
+ *       {@code chat-avatar-icon}, the group symbol;</li>
+ *   <li>{@code chat-input} the input, {@code :code} while its switch is on <i>Code</i>, holding the text area
+ *       {@code chat-input-text}, the line {@code chat-input-status} (<i>Sending ...</i>, or {@code :failed} why a text
+ *       was not sent) and the row {@code chat-input-tools} of the switch {@code chat-mode} with the toggle buttons
+ *       {@code chat-mode-text} and {@code chat-mode-code}, the choice of the language {@code chat-language}, the hint
+ *       {@code chat-input-hint} and the send button {@code chat-send}, an {@code icon-button} with the icon
+ *       {@code chat-send-icon}.</li>
  * </ul>
  * The avatars' colours are the theme's tokens {@code -fx-chat-avatar-1-color} to {@code -fx-chat-avatar-8-color} and
  * {@code -fx-chat-avatar-text-color} for the initials.
@@ -97,12 +124,22 @@ public class ChatView extends StackPane {
 
     private final ChatModel model;
     private final ObjectProperty<Consumer<String>> onOpenLink = new SimpleObjectProperty<>(this, "onOpenLink");
+    private final ObjectProperty<BiFunction<ChatRoom, String, CompletionStage<?>>> onSend =
+            new SimpleObjectProperty<>(this, "onSend");
+    private final ObservableList<String> codeLanguages = FXCollections.observableArrayList(CODE_LANGUAGES);
     private final Label noRoom = new Label();
     private final BorderPane roomPane = new BorderPane();
     private final ChatHeader header;
+    private final ChatInput input;
     private final ListView<ChatMessage> messages = new ListView<>();
     private final InvalidationListener openRoomListener = observable -> showOpenRoom();
     private final InvalidationListener meListener = observable -> messages.refresh();
+    /**
+     * The languages a {@link org.karthu.fx.markdown.MarkdownView} colours, by the names a reader knows them by, Java
+     * first: the input's choice of languages until the host changes it.
+     */
+    private static final List<String> CODE_LANGUAGES =
+            List.of("Java", "JSON", "YAML", "SQL", "XML", "HTML", "Bash", "PowerShell", "Markdown");
     /** How often the list is laid out and scrolled at most in one layout to show the newest message at its bottom. */
     private static final int NEWEST_ROUNDS = 4;
 
@@ -134,6 +171,8 @@ public class ChatView extends StackPane {
         roomPane.getStyleClass().add("chat-room");
         roomPane.setTop(header);
         roomPane.setCenter(messages);
+        input = new ChatInput(this);
+        roomPane.setBottom(input);
         getChildren().addAll(roomPane, noRoom);
         model.openRoomProperty().addListener(new WeakInvalidationListener(openRoomListener));
         model.meProperty().addListener(new WeakInvalidationListener(meListener));
@@ -181,10 +220,72 @@ public class ChatView extends StackPane {
         onOpenLink.set(handler);
     }
 
+    /**
+     * The handler of a text the reader sends, given the open room and the text as Markdown, code as a fenced block. It
+     * returns a stage that completes when the host's backend has the text, or fails with the reason the input shows,
+     * the message of its exception; the stage may complete on any thread, the view takes its outcome onto the JavaFX
+     * application thread. A handler that throws, or returns no stage, counts as a failed send. Null, the default,
+     * leaves the input without sending.
+     *
+     * @return the property of the send handler
+     * @since 1.1.0-RC3
+     */
+    public final ObjectProperty<BiFunction<ChatRoom, String, CompletionStage<?>>> onSendProperty() {
+        return onSend;
+    }
+
+    /**
+     * Returns the handler of a text the reader sends.
+     *
+     * @return the handler, null for none
+     * @since 1.1.0-RC3
+     */
+    public final BiFunction<ChatRoom, String, CompletionStage<?>> getOnSend() {
+        return onSend.get();
+    }
+
+    /**
+     * Sets the handler of a text the reader sends.
+     *
+     * @param handler the handler, given the open room and the Markdown text, returning the stage of the sending; null
+     *                for none
+     * @since 1.1.0-RC3
+     */
+    public final void setOnSend(BiFunction<ChatRoom, String, CompletionStage<?>> handler) {
+        onSend.set(handler);
+    }
+
+    /**
+     * The languages the input offers for code, in the order of its choice, the first chosen at the start: every
+     * language the {@link org.karthu.fx.markdown.MarkdownView} colours, by the names a reader knows, <i>Java</i>,
+     * <i>JSON</i>, <i>YAML</i>, <i>SQL</i>, <i>XML</i>, <i>HTML</i>, <i>Bash</i>, <i>PowerShell</i> and
+     * <i>Markdown</i>. A host shortens the list, orders it or adds a language of its own, such as
+     * {@code view.getCodeLanguages().setAll("Java", "SQL")}; the input follows at once, keeps the chosen language
+     * while it is in the list and chooses the first when it is taken out. Code goes as a fenced block that names its
+     * language in lower case, as a Markdown view looks it up, such as {@code java} for <i>Java</i>; an empty list
+     * sends code without a language.
+     *
+     * @return the view's list of code languages, by the names the reader chooses from
+     * @since 1.1.0-RC3
+     */
+    public final ObservableList<String> getCodeLanguages() {
+        return codeLanguages;
+    }
+
     /** Whether a person is the reader: the model's reader has the person's id. */
     boolean isMine(ChatPerson person) {
         ChatPerson me = model.getMe();
         return me != null && person != null && me.getId().equals(person.getId());
+    }
+
+    /**
+     * Shows the newest message at the bottom of the list again and keeps it there, as after opening a room, until the
+     * reader scrolls, presses a key or a mouse button in the list: when the reader sends a text and when it is sent,
+     * so that they see their message arrive.
+     */
+    void followNewestAgain() {
+        followNewest = model.getOpenRoom() != null;
+        requestLayout();
     }
 
     /** Shows the model's open room, or the text that asks for one. */
@@ -193,6 +294,7 @@ public class ChatView extends StackPane {
         roomPane.setVisible(room != null);
         noRoom.setVisible(room == null);
         header.show(room);
+        input.show(room);
         messages.setItems(room == null ? FXCollections.emptyObservableList() : room.getMessages());
         followNewest = room != null;
         requestLayout();
