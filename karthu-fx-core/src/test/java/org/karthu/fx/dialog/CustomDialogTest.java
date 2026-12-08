@@ -53,7 +53,8 @@ class CustomDialogTest {
     }
 
     @Test
-    @DisplayName("with Cancel the default, Cancel has the focus and Enter cancels: Enter never deletes")
+    @DisplayName("with Cancel the default, Cancel has the focus and the accent, and Enter cancels: Enter never"
+            + " deletes")
     void cancelDefault() throws InterruptedException {
         onFxThread(() -> {
             CustomDialog dialog = deleteConfirmation(DefaultButton.CANCEL);
@@ -64,6 +65,9 @@ class CustomDialogTest {
             assertSame(cancel, scene.getFocusOwner(), "the default button has the focus");
             assertTrue(cancel.isDefaultButton());
             assertFalse(button(scene, "Delete").isDefaultButton());
+            assertTrue(cancel.getStyleClass().contains("primary-button"), "the default button looks it");
+            assertFalse(button(scene, "Delete").getStyleClass().contains("primary-button"),
+                    "Delete looks like the default");
 
             pressAndRelease(scene, KeyCode.ENTER);
 
@@ -72,7 +76,7 @@ class CustomDialogTest {
     }
 
     @Test
-    @DisplayName("with Confirm the default, Delete has the focus and Enter confirms")
+    @DisplayName("with Confirm the default, Delete has the focus and the accent, and Enter confirms")
     void confirmDefault() throws InterruptedException {
         onFxThread(() -> {
             CustomDialog dialog = deleteConfirmation(DefaultButton.CONFIRM);
@@ -82,6 +86,8 @@ class CustomDialogTest {
             assertSame(delete, scene.getFocusOwner(), "the default button has the focus");
             assertTrue(delete.isDefaultButton());
             assertFalse(button(scene, "Cancel").isDefaultButton());
+            assertTrue(delete.getStyleClass().contains("primary-button"), "the default button looks it");
+            assertFalse(button(scene, "Cancel").getStyleClass().contains("primary-button"));
 
             pressAndRelease(scene, KeyCode.ENTER);
 

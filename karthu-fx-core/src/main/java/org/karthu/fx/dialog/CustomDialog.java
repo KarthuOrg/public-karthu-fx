@@ -66,8 +66,8 @@ public class CustomDialog {
     }
 
     /**
-     * The button of a {@link DialogType#CONFIRMATION} dialog that Enter fires and that has the focus when the dialog
-     * opens.
+     * The button of a {@link DialogType#CONFIRMATION} dialog that Enter fires, that has the focus when the dialog
+     * opens and that shows in the accent colour ({@code primary-button}).
      *
      * @since 1.1.0-RC3
      */
@@ -254,6 +254,10 @@ public class CustomDialog {
                 defaultButton = builder.defaultButton == DefaultButton.CONFIRM ? yesButton : noButton;
                 defaultButton.setDefaultButton(true);
                 noButton.setCancelButton(true);
+                // The accent marks the button Enter fires: with Cancel the default, a Delete in the accent would look
+                // like it.
+                yesButton.getStyleClass().remove("primary-button");
+                defaultButton.getStyleClass().add("primary-button");
             }
         } else if (builder.type == DialogType.INPUT) {
             Button cancelButton = createButton(builder.cancelButtonText, null, () -> {
@@ -415,7 +419,8 @@ public class CustomDialog {
     /**
      * Shows a confirmation dialog with the application's own button texts and default button, such as
      * <em>Delete</em> and <em>Cancel</em> with <em>Cancel</em> the default, so that Enter never confirms a
-     * destructive action by mistake. Escape and the window's close button cancel.
+     * destructive action by mistake. The default button shows in the accent colour. Escape and the window's close
+     * button cancel.
      *
      * @param owner         the owner window, or null for none
      * @param title         the dialog title
@@ -667,9 +672,11 @@ public class CustomDialog {
         }
 
         /**
-         * Chooses the default button of a {@link DialogType#CONFIRMATION} dialog: the button that Enter fires and
-         * that has the focus when the dialog opens. With it Escape presses the No button, the one that cancels;
-         * without it the dialog has no default button and Escape does nothing. Other dialog types ignore it.
+         * Chooses the default button of a {@link DialogType#CONFIRMATION} dialog: the button that Enter fires, that
+         * has the focus when the dialog opens and that shows in the accent colour, the other one plain, so that the
+         * user sees what Enter does. With it Escape presses the No button, the one that cancels; without it the dialog
+         * has no default button, the Yes button shows in the accent colour and Escape does nothing. Other dialog types
+         * ignore it.
          *
          * @param defaultButton the default button
          * @return this builder

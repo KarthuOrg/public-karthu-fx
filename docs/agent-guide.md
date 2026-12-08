@@ -906,8 +906,8 @@ Use these in place of JavaFX's `Alert` and `TextInputDialog`, which do not carry
 the owner window, so the dialog is centred on it and takes its icon. They block until closed.
 
 - A destructive action is confirmed with its own button texts and `DefaultButton.CANCEL` (from
-  1.1.0-RC3): Enter fires the default button, which has the focus, so Enter never deletes by
-  mistake. Escape and the window's close button cancel.
+  1.1.0-RC3): Enter fires the default button, which has the focus and the accent colour, so Enter
+  never deletes by mistake. Escape and the window's close button cancel.
 
 ### Settings dialog
 

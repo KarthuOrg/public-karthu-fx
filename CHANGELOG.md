@@ -9,7 +9,7 @@ someone who uses the library. The sections follow [Keep a Changelog](https://kee
 ### Added
 
 - `CustomDialog.confirm` with own button texts and a default button, such as *Delete* and
-  *Cancel* with *Cancel* the default; Escape cancels.
+  *Cancel* with *Cancel* the default, in the accent colour; Escape cancels.
 - `CustomDialog.getResult`, `getInputValue` and `getStage`, for a dialog opened with `show`.
 - `ToggleSwitch` takes the focus with Tab, toggles with Space, shows a focus ring and a disabled
   look, and tells a screen reader its role, text and state.
