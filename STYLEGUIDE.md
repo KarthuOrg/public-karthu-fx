@@ -319,7 +319,9 @@ cursor, as a disabled button.
 **TreeView / ListView** — `-fx-field-color` bg, transparent cells; hover `-fx-hover-color`,
 selected `-fx-selection-color` with `-fx-selection-text-color`. Disclosure arrow is
 `-fx-text-color`, rotates 90° when expanded. Keep the 2px accent left-marker look for
-the active nav item.
+the active nav item. In a tree these text colours are the cell's own text only: a label in the
+cell's graphic keeps the `-fx-text-fill` it sets for itself, on every row, and one that sets none
+is `-fx-text-color`, as any label.
 
 **TableView** — `-fx-field-color` bg and rows, 1px border, radius 3, the lines between rows and
 columns `-fx-row-divider-color`. Column header uses `-fx-button-color`,

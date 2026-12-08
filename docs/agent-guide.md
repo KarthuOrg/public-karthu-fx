@@ -735,6 +735,8 @@ List<KeyValueEntry.Snapshot> pairs = headers.snapshot();
 CustomDialog.info(owner, "Export", "The export is finished.");
 CustomDialog.error(owner, "Export", "The export failed", "The file is in use by another program.");
 boolean delete = CustomDialog.confirm(owner, "Delete", "Delete the job \"Nightly export\"?");
+boolean deleteMessage = CustomDialog.confirm(owner, "Delete message", "Delete this message for everyone?",
+        "Delete", "Cancel", CustomDialog.DefaultButton.CANCEL);
 Optional<String> name = CustomDialog.input(owner, "Rename", "New name", "Nightly export");
 
 CustomDialog.DialogResult answer = new CustomDialog.Builder(CustomDialog.DialogType.CONFIRMATION)
@@ -751,6 +753,10 @@ CustomDialog.DialogResult answer = new CustomDialog.Builder(CustomDialog.DialogT
 Use these in place of JavaFX's `Alert` and `TextInputDialog`, which do not carry the theme. Pass
 the owner window, so the dialog is centred on it and takes its icon. They block until closed.
 
+- A destructive action is confirmed with its own button texts and `DefaultButton.CANCEL` (from
+  1.1.0-RC3): Enter fires the default button, which has the focus, so Enter never deletes by
+  mistake. Escape and the window's close button cancel.
+
 ### Settings dialog
 
 ```java
@@ -760,29 +766,31 @@ SettingEntry<String> density = SettingEntry.ofChoice("editor.density", "Density"
         List.of("Compact", "Comfortable"));
 SettingGroup editorGroup = new SettingGroup("Editor", List.of(fontSize, lineNumbers, density));
 SettingCategory editor = new SettingCategory("editor", "Editor", List.of(editorGroup), List.of());
-// No resource bundle: the label keys are shown as they are.
+// No resource bundle: the title and the label keys are shown as they are.
 SettingsModel model = new SettingsModel(List.of(editor), null);
 
-SettingsDialogResult result = new SettingsDialog.Builder()
+new SettingsDialog.Builder()
         .owner(owner)
-        .title("Settings")
+        .title("Editor settings")
         .model(model)
         .onApply(() -> store(model.snapshot()))
         .build()
         .showAndWait();
-if (result == SettingsDialogResult.OK) {
-    store(model.snapshot());
-}
 ```
 
 - `store` stands for the application's own storage: the dialog saves nothing.
   `model.snapshot()` gives every value by its key, `model.restore(map)` puts stored values back
   before the dialog opens.
+- `onApply` is the one place to store. It runs on *Apply*, and on *OK* when a value changed
+  since the dialog opened or since the last *Apply*; *Cancel* and the window's close button
+  put back the values of that moment. Do not store again when `showAndWait()` returns
+  `SettingsDialogResult.OK`.
 - Entry kinds: `ofString`, `ofBoolean`, `ofInteger`, `ofChoice`, `ofSecret`, `ofDateTime`,
   `ofPath`. Each has a variant with a description. `ofPath` takes a `PathMode` and a list of
   `PathFilter`s and shows a `PathInput`; its value is the path's text, empty for no path.
 - A category's last argument is its child categories, for a tree.
-- With a `ResourceBundle` as the model's second argument, labels are looked up as keys.
+- With a `ResourceBundle` as the model's second argument, the title and the labels are looked
+  up as keys; a text the bundle does not hold is shown as it is.
 
 ## 5. Where to look further
 

@@ -6,6 +6,7 @@ import javafx.event.Event;
 import javafx.event.EventType;
 import javafx.geometry.Bounds;
 import javafx.geometry.Insets;
+import javafx.geometry.Point2D;
 import javafx.scene.Node;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
@@ -222,6 +223,76 @@ class NavigationTreeTest {
         click(tree, sample.fruits, false, 2);
         assertTrue(sample.fruits.isExpanded(), "the second click of a double click unfolded it again");
         assertEquals(List.of(sample.fruitsValue), opened, "the selection stayed, nothing opened again");
+    }
+
+    @Test
+    @DisplayName("in selection mode the press on a folder opens it at once, the click that ends the press folds it")
+    void selectionFoldsOnTheClick() {
+        Sample sample = new Sample();
+        NavigationTree<Food> tree = sample.tree();
+        tree.setOpenMode(OpenMode.SELECTION);
+        List<Food> opened = new ArrayList<>();
+        tree.setOnOpen(opened::add);
+        laidOut(tree);
+        TreeCell<?> fruits = cellOf(tree, sample.fruits);
+        Point2D at = rightEnd(fruits);
+
+        fireMouse(fruits, MouseEvent.MOUSE_PRESSED, at, 1, true);
+        assertSame(sample.fruits, tree.getTreeView().getSelectionModel().getSelectedItem(), "the press selected it");
+        assertEquals(List.of(sample.fruitsValue), opened, "the press opened it");
+        assertTrue(sample.fruits.isExpanded(), "the press folds nothing");
+
+        fireMouse(fruits, MouseEvent.MOUSE_RELEASED, at, 1, true);
+        assertTrue(sample.fruits.isExpanded(), "nor does the release");
+
+        fireMouse(fruits, MouseEvent.MOUSE_CLICKED, at, 1, true);
+        assertFalse(sample.fruits.isExpanded(), "the click folded it");
+        assertEquals(List.of(sample.fruitsValue), opened, "the click opened nothing more");
+    }
+
+    @Test
+    @DisplayName("in selection mode a press on a folder that starts a drag opens it and leaves it folded or unfolded")
+    void selectionDragLeavesTheFolder() {
+        Sample sample = new Sample();
+        NavigationTree<Food> tree = sample.tree();
+        tree.setOpenMode(OpenMode.SELECTION);
+        List<Food> opened = new ArrayList<>();
+        tree.setOnOpen(opened::add);
+        laidOut(tree);
+
+        dragBackOntoTheRow(tree, sample.fruits);
+        assertTrue(sample.fruits.isExpanded(), "the unfolded folder stays unfolded");
+        assertSame(sample.fruits, tree.getTreeView().getSelectionModel().getSelectedItem(), "the press selected it");
+        assertEquals(List.of(sample.fruitsValue), opened, "the press opened it");
+
+        dragBackOntoTheRow(tree, sample.roots);
+        assertFalse(sample.roots.isExpanded(), "the folded folder stays folded");
+        assertEquals(List.of(sample.fruitsValue, sample.roots.getValue()), opened);
+
+        click(tree, sample.roots, false, 1);
+        assertTrue(sample.roots.isExpanded(), "a click after the drag unfolds it");
+    }
+
+    @Test
+    @DisplayName("in selection mode a drag detected within the click's hysteresis leaves the folder as it was too")
+    void selectionEarlyDragLeavesTheFolder() {
+        Sample sample = new Sample();
+        NavigationTree<Food> tree = sample.tree();
+        tree.setOpenMode(OpenMode.SELECTION);
+        laidOut(tree);
+        // An application may ask for a drag before the pointer leaves the hysteresis (MouseEvent.setDragDetect):
+        // the release in place still ends in a click, but the user dragged.
+        TreeCell<?> fruits = cellOf(tree, sample.fruits);
+        Point2D start = rightEnd(fruits);
+        Point2D near = start.add(-1, 1);
+
+        fireMouse(fruits, MouseEvent.MOUSE_PRESSED, start, 1, true);
+        fireMouse(fruits, MouseEvent.MOUSE_DRAGGED, near, 1, true);
+        fireMouse(fruits, MouseEvent.DRAG_DETECTED, near, 1, true);
+        fireMouse(fruits, MouseEvent.MOUSE_RELEASED, near, 1, true);
+        fireMouse(fruits, MouseEvent.MOUSE_CLICKED, near, 1, true);
+
+        assertTrue(sample.fruits.isExpanded());
     }
 
     @Test
@@ -1382,10 +1453,46 @@ class NavigationTreeTest {
         relayOut(tree);
     }
 
+    /**
+     * A drag of the primary button that starts on a row and ends on it again, as the platform sends it: pressed, dragged
+     * out of the click's hysteresis, where the drag is detected, dragged back, released. Since the press and the release
+     * lie on the same row, JavaFX sends a click too, one that tells that the pointer left the hysteresis.
+     */
+    private static void dragBackOntoTheRow(NavigationTree<?> tree, TreeItem<?> item) {
+        TreeCell<?> cell = cellOf(tree, item);
+        Point2D start = rightEnd(cell);
+        Point2D away = start.add(-60, 40);
+        fireMouse(cell, MouseEvent.MOUSE_PRESSED, start, 1, true);
+        fireMouse(cell, MouseEvent.MOUSE_DRAGGED, away, 1, false);
+        fireMouse(cell, MouseEvent.DRAG_DETECTED, away, 1, false);
+        fireMouse(cell, MouseEvent.MOUSE_DRAGGED, start, 1, false);
+        fireMouse(cell, MouseEvent.MOUSE_RELEASED, start, 1, false);
+        fireMouse(cell, MouseEvent.MOUSE_CLICKED, start, 1, false);
+        relayOut(tree);
+    }
+
     private static void fireMouse(Node target, EventType<MouseEvent> type, double x, double y, int clickCount) {
-        boolean primaryDown = type == MouseEvent.MOUSE_PRESSED;
+        fireMouse(target, type, new Point2D(x, y), clickCount, true);
+    }
+
+    /**
+     * A mouse event of the primary button at a point of the scene, as the platform sends it: the button down while it
+     * is pressed or dragged, and whether the pointer stayed within the click's hysteresis since the press.
+     */
+    private static void fireMouse(Node target, EventType<MouseEvent> type, Point2D at, int clickCount,
+                                  boolean stillSincePress) {
+        boolean primaryDown = type == MouseEvent.MOUSE_PRESSED || type == MouseEvent.MOUSE_DRAGGED
+                || type == MouseEvent.DRAG_DETECTED;
+        double x = at.getX();
+        double y = at.getY();
         Event.fireEvent(target, new MouseEvent(type, x, y, x, y, MouseButton.PRIMARY, clickCount, false, false, false,
-                false, primaryDown, false, false, false, false, true, null));
+                false, primaryDown, false, false, false, false, stillSincePress, null));
+    }
+
+    /** The point of the scene at a row's right end, away from its arrow, where a click on the row lands. */
+    private static Point2D rightEnd(TreeCell<?> cell) {
+        Bounds row = cell.localToScene(cell.getLayoutBounds());
+        return new Point2D(row.getMaxX() - 4, row.getCenterY());
     }
 
     /** Gives the inner tree view the focus and presses a key there, without modifiers. */

@@ -74,7 +74,6 @@ import org.karthu.fx.settings.SettingCategory;
 import org.karthu.fx.settings.SettingEntry;
 import org.karthu.fx.settings.SettingGroup;
 import org.karthu.fx.settings.SettingsDialog;
-import org.karthu.fx.settings.SettingsDialogResult;
 import org.karthu.fx.settings.SettingsModel;
 import org.karthu.fx.sidebar.NavigationTree;
 import org.karthu.fx.sidebar.OpenMode;
@@ -750,19 +749,16 @@ class AgentGuideSamplesTest {
                 List.of("Compact", "Comfortable"));
         SettingGroup editorGroup = new SettingGroup("Editor", List.of(fontSize, lineNumbers, density));
         SettingCategory editor = new SettingCategory("editor", "Editor", List.of(editorGroup), List.of());
-        // No resource bundle: the label keys are shown as they are.
+        // No resource bundle: the title and the label keys are shown as they are.
         SettingsModel model = new SettingsModel(List.of(editor), null);
 
-        SettingsDialogResult result = new SettingsDialog.Builder()
+        new SettingsDialog.Builder()
                 .owner(owner)
-                .title("Settings")
+                .title("Editor settings")
                 .model(model)
                 .onApply(() -> store(model.snapshot()))
                 .build()
                 .showAndWait();
-        if (result == SettingsDialogResult.OK) {
-            store(model.snapshot());
-        }
     }
 
     /** Stands for the application's own storage. */
@@ -775,6 +771,8 @@ class AgentGuideSamplesTest {
         CustomDialog.info(owner, "Export", "The export is finished.");
         CustomDialog.error(owner, "Export", "The export failed", "The file is in use by another program.");
         boolean delete = CustomDialog.confirm(owner, "Delete", "Delete the job \"Nightly export\"?");
+        boolean deleteMessage = CustomDialog.confirm(owner, "Delete message", "Delete this message for everyone?",
+                "Delete", "Cancel", CustomDialog.DefaultButton.CANCEL);
         Optional<String> name = CustomDialog.input(owner, "Rename", "New name", "Nightly export");
 
         CustomDialog.DialogResult answer = new CustomDialog.Builder(CustomDialog.DialogType.CONFIRMATION)
