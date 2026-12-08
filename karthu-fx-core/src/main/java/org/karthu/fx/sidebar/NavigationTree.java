@@ -112,9 +112,11 @@ import java.util.function.Supplier;
  *   <li>{@link OpenMode#SELECTION}: a change of the selection by the user opens the entry, by a click (also a right
  *       click, which selects as in JavaFX's tree view) or by a key that moves the selection. A single click on an
  *       entry with children also folds or unfolds it, once per click, and so does Enter, which selects the entry the
- *       keyboard focus is on, as a click would. A selection the application makes, through {@link #select(Object)}
- *       or the inner tree view's selection model, and a selection that moves because the application changed its
- *       tree, open nothing.</li>
+ *       keyboard focus is on, as a click would. The press selects the entry and so opens it at once; the click that
+ *       ends the press folds or unfolds it. A press that starts a drag is no click: the entry opens and stays folded
+ *       or unfolded as it was, so that cells of the application's own can drag a folder. A selection the application
+ *       makes, through {@link #select(Object)} or the inner tree view's selection model, and a selection that moves
+ *       because the application changed its tree, open nothing.</li>
  * </ul>
  * In either mode the disclosure arrow folds and unfolds an entry and opens nothing. Folders open too: the application
  * ignores an open request it has no use for. While the open handler runs, a change of the selection it causes opens
@@ -223,6 +225,11 @@ public class NavigationTree<T> extends VBox implements SideBarContent {
     private final Phase openHandlerRun = new Phase();
     /** Whether the release of the primary button belongs to a press the tree handled itself. */
     private boolean releaseTaken;
+    /**
+     * The folder a press selected in selection mode, which the click that ends the press folds or unfolds; null for
+     * none, and after a drag.
+     */
+    private TreeItem<T> pressedFolder;
 
     /** The selected item, whose value the selected value follows. */
     private TreeItem<T> watchedItem;
@@ -315,6 +322,10 @@ public class NavigationTree<T> extends VBox implements SideBarContent {
         // cells, and the cells' own behaviour never sees a press the tree handled itself.
         treeView.addEventFilter(MouseEvent.MOUSE_PRESSED, this::mousePressed);
         treeView.addEventFilter(MouseEvent.MOUSE_RELEASED, this::mouseReleased);
+        treeView.addEventFilter(MouseEvent.MOUSE_CLICKED, this::mouseClicked);
+        // A press that starts a drag is no click: the folder it selected stays as it was. The filter only listens, so
+        // that the cells' own drag handlers, an application's, receive the event.
+        treeView.addEventFilter(MouseEvent.DRAG_DETECTED, event -> pressedFolder = null);
         treeView.addEventFilter(KeyEvent.KEY_PRESSED, this::keyPressed);
         // "A change of the selection by the user" is one that happens while the tree view dispatches an input event:
         // the tree view's own dispatcher, wrapped, marks the time, through public API alone. A selection made by the
@@ -1082,8 +1093,9 @@ public class NavigationTree<T> extends VBox implements SideBarContent {
      * second click of a double click, and act on the release for a row that is already selected; a press the tree
      * handles itself is consumed with its release, so that the cells do nothing more and every gesture folds once.
      * <ul>
-     *   <li>Selection mode, an entry with children: selected (which opens it) and folded or unfolded, on every
-     *       click. An entry without children is the cells' own: their press selects it, which opens it.</li>
+     *   <li>Selection mode, an entry with children: selected, which opens it, and kept for the click that ends the
+     *       press, which folds or unfolds it, on every click; a drag in between leaves it as it was. An entry without
+     *       children is the cells' own: their press selects it, which opens it.</li>
      *   <li>Double click mode, the second click: selected, folded or unfolded when it has children, opened. A single
      *       click is the cells' own: their press selects it.</li>
      * </ul>
@@ -1091,6 +1103,7 @@ public class NavigationTree<T> extends VBox implements SideBarContent {
      */
     private void mousePressed(MouseEvent event) {
         releaseTaken = false;
+        pressedFolder = null;
         if (event.getButton() != MouseButton.PRIMARY) {
             return;
         }
@@ -1101,7 +1114,7 @@ public class NavigationTree<T> extends VBox implements SideBarContent {
         if (openMode.get() == OpenMode.SELECTION) {
             if (!item.isLeaf()) {
                 selectAsClicked(item);
-                toggle(item);
+                pressedFolder = item;
                 event.consume();
                 releaseTaken = true;
             }
@@ -1119,6 +1132,19 @@ public class NavigationTree<T> extends VBox implements SideBarContent {
         if (releaseTaken && event.getButton() == MouseButton.PRIMARY) {
             releaseTaken = false;
             event.consume();
+        }
+    }
+
+    /**
+     * The click that ends a press on a folder in selection mode: the folder folds or unfolds, unless the pointer left
+     * the click's hysteresis since the press. JavaFX sends a click for a drag too, when it ends on the row it started
+     * on. The click's target does not matter: cells the application refreshed meanwhile may have taken the row.
+     */
+    private void mouseClicked(MouseEvent event) {
+        TreeItem<T> folder = pressedFolder;
+        pressedFolder = null;
+        if (folder != null && event.getButton() == MouseButton.PRIMARY && event.isStillSincePress()) {
+            toggle(folder);
         }
     }
 

@@ -4,11 +4,14 @@ import javafx.application.ColorScheme;
 import javafx.application.Platform;
 import javafx.beans.InvalidationListener;
 import javafx.beans.binding.Bindings;
+import javafx.beans.property.IntegerProperty;
+import javafx.beans.property.SimpleIntegerProperty;
 import javafx.beans.property.SimpleStringProperty;
 import javafx.beans.value.ChangeListener;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 import javafx.collections.transformation.FilteredList;
+import javafx.scene.AccessibleAttribute;
 import javafx.scene.Scene;
 import javafx.scene.canvas.Canvas;
 import javafx.scene.canvas.GraphicsContext;
@@ -19,6 +22,7 @@ import javafx.scene.control.ListView;
 import javafx.scene.control.MenuItem;
 import javafx.scene.control.SeparatorMenuItem;
 import javafx.scene.control.TextArea;
+import javafx.scene.control.ToggleButton;
 import javafx.scene.control.Tooltip;
 import javafx.scene.control.TreeItem;
 import javafx.scene.input.KeyCode;
@@ -621,8 +625,8 @@ class AgentGuideSamplesTest {
     }
 
     @Test
-    @DisplayName("Side bar: tabs with a navigation tree and a list, the list's own button and menu item, the"
-            + " commands, and the layout kept by the application")
+    @DisplayName("Side bar: tabs with a navigation tree and a list, the list's own button and menu item and its badge"
+            + " of unread notes, the commands, and the layout kept by the application")
     void sideBar() {
         NavigationTree<String> guide = new NavigationTree<>(new TreeItem<>("Guide"));
 
@@ -634,11 +638,14 @@ class AgentGuideSamplesTest {
         newNote.setOnAction(event -> notes.getItems().add("A new note"));
         MenuItem clearNotes = new MenuItem("Clear Notes");
         clearNotes.setOnAction(event -> notes.getItems().clear());
+        IntegerProperty unreadNotes = new SimpleIntegerProperty(2);
 
         SideBarTab guideTab = new SideBarTab("guide", "Guide", BootstrapIcons.BOOK, guide);
         SideBarTab notesTab = new SideBarTab("notes", "Notes", BootstrapIcons.STICKY, notes);
         notesTab.getHeaderButtons().add(newNote);
         notesTab.getMenuItems().add(clearNotes);
+        notesTab.badgeProperty().bind(unreadNotes);
+        notesTab.setBadgeTextFormat("{0} unread");
         SideBar sideBar = new SideBar();
         sideBar.getTabs().addAll(guideTab, notesTab);
 
@@ -675,6 +682,13 @@ class AgentGuideSamplesTest {
         assertEquals(List.of("Call the printer service", "A new note"), notes.getItems());
         clearNotes.fire();
         assertEquals(List.of(), notes.getItems());
+        ToggleButton notesButton = (ToggleButton) sideBar.lookupAll(".side-bar-tab").stream()
+                .filter(button -> button.getAccessibleText().startsWith("Notes")).findFirst().orElseThrow();
+        assertEquals("Notes, 2 unread", notesButton.getAccessibleText(), "the badge's count for a screen reader");
+        assertEquals("Notes, 2 unread (Alt+2)", notesButton.getTooltip().getText());
+        unreadNotes.set(0);
+        assertEquals(0, notesTab.getBadge(), "the badge follows the application's count");
+        assertEquals("Notes", notesButton.getAccessibleText());
         sideBar.setCollapsed(true);
         assertEquals("notes", keptTabId, "the application heard the change and kept the layout");
         assertTrue(keptCollapsed);
@@ -719,6 +733,7 @@ class AgentGuideSamplesTest {
     @DisplayName("Controls: toggle switch, twin column selector, key-value editor")
     void controls() {
         ToggleSwitch darkMode = new ToggleSwitch(true);
+        darkMode.setAccessibleText("Dark mode");
         List<Boolean> switched = new ArrayList<>();
         darkMode.selectedProperty().addListener((observable, wasOn, isOn) -> switched.add(isOn));
 
@@ -735,6 +750,7 @@ class AgentGuideSamplesTest {
 
         darkMode.setSelected(false);
         assertEquals(List.of(false), switched);
+        assertEquals("Dark mode", darkMode.queryAccessibleAttribute(AccessibleAttribute.TEXT));
         assertEquals(List.of("Name"), shownColumns);
         assertEquals("Accept", pairs.get(0).key());
     }
@@ -792,6 +808,8 @@ class AgentGuideSamplesTest {
         CustomDialog.info(owner, "Export", "The export is finished.");
         CustomDialog.error(owner, "Export", "The export failed", "The file is in use by another program.");
         boolean delete = CustomDialog.confirm(owner, "Delete", "Delete the job \"Nightly export\"?");
+        boolean deleteMessage = CustomDialog.confirm(owner, "Delete message", "Delete this message for everyone?",
+                "Delete", "Cancel", CustomDialog.DefaultButton.CANCEL);
         Optional<String> name = CustomDialog.input(owner, "Rename", "New name", "Nightly export");
 
         CustomDialog.DialogResult answer = new CustomDialog.Builder(CustomDialog.DialogType.CONFIRMATION)

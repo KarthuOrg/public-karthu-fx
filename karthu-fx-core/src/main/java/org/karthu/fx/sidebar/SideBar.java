@@ -5,6 +5,7 @@ import javafx.beans.Observable;
 import javafx.beans.WeakInvalidationListener;
 import javafx.beans.binding.Bindings;
 import javafx.beans.binding.DoubleBinding;
+import javafx.beans.binding.StringBinding;
 import javafx.beans.property.BooleanProperty;
 import javafx.beans.property.DoubleProperty;
 import javafx.beans.property.ObjectProperty;
@@ -27,8 +28,10 @@ import javafx.scene.control.ContextMenu;
 import javafx.scene.control.Label;
 import javafx.scene.control.MenuItem;
 import javafx.scene.control.SeparatorMenuItem;
+import javafx.scene.control.Skin;
 import javafx.scene.control.ToggleButton;
 import javafx.scene.control.Tooltip;
+import javafx.scene.control.skin.ToggleButtonSkin;
 import javafx.scene.input.ContextMenuEvent;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
@@ -67,8 +70,11 @@ import java.util.Set;
  * <p><b>Tabs.</b> {@link #getTabs()} holds the tabs in the order of their stripe buttons; the application adds,
  * removes and hides tabs at any time, the user does not reorder them. Each visible tab has a stripe button that shows
  * its icon, its title as tooltip and as accessible text, so that a screen reader names the icon; once the side bar's
- * commands are registered, the tooltip names the key of the tab's command too, such as <i>Files (Alt+1)</i>. The
- * stripe is no stop of the Tab key, and a click on it leaves the focus where opening a tab puts it.
+ * commands are registered, the tooltip names the key of the tab's command too, such as <i>Files (Alt+1)</i>. A tab's
+ * {@linkplain SideBarTab#badgeProperty() badge}, a positive count such as unread messages, shows as a small badge on
+ * the button's top right corner, collapsed too, and its {@linkplain SideBarTab#badgeTextFormatProperty() text} joins
+ * the tooltip and the accessible text: <i>Chats, 3 new (Alt+1)</i>. The stripe is no stop of the Tab key, and a click
+ * on it leaves the focus where opening a tab puts it.
  *
  * <p><b>Open tab and collapsing.</b> The {@linkplain #selectedTabProperty() selected tab} is the one the panel shows,
  * and the {@linkplain #collapsedProperty() collapsed} flag hides the panel, so that only the stripe shows. At most one
@@ -103,7 +109,8 @@ import java.util.Set;
  * <p><b>Header.</b> The panel's header is one row: the tab's title on the left, then on the right the tab's own
  * {@linkplain SideBarTab#getHeaderButtons() header buttons}, the content's {@linkplain SideBarContent#getHeaderButtons()
  * header buttons} (Expand All and Collapse All for a navigation tree), the menu button and the hide button, without
- * separators. The content fills the rest of the panel below it.
+ * separators. The content fills the rest of the panel below it. A side bar whose menus hold only <i>Hide</i> leaves
+ * the menu button out ({@link #menuButtonVisibleProperty() menuButtonVisible}); a right click still opens the menu.
  *
  * <p><b>Menu.</b> The menu button opens the open tab's {@linkplain #getMenu() menu}, and so does a right click on the
  * header; a right click on a stripe button opens the menu of that button's tab, without opening the tab. A tab's menu
@@ -123,25 +130,29 @@ import java.util.Set;
  * <p><b>Texts.</b> The tooltips and accessible texts of the menu button ({@linkplain #moreTextProperty() More}) and
  * the hide button, which is also the text of the menu's item ({@linkplain #hideTextProperty() Hide}), are properties
  * with English defaults, so that an application can translate them, and so are the names of the commands and their
- * context (see {@link #registerCommands(CommandRegistry, CommandGroup, String, boolean)}).
+ * context (see {@link #registerCommands(CommandRegistry, CommandGroup, String, boolean)}). The text of a badge's count
+ * is the tab's ({@linkplain SideBarTab#badgeTextFormatProperty() {0} new}), as what it counts is.
  *
  * <p><b>Style classes</b>, a public contract: renaming one is a breaking change. The theme draws the stripe on the
  * surface with a 1 px line towards the panel, its buttons flat and square with the icon 16 px in the secondary text
- * colour, the open tab's in the accent colour on the raised grey of a button; the panel on the surface, its resize
- * edge continuing it with a 1 px line towards the content, the header's title in regular weight and its icon buttons
- * 14 px in the secondary text colour.
+ * colour, the open tab's in the accent colour on the raised grey of a button, a badge round and small in the accent
+ * colour with its count in the accent's text colour; the panel on the surface, its resize edge continuing it with a
+ * 1 px line towards the content, the header's title in regular weight and its icon buttons 14 px in the secondary text
+ * colour.
  * <ul>
  *   <li>{@code side-bar}: the side bar, an {@link HBox}, with the pseudo-class {@code :left} or {@code :right} of its
  *       side</li>
  *   <li>{@code side-bar-stripe}: the stripe, a {@link VBox}</li>
  *   <li>{@code side-bar-tab}: a tab's stripe button, a {@link ToggleButton}, {@code :selected} while its tab is
  *       open</li>
+ *   <li>{@code side-bar-badge}: a tab's badge on its stripe button's top right corner, a {@link Label} inside the
+ *       button, shown while the tab's count is positive</li>
  *   <li>{@code side-bar-panel}: the panel, a {@link VBox} of the header and the content</li>
  *   <li>{@code side-bar-header}: the header row, an {@link HBox}</li>
  *   <li>{@code side-bar-title}: the title, a {@link Label}</li>
- *   <li>{@code side-bar-menu-button}, {@code side-bar-hide-button}: the menu button and the hide button,
- *       {@link Button}s beside {@code icon-button}, with the Bootstrap icons {@code THREE_DOTS_VERTICAL} and
- *       {@code DASH}</li>
+ *   <li>{@code side-bar-menu-button}, {@code side-bar-hide-button}: the menu button, unless the side bar leaves it
+ *       out, and the hide button, {@link Button}s beside {@code icon-button}, with the Bootstrap icons
+ *       {@code THREE_DOTS_VERTICAL} and {@code DASH}</li>
  *   <li>{@code side-bar-content}: the holder of the open tab's content, a {@link StackPane}</li>
  *   <li>{@code side-bar-resize-edge}: the resize edge on the panel's inner side, a {@link Region} a few pixels wide
  *       with the horizontal resize cursor, shown with the panel</li>
@@ -162,6 +173,8 @@ public class SideBar extends HBox {
     private static final double DEFAULT_MAX_CONTENT_WIDTH = 600;
     private static final PseudoClass LEFT_PSEUDO_CLASS = PseudoClass.getPseudoClass("left");
     private static final PseudoClass RIGHT_PSEUDO_CLASS = PseudoClass.getPseudoClass("right");
+    /** The largest count a badge shows; a larger one shows as this count and a plus. */
+    private static final int MAX_BADGE_COUNT = 99;
 
     private final ObservableList<SideBarTab> tabs = FXCollections.observableArrayList();
     // LEFT or RIGHT: set refuses any other, so a refused side never reaches the listeners. A line comment, as the
@@ -177,6 +190,7 @@ public class SideBar extends HBox {
     };
     private final ObjectProperty<SideBarTab> selectedTab = new SimpleObjectProperty<>(this, "selectedTab");
     private final BooleanProperty collapsed = new SimpleBooleanProperty(this, "collapsed", false);
+    private final BooleanProperty menuButtonVisible = new SimpleBooleanProperty(this, "menuButtonVisible", true);
     private final StringProperty moreText = new SimpleStringProperty(this, "moreText", "More");
     private final StringProperty hideText = new SimpleStringProperty(this, "hideText", "Hide");
     // The limits of the content width, each a WidthLimit, which refuses what is no width and keeps the content width
@@ -279,6 +293,7 @@ public class SideBar extends HBox {
         tabs.addListener(this::tabsChanged);
         selectedTab.addListener(observable -> updatePanel());
         collapsed.addListener(observable -> updatePanel());
+        menuButtonVisible.addListener(observable -> updateHeader());
         updatePanel();
     }
 
@@ -391,6 +406,39 @@ public class SideBar extends HBox {
      */
     public final void setCollapsed(boolean collapsed) {
         this.collapsed.set(collapsed);
+    }
+
+    /**
+     * Whether the panel's header shows the menu button (default true). Without it the header holds the title, the
+     * tab's and the content's buttons and the hide button, for a tab whose menu would hold only <i>Hide</i>, which the
+     * hide button does too. The menu stays: a right click on the header or on a stripe button opens it. A change shows
+     * at once.
+     *
+     * @return the menu button visible property
+     * @since 1.1.0-RC3
+     */
+    public final BooleanProperty menuButtonVisibleProperty() {
+        return menuButtonVisible;
+    }
+
+    /**
+     * Returns whether the panel's header shows the menu button.
+     *
+     * @return true while the header shows it
+     * @since 1.1.0-RC3
+     */
+    public final boolean isMenuButtonVisible() {
+        return menuButtonVisible.get();
+    }
+
+    /**
+     * Sets whether the panel's header shows the menu button.
+     *
+     * @param visible true to show the menu button, false to leave it out
+     * @since 1.1.0-RC3
+     */
+    public final void setMenuButtonVisible(boolean visible) {
+        menuButtonVisible.set(visible);
     }
 
     /**
@@ -900,7 +948,9 @@ public class SideBar extends HBox {
                 row.addAll(content.getHeaderButtons());
             }
         }
-        row.add(menuButton);
+        if (menuButtonVisible.get()) {
+            row.add(menuButton);
+        }
         row.add(hideButton);
         setChildren(header.getChildren(), row);
     }
@@ -1142,8 +1192,61 @@ public class SideBar extends HBox {
     }
 
     /**
-     * A tab's button on the stripe: its icon, its title as tooltip and accessible text, the tooltip with the key of the
-     * tab's command.
+     * What a stripe button names, in its tooltip and as its accessible text: the tab's title and, while the tab shows a
+     * badge, the text of its whole count after a comma, such as <i>Chats, 3 new</i>.
+     */
+    private static String stripeButtonName(SideBarTab tab) {
+        String title = tab.getTitle();
+        String format = tab.getBadgeTextFormat();
+        if (tab.getBadge() <= 0 || format == null || format.isEmpty()) {
+            return title;
+        }
+        String count = format.replace("{0}", Integer.toString(tab.getBadge()));
+        return title == null || title.isEmpty() ? count : title + ", " + count;
+    }
+
+    /** The text of a badge: the count, a count above 99 shortened to 99+. */
+    private static String badgeText(int count) {
+        return count > MAX_BADGE_COUNT ? MAX_BADGE_COUNT + "+" : Integer.toString(count);
+    }
+
+    /**
+     * The skin of a stripe button: a toggle button's, with the badge on its top right corner, over the icon. The badge
+     * leaves the button's size alone.
+     */
+    private static final class StripeButtonSkin extends ToggleButtonSkin {
+
+        /** Null while the toggle button's skin builds its children, in its constructor. */
+        private final Label badge;
+
+        private StripeButtonSkin(ToggleButton button, Label badge) {
+            super(button);
+            this.badge = badge;
+            getChildren().add(badge);
+        }
+
+        /** The toggle button's skin sets its children anew when the icon changes: the badge stays among them. */
+        @Override
+        protected void updateChildren() {
+            super.updateChildren();
+            if (badge != null && !getChildren().contains(badge)) {
+                getChildren().add(badge);
+            }
+        }
+
+        @Override
+        protected void layoutChildren(double x, double y, double width, double height) {
+            super.layoutChildren(x, y, width, height);
+            double badgeWidth = Math.max(badge.minWidth(-1), badge.prefWidth(-1));
+            double badgeHeight = Math.max(badge.minHeight(badgeWidth),
+                    Math.min(badge.prefHeight(badgeWidth), badge.maxHeight(badgeWidth)));
+            badge.resizeRelocate(getSkinnable().getWidth() - badgeWidth, 0, badgeWidth, badgeHeight);
+        }
+    }
+
+    /**
+     * A tab's button on the stripe: its icon and its badge, its title and the text of the badge's count as tooltip and
+     * accessible text, the tooltip with the key of the tab's command.
      */
     private final class StripeButton extends ToggleButton {
 
@@ -1152,22 +1255,38 @@ public class SideBar extends HBox {
         /** The command whose key the tooltip names; null for none. */
         private Command shortcutCommand;
 
+        /** The badge on the button's top right corner: the tab's count, shown while it is positive. */
+        private final Label badge = new Label();
+
         private StripeButton(SideBarTab tab) {
             getStyleClass().add("side-bar-tab");
             setContentDisplay(ContentDisplay.GRAPHIC_ONLY);
             // As in an IDE's stripe: the Tab key passes the stripe, and a click leaves the focus to the content.
             setFocusTraversable(false);
             graphicProperty().bind(Bindings.createObjectBinding(() -> iconNode(tab.getIcon()), tab.iconProperty()));
+            // The title, and the badge's count while the tab shows one: Chats, 3 new.
+            StringBinding name = Bindings.createStringBinding(() -> stripeButtonName(tab), tab.titleProperty(),
+                    tab.badgeProperty(), tab.badgeTextFormatProperty());
             Tooltip tooltip = new Tooltip();
             tooltip.textProperty().bind(Bindings.createStringBinding(
-                    () -> tooltipText(tab.getTitle(), shortcutText.get()), tab.titleProperty(), shortcutText));
+                    () -> tooltipText(name.get(), shortcutText.get()), name, shortcutText));
             setTooltip(tooltip);
-            accessibleTextProperty().bind(tab.titleProperty());
+            accessibleTextProperty().bind(name);
             setOnAction(event -> stripeButtonFired(tab));
             setOnContextMenuRequested(event -> {
                 openMenu(tab, this, event);
                 event.consume();
             });
+            badge.getStyleClass().add("side-bar-badge");
+            badge.setMouseTransparent(true);
+            badge.textProperty().bind(Bindings.createStringBinding(() -> badgeText(tab.getBadge()),
+                    tab.badgeProperty()));
+            badge.visibleProperty().bind(tab.badgeProperty().greaterThan(0));
+        }
+
+        @Override
+        protected Skin<?> createDefaultSkin() {
+            return new StripeButtonSkin(this, badge);
         }
 
         /** Names a command's key in the tooltip, following its every change; null names none. */

@@ -51,8 +51,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 /**
  * The page of the side bar in the group <i>Components</i>, loaded from its FXML and laid out with the theme in a scene
  * that is never shown, no menu ever shown: the side bar of the example window with its three tabs, what the trees
- * open, the notes' own header button and menu item, the switch of the side and the read-out of the state an
- * application keeps.
+ * open, the guide's badge of unread pages, the notes' own header button and menu item, the switch of the side and the
+ * read-out of the state an application keeps.
  */
 class SideBarShowcaseTest {
 
@@ -139,6 +139,38 @@ class SideBarShowcaseTest {
         press(guide.getSearchInput().getTextField(), KeyCode.ENTER);
         assertEquals("Opened: Installation (Guide)", openedLabel(root).getText(),
                 "the first page among the hits, past the chapter Getting Started");
+    }
+
+    @Test
+    @DisplayName("Guide's stripe button shows how many of its pages are unread, in a badge, its tooltip and its "
+            + "accessible text; opening a page reads it, and the badge stays while the side bar is collapsed")
+    void guideUnreadBadge() throws IOException {
+        Parent root = layOut();
+        SideBar sideBar = sideBar(root);
+        SideBarTab guideTab = tab(sideBar, "guide");
+        ToggleButton button = stripeButton(sideBar, "Guide");
+
+        assertEquals(8, guideTab.getBadge(), "eight pages, none read yet");
+        assertEquals("8", shownBadge(button));
+        assertEquals("Guide, 8 unread", button.getAccessibleText());
+        assertEquals("Guide, 8 unread", button.getTooltip().getText());
+        assertNull(shownBadge(stripeButton(sideBar, "Project")), "the other tabs show no badge");
+
+        click(button);
+        NavigationTree<SampleEntry> guide = tree(sideBar, "guide");
+        guide.getSearchInput().setText("first");
+        press(guide.getSearchInput().getTextField(), KeyCode.ENTER);
+        assertEquals("Opened: First Window (Guide)", openedLabel(root).getText());
+        assertEquals("7", shownBadge(button), "an opened page is read");
+        assertEquals("Guide, 7 unread", button.getAccessibleText());
+        guide.getSearchInput().setText("");
+        guide.getSearchInput().setText("first");
+        press(guide.getSearchInput().getTextField(), KeyCode.ENTER);
+        assertEquals("7", shownBadge(button), "a page read once counts once");
+
+        click(button);
+        assertTrue(sideBar.isCollapsed());
+        assertEquals("7", shownBadge(button), "collapsed, the stripe still shows the count");
     }
 
     @Test
@@ -319,16 +351,27 @@ class SideBarShowcaseTest {
         throw new AssertionError("no tab " + id);
     }
 
-    /** The stripe button of the tab with a title, among the shown ones. */
+    /**
+     * The stripe button of the tab with a title, among the shown ones: its accessible text is the title, followed by
+     * the text of its badge's count while it shows one.
+     */
     private static ToggleButton stripeButton(SideBar sideBar, String title) {
         layOut(sideBar.getScene().getRoot());
         for (Node node : sideBar.lookupAll(".side-bar-tab")) {
-            if (node instanceof ToggleButton button && title.equals(button.getAccessibleText())
-                    && button.getParent() != null) {
+            if (node instanceof ToggleButton button && button.getParent() != null
+                    && (title.equals(button.getAccessibleText())
+                    || button.getAccessibleText().startsWith(title + ", "))) {
                 return button;
             }
         }
         throw new AssertionError("no stripe button for " + title);
+    }
+
+    /** The text of the badge a stripe button shows; null while it shows none. */
+    private static String shownBadge(ToggleButton button) {
+        layOut(button.getScene().getRoot());
+        Node badge = button.lookup(".side-bar-badge");
+        return badge == null || !badge.isVisible() ? null : ((Label) badge).getText();
     }
 
     /** A click of the primary button on a node as the platform sends it: pressed, released, clicked. */

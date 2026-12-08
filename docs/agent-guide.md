@@ -125,7 +125,8 @@ Keep these; most mistakes come from breaking one of them.
     bar registers with `false`, so that its tabs' keys do not clash with the first's.
 20. **A panel's header holds only buttons more than 5 % of the users need**, its actions before
     the content's view options; everything else is an item of the tab's menu. The side bar adds the
-    menu button and the hide button itself.
+    menu button and the hide button itself; where the menus would hold only *Hide*, leave the menu
+    button out (`setMenuButtonVisible(false)`).
 
 ## 3. Which component for what
 
@@ -670,11 +671,14 @@ newNote.setTooltip(new Tooltip("New Note"));
 newNote.setOnAction(event -> notes.getItems().add("A new note"));
 MenuItem clearNotes = new MenuItem("Clear Notes");
 clearNotes.setOnAction(event -> notes.getItems().clear());
+IntegerProperty unreadNotes = new SimpleIntegerProperty(2);
 
 SideBarTab guideTab = new SideBarTab("guide", "Guide", BootstrapIcons.BOOK, guide);
 SideBarTab notesTab = new SideBarTab("notes", "Notes", BootstrapIcons.STICKY, notes);
 notesTab.getHeaderButtons().add(newNote);
 notesTab.getMenuItems().add(clearNotes);
+notesTab.badgeProperty().bind(unreadNotes);
+notesTab.setBadgeTextFormat("{0} unread");
 SideBar sideBar = new SideBar();
 sideBar.getTabs().addAll(guideTab, notesTab);
 
@@ -710,6 +714,14 @@ sideBar.collapsedProperty().addListener(keepLayout);
   Collapse All): `icon-button`s with an icon and a tooltip, only for what more than 5 % of the
   users need; the rest goes into `getMenuItems()`. A content of the application's own adds its
   buttons and items, and says where the focus goes, by implementing `SideBarContent`.
+- From 1.1.0-RC3 on, a tab's badge shows a count on its stripe button, also while the side bar is
+  collapsed: bind `badgeProperty()` to the application's own count, here `unreadNotes`; zero or
+  less shows no badge, a count above 99 shows as *99+*. `setBadgeTextFormat` says what it counts
+  (*{0} new* by default): the stripe button's tooltip and accessible text name the whole count,
+  *Notes, 2 unread (Alt+2)*. Do not draw a badge of your own over the stripe.
+- A side bar whose menus hold only *Hide* leaves the menu button out with
+  `sideBar.setMenuButtonVisible(false)` (from 1.1.0-RC3): the hide button does the same, and a right
+  click on the header still opens the menu.
 - `registerCommands` adds *Show Guide* and *Show Notes* on Alt+1 and Alt+2, *Hide Side Bar* on
   Shift+Escape while the focus is in the side bar, and *Search in Side Bar* without a key; the
   stripe's tooltips name the keys. Register once, before `registry.setChangedShortcuts(...)`
@@ -721,13 +733,15 @@ sideBar.collapsedProperty().addListener(keepLayout);
   `setMaxContentWidth`, 160 and 600 pixels by default) before the width, which is kept within
   them.
 - Translate with `setMoreText`, `setHideText`, `setShowTabCommandFormat("{0} anzeigen")`,
-  `setHideCommandName`, `setSearchCommandName` and `setCommandContextName`, and the tree's
-  `setExpandAllText`, `setCollapseAllText` and `setNoMatchesText`.
+  `setHideCommandName`, `setSearchCommandName` and `setCommandContextName`, a tab's
+  `setBadgeTextFormat("{0} ungelesen")`, and the tree's `setExpandAllText`, `setCollapseAllText`
+  and `setNoMatchesText`.
 
 ### Controls
 
 ```java
 ToggleSwitch darkMode = new ToggleSwitch(true);
+darkMode.setAccessibleText("Dark mode");
 List<Boolean> switched = new ArrayList<>();
 darkMode.selectedProperty().addListener((observable, wasOn, isOn) -> switched.add(isOn));
 
@@ -743,6 +757,8 @@ headers.getEntries().add(new KeyValueEntry("Accept", "text/csv"));
 List<KeyValueEntry.Snapshot> pairs = headers.snapshot();
 ```
 
+- `ToggleSwitch`: Tab reaches it and Space toggles it. It shows no text, so give it the
+  accessible text a screen reader says, as a rule the text of the label beside it.
 - `TwinColumnSelector<T>`: for other types than `String`, set a `StringConverter` or a cell
   factory. `getSelectedItems()` is live and in the user's order.
 - `KeyValueEditor`: `getEntries()` is the live list, `snapshot()` an immutable copy without empty
@@ -754,6 +770,8 @@ List<KeyValueEntry.Snapshot> pairs = headers.snapshot();
 CustomDialog.info(owner, "Export", "The export is finished.");
 CustomDialog.error(owner, "Export", "The export failed", "The file is in use by another program.");
 boolean delete = CustomDialog.confirm(owner, "Delete", "Delete the job \"Nightly export\"?");
+boolean deleteMessage = CustomDialog.confirm(owner, "Delete message", "Delete this message for everyone?",
+        "Delete", "Cancel", CustomDialog.DefaultButton.CANCEL);
 Optional<String> name = CustomDialog.input(owner, "Rename", "New name", "Nightly export");
 
 CustomDialog.DialogResult answer = new CustomDialog.Builder(CustomDialog.DialogType.CONFIRMATION)
@@ -769,6 +787,10 @@ CustomDialog.DialogResult answer = new CustomDialog.Builder(CustomDialog.DialogT
 
 Use these in place of JavaFX's `Alert` and `TextInputDialog`, which do not carry the theme. Pass
 the owner window, so the dialog is centred on it and takes its icon. They block until closed.
+
+- A destructive action is confirmed with its own button texts and `DefaultButton.CANCEL` (from
+  1.1.0-RC3): Enter fires the default button, which has the focus, so Enter never deletes by
+  mistake. Escape and the window's close button cancel.
 
 ### Settings dialog
 

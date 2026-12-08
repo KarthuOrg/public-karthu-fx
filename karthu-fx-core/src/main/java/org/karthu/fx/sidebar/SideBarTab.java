@@ -1,8 +1,10 @@
 package org.karthu.fx.sidebar;
 
 import javafx.beans.property.BooleanProperty;
+import javafx.beans.property.IntegerProperty;
 import javafx.beans.property.ObjectProperty;
 import javafx.beans.property.SimpleBooleanProperty;
+import javafx.beans.property.SimpleIntegerProperty;
 import javafx.beans.property.SimpleObjectProperty;
 import javafx.beans.property.SimpleStringProperty;
 import javafx.beans.property.StringProperty;
@@ -29,7 +31,9 @@ import java.util.Objects;
  * <p>The tab's own {@linkplain #getHeaderButtons() header buttons} go into its header before the content's, and its
  * own {@linkplain #getMenuItems() menu items} into its menu before the content's, for actions such as <i>New</i> that
  * belong to the panel rather than to its content. An {@linkplain #visibleProperty() invisible} tab has no stripe
- * button; hiding the open tab collapses the side bar, as removing it does. Every change of a tab shows at once.
+ * button; hiding the open tab collapses the side bar, as removing it does. A tab's {@linkplain #badgeProperty() badge}
+ * shows a positive count on its stripe button, such as unread messages, also while the side bar is collapsed. Every
+ * change of a tab shows at once.
  *
  * <p>Like every karthu-fx control, a tab is used on the JavaFX Application Thread only.
  *
@@ -42,6 +46,8 @@ public class SideBarTab {
     private final ObjectProperty<Ikon> icon = new SimpleObjectProperty<>(this, "icon");
     private final ObjectProperty<Node> content = new SimpleObjectProperty<>(this, "content");
     private final BooleanProperty visible = new SimpleBooleanProperty(this, "visible", true);
+    private final IntegerProperty badge = new SimpleIntegerProperty(this, "badge", 0);
+    private final StringProperty badgeTextFormat = new SimpleStringProperty(this, "badgeTextFormat", "{0} new");
     private final ObservableList<Node> headerButtons = FXCollections.observableArrayList();
     private final ObservableList<MenuItem> menuItems = FXCollections.observableArrayList();
 
@@ -202,6 +208,74 @@ public class SideBarTab {
      */
     public final void setVisible(boolean visible) {
         this.visible.set(visible);
+    }
+
+    /**
+     * The count of the tab's badge (default 0): a positive count shows on the tab's stripe button as a small badge,
+     * such as the unread messages of a chat list, so that the user notices it while the side bar is collapsed too;
+     * zero or less shows no badge. A count above 99 shows as <i>99+</i>. The application sets the count, or binds
+     * it to its own; a change shows at once.
+     *
+     * @return the badge property
+     * @since 1.1.0-RC3
+     */
+    public final IntegerProperty badgeProperty() {
+        return badge;
+    }
+
+    /**
+     * Returns the count of the tab's badge.
+     *
+     * @return the count, zero or less while the tab shows no badge
+     * @since 1.1.0-RC3
+     */
+    public final int getBadge() {
+        return badge.get();
+    }
+
+    /**
+     * Sets the count of the tab's badge.
+     *
+     * @param count the count, zero or less for no badge
+     * @since 1.1.0-RC3
+     */
+    public final void setBadge(int count) {
+        badge.set(count);
+    }
+
+    /**
+     * The text of the badge's count (default <i>{0} new</i>), a format in which {@code {0}} stands for the whole count,
+     * also above 99: while the tab shows a badge, the stripe button's tooltip and accessible text add it to the title
+     * after a comma, such as <i>Chats, 3 new</i>, so that a screen reader names the count too; the tooltip names the
+     * key of the tab's command after it, such as <i>Chats, 3 new (Alt+1)</i>. A property so that an application can
+     * say what the count counts, <i>{0} unread</i>, or translate it, <i>{0} ungelesen</i>. Null or empty adds no
+     * text.
+     *
+     * @return the badge text format property
+     * @since 1.1.0-RC3
+     */
+    public final StringProperty badgeTextFormatProperty() {
+        return badgeTextFormat;
+    }
+
+    /**
+     * Returns the text of the badge's count.
+     *
+     * @return the format, {@code {0}} standing for the count; null for none
+     * @since 1.1.0-RC3
+     */
+    public final String getBadgeTextFormat() {
+        return badgeTextFormat.get();
+    }
+
+    /**
+     * Sets the text of the badge's count.
+     *
+     * @param format the format, {@code {0}} standing for the count; null for none
+     * @since 1.1.0-RC3
+     */
+    public final void setBadgeTextFormat(String format) {
+        badgeTextFormat.set(format);
     }
 
     /**
