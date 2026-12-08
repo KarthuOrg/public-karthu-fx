@@ -221,7 +221,8 @@ public class ChatMessage {
     /**
      * When the author deleted the message, null while it is not deleted. A deleted message shows a placeholder with
      * its author and <i>Deleted at</i> the time instead of its text; only the author deletes, so the author is who
-     * deleted it. A change shows at once, also for a deletion made on another device.
+     * deleted it. A change shows at once, also for a deletion made on another device. The host sets it, also once its
+     * backend deleted a message the reader deleted through the view's {@link ChatView#onDeleteProperty() onDelete}.
      *
      * @return the property of the deletion time
      * @since 1.1.0-RC3

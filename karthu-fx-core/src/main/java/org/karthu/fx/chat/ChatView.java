@@ -4,8 +4,10 @@ import javafx.beans.InvalidationListener;
 import javafx.beans.WeakInvalidationListener;
 import javafx.beans.property.ObjectProperty;
 import javafx.beans.property.SimpleObjectProperty;
+import javafx.beans.value.ObservableValue;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
+import javafx.scene.Scene;
 import javafx.scene.control.IndexedCell;
 import javafx.scene.control.Label;
 import javafx.scene.control.ListView;
@@ -17,6 +19,7 @@ import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
+import org.karthu.fx.dialog.CustomDialog;
 
 import java.util.List;
 import java.util.Objects;
@@ -63,6 +66,17 @@ import java.util.function.Consumer;
  * {@linkplain ChatMessage#verificationNoteProperty() note} in its tooltip. A link the reader clicks goes to
  * {@link #onOpenLinkProperty() onOpenLink}; the view opens nothing by itself.
  *
+ * <p><b>Deleting and copying.</b> Every card has a context menu, by a right click or, for the card with the keyboard
+ * focus in the list, by the menu key or Shift+F10, with <i>Copy text</i>, which copies the message's Markdown text, and
+ * <i>Delete</i> where the reader may delete. A right click on a card's text opens the text's own menu, with its
+ * <i>Copy</i> for the selection, and the card's entries in place of <i>Copy Markdown</i>. The reader deletes their own
+ * messages for everyone once the host has set {@link #onDeleteProperty() onDelete}: on the reader's card of a message
+ * that is not deleted, a trash shows beside the bubble while the pointer is on the card or the card has the keyboard
+ * focus, and the context menu has <i>Delete</i>. Both ask <i>Delete this message for everyone?</i> with <i>Delete</i>
+ * and <i>Cancel</i>, <i>Cancel</i> the default, so that Enter never deletes, and hand the host's message to
+ * {@code onDelete} once the reader confirms. The view deletes nothing by itself: the host deletes the message in its
+ * backend and sets its deletion time, which turns the card into its placeholder.
+ *
  * <p>A room opens at its newest message, whole at the bottom of the list, and keeps it there, also as the list
  * measures its cards and while the view's size changes, until the reader scrolls, presses a key or a mouse button in
  * the list.
@@ -107,12 +121,13 @@ import java.util.function.Consumer;
  *       {@code chat-member-line} holds a {@code chat-member} per name, a label with its presence dot as graphic, and
  *       {@code chat-more-members});</li>
  *   <li>{@code chat-presence} a presence dot, {@code :online} while its person is online;</li>
- *   <li>{@code chat-messages} the list, {@code chat-message-cell} a row of it, never {@code :selected};</li>
+ *   <li>{@code chat-messages} the list, {@code chat-message-cell} a row of it, never {@code :selected};
+ *       {@code chat-message-menu} the cards' context menu, which is the list's;</li>
  *   <li>{@code chat-card} a message's card, {@code :own} for the reader's own; in it {@code chat-card-header} the
  *       line of {@code chat-name}, {@code chat-time} and {@code chat-not-verified} (with the icon
- *       {@code chat-not-verified-icon}), and {@code chat-bubble}, {@code :placeholder} while it shows a placeholder,
+ *       {@code chat-not-verified-icon}), {@code chat-bubble}, {@code :placeholder} while it shows a placeholder,
  *       holding the Markdown view {@code chat-text} or the label {@code chat-placeholder} with the icon
- *       {@code chat-placeholder-icon};</li>
+ *       {@code chat-placeholder-icon}, and {@code chat-delete-button} the trash, an {@code icon-button};</li>
  *   <li>{@code chat-avatar} an avatar, with {@code chat-avatar-1} to {@code chat-avatar-8} for a person's colour or
  *       {@code chat-avatar-group} for a group, holding {@code chat-avatar-circle}, {@code chat-initials} and
  *       {@code chat-avatar-icon}, the group symbol;</li>
@@ -133,6 +148,7 @@ public class ChatView extends StackPane {
 
     private final ChatModel model;
     private final ObjectProperty<Consumer<String>> onOpenLink = new SimpleObjectProperty<>(this, "onOpenLink");
+    private final ObjectProperty<Consumer<ChatMessage>> onDelete = new SimpleObjectProperty<>(this, "onDelete");
     private final ObjectProperty<BiFunction<ChatRoom, String, CompletionStage<?>>> onSend =
             new SimpleObjectProperty<>(this, "onSend");
     private final ObservableList<String> codeLanguages = FXCollections.observableArrayList(CODE_LANGUAGES);
@@ -143,6 +159,11 @@ public class ChatView extends StackPane {
     private final ListView<ChatMessage> messages = new ListView<>();
     private final InvalidationListener openRoomListener = observable -> showOpenRoom();
     private final InvalidationListener meListener = observable -> messages.refresh();
+    private final MessageActions actions = new MessageActions(this, messages);
+    private final ObservableValue<Boolean> listFocused = messages.sceneProperty()
+            .flatMap(Scene::focusOwnerProperty)
+            .map(owner -> owner == messages)
+            .orElse(false);
     /**
      * The languages a {@link org.karthu.fx.markdown.MarkdownView} colours, by the names a reader knows them by, Java
      * first: the input's choice of languages until the host changes it.
@@ -281,6 +302,76 @@ public class ChatView extends StackPane {
      */
     public final ObservableList<String> getCodeLanguages() {
         return codeLanguages;
+    }
+
+    // --- Deleting ----------------------------------------------------------------------------------------------------
+
+    /**
+     * The handler of a deletion the reader confirmed, given the host's message. Null, the default, leaves deleting
+     * off: the cards show no trash and their context menus no <i>Delete</i>. The view deletes nothing by itself; the
+     * host deletes the message in its backend and then sets its {@linkplain ChatMessage#deletedAtProperty() deletion
+     * time}, which turns the card into its placeholder.
+     *
+     * @return the property of the delete handler
+     * @since 1.1.0-RC3
+     */
+    public final ObjectProperty<Consumer<ChatMessage>> onDeleteProperty() {
+        return onDelete;
+    }
+
+    /**
+     * Returns the handler of a deletion the reader confirmed.
+     *
+     * @return the handler, null for none
+     * @since 1.1.0-RC3
+     */
+    public final Consumer<ChatMessage> getOnDelete() {
+        return onDelete.get();
+    }
+
+    /**
+     * Sets the handler of a deletion the reader confirmed.
+     *
+     * @param handler the handler, given the host's message; null for none, which leaves deleting off
+     * @since 1.1.0-RC3
+     */
+    public final void setOnDelete(Consumer<ChatMessage> handler) {
+        onDelete.set(handler);
+    }
+
+    /** Whether the reader may delete a message: their own, not deleted yet, with a delete handler set. */
+    boolean canDelete(ChatMessage message) {
+        return message != null && getOnDelete() != null && message.getDeletedAt() == null
+                && isMine(message.getAuthor());
+    }
+
+    /** What the reader does with a message: the cards' trash and context menu go through it. */
+    MessageActions actions() {
+        return actions;
+    }
+
+    /**
+     * Whether the list of messages is its scene's focus owner, so that the card of its focused row has the keyboard
+     * focus.
+     */
+    ObservableValue<Boolean> listFocused() {
+        return listFocused;
+    }
+
+    /**
+     * The confirmation of a deletion the view asks at the moment, null while none. Package-private: the tests' seam,
+     * since the view shows it only in a shown window; it is no part of the API.
+     */
+    CustomDialog confirmation() {
+        return actions.confirmation();
+    }
+
+    /**
+     * Replaces where the cards' <i>Copy text</i> puts the text, the system clipboard by default. Package-private: the
+     * tests' seam, so that no test touches the clipboard of the machine it runs on; it is no part of the API.
+     */
+    void setClipboard(Consumer<String> clipboard) {
+        actions.setClipboard(clipboard);
     }
 
     /** Whether a person is the reader: the model's reader has the person's id. */

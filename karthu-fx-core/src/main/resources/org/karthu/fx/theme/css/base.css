@@ -4456,6 +4456,27 @@ Text {
     -fx-icon-size: 12;
 }
 
+/* The trash beside the reader's own bubble (chat-delete-button): the
+   theme's icon button, its icon quiet at rest and in the danger colour
+   under the pointer, as the theme's other destructive icon buttons. */
+.chat-view .chat-delete-button .ikonli-font-icon {
+    -fx-icon-size: 14;
+    -fx-icon-color: -fx-text-secondary-color;
+}
+
+.chat-view .chat-delete-button:hover .ikonli-font-icon {
+    -fx-icon-color: -fx-danger-text-hover-color;
+}
+
+/* The card with the keyboard focus in the focused list: a 1px frame in
+   the accent colour around the row, as a focused table's focused cell
+   has, so that the card the menu key opens the menu of is in sight. */
+.chat-view .chat-messages:focused .chat-message-cell:focused .chat-card {
+    -fx-background-color: -fx-accent-color, -fx-surface-color;
+    -fx-background-insets: 1 4 1 4, 2 5 2 5;
+    -fx-background-radius: 6, 5;
+}
+
 /* --- Avatars ---------------------------------------------------------- */
 .chat-view .chat-initials .text {
     -fx-font-size: 12px;

@@ -26,6 +26,18 @@ public final class ChatTexts {
             new SimpleStringProperty(this, "unreadableText", "This device cannot read this message yet.");
     private final StringProperty notVerifiedText =
             new SimpleStringProperty(this, "notVerifiedText", "Not verified");
+    private final StringProperty deleteMessageTooltipText =
+            new SimpleStringProperty(this, "deleteMessageTooltipText", "Delete for everyone");
+    private final StringProperty copyMessageText =
+            new SimpleStringProperty(this, "copyMessageText", "Copy text");
+    private final StringProperty deleteMessageText =
+            new SimpleStringProperty(this, "deleteMessageText", "Delete");
+    private final StringProperty keepMessageText =
+            new SimpleStringProperty(this, "keepMessageText", "Cancel");
+    private final StringProperty deleteMessageTitleText =
+            new SimpleStringProperty(this, "deleteMessageTitleText", "Delete message");
+    private final StringProperty deleteMessageQuestionText =
+            new SimpleStringProperty(this, "deleteMessageQuestionText", "Delete this message for everyone?");
     private final StringProperty onlineText =
             new SimpleStringProperty(this, "onlineText", "Online");
     private final StringProperty offlineText =
@@ -225,6 +237,192 @@ public final class ChatTexts {
      */
     public void setNotVerifiedText(String text) {
         notVerifiedText.set(text);
+    }
+
+    // --- Deleting and copying a message ------------------------------------------------------------------------------
+
+    /**
+     * The tooltip and accessible text of the trash on the reader's own messages, <i>Delete for everyone</i> by
+     * default.
+     *
+     * @return the property of the text
+     * @since 1.1.0-RC3
+     */
+    public StringProperty deleteMessageTooltipTextProperty() {
+        return deleteMessageTooltipText;
+    }
+
+    /**
+     * Returns the tooltip and accessible text of the trash.
+     *
+     * @return the text
+     * @since 1.1.0-RC3
+     */
+    public String getDeleteMessageTooltipText() {
+        return deleteMessageTooltipText.get();
+    }
+
+    /**
+     * Sets the tooltip and accessible text of the trash.
+     *
+     * @param text the text
+     * @since 1.1.0-RC3
+     */
+    public void setDeleteMessageTooltipText(String text) {
+        deleteMessageTooltipText.set(text);
+    }
+
+    /**
+     * The entry of a card's context menu that copies the message's Markdown text, <i>Copy text</i> by default.
+     *
+     * @return the property of the text
+     * @since 1.1.0-RC3
+     */
+    public StringProperty copyMessageTextProperty() {
+        return copyMessageText;
+    }
+
+    /**
+     * Returns the entry that copies a message's text.
+     *
+     * @return the text
+     * @since 1.1.0-RC3
+     */
+    public String getCopyMessageText() {
+        return copyMessageText.get();
+    }
+
+    /**
+     * Sets the entry that copies a message's text.
+     *
+     * @param text the text
+     * @since 1.1.0-RC3
+     */
+    public void setCopyMessageText(String text) {
+        copyMessageText.set(text);
+    }
+
+    /**
+     * The entry of a card's context menu that deletes the reader's own message, and the confirmation's button that
+     * deletes it, <i>Delete</i> by default.
+     *
+     * @return the property of the text
+     * @since 1.1.0-RC3
+     */
+    public StringProperty deleteMessageTextProperty() {
+        return deleteMessageText;
+    }
+
+    /**
+     * Returns the entry and the button that delete a message.
+     *
+     * @return the text
+     * @since 1.1.0-RC3
+     */
+    public String getDeleteMessageText() {
+        return deleteMessageText.get();
+    }
+
+    /**
+     * Sets the entry and the button that delete a message.
+     *
+     * @param text the text
+     * @since 1.1.0-RC3
+     */
+    public void setDeleteMessageText(String text) {
+        deleteMessageText.set(text);
+    }
+
+    /**
+     * The confirmation's button that keeps the message, the default button, which Enter and Escape choose,
+     * <i>Cancel</i> by default.
+     *
+     * @return the property of the text
+     * @since 1.1.0-RC3
+     */
+    public StringProperty keepMessageTextProperty() {
+        return keepMessageText;
+    }
+
+    /**
+     * Returns the confirmation's button that keeps the message.
+     *
+     * @return the text
+     * @since 1.1.0-RC3
+     */
+    public String getKeepMessageText() {
+        return keepMessageText.get();
+    }
+
+    /**
+     * Sets the confirmation's button that keeps the message.
+     *
+     * @param text the text
+     * @since 1.1.0-RC3
+     */
+    public void setKeepMessageText(String text) {
+        keepMessageText.set(text);
+    }
+
+    /**
+     * The title of the confirmation's window, <i>Delete message</i> by default.
+     *
+     * @return the property of the text
+     * @since 1.1.0-RC3
+     */
+    public StringProperty deleteMessageTitleTextProperty() {
+        return deleteMessageTitleText;
+    }
+
+    /**
+     * Returns the title of the confirmation's window.
+     *
+     * @return the text
+     * @since 1.1.0-RC3
+     */
+    public String getDeleteMessageTitleText() {
+        return deleteMessageTitleText.get();
+    }
+
+    /**
+     * Sets the title of the confirmation's window.
+     *
+     * @param text the text
+     * @since 1.1.0-RC3
+     */
+    public void setDeleteMessageTitleText(String text) {
+        deleteMessageTitleText.set(text);
+    }
+
+    /**
+     * The question of the confirmation before the reader's own message is deleted, <i>Delete this message for
+     * everyone?</i> by default.
+     *
+     * @return the property of the text
+     * @since 1.1.0-RC3
+     */
+    public StringProperty deleteMessageQuestionTextProperty() {
+        return deleteMessageQuestionText;
+    }
+
+    /**
+     * Returns the question of the confirmation.
+     *
+     * @return the text
+     * @since 1.1.0-RC3
+     */
+    public String getDeleteMessageQuestionText() {
+        return deleteMessageQuestionText.get();
+    }
+
+    /**
+     * Sets the question of the confirmation.
+     *
+     * @param text the text
+     * @since 1.1.0-RC3
+     */
+    public void setDeleteMessageQuestionText(String text) {
+        deleteMessageQuestionText.set(text);
     }
 
     // --- The header --------------------------------------------------------------------------------------------------
