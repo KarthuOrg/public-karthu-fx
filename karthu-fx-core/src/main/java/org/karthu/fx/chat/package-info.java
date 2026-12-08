@@ -3,7 +3,8 @@
  * as cards, others' messages on the left and the reader's own on the right, each rendered as Markdown, and the shared
  * model the host feeds it: the {@link org.karthu.fx.chat.ChatModel} with the reader, the rooms and the open room, its
  * {@linkplain org.karthu.fx.chat.ChatPerson persons}, {@linkplain org.karthu.fx.chat.ChatRoom rooms} of a
- * {@linkplain org.karthu.fx.chat.ChatRoomKind kind}, {@linkplain org.karthu.fx.chat.ChatMessage messages}, and
+ * {@linkplain org.karthu.fx.chat.ChatRoomKind kind}, {@linkplain org.karthu.fx.chat.ChatMessage messages}, the
+ * {@linkplain org.karthu.fx.chat.ChatConnection connection} to the host's backend, and
  * {@linkplain org.karthu.fx.chat.ChatTexts every text} the components show.
  *
  * <p>The host creates the model objects, sets their properties from its backend and hands the same model to each

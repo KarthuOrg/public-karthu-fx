@@ -404,6 +404,75 @@ class MarkdownViewTest {
     }
 
     @Test
+    @DisplayName("fitted to its content, a short code block, such as a chat's code message, is as wide as its longest"
+            + " line and its copy button beside it: the button covers no code")
+    void fittedCodeBlockLeavesRoomForItsCopyButton() {
+        for (String markdown : List.of("```java\nint answer = 42;\n```", "```\nok();\nint twice = answer * 2;\n```")) {
+            MarkdownView view = layOutFitted(fitted(markdown));
+            Region block = (Region) view.lookup(".markdown-code-block");
+            Bounds code = codeBounds(block);
+            Bounds button = sceneBounds(copyButton(block));
+
+            assertTrue(code.getMaxX() <= button.getMinX(),
+                    () -> markdown + ": the code ends at " + code.getMaxX() + ", the button starts at "
+                            + button.getMinX());
+            assertTrue(button.getMaxX() <= sceneBounds(block).getMaxX(), () -> markdown + ": the button in the block");
+            assertShowsWholeDocument(view);
+        }
+    }
+
+    @Test
+    @DisplayName("fitted to its content, a code block with a long line scrolls it beside its copy button, never under"
+            + " it: scrolled to its end, the line ends before the button")
+    void fittedLongCodeLineScrollsBesideTheCopyButton() {
+        MarkdownView view = fitted("```java\n" + LONG_CODE_LINE + "\nshort();\n```");
+        view.setMaxWidth(300);
+        layOutFitted(view);
+        Region block = (Region) view.lookup(".markdown-code-block");
+        ScrollPane pane = innerScrollPane(block);
+        Bounds button = sceneBounds(copyButton(block));
+        Text code = codeText(block);
+
+        assertEquals(300, view.getWidth());
+        assertTrue(sceneBounds(pane.lookup(".viewport")).getMaxX() <= button.getMinX(),
+                "the code shows only left of the button");
+        assertTrue(codeBounds(block).getMaxY() <= sceneBounds(scrollBar(pane, Orientation.HORIZONTAL)).getMinY() + 0.5,
+                "the bar covers no line");
+
+        Event.fireEvent(code, wheel(code, -4000, 0, true));
+
+        assertEquals(pane.getHmax(), pane.getHvalue(), "scrolled to the end");
+        assertTrue(codeBounds(block).getMaxX() <= button.getMinX(),
+                () -> "the line ends at " + codeBounds(block).getMaxX() + ", the button starts at " + button.getMinX());
+        assertEquals(button, sceneBounds(copyButton(block)), "the button stays");
+    }
+
+    @Test
+    @DisplayName("only a fitted view's code blocks keep their copy button's room: a source block's text fills its"
+            + " block, and switched off, the code fills its block again under the button")
+    void copyButtonRoomFollowsTheFitMode() {
+        MarkdownView view = fitted("```\n" + LONG_CODE_LINE + "\n```\n\n<div>\n" + LONG_CODE_LINE + "\n</div>");
+        view.setMaxWidth(300);
+        layOutFitted(view);
+        Region code = (Region) view.lookup(".markdown-code-block");
+        Region source = (Region) view.lookup(".markdown-source-block");
+
+        assertTrue(sceneBounds(innerScrollPane(code)).getMaxX() <= sceneBounds(copyButton(code)).getMinX(),
+                "fitted, the code scrolls beside the button");
+        assertEquals(sceneBounds(source).getMaxX(), sceneBounds(innerScrollPane(source)).getMaxX(), 0.5,
+                "a source block has no button and keeps no room");
+
+        view.setFitToContent(false);
+        relayOut(view);
+
+        Bounds button = sceneBounds(copyButton(code));
+        assertEquals(sceneBounds(code).getMaxX(), sceneBounds(innerScrollPane(code)).getMaxX(), 0.5,
+                "the code fills its block");
+        assertTrue(codeBounds(code).getMinX() < button.getMinX() && codeBounds(code).getMaxX() > button.getMaxX(),
+                "the button over the long line, as in a view that scrolls");
+    }
+
+    @Test
     @DisplayName("fitted to its content, the view keeps no part of the mouse wheel's vertical movement: over text, a code"
             + " block and a table it goes on to the view's parent")
     void fittedViewPassesTheWheelOn() {

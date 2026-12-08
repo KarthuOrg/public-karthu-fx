@@ -6,10 +6,12 @@ import javafx.beans.property.ObjectProperty;
 import javafx.beans.property.ReadOnlyObjectProperty;
 import javafx.beans.property.ReadOnlyObjectWrapper;
 import javafx.beans.property.SimpleObjectProperty;
+import javafx.beans.value.ObservableValue;
 import javafx.collections.FXCollections;
 import javafx.collections.ListChangeListener;
 import javafx.collections.ObservableList;
 import javafx.collections.WeakListChangeListener;
+import javafx.scene.Scene;
 import javafx.scene.control.IndexedCell;
 import javafx.scene.control.Label;
 import javafx.scene.control.ListView;
@@ -19,17 +21,20 @@ import javafx.scene.input.MouseEvent;
 import javafx.scene.input.ScrollEvent;
 import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.StackPane;
+import javafx.scene.layout.VBox;
+import org.karthu.fx.dialog.CustomDialog;
 
 import java.util.List;
 import java.util.Objects;
 import java.util.concurrent.CompletionStage;
+import java.util.function.BiFunction;
 import java.util.function.Consumer;
 import java.util.function.Function;
 
 /**
  * One conversation of the chat: the {@linkplain ChatModel#openRoomProperty() open room} of a {@link ChatModel}, with a
- * header above its messages, which are cards in a list. While no room is open, the view says <i>Choose a
- * conversation</i>.
+ * header above its messages, which are cards in a list, and the input below them. While no room is open, the view
+ * says <i>Choose a conversation</i>.
  *
  * <pre>{@code
  * ChatModel model = new ChatModel();
@@ -65,6 +70,17 @@ import java.util.function.Function;
  * {@linkplain ChatMessage#verificationNoteProperty() note} in its tooltip. A link the reader clicks goes to
  * {@link #onOpenLinkProperty() onOpenLink}; the view opens nothing by itself.
  *
+ * <p><b>Deleting and copying.</b> Every card has a context menu, by a right click or, for the card with the keyboard
+ * focus in the list, by the menu key or Shift+F10, with <i>Copy text</i>, which copies the message's Markdown text, and
+ * <i>Delete</i> where the reader may delete. A right click on a card's text opens the text's own menu, with its
+ * <i>Copy</i> for the selection, and the card's entries in place of <i>Copy Markdown</i>. The reader deletes their own
+ * messages for everyone once the host has set {@link #onDeleteProperty() onDelete}: on the reader's card of a message
+ * that is not deleted, a trash shows beside the bubble while the pointer is on the card or the card has the keyboard
+ * focus, and the context menu has <i>Delete</i>. Both ask <i>Delete this message for everyone?</i> with <i>Delete</i>
+ * and <i>Cancel</i>, <i>Cancel</i> the default, so that Enter never deletes, and hand the host's message to
+ * {@code onDelete} once the reader confirms. The view deletes nothing by itself: the host deletes the message in its
+ * backend and sets its deletion time, which turns the card into its placeholder.
+ *
  * <p><b>Where a room opens.</b> The view reads the room's {@linkplain ChatRoom#unreadCountProperty() unread count} as
  * it was when the room became the {@linkplain ChatModel#openRoomProperty() open room}, before the host marked it
  * read. With <i>N</i> unread messages it draws the line <i>New messages</i> above the first of the last <i>N</i>
@@ -95,6 +111,30 @@ import java.util.function.Function;
  * the view does not ask again by itself. Without older messages the row says <i>This is the start of the
  * conversation</i>, in an empty room in the middle of the list.
  *
+ * <p><b>The input</b> below the list sends what the reader writes to the open room through
+ * {@link #onSendProperty() onSend}, which the host answers with a stage:
+ * <pre>{@code
+ * view.setOnSend((room, markdown) -> backend.send(room.getId(), markdown));
+ * }</pre>
+ * Enter sends, Shift+Enter makes a new line; an empty input, or one of spaces and new lines only, sends nothing, and a
+ * text goes without the empty lines before it and the spaces and lines after it. A switch <i>Text</i> / <i>Code</i>
+ * chooses what the text is: on <i>Text</i> it goes as written, as Markdown; on <i>Code</i> it is written in the font of
+ * code and goes as one fenced block in the language chosen beside the switch, from the view's
+ * {@linkplain #getCodeLanguages() code languages}, Java first. While the stage runs the input keeps the text, is
+ * disabled and says <i>Sending ...</i> under the text. When the stage completes, the input clears and the switch goes
+ * back to <i>Text</i>, the language staying chosen for the next code; when it fails, the text stays and the line says
+ * <i>Not sent:</i> and the reason, the message of the stage's exception, until the reader changes the text. The view
+ * makes no size check: the host's backend knows its limits and fails the stage with the reason. Sending also brings
+ * the list back to the newest message and keeps it there, as in a room opened without unread messages, so that the
+ * reader sees their message arrive. Without {@code onSend} the input sends nothing and its send button is off.
+ *
+ * <p><b>The connection.</b> While the model's {@linkplain ChatModel#connectionProperty() connection} is not
+ * {@linkplain ChatConnection#isConnected() there}, a notice lies above the input, also while no room is open, with
+ * the state's icon and text: <i>Connection lost. Next try at 14:32.</i> and the reason, <i>Not connected.</i>,
+ * <i>This device waits for the admin's confirmation.</i> or <i>The messages stopped coming:</i> and the reason. The
+ * input stays, keeps what the reader typed and is disabled; once the connection is back it is enabled again with the
+ * text still there. A text sent before keeps its stage: the input waits for both.
+ *
  * <p>The view follows the model at once: the open room, the room's title, members and messages, every message's and
  * person's properties, the reader and the {@linkplain ChatModel#getTexts() texts}, through bindings and weak
  * listeners, so the model, which the host keeps, never holds on to a view it let go. The view stores nothing and
@@ -111,7 +151,8 @@ import java.util.function.Function;
  *       {@code chat-member-line} holds a {@code chat-member} per name, a label with its presence dot as graphic, and
  *       {@code chat-more-members});</li>
  *   <li>{@code chat-presence} a presence dot, {@code :online} while its person is online;</li>
- *   <li>{@code chat-messages} the list, {@code chat-message-cell} a row of it, never {@code :selected};</li>
+ *   <li>{@code chat-messages} the list, {@code chat-message-cell} a row of it, never {@code :selected};
+ *       {@code chat-message-menu} the cards' context menu, which is the list's;</li>
  *   <li>{@code chat-older} the row above the oldest loaded message and in an empty room's list, {@code :loading},
  *       {@code :failed} or {@code :start} by what it says, holding the label {@code chat-older-text} and, while it is
  *       {@code :failed}, the button {@code chat-older-retry};</li>
@@ -119,12 +160,19 @@ import java.util.function.Function;
  *       {@code chat-unread-text} between two {@code chat-unread-rule}s;</li>
  *   <li>{@code chat-card} a message's card, {@code :own} for the reader's own; in it {@code chat-card-header} the
  *       line of {@code chat-name}, {@code chat-time} and {@code chat-not-verified} (with the icon
- *       {@code chat-not-verified-icon}), and {@code chat-bubble}, {@code :placeholder} while it shows a placeholder,
+ *       {@code chat-not-verified-icon}), {@code chat-bubble}, {@code :placeholder} while it shows a placeholder,
  *       holding the Markdown view {@code chat-text} or the label {@code chat-placeholder} with the icon
- *       {@code chat-placeholder-icon};</li>
+ *       {@code chat-placeholder-icon}, and {@code chat-delete-button} the trash, an {@code icon-button};</li>
  *   <li>{@code chat-avatar} an avatar, with {@code chat-avatar-1} to {@code chat-avatar-8} for a person's colour or
  *       {@code chat-avatar-group} for a group, holding {@code chat-avatar-circle}, {@code chat-initials} and
- *       {@code chat-avatar-icon}, the group symbol.</li>
+ *       {@code chat-avatar-icon}, the group symbol;</li>
+ *   <li>{@code chat-notice} the notice of the connection, a label with the icon {@code chat-notice-icon};</li>
+ *   <li>{@code chat-input} the input, {@code :code} while its switch is on <i>Code</i>, holding the text area
+ *       {@code chat-input-text}, the line {@code chat-input-status} (<i>Sending ...</i>, or {@code :failed} why a text
+ *       was not sent) and the row {@code chat-input-tools} of the switch {@code chat-mode} with the toggle buttons
+ *       {@code chat-mode-text} and {@code chat-mode-code}, the choice of the language {@code chat-language}, the hint
+ *       {@code chat-input-hint} and the send button {@code chat-send}, an {@code icon-button} with the icon
+ *       {@code chat-send-icon}.</li>
  * </ul>
  * The avatars' colours are the theme's tokens {@code -fx-chat-avatar-1-color} to {@code -fx-chat-avatar-8-color} and
  * {@code -fx-chat-avatar-text-color} for the initials.
@@ -137,9 +185,14 @@ public class ChatView extends StackPane {
     private final ObjectProperty<Consumer<String>> onOpenLink = new SimpleObjectProperty<>(this, "onOpenLink");
     private final ObjectProperty<Function<ChatRoom, CompletionStage<?>>> onLoadOlder =
             new SimpleObjectProperty<>(this, "onLoadOlder");
+    private final ObjectProperty<Consumer<ChatMessage>> onDelete = new SimpleObjectProperty<>(this, "onDelete");
+    private final ObjectProperty<BiFunction<ChatRoom, String, CompletionStage<?>>> onSend =
+            new SimpleObjectProperty<>(this, "onSend");
+    private final ObservableList<String> codeLanguages = FXCollections.observableArrayList(CODE_LANGUAGES);
     private final Label noRoom = new Label();
     private final BorderPane roomPane = new BorderPane();
     private final ChatHeader header;
+    private final ChatInput input;
     private final ListView<ChatMessage> messages = new ListView<>();
     private final InvalidationListener openRoomListener = observable -> showOpenRoom();
     private final InvalidationListener meListener = observable -> messages.refresh();
@@ -154,6 +207,17 @@ public class ChatView extends StackPane {
     private final ReadOnlyObjectWrapper<ChatMessage> unreadLine = new ReadOnlyObjectWrapper<>(this, "unreadLine");
     /** The unread count the open room had when it opened, while its line waits to be placed; 0 once placed. */
     private int unreadToPlace;
+    private final MessageActions actions = new MessageActions(this, messages);
+    private final ObservableValue<Boolean> listFocused = messages.sceneProperty()
+            .flatMap(Scene::focusOwnerProperty)
+            .map(owner -> owner == messages)
+            .orElse(false);
+    /**
+     * The languages a {@link org.karthu.fx.markdown.MarkdownView} colours, by the names a reader knows them by, Java
+     * first: the input's choice of languages until the host changes it.
+     */
+    private static final List<String> CODE_LANGUAGES =
+            List.of("Java", "JSON", "YAML", "SQL", "XML", "HTML", "Bash", "PowerShell", "Markdown");
     /** How often the list is laid out and scrolled at most in one layout to show the newest message at its bottom. */
     private static final int NEWEST_ROUNDS = 4;
 
@@ -187,7 +251,11 @@ public class ChatView extends StackPane {
         roomPane.getStyleClass().add("chat-room");
         roomPane.setTop(header);
         roomPane.setCenter(messages);
-        getChildren().addAll(roomPane, noRoom);
+        input = new ChatInput(this);
+        // The connection's notice above the input, shown also while no room is open.
+        BorderPane frame = new BorderPane(new StackPane(roomPane, noRoom));
+        frame.setBottom(new VBox(new ConnectionNotice(model), input));
+        getChildren().add(frame);
         model.openRoomProperty().addListener(new WeakInvalidationListener(openRoomListener));
         model.meProperty().addListener(new WeakInvalidationListener(meListener));
         showOpenRoom();
@@ -277,10 +345,142 @@ public class ChatView extends StackPane {
         return older;
     }
 
+    /**
+     * The handler of a text the reader sends, given the open room and the text as Markdown, code as a fenced block. It
+     * returns a stage that completes when the host's backend has the text, or fails with the reason the input shows,
+     * the message of its exception; the stage may complete on any thread, the view takes its outcome onto the JavaFX
+     * application thread. A handler that throws, or returns no stage, counts as a failed send. Null, the default,
+     * leaves the input without sending.
+     *
+     * @return the property of the send handler
+     * @since 1.1.0-RC3
+     */
+    public final ObjectProperty<BiFunction<ChatRoom, String, CompletionStage<?>>> onSendProperty() {
+        return onSend;
+    }
+
+    /**
+     * Returns the handler of a text the reader sends.
+     *
+     * @return the handler, null for none
+     * @since 1.1.0-RC3
+     */
+    public final BiFunction<ChatRoom, String, CompletionStage<?>> getOnSend() {
+        return onSend.get();
+    }
+
+    /**
+     * Sets the handler of a text the reader sends.
+     *
+     * @param handler the handler, given the open room and the Markdown text, returning the stage of the sending; null
+     *                for none
+     * @since 1.1.0-RC3
+     */
+    public final void setOnSend(BiFunction<ChatRoom, String, CompletionStage<?>> handler) {
+        onSend.set(handler);
+    }
+
+    /**
+     * The languages the input offers for code, in the order of its choice, the first chosen at the start: every
+     * language the {@link org.karthu.fx.markdown.MarkdownView} colours, by the names a reader knows, <i>Java</i>,
+     * <i>JSON</i>, <i>YAML</i>, <i>SQL</i>, <i>XML</i>, <i>HTML</i>, <i>Bash</i>, <i>PowerShell</i> and
+     * <i>Markdown</i>. A host shortens the list, orders it or adds a language of its own, such as
+     * {@code view.getCodeLanguages().setAll("Java", "SQL")}; the input follows at once, keeps the chosen language
+     * while it is in the list and chooses the first when it is taken out. Code goes as a fenced block that names its
+     * language in lower case, as a Markdown view looks it up, such as {@code java} for <i>Java</i>; an empty list
+     * sends code without a language.
+     *
+     * @return the view's list of code languages, by the names the reader chooses from
+     * @since 1.1.0-RC3
+     */
+    public final ObservableList<String> getCodeLanguages() {
+        return codeLanguages;
+    }
+
+    // --- Deleting ----------------------------------------------------------------------------------------------------
+
+    /**
+     * The handler of a deletion the reader confirmed, given the host's message. Null, the default, leaves deleting
+     * off: the cards show no trash and their context menus no <i>Delete</i>. The view deletes nothing by itself; the
+     * host deletes the message in its backend and then sets its {@linkplain ChatMessage#deletedAtProperty() deletion
+     * time}, which turns the card into its placeholder.
+     *
+     * @return the property of the delete handler
+     * @since 1.1.0-RC3
+     */
+    public final ObjectProperty<Consumer<ChatMessage>> onDeleteProperty() {
+        return onDelete;
+    }
+
+    /**
+     * Returns the handler of a deletion the reader confirmed.
+     *
+     * @return the handler, null for none
+     * @since 1.1.0-RC3
+     */
+    public final Consumer<ChatMessage> getOnDelete() {
+        return onDelete.get();
+    }
+
+    /**
+     * Sets the handler of a deletion the reader confirmed.
+     *
+     * @param handler the handler, given the host's message; null for none, which leaves deleting off
+     * @since 1.1.0-RC3
+     */
+    public final void setOnDelete(Consumer<ChatMessage> handler) {
+        onDelete.set(handler);
+    }
+
+    /** Whether the reader may delete a message: their own, not deleted yet, with a delete handler set. */
+    boolean canDelete(ChatMessage message) {
+        return message != null && getOnDelete() != null && message.getDeletedAt() == null
+                && isMine(message.getAuthor());
+    }
+
+    /** What the reader does with a message: the cards' trash and context menu go through it. */
+    MessageActions actions() {
+        return actions;
+    }
+
+    /**
+     * Whether the list of messages is its scene's focus owner, so that the card of its focused row has the keyboard
+     * focus.
+     */
+    ObservableValue<Boolean> listFocused() {
+        return listFocused;
+    }
+
+    /**
+     * The confirmation of a deletion the view asks at the moment, null while none. Package-private: the tests' seam,
+     * since the view shows it only in a shown window; it is no part of the API.
+     */
+    CustomDialog confirmation() {
+        return actions.confirmation();
+    }
+
+    /**
+     * Replaces where the cards' <i>Copy text</i> puts the text, the system clipboard by default. Package-private: the
+     * tests' seam, so that no test touches the clipboard of the machine it runs on; it is no part of the API.
+     */
+    void setClipboard(Consumer<String> clipboard) {
+        actions.setClipboard(clipboard);
+    }
+
     /** Whether a person is the reader: the model's reader has the person's id. */
     boolean isMine(ChatPerson person) {
         ChatPerson me = model.getMe();
         return me != null && person != null && me.getId().equals(person.getId());
+    }
+
+    /**
+     * Shows the newest message at the bottom of the list again and keeps it there, as after opening a room, until the
+     * reader scrolls, presses a key or a mouse button in the list: when the reader sends a text and when it is sent,
+     * so that they see their message arrive.
+     */
+    void followNewestAgain() {
+        followNewest = model.getOpenRoom() != null;
+        requestLayout();
     }
 
     /** Shows the model's open room, or the text that asks for one. */
@@ -289,6 +489,7 @@ public class ChatView extends StackPane {
         roomPane.setVisible(room != null);
         noRoom.setVisible(room == null);
         header.show(room);
+        input.show(room);
         messages.setItems(room == null ? FXCollections.emptyObservableList() : room.getMessages());
         watchMessages(room);
         older.open(room);

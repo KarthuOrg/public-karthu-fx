@@ -476,7 +476,8 @@ import java.util.function.Consumer;
  * <h2>Copying</h2>
  *
  * <p>A code block has a copy button in its top right corner, laid over the code so that it stays in place when the
- * code scrolls sideways; it copies the block's code as the block shows it (a source block has none). The view's
+ * code scrolls sideways, and beside the code in a view fitted to its content (see <em>Fitted to the content</em>); it
+ * copies the block's code as the block shows it (a source block has none). The view's
  * context menu, requested anywhere in the view, has an entry <em>Copy Markdown</em> that copies the whole Markdown
  * source exactly as it was set; the entry is disabled while the text is {@code null} or empty. Requested on a table's
  * cell or column header, the menu has three entries above it, set apart by a separator: <em>Copy</em> copies the
@@ -652,11 +653,12 @@ import java.util.function.Consumer;
  * }</pre>
  * <ul>
  *   <li><b>Width.</b> The preferred width is the document's widest line: each block as wide as it asks to be without
- *       wrapping, a heading or a paragraph on one line, a code or source block as wide as its longest line, a table
- *       with every cell on one line, an image at its size; with the margins as set (see <em>Margins</em>) or the
- *       theme's padding, the zoom and the view's frame. It is at least the zoom bar's minimum width while the bar
- *       shows, and at most the view's maximum width ({@link #setMaxWidth(double)}) while one is set. So a short text
- *       gives a narrow view, and a long one wraps at the maximum.</li>
+ *       wrapping, a heading or a paragraph on one line, a source block as wide as its longest line, a code block as
+ *       wide as its longest line and its copy button beside it, a table with every cell on one line, an image at its
+ *       size; with the margins as set (see <em>Margins</em>) or the theme's padding, the zoom and the view's frame. It
+ *       is at least the zoom bar's minimum width while the bar shows, and at most the view's maximum width
+ *       ({@link #setMaxWidth(double)}) while one is set. So a short text gives a narrow view, and a long one wraps at
+ *       the maximum.</li>
  *   <li><b>Height.</b> The view's content bias is horizontal: its preferred height at a width is the height of its
  *       whole document laid out at that width, plus the zoom bar while it shows and the frame. A width beyond the
  *       preferred one wraps no line more, so there the view measures at its preferred width: a parent that asks at
@@ -670,8 +672,9 @@ import java.util.function.Consumer;
  *   <li><b>No scrolling.</b> The view shows no scroll bars and never scrolls: its scroll pane gives the document the
  *       height of the visible area. The vertical part of every mouse wheel movement goes on to the view's parent,
  *       over a code block or a table too, so the list around the view scrolls. A code or source block with a line
- *       wider than the view, and a table too wide for it, still scroll sideways inside it under their own bars. While
- *       the zoom bar shows, the shortcut key plus the wheel zooms, as in a view that scrolls.</li>
+ *       wider than the view, and a table too wide for it, still scroll sideways inside it under their own bars; a
+ *       code block's copy button keeps its room beside the code, so it covers no code, scrolled sideways or not.
+ *       While the zoom bar shows, the shortcut key plus the wheel zooms, as in a view that scrolls.</li>
  *   <li><b>Images.</b> An image shrinks to the width the text wraps at only: the visible height, the document's own,
  *       limits no image.</li>
  * </ul>
@@ -1071,7 +1074,7 @@ public class MarkdownView extends BaseComponent {
 
     private final MarkdownRenderer renderer = new MarkdownRenderer(address -> followLink(address),
             text -> copy(text), copyCodeText, holder -> selectionStarted(holder), documentSelection, codeColoring,
-            images, taskOpenText, taskDoneText);
+            images, taskOpenText, taskDoneText, fitToContent);
 
     /**
      * The zoom at work: applies the zoom property to the document, keeping the reader's place, and zooms for the

@@ -9,7 +9,8 @@ import javafx.scene.layout.VBox;
 /**
  * A row of the chat view's virtual list: it shows the message it is given on its card, and is given another as the
  * reader scrolls. The cell keeps one card for its whole life, so the list builds only as many cards as rows fit into
- * the visible area. Above the card, the row of the oldest loaded message holds the row that tells about older messages
+ * the visible area. Its card has the keyboard focus while the cell is the list's focused row and the list has the
+ * focus. Above the card, the row of the oldest loaded message holds the row that tells about older messages
  * (loading, failed, or the start of the conversation), and the row of the first unread message the line <i>New
  * messages</i>.
  */
@@ -28,6 +29,7 @@ final class MessageCell extends ListCell<ChatMessage> {
     private final InvalidationListener lineListener = observable -> showLine();
     private Node olderRow;
     private Node line;
+    private final InvalidationListener focusListener;
 
     MessageCell(ChatView view) {
         this.view = view;
@@ -36,6 +38,15 @@ final class MessageCell extends ListCell<ChatMessage> {
         getStyleClass().add("chat-message-cell");
         setText(null);
         view.unreadLineProperty().addListener(new WeakInvalidationListener(lineListener));
+        focusListener = observable -> card.setKeyboardFocus(isFocused() && view.listFocused().getValue());
+        focusedProperty().addListener(focusListener);
+        // Weakly: the view outlives the cells its list lets go.
+        view.listFocused().addListener(new WeakInvalidationListener(focusListener));
+    }
+
+    /** The card of the cell. */
+    MessageCard card() {
+        return card;
     }
 
     @Override

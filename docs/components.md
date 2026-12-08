@@ -149,12 +149,12 @@ require `javafx.web`, so no browser engine ships with the application.
 - **Fitted to its content** (from 1.1.0-RC3). `fitToContentProperty()`, off by default, turns the
   scrolling view into one sized to its text, for short texts one below the other in a list, such
   as chat messages: its preferred height is the whole document's at the width it gets, its
-  preferred width the widest line (a paragraph on one line, a code block's longest line, a table
-  with every cell on one line, the margins included), at most the view's maximum width, so a short
-  text gives a narrow view and a long one wraps at the maximum. It follows a new text, width, zoom
-  or margin by itself, shows no scroll bars and hands the mouse wheel on to its parent; a code
-  block or a table wider than the view still scrolls sideways inside it, and images shrink to its
-  width only.
+  preferred width the widest line (a paragraph on one line, a code block's longest line with its
+  copy button beside it, a table with every cell on one line, the margins included), at most the
+  view's maximum width, so a short text gives a narrow view and a long one wraps at the maximum.
+  It follows a new text, width, zoom or margin by itself, shows no scroll bars and hands the mouse
+  wheel on to its parent; a code block or a table wider than the view still scrolls sideways
+  inside it, the copy button beside the code, and images shrink to its width only.
 - **Images.** Images show as pictures (PNG, JPEG, GIF, also animated, and BMP), never larger than
   they were on the screen they were taken on and shrunk to the text's width and the visible height
   by the view's own area average, so a 4K screenshot keeps its letters clean. The view loads them

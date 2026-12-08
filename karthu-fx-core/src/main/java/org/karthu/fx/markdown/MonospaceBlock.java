@@ -1,9 +1,15 @@
 package org.karthu.fx.markdown;
 
+import javafx.beans.property.BooleanProperty;
+import javafx.beans.property.SimpleBooleanProperty;
+import javafx.beans.value.ObservableValue;
 import javafx.geometry.Bounds;
+import javafx.geometry.HPos;
+import javafx.geometry.Insets;
 import javafx.geometry.Orientation;
 import javafx.geometry.Point2D;
 import javafx.geometry.Pos;
+import javafx.geometry.VPos;
 import javafx.scene.Cursor;
 import javafx.scene.Node;
 import javafx.scene.control.ScrollBar;
@@ -50,9 +56,11 @@ import java.util.OptionalInt;
  * which JavaFX delivers as a horizontal scroll ({@code deltaX}, with {@code deltaY} 0): on Windows and Linux its
  * Glass toolkit turns the wheel into {@code deltaX} while shift is down, on macOS the system does.
  *
- * <p><b>Overlay.</b> The block is a {@link StackPane} whose first child is the scroll pane: a node added after it
- * lies over the text, placed by {@link StackPane#setAlignment(javafx.scene.Node, Pos)} (a copy button in the top
- * right corner), and stays in place when the text scrolls sideways.
+ * <p><b>Overlay.</b> The block is a {@link StackPane} whose first child is the scroll pane: a node laid over its top
+ * right corner after it ({@link #overlayTopRight}, a code block's copy button) lies over the text and stays in place
+ * when the text scrolls sideways. While the block keeps the node's room beside the text, as in a view fitted to its
+ * content, the block is wider than its text by the node's width and margins, and its scroll pane narrower than the
+ * block by as much: the node lies beside the text and covers no line, scrolled sideways or not.
  *
  * <p><b>Selection.</b> The text is a segment of the view's selection across the document ({@link DocumentSelection}):
  * it can be selected with the mouse as in a text field, without being one, alone or as part of a selection that starts
@@ -101,6 +109,16 @@ final class MonospaceBlock extends StackPane implements Searchable {
     private final Lines lines;
 
     /**
+     * The node laid over the block's top right corner, a code block's copy button; {@code null} for none.
+     */
+    private Node overlay;
+
+    /**
+     * Whether the block keeps the overlay's room beside its text, bound to whether the view is fitted to its content.
+     */
+    private final BooleanProperty overlayRoomKept = new SimpleBooleanProperty(this, "overlayRoomKept");
+
+    /**
      * Creates a block.
      *
      * @param text             the text, its lines separated by line feeds
@@ -133,6 +151,79 @@ final class MonospaceBlock extends StackPane implements Searchable {
         scrollPane.addEventFilter(ScrollEvent.SCROLL, event -> WheelPassing.passVerticalPartOn(this, event));
         getChildren().add(scrollPane);
         addEventHandler(KeyEvent.KEY_PRESSED, event -> keyPressed(event));
+        overlayRoomKept.addListener(observable -> requestLayout());
+    }
+
+    /**
+     * Lays a node over the block's top right corner, at its margin from the edges, as the block's last child: it stays
+     * in place when the text scrolls sideways. While {@code roomKept} is true, the block keeps the node's room, its
+     * width and its margins, beside the text instead: the node then covers no line (see <em>Overlay</em> above).
+     *
+     * @param node     the node, its margin set
+     * @param roomKept whether the block keeps the node's room beside its text; the block follows its changes
+     */
+    void overlayTopRight(Node node, ObservableValue<Boolean> roomKept) {
+        overlay = node;
+        StackPane.setAlignment(node, Pos.TOP_RIGHT);
+        getChildren().add(node);
+        // Bound, not listened to: a binding refers to the block's property weakly, so the view's property does not keep
+        // the blocks of a replaced document alive.
+        overlayRoomKept.bind(roomKept);
+    }
+
+    /**
+     * The width the overlay takes beside the text, its preferred width and its margins, while the block keeps its
+     * room; else 0. Read where the block measures and lays out: the overlay is the block's child, so a new size of it
+     * asks the block for a new layout.
+     */
+    private double overlayRoom() {
+        if (overlay == null || !overlayRoomKept.get()) {
+            return 0;
+        }
+        Insets margin = StackPane.getMargin(overlay);
+        double sides = margin == null ? 0 : snapSpaceX(margin.getLeft()) + snapSpaceX(margin.getRight());
+        return snapSizeX(overlay.prefWidth(-1)) + sides;
+    }
+
+    /**
+     * The stack pane's width, the scroll pane's, while the overlay lies over the text; the scroll pane's and the
+     * overlay's room beside it while the block keeps that room.
+     */
+    @Override
+    protected double computePrefWidth(double height) {
+        double room = overlayRoom();
+        if (room == 0) {
+            return super.computePrefWidth(height);
+        }
+        return snappedLeftInset() + snapSizeX(scrollPane.prefWidth(-1)) + room + snappedRightInset();
+    }
+
+    /**
+     * The stack pane's height at the width less the overlay's room while the block keeps it: the width the scroll
+     * pane gets, which decides whether it shows its bar.
+     */
+    @Override
+    protected double computePrefHeight(double width) {
+        return super.computePrefHeight(width < 0 ? width : Math.max(0, width - overlayRoom()));
+    }
+
+    /**
+     * As a stack pane while the overlay lies over the text. While the block keeps the overlay's room, the scroll pane
+     * fills the block but for that room at its right, and the overlay lies in the room, in the top right corner.
+     */
+    @Override
+    protected void layoutChildren() {
+        double room = overlayRoom();
+        if (room == 0) {
+            super.layoutChildren();
+            return;
+        }
+        double left = snappedLeftInset();
+        double top = snappedTopInset();
+        double width = getWidth() - left - snappedRightInset();
+        double height = getHeight() - top - snappedBottomInset();
+        layoutInArea(scrollPane, left, top, Math.max(0, width - room), height, 0, HPos.LEFT, VPos.TOP);
+        layoutInArea(overlay, left, top, width, height, 0, StackPane.getMargin(overlay), HPos.RIGHT, VPos.TOP);
     }
 
     /**

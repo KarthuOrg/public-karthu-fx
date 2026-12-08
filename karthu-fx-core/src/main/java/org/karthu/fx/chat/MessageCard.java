@@ -3,9 +3,12 @@ package org.karthu.fx.chat;
 import javafx.beans.binding.Bindings;
 import javafx.css.PseudoClass;
 import javafx.geometry.Orientation;
+import javafx.geometry.Point2D;
 import javafx.geometry.Pos;
+import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.control.Tooltip;
+import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
@@ -41,6 +44,10 @@ final class MessageCard extends Region {
     private static final double TEXT_SHARE = 0.72;
     /** The largest share of the list's width a bubble that holds a code block takes. */
     private static final double CODE_SHARE = 0.94;
+    /** How far into the bubble the context menu opens from the keyboard. */
+    private static final double MENU_OFFSET = 8;
+    /** The space between the trash and the bubble. */
+    private static final double TRASH_GAP = 6;
     /** The widest a tooltip of a sentence or two gets before it wraps. */
     private static final double TOOLTIP_WIDTH = 380;
     private static final PseudoClass OWN = PseudoClass.getPseudoClass("own");
@@ -59,9 +66,14 @@ final class MessageCard extends Region {
     private final MarkdownView text = new MarkdownView();
     private final FontIcon placeholderIcon = new FontIcon();
     private final Label placeholder = new Label(null, placeholderIcon);
+    private final Button trash = new Button();
     private final Watch watch = new Watch(this::showContent);
     private ChatMessage message;
     private boolean own;
+    /** Whether the pointer is on the card, which shows the trash. */
+    private boolean pointerOn;
+    /** Whether the card has the keyboard focus, which shows the trash too. */
+    private boolean keyboardFocus;
 
     MessageCard(ChatView view) {
         this.view = view;
@@ -85,6 +97,7 @@ final class MessageCard extends Region {
         text.setFitToContent(true);
         text.setZoomBarVisible(false);
         text.getStyleClass().add("chat-text");
+        text.setContextMenuCallback((items, place) -> view.actions().textMenuRequested(text, message, items));
         text.setOnLinkAction(address -> {
             Consumer<String> handler = view.getOnOpenLink();
             if (handler != null) {
@@ -96,6 +109,7 @@ final class MessageCard extends Region {
         placeholder.setWrapText(true);
         bubble.getStyleClass().add("chat-bubble");
         getChildren().addAll(avatar, header, bubble);
+        setUpTrash();
     }
 
     /** Shows another message, or none. */
@@ -113,6 +127,7 @@ final class MessageCard extends Region {
         if (message == null) {
             avatar.showPerson(null);
             bubble.getChildren().clear();
+            showTrash();
             return;
         }
         ChatPerson author = message.getAuthor();
@@ -133,7 +148,7 @@ final class MessageCard extends Region {
         header.getChildren().setAll(own ? List.of(notVerified, time, name) : List.of(name, time, notVerified));
         text.markdownProperty().bind(message.textProperty());
         watch.values(message.deletedAtProperty(), message.readableProperty(), texts.deletedTextProperty(),
-                texts.unreadableTextProperty());
+                texts.unreadableTextProperty(), view.onDeleteProperty());
         showContent();
     }
 
@@ -153,7 +168,73 @@ final class MessageCard extends Region {
         }
         bubble.getChildren().setAll(shown ? text : placeholder);
         bubble.pseudoClassStateChanged(PLACEHOLDER, !shown);
+        showTrash();
         requestLayout();
+    }
+
+    // --- The trash ---------------------------------------------------------------------------------------------------
+
+    /**
+     * The trash: the theme's icon button, out of the tab order, with its tooltip and accessible text bound to the same
+     * text. It shows while the pointer is on the card or the card has the keyboard focus.
+     */
+    private void setUpTrash() {
+        trash.getStyleClass().addAll("icon-button", "chat-delete-button");
+        trash.setGraphic(FontIcon.of(BootstrapIcons.TRASH));
+        trash.setFocusTraversable(false);
+        Tooltip tooltip = new Tooltip();
+        tooltip.textProperty().bind(texts.deleteMessageTooltipTextProperty());
+        trash.setTooltip(tooltip);
+        trash.accessibleTextProperty().bind(texts.deleteMessageTooltipTextProperty());
+        trash.setOnAction(event -> view.actions().askDelete(message));
+        addEventHandler(MouseEvent.MOUSE_ENTERED, event -> {
+            pointerOn = true;
+            showTrash();
+        });
+        addEventHandler(MouseEvent.MOUSE_EXITED, event -> {
+            pointerOn = false;
+            showTrash();
+        });
+    }
+
+    /** Tells the card whether it has the keyboard focus: its row is the list's focused one, and the list has it. */
+    void setKeyboardFocus(boolean focus) {
+        keyboardFocus = focus;
+        showTrash();
+    }
+
+    /**
+     * Puts the trash on the card while the reader may delete its message (see {@link ChatView#canDelete}), and shows
+     * it while the pointer is on the card or the card has the keyboard focus.
+     */
+    private void showTrash() {
+        boolean deletable = view.canDelete(message);
+        if (deletable != hasTrash()) {
+            if (deletable) {
+                getChildren().add(trash);
+            } else {
+                getChildren().remove(trash);
+            }
+            requestLayout();
+        }
+        trash.setVisible(pointerOn || keyboardFocus);
+    }
+
+    private boolean hasTrash() {
+        return getChildren().contains(trash);
+    }
+
+    /**
+     * Where the card's context menu opens from the keyboard, on the screen: a little into the bubble and a line below
+     * its top. Null while the card is in no window.
+     */
+    Point2D menuPoint() {
+        return bubble.localToScreen(MENU_OFFSET, Math.min(bubble.getHeight(), AVATAR_SIZE));
+    }
+
+    /** The room the trash takes beside the bubble, with its gap; none while the card has no trash. */
+    private double trashRoom() {
+        return hasTrash() ? snapSizeX(trash.prefWidth(-1)) + TRASH_GAP : 0;
     }
 
     @Override
@@ -189,8 +270,17 @@ final class MessageCard extends Region {
         double columnLeft = left + AVATAR_SIZE + AVATAR_GAP;
         avatar.resizeRelocate(avatarX, top, AVATAR_SIZE, AVATAR_SIZE);
         header.resizeRelocate(own ? columnRight - headerWidth : columnLeft, top, headerWidth, headerHeight);
-        bubble.resizeRelocate(own ? columnRight - bubbleWidth : columnLeft, top + headerHeight + LINE_GAP,
-                bubbleWidth, bubbleHeight);
+        double bubbleX = own ? columnRight - bubbleWidth : columnLeft;
+        double bubbleY = top + headerHeight + LINE_GAP;
+        bubble.resizeRelocate(bubbleX, bubbleY, bubbleWidth, bubbleHeight);
+        if (hasTrash()) {
+            // Beside the bubble towards the middle, which is its left for the reader's own cards, the only ones with a
+            // trash; centred on the bubble's first line, so it stays in sight beside a long text.
+            double trashWidth = snapSizeX(trash.prefWidth(-1));
+            double trashHeight = snapSizeY(trash.prefHeight(-1));
+            double trashY = bubbleY + Math.max(0, (Math.min(bubbleHeight, AVATAR_SIZE) - trashHeight) / 2);
+            trash.resizeRelocate(bubbleX - TRASH_GAP - trashWidth, trashY, trashWidth, trashHeight);
+        }
     }
 
     /** The room beside the avatar at a width of the card. */
@@ -201,11 +291,12 @@ final class MessageCard extends Region {
     /**
      * The bubble's width in a card of the given width, which is the list's: as wide as its text, at most its share of
      * the card's width, larger for a message that holds a code block, whose lines do not wrap, and never wider than
-     * the room beside the avatar.
+     * the room beside the avatar and the trash.
      */
     private double bubbleWidth(double cardWidth) {
         boolean code = bubble.getChildren().contains(text) && ChatFormat.holdsCodeBlock(message.getText());
-        double most = Math.min(room(cardWidth), cardWidth * (code ? CODE_SHARE : TEXT_SHARE));
+        double share = cardWidth * (code ? CODE_SHARE : TEXT_SHARE);
+        double most = Math.max(0, Math.min(room(cardWidth) - trashRoom(), share));
         return snapSizeX(Math.min(bubble.prefWidth(-1), most));
     }
 }

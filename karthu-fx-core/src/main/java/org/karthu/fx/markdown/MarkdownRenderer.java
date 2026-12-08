@@ -3,7 +3,6 @@ package org.karthu.fx.markdown;
 import javafx.beans.value.ObservableValue;
 import javafx.css.PseudoClass;
 import javafx.geometry.Insets;
-import javafx.geometry.Pos;
 import javafx.scene.Cursor;
 import javafx.scene.Node;
 import javafx.scene.control.Button;
@@ -116,6 +115,12 @@ final class MarkdownRenderer {
     private final ObservableValue<String> taskDoneText;
 
     /**
+     * Whether the view is fitted to its content: its code blocks then keep their copy buttons' room beside their
+     * code, bound so that a change applies to the blocks shown.
+     */
+    private final ObservableValue<Boolean> fitted;
+
+    /**
      * The quotes and list items around the block being rendered, the outermost first.
      */
     private final List<BlockContainer> containers = new ArrayList<>();
@@ -133,11 +138,13 @@ final class MarkdownRenderer {
      * @param images            the view's images, which create and load the blocks of images
      * @param taskOpenText      the tooltip and accessible text of an open task's check box
      * @param taskDoneText      the tooltip and accessible text of a done task's check box
+     * @param fitted            whether the view is fitted to its content, so that its code blocks keep their copy
+     *                          buttons' room beside their code
      */
     MarkdownRenderer(Consumer<String> linkAction, Consumer<String> copyAction, ObservableValue<String> copyCodeText,
                      Consumer<SelectionHolder> selectionAction, DocumentSelection documentSelection,
                      CodeColoring coloring, DocumentImages images, ObservableValue<String> taskOpenText,
-                     ObservableValue<String> taskDoneText) {
+                     ObservableValue<String> taskDoneText, ObservableValue<Boolean> fitted) {
         this.linkAction = linkAction;
         this.copyAction = copyAction;
         this.copyCodeText = copyCodeText;
@@ -147,6 +154,7 @@ final class MarkdownRenderer {
         this.images = images;
         this.taskOpenText = taskOpenText;
         this.taskDoneText = taskDoneText;
+        this.fitted = fitted;
     }
 
     /**
@@ -272,10 +280,10 @@ final class MarkdownRenderer {
 
     /**
      * A fenced code block: its code in a monospace block, a text flow of {@code markdown-code} runs, which keeps its
-     * lines whole and scrolls sideways, and a copy button in its top right corner. The code ends without the line feed
-     * of its last line, which would show as an empty line at the bottom. A block the view colours (see
-     * {@link CodeColoring}) is a run per piece its lexer finds and per plain stretch between them; any other block is
-     * one run.
+     * lines whole and scrolls sideways, and a copy button in its top right corner, over the code, or beside it in a
+     * view fitted to its content. The code ends without the line feed of its last line, which would show as an empty
+     * line at the bottom. A block the view colours (see {@link CodeColoring}) is a run per piece its lexer finds and
+     * per plain stretch between them; any other block is one run.
      */
     private Node codeBlock(CodeBlock code) {
         String literal = code.literal();
@@ -283,15 +291,15 @@ final class MarkdownRenderer {
         MonospaceBlock block = new MonospaceBlock(text, coloring.pieces(code.info(), text), documentSelection,
                 containers, new MonospaceBlock.Lines(code.line(), code.codeLine(0)), "markdown-code-block",
                 RunStyle.CODE.styleClass());
-        block.getChildren().add(copyButton(text));
+        block.overlayTopRight(copyButton(text), fitted);
         documentSelection.add(block);
         return block;
     }
 
     /**
      * A code block's copy button, which copies the code as the block shows it: the theme's icon button with the
-     * clipboard icon, laid over the block's top right corner. It is the block's child after the block's scroll pane,
-     * not part of what the pane scrolls, so it stays in place when the code scrolls sideways.
+     * clipboard icon, for the block's top right corner. It is the block's child after the block's scroll pane, not part
+     * of what the pane scrolls, so it stays in place when the code scrolls sideways.
      */
     private Button copyButton(String code) {
         Button button = new Button();
@@ -304,7 +312,6 @@ final class MarkdownRenderer {
         button.setTooltip(tooltip);
         button.accessibleTextProperty().bind(copyCodeText);
         button.setOnAction(event -> copyAction.accept(code));
-        StackPane.setAlignment(button, Pos.TOP_RIGHT);
         StackPane.setMargin(button, COPY_BUTTON_MARGIN);
         return button;
     }
