@@ -14,17 +14,18 @@ import java.util.Objects;
 
 /**
  * The chat's shared model, one per window, given to the constructor of each of the chat's components: the reader,
- * the rooms, the room that is open, the connection, the reader's switch <i>Show me online</i>, and the texts. The host
- * creates it, fills it from its backend, and keeps it up to date as its backend reports changes; the components show
- * every change at once.
+ * the rooms, the room that is open, the connection, the reader's switch <i>Show me online</i>, the layout of the
+ * list's folders, and the texts. The host creates it, fills it from its backend, and keeps it up to date as its
+ * backend reports changes; the components show every change at once.
  *
  * <p><b>Who writes what.</b> The host creates the model objects ({@link ChatPerson}, {@link ChatRoom},
  * {@link ChatMessage}, {@link ChatFile}) and sets their properties, on the JavaFX Application Thread only. The
  * components read the model and never copy a model object: they show the host's objects and hand the same objects
- * back. Two properties a component writes: the {@linkplain #openRoomProperty() open room}, when the reader opens a room in the
- * {@link ChatList}, which the host may set too and listens to, to mark the room read in its backend; and the
+ * back. Three properties a component writes: the {@linkplain #openRoomProperty() open room}, when the reader opens a
+ * room in the {@link ChatList}, which the host may set too and listens to, to mark the room read in its backend; the
  * {@linkplain #showMeOnlineProperty() reader's switch}, when the reader flips it in the list, which the host listens
- * to, to send it to its backend.
+ * to, to send it to its backend; and the {@linkplain #layoutProperty() layout} of the list's folders, which the host
+ * sets at the start and the list writes on every change the reader makes, for the host to store.
  *
  * <p><b>Nothing is stored.</b> The components store nothing; what the host's backend keeps, it keeps itself.
  *
@@ -54,6 +55,13 @@ public class ChatModel {
     /** Whether the connection is there, for the parts of the components that are off without it. */
     private final ReadOnlyBooleanWrapper connected = new ReadOnlyBooleanWrapper(this, "connected");
     private final BooleanProperty showMeOnline = new SimpleBooleanProperty(this, "showMeOnline", false);
+    private final ObjectProperty<ChatLayout> layout =
+            new SimpleObjectProperty<>(this, "layout", ChatLayout.EMPTY) {
+                @Override
+                public void set(ChatLayout newLayout) {
+                    super.set(Objects.requireNonNull(newLayout, "layout"));
+                }
+            };
     private final ChatTexts texts = new ChatTexts();
 
     /**
@@ -230,6 +238,42 @@ public class ChatModel {
      */
     public final void setShowMeOnline(boolean show) {
         showMeOnline.set(show);
+    }
+
+    /**
+     * The layout of the {@link ChatList}'s folders: which rooms lie in which of the reader's folders, in which order,
+     * and which folders are unfolded; {@link ChatLayout#EMPTY} by default, every room at the top level. The host sets
+     * the saved layout at the start, and may set a newer one at any time, such as one another device of the reader
+     * stored. A list writes a new layout on every change the reader makes, a folder made, renamed, deleted, folded or
+     * unfolded, a room or a folder moved, and the host listens to it and stores it. Setting null throws a
+     * {@link NullPointerException}.
+     *
+     * @return the property of the layout
+     * @since 1.1.0-RC3
+     */
+    public final ObjectProperty<ChatLayout> layoutProperty() {
+        return layout;
+    }
+
+    /**
+     * Returns the layout of the list's folders.
+     *
+     * @return the layout, {@link ChatLayout#EMPTY} until the host or a list sets another
+     * @since 1.1.0-RC3
+     */
+    public final ChatLayout getLayout() {
+        return layout.get();
+    }
+
+    /**
+     * Sets the layout of the list's folders, such as the one the host stored.
+     *
+     * @param layout the layout, not null
+     * @throws NullPointerException if the layout is null
+     * @since 1.1.0-RC3
+     */
+    public final void setLayout(ChatLayout layout) {
+        this.layout.set(layout);
     }
 
     /**

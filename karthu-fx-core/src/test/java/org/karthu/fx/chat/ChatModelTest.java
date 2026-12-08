@@ -6,6 +6,8 @@ import org.junit.jupiter.api.Test;
 import java.nio.file.Path;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -290,5 +292,56 @@ class ChatModelTest {
 
         assertThrows(NullPointerException.class, () -> new ChatMessage(1, null, NOON, "Hi"));
         assertThrows(NullPointerException.class, () -> new ChatMessage(1, anna, null, "Hi"));
+    }
+
+    @Test
+    @DisplayName("a model starts with the empty layout, which the host replaces with the saved one; null is rejected")
+    void modelStartsWithTheEmptyLayout() {
+        ChatModel model = new ChatModel();
+
+        assertSame(ChatLayout.EMPTY, model.getLayout());
+        assertEquals(List.of(), model.getLayout().entries());
+
+        ChatLayout saved = new ChatLayout(List.of(new ChatLayout.Room("direct-anna"),
+                new ChatLayout.Folder("School", false, List.of(new ChatLayout.Room("group-Class")))));
+        model.setLayout(saved);
+        assertSame(saved, model.layoutProperty().get());
+        assertThrows(NullPointerException.class, () -> model.setLayout(null));
+        assertSame(saved, model.getLayout());
+    }
+
+    @Test
+    @DisplayName("a layout is an immutable value: it copies the entries it is given, and equal entries make equal"
+            + " layouts")
+    void layoutIsAnImmutableValue() {
+        List<ChatLayout.Entry> inside = new ArrayList<>(List.of(new ChatLayout.Room("group-Class")));
+        List<ChatLayout.Entry> top = new ArrayList<>(List.of(new ChatLayout.Room("direct-anna"),
+                new ChatLayout.Folder("School", true, inside)));
+        ChatLayout layout = new ChatLayout(top);
+
+        top.clear();
+        inside.clear();
+        ChatLayout.Folder school = (ChatLayout.Folder) layout.entries().get(1);
+        assertEquals(2, layout.entries().size());
+        assertEquals(List.of(new ChatLayout.Room("group-Class")), school.entries());
+        assertEquals("School", school.name());
+        assertTrue(school.unfolded());
+        assertThrows(UnsupportedOperationException.class, () -> layout.entries().add(new ChatLayout.Room("x")));
+        assertThrows(UnsupportedOperationException.class, () -> school.entries().clear());
+
+        assertEquals(new ChatLayout(List.of(new ChatLayout.Room("direct-anna"),
+                new ChatLayout.Folder("School", true, List.of(new ChatLayout.Room("group-Class"))))), layout);
+        assertNotEquals(new ChatLayout(List.of(new ChatLayout.Room("direct-anna"),
+                new ChatLayout.Folder("School", false, List.of(new ChatLayout.Room("group-Class"))))), layout);
+    }
+
+    @Test
+    @DisplayName("a layout, a folder or a room entry without its parts is rejected")
+    void layoutWithoutItsPartsIsRejected() {
+        assertThrows(NullPointerException.class, () -> new ChatLayout(null));
+        assertThrows(NullPointerException.class, () -> new ChatLayout(Arrays.asList((ChatLayout.Entry) null)));
+        assertThrows(NullPointerException.class, () -> new ChatLayout.Room(null));
+        assertThrows(NullPointerException.class, () -> new ChatLayout.Folder(null, true, List.of()));
+        assertThrows(NullPointerException.class, () -> new ChatLayout.Folder("School", true, null));
     }
 }
