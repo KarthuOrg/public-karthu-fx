@@ -9,6 +9,7 @@ import javafx.beans.value.ChangeListener;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 import javafx.collections.transformation.FilteredList;
+import javafx.scene.AccessibleAttribute;
 import javafx.scene.Scene;
 import javafx.scene.canvas.Canvas;
 import javafx.scene.canvas.GraphicsContext;
@@ -696,6 +697,7 @@ class AgentGuideSamplesTest {
     @DisplayName("Controls: toggle switch, twin column selector, key-value editor")
     void controls() {
         ToggleSwitch darkMode = new ToggleSwitch(true);
+        darkMode.setAccessibleText("Dark mode");
         List<Boolean> switched = new ArrayList<>();
         darkMode.selectedProperty().addListener((observable, wasOn, isOn) -> switched.add(isOn));
 
@@ -712,6 +714,7 @@ class AgentGuideSamplesTest {
 
         darkMode.setSelected(false);
         assertEquals(List.of(false), switched);
+        assertEquals("Dark mode", darkMode.queryAccessibleAttribute(AccessibleAttribute.TEXT));
         assertEquals(List.of("Name"), shownColumns);
         assertEquals("Accept", pairs.get(0).key());
     }

@@ -2068,6 +2068,20 @@ Text {
     -fx-alignment: center-left;
 }
 
+/* The focus ring: 2px in the accent colour, 2px apart from the track, so it shows on the accent of a switch that is
+   on too. It lies outside the switch's bounds and takes no room from it. */
+.toggle-switch:focused {
+    -fx-border-color: -fx-accent-color;
+    -fx-border-width: 2;
+    -fx-border-insets: -4;
+    -fx-border-radius: 13;
+}
+
+.toggle-switch:disabled {
+    -fx-opacity: 0.5;
+    -fx-cursor: default;
+}
+
 .toggle-switch-track {
     -fx-min-width: 36;
     -fx-max-width: 36;

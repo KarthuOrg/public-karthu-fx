@@ -706,6 +706,7 @@ sideBar.collapsedProperty().addListener(keepLayout);
 
 ```java
 ToggleSwitch darkMode = new ToggleSwitch(true);
+darkMode.setAccessibleText("Dark mode");
 List<Boolean> switched = new ArrayList<>();
 darkMode.selectedProperty().addListener((observable, wasOn, isOn) -> switched.add(isOn));
 
@@ -721,6 +722,8 @@ headers.getEntries().add(new KeyValueEntry("Accept", "text/csv"));
 List<KeyValueEntry.Snapshot> pairs = headers.snapshot();
 ```
 
+- `ToggleSwitch`: Tab reaches it and Space toggles it. It shows no text, so give it the
+  accessible text a screen reader says, as a rule the text of the label beside it.
 - `TwinColumnSelector<T>`: for other types than `String`, set a `StringConverter` or a cell
   factory. `getSelectedItems()` is live and in the user's order.
 - `KeyValueEditor`: `getEntries()` is the live list, `snapshot()` an immutable copy without empty

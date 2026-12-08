@@ -82,6 +82,10 @@ An entry's `SettingType` decides its control: `STRING` a text field, `BOOLEAN` a
 `ToggleSwitch`, `TwinColumnSelector`, `KeyValueEditor` (with `KeyValueEntry`) and the
 `BaseComponent` base class.
 
+`ToggleSwitch` is a stop of the Tab key and toggles with Space as well as with a click, with a
+focus ring from the theme. A screen reader announces it as a toggle button with its accessible
+text, which the application sets, and whether it is on.
+
 ## Markdown view
 
 `MarkdownView` (package `org.karthu.fx.markdown`, from 1.1.0) shows a Markdown text as a

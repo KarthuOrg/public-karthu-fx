@@ -72,7 +72,7 @@ Nebula Light.
 ### Accent
 | Token | Use | Dark | Light | Design | Contrast in light |
 |---|---|---|---|---|---|
-| `-fx-accent-color` | focus borders, primary buttons, selected toggle buttons, checked boxes and radios, the slider's fill, the selected tab's underline, the quote bar, the shortcuts editor's modified dot | `#7b8cff` | `#2F6FD6` | `-app-focus`; `-app-status-modified` *proposed* | 3.8:1 against window and surface; white text on it 4.8:1 |
+| `-fx-accent-color` | focus borders, the toggle switch's focus ring, primary buttons, selected toggle buttons, checked boxes and radios, the slider's fill, the selected tab's underline, the quote bar, the shortcuts editor's modified dot | `#7b8cff` | `#2F6FD6` | `-app-focus`; `-app-status-modified` *proposed* | 3.8:1 against window and surface; white text on it 4.8:1 |
 | `-fx-accent-hover-color` | the accent fill under the pointer (primary button, selected toggle button, checked box and radio, the slider's thumb), a hyperlink and the shortcuts editor's fix link under the pointer | `#8f9dff` | `derive(-fx-accent-color, -12%)` (`#2962BC`) *proposed* | — | darker under the pointer, as the primary green; white text on it 5.9:1; as text 4.7:1 on window and surface |
 | `-fx-accent-pressed-color` | the accent fill pressed (primary button, the slider's thumb) | `#6675ff` | `derive(-fx-accent-color, -23%)` (`#2455A5`) *proposed* | — | white text on it 7.2:1 |
 | `-fx-accent-text-color` | text on the accent fill (primary button, selected toggle button, the date picker's selected day) | `#ffffff` | `#FFFFFF` *proposed* | — | white, as on the primary fill; 4.8:1 on `-fx-accent-color` |
@@ -378,7 +378,9 @@ scroll pane skin, once replaced, keeps listening to its content and reports erro
 **Checkbox / radio / toggle switch** — box `-fx-checkbox-bg` w/ `-fx-checkbox-border` border
 (`-fx-checkbox-border-hover` under the pointer), radius 3; selected fills `-fx-accent-color` with
 a `-fx-checkbox-mark` mark. Switch: track off `-fx-switch-track-off` / on `-fx-switch-track-on`,
-thumb off `-fx-switch-thumb-off` / on `-fx-switch-thumb-on`.
+thumb off `-fx-switch-thumb-off` / on `-fx-switch-thumb-on`; focused, a 2px `-fx-accent-color` ring
+2px apart from the track, outside the switch's bounds (radius 13), so it shows on the accent of a
+switch that is on too; disabled, opacity 0.5 and the default cursor, as a disabled check box.
 
 **Dialogs** — pane bg surface, header + button-bar separated by 1px `-fx-control-border`.
 Icon colors: info/confirm/input = accent; warning = `-fx-status-paused`;

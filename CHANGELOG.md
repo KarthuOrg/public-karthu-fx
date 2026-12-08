@@ -6,6 +6,11 @@ someone who uses the library. The sections follow [Keep a Changelog](https://kee
 
 ## [Unreleased]
 
+### Added
+
+- `ToggleSwitch` takes the focus with Tab, toggles with Space, shows a focus ring and a disabled
+  look, and tells a screen reader its role, text and state.
+
 ## [1.1.0-RC2] - 2026-12-08
 
 The second release candidate of 1.1.0. Details of each component: `docs/components.md`.
