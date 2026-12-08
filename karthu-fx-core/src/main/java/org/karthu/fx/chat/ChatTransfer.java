@@ -32,11 +32,12 @@ import java.util.Objects;
  *   </tbody>
  * </table>
  * A file of a message, whose transfers are the reader's saves, shows the same while its save waits or moves, with
- * <i>Cancel</i>. While nothing moves it offers <i>Save</i> ({@link ChatView#onSaveProperty() onSave}); once the file is
- * {@linkplain ChatFile#savedToProperty() saved} it says <i>Saved to</i> and the folder, with <i>Open</i>
- * ({@link ChatView#onOpenFileProperty() onOpenFile}) and <i>Show in folder</i>
- * ({@link ChatView#onShowInFolderProperty() onShowInFolder}). After {@link Done} and {@link Cancelled} it shows as
- * while nothing moves; after {@link Failed} it says <i>Not saved:</i> and the reason, with <i>Try again</i>.
+ * <i>Cancel</i>. While nothing moves it offers <i>Save</i> ({@link ChatView#onSaveProperty() onSave}). After
+ * {@link Done} it offers <i>Open</i> ({@link ChatView#onOpenFileProperty() onOpenFile}) and <i>Show in folder</i>
+ * ({@link ChatView#onShowInFolderProperty() onShowInFolder}), as it does once the file is
+ * {@linkplain ChatFile#savedToProperty() saved}, when it also says <i>Saved to</i> and the folder. After
+ * {@link Cancelled} it shows as while nothing moves; after {@link Failed} it says <i>Not saved:</i> and the reason,
+ * with <i>Try again</i>.
  * <pre>{@code
  * file.setTransfer(new ChatTransfer.Waiting(2));
  * file.setTransfer(new ChatTransfer.Moving(4_200_000, 18_000_000, 2_500_000, Duration.ofSeconds(6)));

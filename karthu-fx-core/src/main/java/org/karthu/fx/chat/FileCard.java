@@ -29,9 +29,9 @@ import java.util.function.Function;
  * <p>A card shows a file of a message or an upload. Waiting, moving and waiting for the connection look the same for
  * both; an upload that is cancelled or failed says <i>Not sent</i>. A file of a message, whose transfers are saves,
  * has the save lines: while nothing moves, it shows its size and type, or once {@linkplain ChatFile#savedToProperty()
- * saved} <i>Saved to</i> and its folder, the saved file's path in the tooltip, with <i>Open</i> and <i>Show in
- * folder</i>; a failed save says <i>Not saved</i> and why, with <i>Try again</i>; and <i>Save</i> while its save
- * neither waits nor moves. An action shows while the view has its handler: <i>Cancel</i> goes to
+ * saved} <i>Saved to</i> and its folder, the saved file's path in the tooltip; <i>Open</i> and <i>Show in folder</i>
+ * once it is saved or its save is {@linkplain ChatTransfer.Done done}; a failed save says <i>Not saved</i> and why,
+ * with <i>Try again</i>; and <i>Save</i> while its save neither waits nor moves. An action shows while the view has its handler: <i>Cancel</i> goes to
  * {@link ChatView#getOnCancel()}, <i>Try again</i> to {@link ChatView#getOnRetry()} and is disabled while the
  * connection is not there, the close button to {@link ChatView#getOnDismiss()}, <i>Open</i> to
  * {@link ChatView#getOnOpenFile()}, <i>Show in folder</i> to {@link ChatView#getOnShowInFolder()}, and <i>Save</i>
@@ -236,12 +236,12 @@ final class FileCard extends HBox {
             }
             case null, default -> {
                 // Nothing moves, or a transfer ended that leaves the file as it was: its size and type, or where this
-                // device saved it.
+                // device saved it. A save that is done opens, also before the host has set where it lies.
                 Path savedTo = upload ? null : file.getSavedTo();
+                canOpen = !upload && (savedTo != null || transfer instanceof ChatTransfer.Done);
                 if (savedTo != null) {
                     line = ChatFormat.fill(texts.getSavedToText(), folderOf(savedTo));
                     why = savedTo.toString();
-                    canOpen = true;
                 } else if (inRow) {
                     line = "";
                 }

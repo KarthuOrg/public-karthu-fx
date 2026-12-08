@@ -299,6 +299,31 @@ class ChatViewSavingTest {
     }
 
     @Test
+    @DisplayName("a save that is done offers Open and Show in folder, also before the host set where it lies, and says"
+            + " where once it has")
+    void doneSave() {
+        ChatTestHost host = new ChatTestHost();
+        ChatRoom room = host.direct(host.anna);
+        ChatFile plan = host.share(room, file("Plan.pdf", 18_000_000, "application/pdf", host.anna)).getFile();
+        host.model.setOpenRoom(room);
+        ChatView view = laidOut(host.viewSavingFiles());
+        Region card = card(view, "Plan.pdf");
+
+        plan.setTransfer(new ChatTransfer.Done());
+        relayOut(view);
+        assertEquals("18 MB, application/pdf", decimalPoint(text(card, ".chat-file-info")));
+        assertEquals(List.of("Open", "Show in folder", "Save"), actions(card));
+        button(card, ".chat-file-open").fire();
+        assertEquals(List.of(plan), host.opened);
+
+        Path saved = temp.resolve("Plan.pdf");
+        plan.setSavedTo(saved);
+        relayOut(view);
+        assertEquals("Saved to " + temp, text(card, ".chat-file-info"));
+        assertEquals(List.of("Open", "Show in folder", "Save"), actions(card));
+    }
+
+    @Test
     @DisplayName("a file the host saved before the view showed it, with nothing moving, shows as saved")
     void savedBefore() {
         ChatTestHost host = new ChatTestHost();

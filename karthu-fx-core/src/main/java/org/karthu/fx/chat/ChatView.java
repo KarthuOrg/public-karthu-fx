@@ -176,10 +176,11 @@ import java.util.function.Function;
  * view.setOnShowInFolder(file -> files.showInFolder(file.getSavedTo()));
  * }</pre>
  * The card shows the save's state as it shows an upload's, with <i>Cancel</i> while it waits or moves, and <i>Not
- * saved:</i> and the reason with <i>Try again</i> after a failure. Once the host has set the file's
- * {@linkplain ChatFile#savedToProperty() savedTo} it says <i>Saved to</i> and the folder, the path in its tooltip,
- * with <i>Open</i> ({@link #onOpenFileProperty() onOpenFile}) and <i>Show in folder</i>
- * ({@link #onShowInFolderProperty() onShowInFolder}). The settings button at the header's end, shown while the view
+ * saved:</i> and the reason with <i>Try again</i> after a failure. Once the save is
+ * {@linkplain ChatTransfer.Done done}, or the host has set the file's {@linkplain ChatFile#savedToProperty() savedTo},
+ * it offers <i>Open</i> ({@link #onOpenFileProperty() onOpenFile}) and <i>Show in folder</i>
+ * ({@link #onShowInFolderProperty() onShowInFolder}), and with {@code savedTo} it says <i>Saved to</i> and the
+ * folder, the path in its tooltip. The settings button at the header's end, shown while the view
  * has {@code onSave}, opens a small dialog of the room's settings with the one setting <i>Save files</i>: <i>Ask each
  * time</i> or <i>Into this folder</i> with a folder field, enabled only for the folder. Its <i>OK</i> writes the room's
  * save mode and, for the folder, its save folder; the host stores both per device and sets them again at the start.
@@ -795,8 +796,8 @@ public class ChatView extends StackPane {
     }
 
     /**
-     * The handler of <i>Open</i> on a saved file, one whose {@linkplain ChatFile#savedToProperty() savedTo} is set,
-     * given the host's file. The host opens the saved file with the computer's program for it. Null, the default,
+     * The handler of <i>Open</i> on a saved file, one whose {@linkplain ChatFile#savedToProperty() savedTo} is set or
+     * whose save is {@linkplain ChatTransfer.Done done}, given the host's file. The host opens the saved file with the computer's program for it. Null, the default,
      * shows no <i>Open</i>.
      *
      * @return the property of the handler that opens a saved file
@@ -828,7 +829,7 @@ public class ChatView extends StackPane {
 
     /**
      * The handler of <i>Show in folder</i> on a saved file, one whose {@linkplain ChatFile#savedToProperty() savedTo}
-     * is set, given the host's file. The host shows the folder of the saved file in the computer's file manager. Null,
+     * is set or whose save is {@linkplain ChatTransfer.Done done}, given the host's file. The host shows the folder of the saved file in the computer's file manager. Null,
      * the default, shows no <i>Show in folder</i>.
      *
      * @return the property of the handler that shows a saved file's folder

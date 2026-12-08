@@ -674,7 +674,8 @@ dependency.
   saves at once into the room's folder, under the file's name made free with " (2)" and onward,
   every character no file name may hold made an underscore. The view hands the file and the path to
   `onSave`; the host saves it, sets the file's transfer while it moves and `savedTo` once it is
-  saved, and the card then says *Saved to* and the folder, with *Open* and *Show in folder*. The
+  saved. A save that is `Done` offers *Open* and *Show in folder*, and with `savedTo` the card says
+  *Saved to* and the folder. The
   settings button at the header's end, shown while the view has `onSave`, opens the room's settings
   with the one setting *Save files*: *Ask each time*, or *Into this folder* with a folder field. Its
   *OK* writes the room's `saveMode` and `saveFolder`.
