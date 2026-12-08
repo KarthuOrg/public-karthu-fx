@@ -2,6 +2,7 @@ package org.karthu.fx.chat;
 
 import javafx.application.Platform;
 import javafx.beans.binding.Bindings;
+import javafx.beans.binding.BooleanBinding;
 import javafx.beans.property.BooleanProperty;
 import javafx.beans.property.SimpleBooleanProperty;
 import javafx.beans.property.SimpleStringProperty;
@@ -83,16 +84,19 @@ final class ChatInput extends VBox {
     private final BooleanProperty sending = new SimpleBooleanProperty(this, "sending");
     /** Why the last text was not sent, while the line says so; null otherwise. */
     private final StringProperty failure = new SimpleStringProperty(this, "failure");
+    /** Whether the input is off, keeping its text: while the stage of a sent text runs, and without the connection. */
+    private final BooleanBinding off;
 
     ChatInput(ChatView view) {
         this.view = view;
         this.texts = view.getModel().getTexts();
+        off = sending.or(view.getModel().connectedProperty().not());
         getStyleClass().add("chat-input");
         text.getStyleClass().add("chat-input-text");
         text.setWrapText(true);
         text.setPrefRowCount(ROWS);
         text.addEventFilter(KeyEvent.KEY_PRESSED, this::keyPressed);
-        text.disableProperty().bind(sending);
+        text.disableProperty().bind(off);
         text.textProperty().addListener((observable, before, now) -> failure.set(null));
         getChildren().addAll(text, status(), tools());
         text.promptTextProperty().bind(Bindings.createStringBinding(this::prompt, roomTitle,
@@ -101,8 +105,10 @@ final class ChatInput extends VBox {
         codeMode.selectedProperty().addListener((observable, before, now) -> modeChanged());
     }
 
-    /** Shows the input for another room, or none: the prompt names the room. */
+    /** Shows the input for another room, or none, which hides it: the prompt names the room. */
     void show(ChatRoom room) {
+        setVisible(room != null);
+        setManaged(room != null);
         roomTitle.unbind();
         if (room == null) {
             roomTitle.set("");
@@ -149,7 +155,7 @@ final class ChatInput extends VBox {
         HBox tools = new HBox(modeSwitch(), language, hint, grow, sendButton());
         tools.getStyleClass().add("chat-input-tools");
         tools.setAlignment(Pos.CENTER_LEFT);
-        tools.disableProperty().bind(sending);
+        tools.disableProperty().bind(off);
         return tools;
     }
 
@@ -240,7 +246,7 @@ final class ChatInput extends VBox {
         BiFunction<ChatRoom, String, CompletionStage<?>> handler = view.getOnSend();
         ChatRoom room = view.getModel().getOpenRoom();
         String written = trimmed(text.getText());
-        if (sending.get() || handler == null || room == null || written.isEmpty()) {
+        if (off.get() || handler == null || room == null || written.isEmpty()) {
             return;
         }
         String markdown = codeMode.isSelected() ? fenced(written, language.getValue()) : written;

@@ -16,6 +16,7 @@ import javafx.scene.input.ScrollEvent;
 import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
+import javafx.scene.layout.VBox;
 
 import java.util.List;
 import java.util.Objects;
@@ -83,6 +84,13 @@ import java.util.function.Consumer;
  * the list back to the newest message and keeps it there, as after opening a room, so that the reader sees their
  * message arrive. Without {@code onSend} the input sends nothing and its send button is off.
  *
+ * <p><b>The connection.</b> While the model's {@linkplain ChatModel#connectionProperty() connection} is not
+ * {@linkplain ChatConnection#isConnected() there}, a notice lies above the input, also while no room is open, with
+ * the state's icon and text: <i>Connection lost. Next try at 14:32.</i> and the reason, <i>Not connected.</i>,
+ * <i>This device waits for the admin's confirmation.</i> or <i>The messages stopped coming:</i> and the reason. The
+ * input stays, keeps what the reader typed and is disabled; once the connection is back it is enabled again with the
+ * text still there. A text sent before keeps its stage: the input waits for both.
+ *
  * <p>The view follows the model at once: the open room, the room's title, members and messages, every message's and
  * person's properties, the reader and the {@linkplain ChatModel#getTexts() texts}, through bindings and weak
  * listeners, so the model, which the host keeps, never holds on to a view it let go. The view stores nothing and
@@ -108,6 +116,7 @@ import java.util.function.Consumer;
  *   <li>{@code chat-avatar} an avatar, with {@code chat-avatar-1} to {@code chat-avatar-8} for a person's colour or
  *       {@code chat-avatar-group} for a group, holding {@code chat-avatar-circle}, {@code chat-initials} and
  *       {@code chat-avatar-icon}, the group symbol;</li>
+ *   <li>{@code chat-notice} the notice of the connection, a label with the icon {@code chat-notice-icon};</li>
  *   <li>{@code chat-input} the input, {@code :code} while its switch is on <i>Code</i>, holding the text area
  *       {@code chat-input-text}, the line {@code chat-input-status} (<i>Sending ...</i>, or {@code :failed} why a text
  *       was not sent) and the row {@code chat-input-tools} of the switch {@code chat-mode} with the toggle buttons
@@ -172,8 +181,10 @@ public class ChatView extends StackPane {
         roomPane.setTop(header);
         roomPane.setCenter(messages);
         input = new ChatInput(this);
-        roomPane.setBottom(input);
-        getChildren().addAll(roomPane, noRoom);
+        // The connection's notice above the input, shown also while no room is open.
+        BorderPane frame = new BorderPane(new StackPane(roomPane, noRoom));
+        frame.setBottom(new VBox(new ConnectionNotice(model), input));
+        getChildren().add(frame);
         model.openRoomProperty().addListener(new WeakInvalidationListener(openRoomListener));
         model.meProperty().addListener(new WeakInvalidationListener(meListener));
         showOpenRoom();

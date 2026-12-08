@@ -4,9 +4,11 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.time.Instant;
+import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -30,6 +32,73 @@ class ChatModelTest {
         assertNull(model.getOpenRoom());
         assertEquals("Choose a conversation", model.getTexts().getChooseConversationText());
         assertSame(model.getTexts(), model.getTexts());
+    }
+
+    @Test
+    @DisplayName("a model starts connected: no state to tell, no reason and no next try")
+    void modelStartsConnected() {
+        ChatModel model = new ChatModel();
+
+        ChatConnection connection = model.getConnection();
+        assertEquals(ChatConnection.State.CONNECTED, connection.getState());
+        assertTrue(connection.isConnected());
+        assertNull(connection.getReason());
+        assertNull(connection.getNextTry());
+        assertSame(connection, model.connectionProperty().get());
+        assertEquals(ChatConnection.connected(), connection);
+    }
+
+    @Test
+    @DisplayName("a connection that is lost tells its next try and its reason; one that stopped its reason; not"
+            + " connected and waiting for the confirmation neither")
+    void connectionStates() {
+        ChatConnection lost = ChatConnection.reconnecting(NOON, "The server does not answer.");
+        ChatConnection lostWithoutReason = ChatConnection.reconnecting(NOON, null);
+        ChatConnection notConnected = ChatConnection.notConnected();
+        ChatConnection waiting = ChatConnection.waitingForConfirmation();
+        ChatConnection stopped = ChatConnection.stopped("The server refused the login of this device.");
+
+        assertEquals(ChatConnection.State.RECONNECTING, lost.getState());
+        assertEquals(NOON, lost.getNextTry());
+        assertEquals("The server does not answer.", lost.getReason());
+        assertNull(lostWithoutReason.getReason());
+        assertEquals(ChatConnection.State.NOT_CONNECTED, notConnected.getState());
+        assertNull(notConnected.getReason());
+        assertNull(notConnected.getNextTry());
+        assertEquals(ChatConnection.State.WAITING_FOR_CONFIRMATION, waiting.getState());
+        assertNull(waiting.getReason());
+        assertNull(waiting.getNextTry());
+        assertEquals(ChatConnection.State.STOPPED, stopped.getState());
+        assertEquals("The server refused the login of this device.", stopped.getReason());
+        assertNull(stopped.getNextTry());
+        for (ChatConnection connection : List.of(lost, notConnected, waiting, stopped)) {
+            assertFalse(connection.isConnected(), connection.toString());
+        }
+    }
+
+    @Test
+    @DisplayName("connections of the same state, reason and next try are equal")
+    void connectionsAreValues() {
+        assertEquals(ChatConnection.reconnecting(NOON, "Timeout"), ChatConnection.reconnecting(NOON, "Timeout"));
+        assertEquals(ChatConnection.reconnecting(NOON, "Timeout").hashCode(),
+                ChatConnection.reconnecting(NOON, "Timeout").hashCode());
+        assertNotEquals(ChatConnection.reconnecting(NOON, "Timeout"),
+                ChatConnection.reconnecting(NOON.plusSeconds(60), "Timeout"));
+        assertNotEquals(ChatConnection.stopped("Timeout"), ChatConnection.stopped("Refused"));
+        assertNotEquals(ChatConnection.notConnected(), ChatConnection.waitingForConfirmation());
+        assertEquals("ChatConnection[RECONNECTING, nextTry=2026-12-08T12:00:00Z, reason=Timeout]",
+                ChatConnection.reconnecting(NOON, "Timeout").toString());
+    }
+
+    @Test
+    @DisplayName("a lost connection without its next try is rejected, and so is a model's connection set to null")
+    void connectionRejectsNull() {
+        ChatModel model = new ChatModel();
+
+        assertThrows(NullPointerException.class, () -> ChatConnection.reconnecting(null, "Timeout"));
+        assertThrows(NullPointerException.class, () -> model.setConnection(null));
+        assertThrows(NullPointerException.class, () -> model.connectionProperty().set(null));
+        assertTrue(model.getConnection().isConnected());
     }
 
     @Test

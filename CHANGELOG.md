@@ -20,6 +20,8 @@ someone who uses the library. The sections follow [Keep a Changelog](https://kee
   messages, texts) as message cards in a virtual list, under a header with presence.
 - `ChatView`: an input that sends text and code (*Text* / *Code* with a language, `codeLanguages`)
   through `onSend`, showing *Sending ...*, and the reason when it was not sent.
+- `ChatModel.connection` (`ChatConnection`): `ChatView` shows a notice while the connection is
+  lost, not there, waiting for confirmation or stopped, and disables the input, keeping its text.
 
 ### Fixed
 

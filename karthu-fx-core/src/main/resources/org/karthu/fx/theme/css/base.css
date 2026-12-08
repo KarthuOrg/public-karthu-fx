@@ -4605,6 +4605,21 @@ Text {
     -fx-icon-size: 15;
 }
 
+/* --- The connection notice -------------------------------------------- */
+/* Above the input, across the view, while the connection is not there:
+ * the state's icon and text in the warning colours. */
+.chat-view .chat-notice {
+    -fx-background-color: -fx-warning-bg;
+    -fx-text-fill: -fx-warning-text;
+    -fx-padding: 6 16 6 16;
+    -fx-graphic-text-gap: 8;
+}
+
+.chat-view .chat-notice-icon {
+    -fx-icon-color: -fx-warning-text;
+    -fx-icon-size: 15;
+}
+
 /* ===================================================================
  * Showcase Layout — toolbar, content area, cards
  * =================================================================== */

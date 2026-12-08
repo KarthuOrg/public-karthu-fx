@@ -52,6 +52,15 @@ public final class ChatTexts {
             new SimpleStringProperty(this, "sendingText", "Sending ...");
     private final StringProperty notSentText =
             new SimpleStringProperty(this, "notSentText", "Not sent: {0}");
+    private final StringProperty reconnectingText =
+            new SimpleStringProperty(this, "reconnectingText", "Connection lost. Next try at {0}. {1}");
+    private final StringProperty notConnectedText =
+            new SimpleStringProperty(this, "notConnectedText", "Not connected.");
+    private final StringProperty waitingForConfirmationText =
+            new SimpleStringProperty(this, "waitingForConfirmationText",
+                    "This device waits for the admin's confirmation.");
+    private final StringProperty stoppedText =
+            new SimpleStringProperty(this, "stoppedText", "The messages stopped coming: {0}");
 
     /**
      * Created by the {@link ChatModel}, which holds the texts of its components.
@@ -619,5 +628,131 @@ public final class ChatTexts {
      */
     public void setNotSentText(String text) {
         notSentText.set(text);
+    }
+
+    // --- The notices -------------------------------------------------------------------------------------------------
+
+    /**
+     * The notice above the input while the connection is lost and the host's backend tries again, <i>Connection lost.
+     * Next try at {0}. {1}</i> by default: {@code {0}} the time of the next try, such as <i>14:32</i>, or with its date
+     * for another day than today, and {@code {1}} the reason, nothing when there is none.
+     *
+     * @return the property of the text
+     * @since 1.1.0-RC3
+     */
+    public StringProperty reconnectingTextProperty() {
+        return reconnectingText;
+    }
+
+    /**
+     * Returns the notice while the connection is lost.
+     *
+     * @return the text, {@code {0}} the time of the next try and {@code {1}} the reason
+     * @since 1.1.0-RC3
+     */
+    public String getReconnectingText() {
+        return reconnectingText.get();
+    }
+
+    /**
+     * Sets the notice while the connection is lost.
+     *
+     * @param text the text, {@code {0}} the time of the next try and {@code {1}} the reason
+     * @since 1.1.0-RC3
+     */
+    public void setReconnectingText(String text) {
+        reconnectingText.set(text);
+    }
+
+    /**
+     * The notice above the input while the device is not connected at all, <i>Not connected.</i> by default.
+     *
+     * @return the property of the text
+     * @since 1.1.0-RC3
+     */
+    public StringProperty notConnectedTextProperty() {
+        return notConnectedText;
+    }
+
+    /**
+     * Returns the notice while the device is not connected.
+     *
+     * @return the text
+     * @since 1.1.0-RC3
+     */
+    public String getNotConnectedText() {
+        return notConnectedText.get();
+    }
+
+    /**
+     * Sets the notice while the device is not connected.
+     *
+     * @param text the text
+     * @since 1.1.0-RC3
+     */
+    public void setNotConnectedText(String text) {
+        notConnectedText.set(text);
+    }
+
+    /**
+     * The notice above the input while the device waits for the admin's confirmation, <i>This device waits for the
+     * admin's confirmation.</i> by default.
+     *
+     * @return the property of the text
+     * @since 1.1.0-RC3
+     */
+    public StringProperty waitingForConfirmationTextProperty() {
+        return waitingForConfirmationText;
+    }
+
+    /**
+     * Returns the notice while the device waits for the admin's confirmation.
+     *
+     * @return the text
+     * @since 1.1.0-RC3
+     */
+    public String getWaitingForConfirmationText() {
+        return waitingForConfirmationText.get();
+    }
+
+    /**
+     * Sets the notice while the device waits for the admin's confirmation.
+     *
+     * @param text the text
+     * @since 1.1.0-RC3
+     */
+    public void setWaitingForConfirmationText(String text) {
+        waitingForConfirmationText.set(text);
+    }
+
+    /**
+     * The notice above the input when the messages stopped coming, <i>The messages stopped coming: {0}</i> by
+     * default: {@code {0}} the reason, nothing when there is none.
+     *
+     * @return the property of the text
+     * @since 1.1.0-RC3
+     */
+    public StringProperty stoppedTextProperty() {
+        return stoppedText;
+    }
+
+    /**
+     * Returns the notice when the messages stopped coming.
+     *
+     * @return the text, {@code {0}} the reason
+     * @since 1.1.0-RC3
+     */
+    public String getStoppedText() {
+        return stoppedText.get();
+    }
+
+    /**
+     * Sets the notice when the messages stopped coming.
+     *
+     * @param text the text, {@code {0}} the reason
+     * @since 1.1.0-RC3
+     */
+    public void setStoppedText(String text) {
+        stoppedText.set(text);
     }
 }

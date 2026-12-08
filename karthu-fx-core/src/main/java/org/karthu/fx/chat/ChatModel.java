@@ -1,14 +1,19 @@
 package org.karthu.fx.chat;
 
+import javafx.beans.binding.Bindings;
 import javafx.beans.property.ObjectProperty;
+import javafx.beans.property.ReadOnlyBooleanProperty;
+import javafx.beans.property.ReadOnlyBooleanWrapper;
 import javafx.beans.property.SimpleObjectProperty;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 
+import java.util.Objects;
+
 /**
  * The chat's shared model, one per window, given to the constructor of each of the chat's components: the reader,
- * the rooms, the room that is open, and the texts. The host creates it, fills it from its backend, and keeps it up to
- * date as its backend reports changes; the components show every change at once.
+ * the rooms, the room that is open, the connection, and the texts. The host creates it, fills it from its backend,
+ * and keeps it up to date as its backend reports changes; the components show every change at once.
  *
  * <p><b>Who writes what.</b> The host creates the model objects ({@link ChatPerson}, {@link ChatRoom},
  * {@link ChatMessage}) and sets their properties, on the JavaFX Application Thread only. The components read the
@@ -25,14 +30,24 @@ public class ChatModel {
     private final ObjectProperty<ChatPerson> me = new SimpleObjectProperty<>(this, "me");
     private final ObservableList<ChatRoom> rooms = FXCollections.observableArrayList();
     private final ObjectProperty<ChatRoom> openRoom = new SimpleObjectProperty<>(this, "openRoom");
+    private final ObjectProperty<ChatConnection> connection =
+            new SimpleObjectProperty<>(this, "connection", ChatConnection.connected()) {
+                @Override
+                public void set(ChatConnection newConnection) {
+                    super.set(Objects.requireNonNull(newConnection, "connection"));
+                }
+            };
+    /** Whether the connection is there, for the parts of the components that are off without it. */
+    private final ReadOnlyBooleanWrapper connected = new ReadOnlyBooleanWrapper(this, "connected");
     private final ChatTexts texts = new ChatTexts();
 
     /**
-     * Creates a model without reader, rooms and open room, with the English texts.
+     * Creates a model without reader, rooms and open room, connected, with the English texts.
      *
      * @since 1.1.0-RC3
      */
     public ChatModel() {
+        connected.bind(Bindings.createBooleanBinding(() -> getConnection().isConnected(), connection));
     }
 
     /**
@@ -108,6 +123,55 @@ public class ChatModel {
      */
     public final void setOpenRoom(ChatRoom room) {
         openRoom.set(room);
+    }
+
+    /**
+     * The state of the connection to the host's backend, {@linkplain ChatConnection#connected() connected} by
+     * default. The host sets a new value whenever its backend reports a change. In every state but
+     * {@link ChatConnection.State#CONNECTED CONNECTED} the chat view shows a notice above the input, which keeps what
+     * the reader typed and is disabled until the connection is back. Setting null throws a
+     * {@link NullPointerException}.
+     *
+     * @return the property of the connection
+     * @since 1.1.0-RC3
+     */
+    public final ObjectProperty<ChatConnection> connectionProperty() {
+        return connection;
+    }
+
+    /**
+     * Returns the state of the connection to the host's backend.
+     *
+     * @return the connection, {@linkplain ChatConnection#connected() connected} until the host sets another
+     * @since 1.1.0-RC3
+     */
+    public final ChatConnection getConnection() {
+        return connection.get();
+    }
+
+    /**
+     * Sets the state of the connection to the host's backend.
+     *
+     * @param connection the connection, not null
+     * @throws NullPointerException if the connection is null
+     * @since 1.1.0-RC3
+     */
+    public final void setConnection(ChatConnection connection) {
+        this.connection.set(connection);
+    }
+
+    /**
+     * Whether the connection is there, in the state {@link ChatConnection.State#CONNECTED CONNECTED}: what a part of a
+     * component that is off without the connection binds to, as the input does, such as
+     * {@code button.disableProperty().bind(model.connectedProperty().not())}. The model holds such a binding weakly.
+     */
+    ReadOnlyBooleanProperty connectedProperty() {
+        return connected.getReadOnlyProperty();
+    }
+
+    /** Whether the connection is there, in the state {@link ChatConnection.State#CONNECTED CONNECTED}. */
+    boolean isConnected() {
+        return connected.get();
     }
 
     /**
