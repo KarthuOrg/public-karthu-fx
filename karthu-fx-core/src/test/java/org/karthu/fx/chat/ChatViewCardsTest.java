@@ -238,7 +238,7 @@ class ChatViewCardsTest {
     }
 
     @Test
-    @DisplayName("a message the device cannot read shows so, and its text once the host sets text and readable")
+    @DisplayName("a message the device cannot read shows so, and its text once the host sets its text")
     void unreadableMessage() {
         ChatTestHost host = new ChatTestHost();
         ChatRoom room = host.direct(host.anna);
@@ -250,7 +250,6 @@ class ChatViewCardsTest {
         assertTrue(isPlaceholder(card));
 
         later.setText("Now **readable**");
-        later.setReadable(true);
         relayOut(view);
 
         assertEquals(List.of("Now **readable**"), cardTexts(view));

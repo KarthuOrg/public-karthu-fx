@@ -203,13 +203,13 @@ class ChatModelTest {
     }
 
     @Test
-    @DisplayName("a message created without a text is not readable until the host sets text and readable")
+    @DisplayName("a message created without a text is not readable until the host sets its text")
     void unreadableMessage() {
         ChatMessage message = new ChatMessage(8, new ChatPerson("ben", "Ben", "Ben Ott"), NOON, null);
 
         assertFalse(message.isReadable());
         message.setText("Now it can be read.");
-        message.setReadable(true);
+        assertTrue(message.isReadable(), "the message's text does not make it readable");
         message.setVerified(false);
         message.setVerificationNote("Signed by no device of Ben's.");
         message.setDeletedAt(NOON.plusSeconds(60));

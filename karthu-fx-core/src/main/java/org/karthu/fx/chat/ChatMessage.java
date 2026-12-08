@@ -19,7 +19,8 @@ import java.util.Objects;
  * and the {@linkplain #getSentAt() time} are fixed. What the host learns later is a property, and the card follows
  * every change at once:
  * <ul>
- *   <li>{@linkplain #textProperty() text}: the Markdown text, null while the message cannot be read;</li>
+ *   <li>{@linkplain #textProperty() text}: the Markdown text, null while the message cannot be read; a text makes
+ *       the message readable;</li>
  *   <li>{@linkplain #readableProperty() readable}: false while the reader's device cannot read the message yet, which
  *       shows a placeholder instead of the text;</li>
  *   <li>{@linkplain #verifiedProperty() verified} and its {@linkplain #verificationNoteProperty() note}: a message the
@@ -78,6 +79,12 @@ public class ChatMessage {
         this.file = file;
         setText(text);
         setReadable(text != null || file != null);
+        // The host sets the text once the device can read the message: the text makes it readable.
+        this.text.addListener((observable, before, now) -> {
+            if (now != null) {
+                readable.set(true);
+            }
+        });
     }
 
     /**
@@ -124,7 +131,7 @@ public class ChatMessage {
 
     /**
      * The message's text, Markdown, rendered on its card. Null while the message cannot be read. A change shows at
-     * once.
+     * once, and a text makes the message {@linkplain #readableProperty() readable}.
      *
      * @return the text property
      * @since 1.1.0-RC3
@@ -144,7 +151,8 @@ public class ChatMessage {
     }
 
     /**
-     * Sets the message's Markdown text.
+     * Sets the message's Markdown text. A text makes the message {@linkplain #readableProperty() readable}, so that
+     * the card shows it.
      *
      * @param text the text, null while the message cannot be read
      * @since 1.1.0-RC3
@@ -156,7 +164,7 @@ public class ChatMessage {
     /**
      * Whether the reader's device can read the message, true for a message created with a text. An unreadable
      * message shows a placeholder that says the device cannot read it yet. When the device can read it, the host sets
-     * the text and then this property to true, and the card shows the text.
+     * the text, which makes the message readable, and the card shows the text.
      *
      * @return the readable property
      * @since 1.1.0-RC3
