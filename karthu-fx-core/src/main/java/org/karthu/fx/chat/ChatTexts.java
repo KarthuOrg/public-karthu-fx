@@ -16,6 +16,14 @@ import javafx.beans.property.StringProperty;
  */
 public final class ChatTexts {
 
+    private final StringProperty searchConversationsText =
+            new SimpleStringProperty(this, "searchConversationsText", "Search conversations");
+    private final StringProperty noConversationsFoundText =
+            new SimpleStringProperty(this, "noConversationsFoundText", "No conversations found");
+    private final StringProperty showMeOnlineText =
+            new SimpleStringProperty(this, "showMeOnlineText", "Show me online");
+    private final StringProperty unreadText =
+            new SimpleStringProperty(this, "unreadText", "{0} unread");
     private final StringProperty chooseConversationText =
             new SimpleStringProperty(this, "chooseConversationText", "Choose a conversation");
     private final StringProperty personTooltipText =
@@ -78,6 +86,131 @@ public final class ChatTexts {
      * Created by the {@link ChatModel}, which holds the texts of its components.
      */
     ChatTexts() {
+    }
+
+    // --- The list ----------------------------------------------------------------------------------------------------
+
+    /**
+     * The placeholder of the chat list's search field, <i>Search conversations</i> by default.
+     *
+     * @return the property of the text
+     * @since 1.1.0-RC3
+     */
+    public StringProperty searchConversationsTextProperty() {
+        return searchConversationsText;
+    }
+
+    /**
+     * Returns the placeholder of the chat list's search field.
+     *
+     * @return the text
+     * @since 1.1.0-RC3
+     */
+    public String getSearchConversationsText() {
+        return searchConversationsText.get();
+    }
+
+    /**
+     * Sets the placeholder of the chat list's search field.
+     *
+     * @param text the text
+     * @since 1.1.0-RC3
+     */
+    public void setSearchConversationsText(String text) {
+        searchConversationsText.set(text);
+    }
+
+    /**
+     * What the chat list shows while its search finds no room, <i>No conversations found</i> by default.
+     *
+     * @return the property of the text
+     * @since 1.1.0-RC3
+     */
+    public StringProperty noConversationsFoundTextProperty() {
+        return noConversationsFoundText;
+    }
+
+    /**
+     * Returns what the chat list shows while its search finds no room.
+     *
+     * @return the text
+     * @since 1.1.0-RC3
+     */
+    public String getNoConversationsFoundText() {
+        return noConversationsFoundText.get();
+    }
+
+    /**
+     * Sets what the chat list shows while its search finds no room.
+     *
+     * @param text the text
+     * @since 1.1.0-RC3
+     */
+    public void setNoConversationsFoundText(String text) {
+        noConversationsFoundText.set(text);
+    }
+
+    /**
+     * The label of the reader's switch at the bottom of the chat list, which a screen reader names the switch by too,
+     * <i>Show me online</i> by default.
+     *
+     * @return the property of the text
+     * @since 1.1.0-RC3
+     */
+    public StringProperty showMeOnlineTextProperty() {
+        return showMeOnlineText;
+    }
+
+    /**
+     * Returns the label of the reader's switch.
+     *
+     * @return the text
+     * @since 1.1.0-RC3
+     */
+    public String getShowMeOnlineText() {
+        return showMeOnlineText.get();
+    }
+
+    /**
+     * Sets the label of the reader's switch.
+     *
+     * @param text the text
+     * @since 1.1.0-RC3
+     */
+    public void setShowMeOnlineText(String text) {
+        showMeOnlineText.set(text);
+    }
+
+    /**
+     * How a screen reader names a room's unread count in the chat list, after the room's title: by default
+     * <i>{0} unread</i>, with {@code {0}} the count. A host may give it to the side bar tab of the list as the format
+     * of the tab's badge too.
+     *
+     * @return the property of the text
+     * @since 1.1.0-RC3
+     */
+    public StringProperty unreadTextProperty() {
+        return unreadText;
+    }
+
+    /**
+     * Returns how a screen reader names a room's unread count.
+     *
+     * @return the text, {@code {0}} the count
+     * @since 1.1.0-RC3
+     */
+    public String getUnreadText() {
+        return unreadText.get();
+    }
+
+    /**
+     * Sets how a screen reader names a room's unread count.
+     *
+     * @param text the text, {@code {0}} the count
+     * @since 1.1.0-RC3
+     */
+    public void setUnreadText(String text) {
+        unreadText.set(text);
     }
 
     // --- The view ----------------------------------------------------------------------------------------------------

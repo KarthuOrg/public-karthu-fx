@@ -4270,6 +4270,86 @@ Text {
 }
 
 /* ===================================================================
+ * Chat list (ChatList, package org.karthu.fx.chat) — the reader's
+ * conversations on a navigation tree, made to lie in a side bar's
+ * panel. A row holds the room's avatar, for a direct conversation with
+ * the other person's presence dot, the title, and the unread count as a
+ * badge in the accent colour. The initials and the count are labels
+ * with their own white, which a tree cell keeps on every row, the
+ * selected one too. At the bottom, above a divider, the reader's avatar
+ * with the presence dot, the display name (bold), the label Show me
+ * online (secondary) and the switch. Presence dots as in the chat view:
+ * filled in the status colour while online (:online), hollow while not,
+ * with a ring of the surface. The style classes are a documented
+ * contract (ChatList's JavaDoc); colours are the theme's tokens.
+ * =================================================================== */
+.chat-list .navigation-tree .tree-view .tree-cell {
+    -fx-padding: 4 12 4 8;
+}
+
+.chat-list .chat-list-row {
+    -fx-spacing: 8;
+}
+
+.chat-list .chat-initials {
+    -fx-font-size: 11px;
+    -fx-font-weight: bold;
+    -fx-text-fill: -fx-chat-avatar-text-color;
+}
+
+.chat-list .chat-avatar-group > .chat-avatar-icon {
+    -fx-icon-size: 14;
+}
+
+.chat-list .chat-unread {
+    -fx-background-color: -fx-accent-color;
+    -fx-background-radius: 9;
+    -fx-text-fill: -fx-accent-text-color;
+    -fx-font-size: 11px;
+    -fx-font-weight: bold;
+    -fx-padding: 1 6 1 6;
+    -fx-min-width: 18;
+    -fx-alignment: center;
+}
+
+.chat-list .chat-presence {
+    -fx-background-color: -fx-surface-color, -fx-text-secondary-color, -fx-surface-color;
+    -fx-background-insets: 0, 2, 3.5;
+    -fx-background-radius: 20;
+}
+
+.chat-list .chat-presence:online {
+    -fx-background-color: -fx-surface-color, -fx-status-normal;
+    -fx-background-insets: 0, 2;
+}
+
+.chat-list .chat-me {
+    -fx-padding: 10 12 10 12;
+    -fx-spacing: 10;
+    -fx-border-color: -fx-row-divider-color;
+    -fx-border-width: 1 0 0 0;
+}
+
+.chat-list .chat-me .chat-initials {
+    -fx-font-size: 12px;
+}
+
+.chat-list .chat-me-names {
+    -fx-spacing: 1;
+}
+
+.chat-list .chat-me-name {
+    -fx-font-size: 13px;
+    -fx-font-weight: bold;
+    -fx-text-fill: -fx-text-color;
+}
+
+.chat-list .chat-show-me-online {
+    -fx-font-size: 11.5px;
+    -fx-text-fill: -fx-text-secondary-color;
+}
+
+/* ===================================================================
  * Chat view (ChatView, package org.karthu.fx.chat) — one conversation
  * on the surface: the messages as cards in a virtual list without
  * frame, selection or hover. A card holds the author's avatar, a line
