@@ -180,6 +180,52 @@ final class ChatTestHost {
         }
     }
 
+    // --- Files -------------------------------------------------------------------------------------------------------
+
+    /** A file the sender shares today at 09:00, as the host makes it from what its backend tells. */
+    static ChatFile file(String name, long size, String type, ChatPerson sender) {
+        return new ChatFile(name, size, type, sender, today(9, 0));
+    }
+
+    /** A message of the file's sender that carries the file, written into the room at the time the file was shared. */
+    ChatMessage share(ChatRoom room, ChatFile file) {
+        ChatMessage message = new ChatMessage(nextNumber++, file.getSender(), file.getSharedAt(), null, file);
+        room.getMessages().add(message);
+        return message;
+    }
+
+    /** The files the view handed to {@code onSendFiles}, one list per call, with the room as the first entry. */
+    final List<List<Object>> sentFiles = new ArrayList<>();
+    /** The files the view handed to {@code onCancel}, in order. */
+    final List<ChatFile> cancelled = new ArrayList<>();
+    /** The files the view handed to {@code onRetry}, in order. */
+    final List<ChatFile> retried = new ArrayList<>();
+    /** The files the view handed to {@code onDismiss}, in order. */
+    final List<ChatFile> dismissed = new ArrayList<>();
+
+    /** A view of the model whose handlers of files record their calls, and whose link handler records the links. */
+    ChatView viewSendingFiles() {
+        ChatView view = view();
+        view.setOnSendFiles((room, paths) -> {
+            List<Object> call = new ArrayList<>();
+            call.add(room);
+            call.addAll(paths);
+            sentFiles.add(call);
+        });
+        view.setOnCancel(cancelled::add);
+        view.setOnRetry(retried::add);
+        view.setOnDismiss(dismissed::add);
+        return view;
+    }
+
+    /** A file the reader sends into the room: an upload of the room, in the transfer state given. */
+    ChatFile upload(ChatRoom room, String name, long size, ChatTransfer transfer) {
+        ChatFile file = new ChatFile(name, size, "application/pdf", me, today(10, 0));
+        file.setTransfer(transfer);
+        room.getUploads().add(file);
+        return file;
+    }
+
     // --- The view and its scene --------------------------------------------------------------------------------------
 
     /** A view of the model whose link handler records the links. */
@@ -243,11 +289,15 @@ final class ChatTestHost {
         return texts;
     }
 
-    /** A card's Markdown text, or the text of its placeholder. */
+    /** A card's Markdown text, or the text of its placeholder, or for a file without a text the file's name. */
     static String cardText(Region card) {
         MarkdownView text = markdown(card);
         if (text != null) {
             return text.getMarkdown();
+        }
+        Node placeholder = shownNode(card, ".chat-placeholder");
+        if (placeholder == null && shownNode(card, ".chat-file-name") instanceof Label name) {
+            return name.getText();
         }
         return ((Label) card.lookup(".chat-placeholder")).getText();
     }

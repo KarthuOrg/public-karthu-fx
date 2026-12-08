@@ -3,6 +3,8 @@ package org.karthu.fx.chat;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+import java.nio.file.Path;
+import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
 
@@ -186,6 +188,89 @@ class ChatModelTest {
         assertFalse(message.verifiedProperty().get());
         assertEquals("Signed by no device of Ben's.", message.verificationNoteProperty().get());
         assertEquals(NOON.plusSeconds(60), message.deletedAtProperty().get());
+    }
+
+    @Test
+    @DisplayName("a file keeps name, size, type, sender and time; it starts without a transfer and not saved")
+    void file() {
+        ChatPerson anna = new ChatPerson("anna", "Anna", "Anna Keller");
+        ChatFile file = new ChatFile("Projektplan-v3.pdf", 18_000_000, "application/pdf", anna, NOON);
+
+        assertEquals("Projektplan-v3.pdf", file.getName());
+        assertEquals(18_000_000, file.getSize());
+        assertEquals("application/pdf", file.getType());
+        assertSame(anna, file.getSender());
+        assertEquals(NOON, file.getSharedAt());
+        assertNull(file.getTransfer());
+        assertNull(file.getSavedTo());
+
+        file.setTransfer(new ChatTransfer.Waiting(2));
+        file.setSavedTo(Path.of("/home/lena/Downloads/Projektplan-v3.pdf"));
+        assertEquals(new ChatTransfer.Waiting(2), file.transferProperty().get());
+        assertEquals(Path.of("/home/lena/Downloads/Projektplan-v3.pdf"), file.savedToProperty().get());
+        assertNull(new ChatFile("data.bin", 0, null, anna, NOON).getType(), "a file without a type");
+    }
+
+    @Test
+    @DisplayName("a file without name, sender or time, with a blank name or a negative size is rejected")
+    void fileNeedsNameSenderAndTime() {
+        ChatPerson anna = new ChatPerson("anna", "Anna", "Anna Keller");
+
+        assertThrows(NullPointerException.class, () -> new ChatFile(null, 1, "text/plain", anna, NOON));
+        assertThrows(IllegalArgumentException.class, () -> new ChatFile(" ", 1, "text/plain", anna, NOON));
+        assertThrows(IllegalArgumentException.class, () -> new ChatFile("a.txt", -1, "text/plain", anna, NOON));
+        assertThrows(NullPointerException.class, () -> new ChatFile("a.txt", 1, "text/plain", null, NOON));
+        assertThrows(NullPointerException.class, () -> new ChatFile("a.txt", 1, "text/plain", anna, null));
+    }
+
+    @Test
+    @DisplayName("the transfer's states keep their values and are equal by them")
+    void transferStates() {
+        ChatTransfer.Moving moving = new ChatTransfer.Moving(4_200_000, 18_000_000, 2_500_000, Duration.ofSeconds(6));
+        ChatTransfer.WaitingForConnection waiting =
+                new ChatTransfer.WaitingForConnection(NOON, "Timeout", 4_200_000, 18_000_000);
+
+        assertEquals(2, new ChatTransfer.Waiting(2).place());
+        assertEquals(4_200_000, moving.done());
+        assertEquals(18_000_000, moving.total());
+        assertEquals(2_500_000, moving.bytesPerSecond());
+        assertEquals(Duration.ofSeconds(6), moving.timeLeft());
+        assertNull(new ChatTransfer.Moving(0, 1, 0, null).timeLeft());
+        assertEquals(NOON, waiting.nextTry());
+        assertEquals("Timeout", waiting.reason());
+        assertEquals(4_200_000, waiting.done());
+        assertEquals(18_000_000, waiting.total());
+        assertEquals("Your storage is full.", new ChatTransfer.Failed("Your storage is full.").reason());
+        assertEquals(new ChatTransfer.Done(), new ChatTransfer.Done());
+        assertEquals(new ChatTransfer.Cancelled(), new ChatTransfer.Cancelled());
+        assertNotEquals(new ChatTransfer.Waiting(1), new ChatTransfer.Waiting(2));
+    }
+
+    @Test
+    @DisplayName("a transfer state with a place below 1, negative bytes or speed, or waiting without a next try is"
+            + " rejected")
+    void transferStatesRejectWrongValues() {
+        assertThrows(IllegalArgumentException.class, () -> new ChatTransfer.Waiting(0));
+        assertThrows(IllegalArgumentException.class, () -> new ChatTransfer.Moving(-1, 10, 1, null));
+        assertThrows(IllegalArgumentException.class, () -> new ChatTransfer.Moving(1, -10, 1, null));
+        assertThrows(IllegalArgumentException.class, () -> new ChatTransfer.Moving(1, 10, -1, null));
+        assertThrows(IllegalArgumentException.class, () -> new ChatTransfer.Moving(1, 10, Double.NaN, null));
+        assertThrows(NullPointerException.class, () -> new ChatTransfer.WaitingForConnection(null, null, 0, 0));
+        assertThrows(IllegalArgumentException.class, () -> new ChatTransfer.WaitingForConnection(NOON, null, -1, 0));
+    }
+
+    @Test
+    @DisplayName("a message with a file keeps it and is readable without a text; a room starts without uploads")
+    void messageWithAFile() {
+        ChatPerson anna = new ChatPerson("anna", "Anna", "Anna Keller");
+        ChatFile file = new ChatFile("Projektplan-v3.pdf", 18_000_000, "application/pdf", anna, NOON);
+        ChatMessage message = new ChatMessage(9, anna, NOON, null, file);
+
+        assertSame(file, message.getFile());
+        assertNull(message.getText());
+        assertTrue(message.isReadable());
+        assertNull(new ChatMessage(10, anna, NOON, "Hi").getFile());
+        assertTrue(new ChatRoom("anna", ChatRoomKind.DIRECT, "Anna").getUploads().isEmpty());
     }
 
     @Test

@@ -4669,6 +4669,141 @@ Text {
     -fx-icon-size: 15;
 }
 
+/* --- Files ------------------------------------------------------------ */
+/* A file's card in a bubble (chat-file): the type's icon in the accent
+ * colour, the name in bold, the bar of a transfer that moves or waits for
+ * the connection, the line in the secondary colour, and the actions at its
+ * end. While the file waits for the connection (:waiting) the bar and the
+ * line take the paused colour; an upload that was not sent (:not-sent)
+ * has its line in the error colour and its bubble without fill in a
+ * dashed frame of the danger border colour, since nobody sees it. The
+ * uploads after the list lie on the surface without a frame. The
+ * paperclip is a quiet icon button beside the hint, in the accent colour
+ * under the pointer. */
+.chat-view .chat-file {
+    -fx-padding: 10 12 10 12;
+    -fx-spacing: 12;
+}
+
+.chat-view .chat-file-icon {
+    -fx-icon-color: -fx-accent-color;
+    -fx-icon-size: 28;
+}
+
+.chat-view .chat-file-lines {
+    -fx-spacing: 4;
+}
+
+.chat-view .chat-file .chat-file-name .text {
+    -fx-font-weight: bold;
+    -fx-fill: -fx-text-color;
+}
+
+.chat-view .chat-file .chat-file-info .text {
+    -fx-font-size: 11.5px;
+    -fx-fill: -fx-text-secondary-color;
+}
+
+.chat-view .chat-file:waiting .chat-file-info .text {
+    -fx-fill: -fx-status-paused;
+}
+
+.chat-view .chat-file:waiting .chat-file-progress > .bar {
+    -fx-background-color: -fx-status-paused;
+}
+
+.chat-view .chat-file:not-sent .chat-file-info .text {
+    -fx-fill: -fx-status-error;
+}
+
+.chat-view .chat-file-actions {
+    -fx-spacing: 6;
+}
+
+.chat-view .chat-file-action {
+    -fx-padding: 3 10 3 10;
+    -fx-font-size: 12px;
+}
+
+.chat-view .chat-file-dismiss .ikonli-font-icon {
+    -fx-icon-size: 16;
+    -fx-icon-color: -fx-text-secondary-color;
+}
+
+.chat-view .chat-file-dismiss:hover .ikonli-font-icon {
+    -fx-icon-color: -fx-text-color;
+}
+
+.chat-view .chat-uploads,
+.chat-view .chat-uploads:focused,
+.chat-view .chat-uploads > .viewport {
+    -fx-background-color: transparent;
+    -fx-background-insets: 0;
+    -fx-border-color: transparent;
+    -fx-border-width: 0;
+    -fx-padding: 0;
+}
+
+.chat-view .chat-upload:not-sent .chat-bubble {
+    -fx-background-color: transparent;
+    -fx-border-color: -fx-danger-border;
+    -fx-border-style: segments(5, 4);
+    -fx-border-radius: 8;
+}
+
+.chat-view .chat-attach .chat-attach-icon {
+    -fx-icon-size: 16;
+    -fx-icon-color: -fx-text-secondary-color;
+}
+
+.chat-view .chat-attach:hover .chat-attach-icon {
+    -fx-icon-color: -fx-accent-color;
+}
+
+/* --- Dropping files --------------------------------------------------- */
+/* The frame over the conversation while files are dragged onto it: on the
+ * surface, nearly opaque, in a dashed frame of the accent colour, with the
+ * upload icon, what a drop does in bold, the files' names and the folders
+ * a drop leaves out in the secondary colour, all centred. */
+.chat-view .chat-drop-frame {
+    -fx-background-color: -fx-surface-color;
+    -fx-border-color: -fx-accent-color;
+    -fx-border-style: segments(10, 6);
+    -fx-border-width: 2;
+    -fx-border-radius: 10;
+    -fx-border-insets: 10;
+    -fx-opacity: 0.95;
+}
+
+.chat-view .chat-drop-content {
+    -fx-spacing: 6;
+    -fx-padding: 24;
+}
+
+.chat-view .chat-drop-icon {
+    -fx-icon-color: -fx-accent-color;
+    -fx-icon-size: 40;
+}
+
+.chat-view .chat-drop-title {
+    -fx-font-size: 17px;
+    -fx-font-weight: bold;
+    -fx-text-fill: -fx-text-color;
+    -fx-text-alignment: center;
+}
+
+.chat-view .chat-drop-names {
+    -fx-padding: 8 0 0 0;
+    -fx-font-size: 12px;
+    -fx-text-fill: -fx-text-color;
+    -fx-text-alignment: center;
+}
+
+.chat-view .chat-drop-folders {
+    -fx-text-fill: -fx-text-secondary-color;
+    -fx-text-alignment: center;
+}
+
 /* --- The connection notice -------------------------------------------- */
 /* Above the input, across the view, while the connection is not there:
  * the state's icon and text in the warning colours. */

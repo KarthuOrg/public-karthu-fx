@@ -16,7 +16,7 @@ import java.util.Objects;
  * and keeps it up to date as its backend reports changes; the components show every change at once.
  *
  * <p><b>Who writes what.</b> The host creates the model objects ({@link ChatPerson}, {@link ChatRoom},
- * {@link ChatMessage}) and sets their properties, on the JavaFX Application Thread only. The components read the
+ * {@link ChatMessage}, {@link ChatFile}) and sets their properties, on the JavaFX Application Thread only. The components read the
  * model and never copy a model object: they show the host's objects and hand the same objects back. The one property a
  * component writes is the {@linkplain #openRoomProperty() open room}, when the reader opens a room in a list; the host
  * may set it too, and listens to it to mark the room read in its backend.

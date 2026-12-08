@@ -42,6 +42,7 @@ public class ChatMessage {
     private final BooleanProperty verified = new SimpleBooleanProperty(this, "verified", true);
     private final StringProperty verificationNote = new SimpleStringProperty(this, "verificationNote");
     private final ObjectProperty<Instant> deletedAt = new SimpleObjectProperty<>(this, "deletedAt");
+    private final ChatFile file;
 
     /**
      * Creates a verified message that is not deleted, readable when it has a text.
@@ -54,11 +55,29 @@ public class ChatMessage {
      * @since 1.1.0-RC3
      */
     public ChatMessage(long number, ChatPerson author, Instant sentAt, String text) {
+        this(number, author, sentAt, text, null);
+    }
+
+    /**
+     * Creates a verified message that is not deleted and may carry a file, readable when it has a text or a file. The
+     * card of a message with a file shows the file, and under it the text when the message has one.
+     *
+     * @param number the message's number, which orders the messages of its room, the oldest the smallest
+     * @param author the person who wrote it, the host's object of that person
+     * @param sentAt when it was written
+     * @param text   the Markdown text; null for a file without a text, and while a message without a file cannot be
+     *               read
+     * @param file   the file the message carries, the host's object of that file; null for none
+     * @throws NullPointerException when the author or the time is null
+     * @since 1.1.0-RC3
+     */
+    public ChatMessage(long number, ChatPerson author, Instant sentAt, String text, ChatFile file) {
         this.number = number;
         this.author = Objects.requireNonNull(author, "author");
         this.sentAt = Objects.requireNonNull(sentAt, "sentAt");
+        this.file = file;
         setText(text);
-        setReadable(text != null);
+        setReadable(text != null || file != null);
     }
 
     /**
@@ -90,6 +109,17 @@ public class ChatMessage {
      */
     public final Instant getSentAt() {
         return sentAt;
+    }
+
+    /**
+     * Returns the file the message carries, which never changes. Its card shows the file's icon, name, size and type,
+     * and under it the message's text when it has one. A deleted message shows its placeholder, without the file.
+     *
+     * @return the file, null for a message without one
+     * @since 1.1.0-RC3
+     */
+    public final ChatFile getFile() {
+        return file;
     }
 
     /**

@@ -152,7 +152,7 @@ final class ChatInput extends VBox {
         hint.setMinWidth(0);
         Region grow = new Region();
         HBox.setHgrow(grow, Priority.ALWAYS);
-        HBox tools = new HBox(modeSwitch(), language, hint, grow, sendButton());
+        HBox tools = new HBox(modeSwitch(), language, hint, paperclip(), grow, sendButton());
         tools.getStyleClass().add("chat-input-tools");
         tools.setAlignment(Pos.CENTER_LEFT);
         tools.disableProperty().bind(off);
@@ -199,6 +199,26 @@ final class ChatInput extends VBox {
                 .or(Bindings.createBooleanBinding(() -> trimmed(text.getText()).isEmpty(), text.textProperty())));
         sendButton.setOnAction(event -> send());
         return sendButton;
+    }
+
+    /**
+     * The paperclip, which chooses files to send: an icon button out of the tab order, off without the view's
+     * {@code onSendFiles}, and with the row while the input is off. The input's text stays as it is.
+     */
+    private Button paperclip() {
+        Button paperclip = new Button();
+        FontIcon icon = FontIcon.of(BootstrapIcons.PAPERCLIP);
+        icon.getStyleClass().add("chat-attach-icon");
+        paperclip.setGraphic(icon);
+        paperclip.getStyleClass().addAll("icon-button", "chat-attach");
+        paperclip.setFocusTraversable(false);
+        Tooltip tooltip = new Tooltip();
+        tooltip.textProperty().bind(texts.sendFilesTextProperty());
+        paperclip.setTooltip(tooltip);
+        paperclip.accessibleTextProperty().bind(texts.sendFilesTextProperty());
+        paperclip.disableProperty().bind(view.onSendFilesProperty().isNull());
+        paperclip.setOnAction(event -> view.fileSending().choose());
+        return paperclip;
     }
 
     /** What the empty input says: to whom the reader writes, and in Code in which language. */

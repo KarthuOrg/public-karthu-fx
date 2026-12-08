@@ -33,6 +33,7 @@ public class ChatRoom {
     private final StringProperty title = new SimpleStringProperty(this, "title");
     private final ObservableList<ChatPerson> members = FXCollections.observableArrayList();
     private final ObservableList<ChatMessage> messages = FXCollections.observableArrayList();
+    private final ObservableList<ChatFile> uploads = FXCollections.observableArrayList();
     private final BooleanProperty hasOlder = new SimpleBooleanProperty(this, "hasOlder", false);
     private final IntegerProperty unreadCount = new SimpleIntegerProperty(this, "unreadCount", 0);
 
@@ -130,6 +131,21 @@ public class ChatRoom {
      */
     public final ObservableList<ChatMessage> getMessages() {
         return messages;
+    }
+
+    /**
+     * Returns the files the reader sends into the room, in the order the reader sent them. They are not messages yet:
+     * the chat view shows each as the reader's own card after the messages, with the state of its
+     * {@linkplain ChatFile#transferProperty() transfer}. The host puts a file in when the reader sends it through the
+     * view's {@link ChatView#onSendFilesProperty() onSendFiles}, takes it out once its message arrives in
+     * {@link #getMessages()}, and when the reader closes the card of a file that was not sent
+     * ({@link ChatView#onDismissProperty() onDismiss}). A change of the list shows at once.
+     *
+     * @return the live list of the files the reader sends
+     * @since 1.1.0-RC3
+     */
+    public final ObservableList<ChatFile> getUploads() {
+        return uploads;
     }
 
     /**

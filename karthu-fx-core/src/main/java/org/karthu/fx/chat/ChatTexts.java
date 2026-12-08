@@ -74,6 +74,42 @@ public final class ChatTexts {
             new SimpleStringProperty(this, "sendingText", "Sending ...");
     private final StringProperty notSentText =
             new SimpleStringProperty(this, "notSentText", "Not sent: {0}");
+    private final StringProperty sendFilesText =
+            new SimpleStringProperty(this, "sendFilesText", "Send files");
+    private final StringProperty sendFilesTitleText =
+            new SimpleStringProperty(this, "sendFilesTitleText", "Send files to {0}");
+    private final StringProperty dropFileText =
+            new SimpleStringProperty(this, "dropFileText", "Drop to send the file to {0}");
+    private final StringProperty dropFilesText =
+            new SimpleStringProperty(this, "dropFilesText",
+                    "Drop to send {1} files to {0}, each as a message of its own");
+    private final StringProperty moreFilesText =
+            new SimpleStringProperty(this, "moreFilesText", "and {0} more");
+    private final StringProperty foldersNotSentText =
+            new SimpleStringProperty(this, "foldersNotSentText", "Folders are not sent: {0}");
+    private final StringProperty onlyFilesText =
+            new SimpleStringProperty(this, "onlyFilesText", "Only files can be sent.");
+    private final StringProperty fileDetailsText =
+            new SimpleStringProperty(this, "fileDetailsText", "{0}, {1}");
+    private final StringProperty transferWaitingText =
+            new SimpleStringProperty(this, "transferWaitingText", "Waiting, place {0}");
+    private final StringProperty transferMovingText =
+            new SimpleStringProperty(this, "transferMovingText", "{0} of {1}, {2}, {3} left");
+    private final StringProperty transferMovingWithoutTimeText =
+            new SimpleStringProperty(this, "transferMovingWithoutTimeText", "{0} of {1}, {2}");
+    private final StringProperty transferWaitingForConnectionText =
+            new SimpleStringProperty(this, "transferWaitingForConnectionText",
+                    "Waiting for the connection, next try at {0}");
+    private final StringProperty uploadCancelledText =
+            new SimpleStringProperty(this, "uploadCancelledText", "Not sent: cancelled. Nobody sees the file.");
+    private final StringProperty uploadFailedText =
+            new SimpleStringProperty(this, "uploadFailedText", "Not sent: {0}");
+    private final StringProperty cancelTransferText =
+            new SimpleStringProperty(this, "cancelTransferText", "Cancel");
+    private final StringProperty retryTransferText =
+            new SimpleStringProperty(this, "retryTransferText", "Try again");
+    private final StringProperty dismissUploadText =
+            new SimpleStringProperty(this, "dismissUploadText", "Close");
     private final StringProperty reconnectingText =
             new SimpleStringProperty(this, "reconnectingText", "Connection lost. Next try at {0}. {1}");
     private final StringProperty notConnectedText =
@@ -990,6 +1026,543 @@ public final class ChatTexts {
      */
     public void setNotSentText(String text) {
         notSentText.set(text);
+    }
+
+    // --- Files -------------------------------------------------------------------------------------------------------
+
+    /**
+     * The tooltip and accessible text of the paperclip beside the input, which chooses files to send, <i>Send files</i>
+     * by default.
+     *
+     * @return the property of the text
+     * @since 1.1.0-RC3
+     */
+    public StringProperty sendFilesTextProperty() {
+        return sendFilesText;
+    }
+
+    /**
+     * Returns the tooltip and accessible text of the paperclip.
+     *
+     * @return the text
+     * @since 1.1.0-RC3
+     */
+    public String getSendFilesText() {
+        return sendFilesText.get();
+    }
+
+    /**
+     * Sets the tooltip and accessible text of the paperclip.
+     *
+     * @param text the text
+     * @since 1.1.0-RC3
+     */
+    public void setSendFilesText(String text) {
+        sendFilesText.set(text);
+    }
+
+    /**
+     * The title of the dialog the paperclip opens to choose the files to send, <i>Send files to {0}</i> by default:
+     * {@code {0}} the room's title.
+     *
+     * @return the property of the text
+     * @since 1.1.0-RC3
+     */
+    public StringProperty sendFilesTitleTextProperty() {
+        return sendFilesTitleText;
+    }
+
+    /**
+     * Returns the title of the dialog that chooses the files to send.
+     *
+     * @return the text, {@code {0}} the room's title
+     * @since 1.1.0-RC3
+     */
+    public String getSendFilesTitleText() {
+        return sendFilesTitleText.get();
+    }
+
+    /**
+     * Sets the title of the dialog that chooses the files to send.
+     *
+     * @param text the text, {@code {0}} the room's title
+     * @since 1.1.0-RC3
+     */
+    public void setSendFilesTitleText(String text) {
+        sendFilesTitleText.set(text);
+    }
+
+    /**
+     * What the frame over the conversation says while the reader drags one file onto it, <i>Drop to send the file to
+     * {0}</i> by default: {@code {0}} the room's title.
+     *
+     * @return the property of the text
+     * @since 1.1.0-RC3
+     */
+    public StringProperty dropFileTextProperty() {
+        return dropFileText;
+    }
+
+    /**
+     * Returns what the frame over the conversation says while one file is dragged onto it.
+     *
+     * @return the text, {@code {0}} the room's title
+     * @since 1.1.0-RC3
+     */
+    public String getDropFileText() {
+        return dropFileText.get();
+    }
+
+    /**
+     * Sets what the frame over the conversation says while one file is dragged onto it.
+     *
+     * @param text the text, {@code {0}} the room's title
+     * @since 1.1.0-RC3
+     */
+    public void setDropFileText(String text) {
+        dropFileText.set(text);
+    }
+
+    /**
+     * What the frame over the conversation says while the reader drags several files onto it, <i>Drop to send {1} files
+     * to {0}, each as a message of its own</i> by default: {@code {0}} the room's title and {@code {1}} the number of
+     * files.
+     *
+     * @return the property of the text
+     * @since 1.1.0-RC3
+     */
+    public StringProperty dropFilesTextProperty() {
+        return dropFilesText;
+    }
+
+    /**
+     * Returns what the frame over the conversation says while several files are dragged onto it.
+     *
+     * @return the text, {@code {0}} the room's title and {@code {1}} the number of files
+     * @since 1.1.0-RC3
+     */
+    public String getDropFilesText() {
+        return dropFilesText.get();
+    }
+
+    /**
+     * Sets what the frame over the conversation says while several files are dragged onto it.
+     *
+     * @param text the text, {@code {0}} the room's title and {@code {1}} the number of files
+     * @since 1.1.0-RC3
+     */
+    public void setDropFilesText(String text) {
+        dropFilesText.set(text);
+    }
+
+    /**
+     * The line under the names of the dragged files in the frame over the conversation, when there are more than it
+     * names, <i>and {0} more</i> by default: {@code {0}} the number of files not named.
+     *
+     * @return the property of the text
+     * @since 1.1.0-RC3
+     */
+    public StringProperty moreFilesTextProperty() {
+        return moreFilesText;
+    }
+
+    /**
+     * Returns the line under the names of the dragged files when there are more.
+     *
+     * @return the text, {@code {0}} the number of files not named
+     * @since 1.1.0-RC3
+     */
+    public String getMoreFilesText() {
+        return moreFilesText.get();
+    }
+
+    /**
+     * Sets the line under the names of the dragged files when there are more.
+     *
+     * @param text the text, {@code {0}} the number of files not named
+     * @since 1.1.0-RC3
+     */
+    public void setMoreFilesText(String text) {
+        moreFilesText.set(text);
+    }
+
+    /**
+     * The line of the frame over the conversation that names the dragged folders, which a drop leaves out, <i>Folders
+     * are not sent: {0}</i> by default: {@code {0}} the folders' names, separated by commas.
+     *
+     * @return the property of the text
+     * @since 1.1.0-RC3
+     */
+    public StringProperty foldersNotSentTextProperty() {
+        return foldersNotSentText;
+    }
+
+    /**
+     * Returns the line of the frame over the conversation that names the dragged folders.
+     *
+     * @return the text, {@code {0}} the folders' names, separated by commas
+     * @since 1.1.0-RC3
+     */
+    public String getFoldersNotSentText() {
+        return foldersNotSentText.get();
+    }
+
+    /**
+     * Sets the line of the frame over the conversation that names the dragged folders.
+     *
+     * @param text the text, {@code {0}} the folders' names, separated by commas
+     * @since 1.1.0-RC3
+     */
+    public void setFoldersNotSentText(String text) {
+        foldersNotSentText.set(text);
+    }
+
+    /**
+     * What the frame over the conversation says while the reader drags only folders onto it, which a drop does not
+     * send, <i>Only files can be sent.</i> by default.
+     *
+     * @return the property of the text
+     * @since 1.1.0-RC3
+     */
+    public StringProperty onlyFilesTextProperty() {
+        return onlyFilesText;
+    }
+
+    /**
+     * Returns what the frame over the conversation says while only folders are dragged onto it.
+     *
+     * @return the text
+     * @since 1.1.0-RC3
+     */
+    public String getOnlyFilesText() {
+        return onlyFilesText.get();
+    }
+
+    /**
+     * Sets what the frame over the conversation says while only folders are dragged onto it.
+     *
+     * @param text the text
+     * @since 1.1.0-RC3
+     */
+    public void setOnlyFilesText(String text) {
+        onlyFilesText.set(text);
+    }
+
+    /**
+     * The line under a file's name on its card while nothing moves, <i>{0}, {1}</i> by default: {@code {0}} the file's
+     * size, such as <i>18 MB</i>, and {@code {1}} its type, such as <i>application/pdf</i>; a file without a type shows
+     * its size alone.
+     *
+     * @return the property of the text
+     * @since 1.1.0-RC3
+     */
+    public StringProperty fileDetailsTextProperty() {
+        return fileDetailsText;
+    }
+
+    /**
+     * Returns the line under a file's name while nothing moves.
+     *
+     * @return the text, {@code {0}} the file's size, such as <i>18 MB</i>, and {@code {1}} its type, such as
+     *     <i>application/pdf</i>
+     * @since 1.1.0-RC3
+     */
+    public String getFileDetailsText() {
+        return fileDetailsText.get();
+    }
+
+    /**
+     * Sets the line under a file's name while nothing moves.
+     *
+     * @param text the text, {@code {0}} the file's size, such as <i>18 MB</i>, and {@code {1}} its type, such as
+     *     <i>application/pdf</i>
+     * @since 1.1.0-RC3
+     */
+    public void setFileDetailsText(String text) {
+        fileDetailsText.set(text);
+    }
+
+    /**
+     * The line of a file that waits in the host's queue, <i>Waiting, place {0}</i> by default: {@code {0}} its place in
+     * the queue.
+     *
+     * @return the property of the text
+     * @since 1.1.0-RC3
+     */
+    public StringProperty transferWaitingTextProperty() {
+        return transferWaitingText;
+    }
+
+    /**
+     * Returns the line of a file that waits in the host's queue.
+     *
+     * @return the text, {@code {0}} its place in the queue
+     * @since 1.1.0-RC3
+     */
+    public String getTransferWaitingText() {
+        return transferWaitingText.get();
+    }
+
+    /**
+     * Sets the line of a file that waits in the host's queue.
+     *
+     * @param text the text, {@code {0}} its place in the queue
+     * @since 1.1.0-RC3
+     */
+    public void setTransferWaitingText(String text) {
+        transferWaitingText.set(text);
+    }
+
+    /**
+     * The line under the bar of a file whose bytes move, <i>{0} of {1}, {2}, {3} left</i> by default: {@code {0}} the
+     * size moved, {@code {1}} the whole size, {@code {2}} the speed, such as <i>2.5 MB/s</i>, and {@code {3}} the time
+     * left, such as <i>2 min 5 s</i>.
+     *
+     * @return the property of the text
+     * @since 1.1.0-RC3
+     */
+    public StringProperty transferMovingTextProperty() {
+        return transferMovingText;
+    }
+
+    /**
+     * Returns the line under the bar of a file whose bytes move.
+     *
+     * @return the text, {@code {0}} the size moved, {@code {1}} the whole size, {@code {2}} the speed, such as <i>2.5
+     *     MB/s</i>, and {@code {3}} the time left, such as <i>2 min 5 s</i>
+     * @since 1.1.0-RC3
+     */
+    public String getTransferMovingText() {
+        return transferMovingText.get();
+    }
+
+    /**
+     * Sets the line under the bar of a file whose bytes move.
+     *
+     * @param text the text, {@code {0}} the size moved, {@code {1}} the whole size, {@code {2}} the speed, such as
+     *     <i>2.5 MB/s</i>, and {@code {3}} the time left, such as <i>2 min 5 s</i>
+     * @since 1.1.0-RC3
+     */
+    public void setTransferMovingText(String text) {
+        transferMovingText.set(text);
+    }
+
+    /**
+     * The line under the bar of a file whose bytes move while the host cannot tell the time left, <i>{0} of {1},
+     * {2}</i> by default: {@code {0}} the size moved, {@code {1}} the whole size and {@code {2}} the speed.
+     *
+     * @return the property of the text
+     * @since 1.1.0-RC3
+     */
+    public StringProperty transferMovingWithoutTimeTextProperty() {
+        return transferMovingWithoutTimeText;
+    }
+
+    /**
+     * Returns the line under the bar of a file whose bytes move, without the time left.
+     *
+     * @return the text, {@code {0}} the size moved, {@code {1}} the whole size and {@code {2}} the speed
+     * @since 1.1.0-RC3
+     */
+    public String getTransferMovingWithoutTimeText() {
+        return transferMovingWithoutTimeText.get();
+    }
+
+    /**
+     * Sets the line under the bar of a file whose bytes move, without the time left.
+     *
+     * @param text the text, {@code {0}} the size moved, {@code {1}} the whole size and {@code {2}} the speed
+     * @since 1.1.0-RC3
+     */
+    public void setTransferMovingWithoutTimeText(String text) {
+        transferMovingWithoutTimeText.set(text);
+    }
+
+    /**
+     * The line under the kept bar of a file that waits for the connection; the reason shows in its tooltip, <i>Waiting
+     * for the connection, next try at {0}</i> by default: {@code {0}} the time of the host's next try, such as
+     * <i>14:32</i>, or with its date for another day than today.
+     *
+     * @return the property of the text
+     * @since 1.1.0-RC3
+     */
+    public StringProperty transferWaitingForConnectionTextProperty() {
+        return transferWaitingForConnectionText;
+    }
+
+    /**
+     * Returns the line of a file that waits for the connection.
+     *
+     * @return the text, {@code {0}} the time of the host's next try, such as <i>14:32</i>, or with its date for another
+     *     day than today
+     * @since 1.1.0-RC3
+     */
+    public String getTransferWaitingForConnectionText() {
+        return transferWaitingForConnectionText.get();
+    }
+
+    /**
+     * Sets the line of a file that waits for the connection.
+     *
+     * @param text the text, {@code {0}} the time of the host's next try, such as <i>14:32</i>, or with its date for
+     *     another day than today
+     * @since 1.1.0-RC3
+     */
+    public void setTransferWaitingForConnectionText(String text) {
+        transferWaitingForConnectionText.set(text);
+    }
+
+    /**
+     * The line of a file the reader sent and then cancelled, <i>Not sent: cancelled. Nobody sees the file.</i> by
+     * default.
+     *
+     * @return the property of the text
+     * @since 1.1.0-RC3
+     */
+    public StringProperty uploadCancelledTextProperty() {
+        return uploadCancelledText;
+    }
+
+    /**
+     * Returns the line of a file the reader sent and then cancelled.
+     *
+     * @return the text
+     * @since 1.1.0-RC3
+     */
+    public String getUploadCancelledText() {
+        return uploadCancelledText.get();
+    }
+
+    /**
+     * Sets the line of a file the reader sent and then cancelled.
+     *
+     * @param text the text
+     * @since 1.1.0-RC3
+     */
+    public void setUploadCancelledText(String text) {
+        uploadCancelledText.set(text);
+    }
+
+    /**
+     * The line of a file the reader sent that the host could not send, <i>Not sent: {0}</i> by default: {@code {0}} the
+     * reason, the host's text.
+     *
+     * @return the property of the text
+     * @since 1.1.0-RC3
+     */
+    public StringProperty uploadFailedTextProperty() {
+        return uploadFailedText;
+    }
+
+    /**
+     * Returns the line of a file the reader sent that the host could not send.
+     *
+     * @return the text, {@code {0}} the reason, the host's text
+     * @since 1.1.0-RC3
+     */
+    public String getUploadFailedText() {
+        return uploadFailedText.get();
+    }
+
+    /**
+     * Sets the line of a file the reader sent that the host could not send.
+     *
+     * @param text the text, {@code {0}} the reason, the host's text
+     * @since 1.1.0-RC3
+     */
+    public void setUploadFailedText(String text) {
+        uploadFailedText.set(text);
+    }
+
+    /**
+     * The button that cancels a file's transfer while it waits or moves, <i>Cancel</i> by default.
+     *
+     * @return the property of the text
+     * @since 1.1.0-RC3
+     */
+    public StringProperty cancelTransferTextProperty() {
+        return cancelTransferText;
+    }
+
+    /**
+     * Returns the button that cancels a file's transfer.
+     *
+     * @return the text
+     * @since 1.1.0-RC3
+     */
+    public String getCancelTransferText() {
+        return cancelTransferText.get();
+    }
+
+    /**
+     * Sets the button that cancels a file's transfer.
+     *
+     * @param text the text
+     * @since 1.1.0-RC3
+     */
+    public void setCancelTransferText(String text) {
+        cancelTransferText.set(text);
+    }
+
+    /**
+     * The button that starts a failed transfer of a file again, <i>Try again</i> by default.
+     *
+     * @return the property of the text
+     * @since 1.1.0-RC3
+     */
+    public StringProperty retryTransferTextProperty() {
+        return retryTransferText;
+    }
+
+    /**
+     * Returns the button that starts a failed transfer again.
+     *
+     * @return the text
+     * @since 1.1.0-RC3
+     */
+    public String getRetryTransferText() {
+        return retryTransferText.get();
+    }
+
+    /**
+     * Sets the button that starts a failed transfer again.
+     *
+     * @param text the text
+     * @since 1.1.0-RC3
+     */
+    public void setRetryTransferText(String text) {
+        retryTransferText.set(text);
+    }
+
+    /**
+     * The tooltip and accessible text of the button that closes the card of a file the reader sent that was not sent,
+     * <i>Close</i> by default.
+     *
+     * @return the property of the text
+     * @since 1.1.0-RC3
+     */
+    public StringProperty dismissUploadTextProperty() {
+        return dismissUploadText;
+    }
+
+    /**
+     * Returns the tooltip and accessible text of the button that closes the card of a file that was not sent.
+     *
+     * @return the text
+     * @since 1.1.0-RC3
+     */
+    public String getDismissUploadText() {
+        return dismissUploadText.get();
+    }
+
+    /**
+     * Sets the tooltip and accessible text of the button that closes the card of a file that was not sent.
+     *
+     * @param text the text
+     * @since 1.1.0-RC3
+     */
+    public void setDismissUploadText(String text) {
+        dismissUploadText.set(text);
     }
 
     // --- The notices -------------------------------------------------------------------------------------------------

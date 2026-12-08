@@ -12,6 +12,7 @@ import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
+import javafx.scene.layout.VBox;
 import org.karthu.fx.markdown.MarkdownView;
 import org.kordamp.ikonli.bootstrapicons.BootstrapIcons;
 import org.kordamp.ikonli.javafx.FontIcon;
@@ -37,11 +38,11 @@ final class MessageCard extends Region {
     /** The diameter of a card's avatar. */
     static final double AVATAR_SIZE = 32;
     /** The space between the avatar and the column. */
-    private static final double AVATAR_GAP = 10;
+    static final double AVATAR_GAP = 10;
     /** The space between the header line and the bubble. */
-    private static final double LINE_GAP = 3;
+    static final double LINE_GAP = 3;
     /** The largest share of the list's width a bubble of text takes. */
-    private static final double TEXT_SHARE = 0.72;
+    static final double TEXT_SHARE = 0.72;
     /** The largest share of the list's width a bubble that holds a code block takes. */
     private static final double CODE_SHARE = 0.94;
     /** How far into the bubble the context menu opens from the keyboard. */
@@ -68,6 +69,10 @@ final class MessageCard extends Region {
     private final Label placeholder = new Label(null, placeholderIcon);
     private final Button trash = new Button();
     private final Watch watch = new Watch(this::showContent);
+    /** The card of a message's file, made for the first message with a file the card shows. */
+    private FileCard fileCard;
+    /** The file's card above the text, for a message with a file and a text. */
+    private final VBox fileAndText = new VBox();
     private ChatMessage message;
     private boolean own;
     /** Whether the pointer is on the card, which shows the trash. */
@@ -124,6 +129,7 @@ final class MessageCard extends Region {
             noteTooltip.textProperty().unbind();
         }
         this.message = message;
+        showFile(message == null ? null : message.getFile());
         if (message == null) {
             avatar.showPerson(null);
             bubble.getChildren().clear();
@@ -149,6 +155,10 @@ final class MessageCard extends Region {
         text.markdownProperty().bind(message.textProperty());
         watch.values(message.deletedAtProperty(), message.readableProperty(), texts.deletedTextProperty(),
                 texts.unreadableTextProperty(), view.onDeleteProperty());
+        if (message.getFile() != null) {
+            // Whether the file has a text under it.
+            watch.values(message.textProperty());
+        }
         showContent();
     }
 
@@ -166,10 +176,43 @@ final class MessageCard extends Region {
             placeholder.setText(texts.getUnreadableText());
             placeholderIcon.setIconCode(BootstrapIcons.LOCK);
         }
-        bubble.getChildren().setAll(shown ? text : placeholder);
+        bubble.getChildren().setAll(shown ? content() : placeholder);
         bubble.pseudoClassStateChanged(PLACEHOLDER, !shown);
         showTrash();
         requestLayout();
+    }
+
+    // --- The file ----------------------------------------------------------------------------------------------------
+
+    /** Shows a message's file on the file card, made at the first file, or lets go of the file before. */
+    private void showFile(ChatFile file) {
+        if (file != null && fileCard == null) {
+            fileCard = new FileCard(view, false);
+        }
+        if (fileCard != null) {
+            fileCard.show(file);
+        }
+    }
+
+    /**
+     * What the bubble of a message that can be read shows: its text; for a message with a file the file's card, with
+     * the text under it when there is one.
+     */
+    private Region content() {
+        if (message.getFile() == null) {
+            return text;
+        }
+        String caption = message.getText();
+        if (caption == null || caption.isBlank()) {
+            return fileCard;
+        }
+        fileAndText.getChildren().setAll(fileCard, text);
+        return fileAndText;
+    }
+
+    /** Whether the bubble shows the message's text, alone or under its file. */
+    private boolean showsText() {
+        return bubble.getChildren().contains(text) || bubble.getChildren().contains(fileAndText);
     }
 
     // --- The trash ---------------------------------------------------------------------------------------------------
@@ -294,7 +337,7 @@ final class MessageCard extends Region {
      * the room beside the avatar and the trash.
      */
     private double bubbleWidth(double cardWidth) {
-        boolean code = bubble.getChildren().contains(text) && ChatFormat.holdsCodeBlock(message.getText());
+        boolean code = showsText() && ChatFormat.holdsCodeBlock(message.getText());
         double share = cardWidth * (code ? CODE_SHARE : TEXT_SHARE);
         double most = Math.max(0, Math.min(room(cardWidth) - trashRoom(), share));
         return snapSizeX(Math.min(bubble.prefWidth(-1), most));

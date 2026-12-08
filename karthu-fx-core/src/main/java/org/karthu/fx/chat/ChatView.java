@@ -24,9 +24,11 @@ import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import org.karthu.fx.dialog.CustomDialog;
 
+import java.nio.file.Path;
 import java.util.List;
 import java.util.Objects;
 import java.util.concurrent.CompletionStage;
+import java.util.function.BiConsumer;
 import java.util.function.BiFunction;
 import java.util.function.Consumer;
 import java.util.function.Function;
@@ -135,6 +137,28 @@ import java.util.function.Function;
  * input stays, keeps what the reader typed and is disabled; once the connection is back it is enabled again with the
  * text still there. A text sent before keeps its stage: the input waits for both.
  *
+ * <p><b>Files.</b> A message with a {@linkplain ChatMessage#getFile() file} shows the file's card in its bubble: the
+ * icon of the file's type, its name, and its size and type, with the message's text under it when it has one. The
+ * reader sends files with the paperclip beside the input, which chooses several files, or by dragging files onto the
+ * view, which shows a frame over the conversation that says what a drop does, names the files, and names the folders
+ * a drop leaves out. Both hand the open room and the files to {@link #onSendFilesProperty() onSendFiles} in one call,
+ * and the host sends each file as a message of its own; a text in the input stays there:
+ * <pre>{@code
+ * view.setOnSendFiles((room, paths) -> paths.forEach(path -> room.getUploads().add(backend.send(room, path))));
+ * view.setOnCancel(file -> backend.cancel(file));
+ * view.setOnRetry(file -> backend.sendAgain(file));
+ * view.setOnDismiss(file -> model.getOpenRoom().getUploads().remove(file));
+ * }</pre>
+ * Every file the reader sends, an {@linkplain ChatRoom#getUploads() upload} of the room, shows as the reader's own
+ * card after the messages, with the state of its {@linkplain ChatFile#transferProperty() transfer}: its place in the
+ * host's queue, its progress with the size done, the speed and the time left, the next try while it waits for the
+ * connection, or why it was not sent; with <i>Cancel</i> ({@link #onCancelProperty() onCancel}) while it waits or
+ * moves, <i>Try again</i> ({@link #onRetryProperty() onRetry}) after a failure, and a close button
+ * ({@link #onDismissProperty() onDismiss}) on a file that was not sent (see {@link ChatTransfer}). The cards of the
+ * uploads take at most half of the conversation's height and scroll beyond it. The view formats the sizes, speeds
+ * and times itself. While the connection is not there, the paperclip is disabled, a drop is refused and <i>Try
+ * again</i> is disabled; <i>Cancel</i> and the close button stay.
+ *
  * <p>The view follows the model at once: the open room, the room's title, members and messages, every message's and
  * person's properties, the reader and the {@linkplain ChatModel#getTexts() texts}, through bindings and weak
  * listeners, so the model, which the host keeps, never holds on to a view it let go. The view stores nothing and
@@ -144,7 +168,7 @@ import java.util.function.Function;
  * <p>The theme styles it, and an application may restyle it, through these style classes and pseudo-classes:
  * <ul>
  *   <li>{@code chat-view} the view; {@code chat-no-room} the text while no room is open; {@code chat-room} the open
- *       room, header and list;</li>
+ *       room, header, list and uploads;</li>
  *   <li>{@code chat-header} the header, holding {@code chat-header-picture} (the avatar and, for a direct
  *       conversation, its presence dot) and {@code chat-header-names} with {@code chat-title}, {@code chat-subtitle}
  *       (online or offline, or <i>Only you</i>) and {@code chat-members} (a group's members, whose graphic
@@ -163,6 +187,18 @@ import java.util.function.Function;
  *       {@code chat-not-verified-icon}), {@code chat-bubble}, {@code :placeholder} while it shows a placeholder,
  *       holding the Markdown view {@code chat-text} or the label {@code chat-placeholder} with the icon
  *       {@code chat-placeholder-icon}, and {@code chat-delete-button} the trash, an {@code icon-button};</li>
+ *   <li>{@code chat-file} a file's card in a bubble, {@code :waiting} while its file waits for the connection,
+ *       {@code :not-sent} for an upload that was not sent, holding the icon {@code chat-file-icon},
+ *       {@code chat-file-lines} with the label {@code chat-file-name}, the progress bar {@code chat-file-progress} and
+ *       the label {@code chat-file-info}, and {@code chat-file-actions} with the buttons {@code chat-file-cancel} and
+ *       {@code chat-file-retry}, both {@code chat-file-action}, and the close button {@code chat-file-dismiss}, an
+ *       {@code icon-button};</li>
+ *   <li>{@code chat-uploads} the scroll pane of the uploads after the list, holding {@code chat-upload-cards}, a
+ *       {@code chat-upload} per upload, a {@code chat-card} that is always {@code :own} and {@code :not-sent} while
+ *       its file was not sent;</li>
+ *   <li>{@code chat-drop-frame} the frame over the conversation while files are dragged onto it, holding
+ *       {@code chat-drop-content} with the icon {@code chat-drop-icon} and the labels {@code chat-drop-title},
+ *       {@code chat-drop-names} and {@code chat-drop-folders};</li>
  *   <li>{@code chat-avatar} an avatar, with {@code chat-avatar-1} to {@code chat-avatar-8} for a person's colour or
  *       {@code chat-avatar-group} for a group, holding {@code chat-avatar-circle}, {@code chat-initials} and
  *       {@code chat-avatar-icon}, the group symbol;</li>
@@ -171,7 +207,8 @@ import java.util.function.Function;
  *       {@code chat-input-text}, the line {@code chat-input-status} (<i>Sending ...</i>, or {@code :failed} why a text
  *       was not sent) and the row {@code chat-input-tools} of the switch {@code chat-mode} with the toggle buttons
  *       {@code chat-mode-text} and {@code chat-mode-code}, the choice of the language {@code chat-language}, the hint
- *       {@code chat-input-hint} and the send button {@code chat-send}, an {@code icon-button} with the icon
+ *       {@code chat-input-hint}, the paperclip {@code chat-attach}, an {@code icon-button} with the icon
+ *       {@code chat-attach-icon}, and the send button {@code chat-send}, an {@code icon-button} with the icon
  *       {@code chat-send-icon}.</li>
  * </ul>
  * The avatars' colours are the theme's tokens {@code -fx-chat-avatar-1-color} to {@code -fx-chat-avatar-8-color} and
@@ -188,6 +225,17 @@ public class ChatView extends StackPane {
     private final ObjectProperty<Consumer<ChatMessage>> onDelete = new SimpleObjectProperty<>(this, "onDelete");
     private final ObjectProperty<BiFunction<ChatRoom, String, CompletionStage<?>>> onSend =
             new SimpleObjectProperty<>(this, "onSend");
+    private final ObjectProperty<BiConsumer<ChatRoom, List<Path>>> onSendFiles =
+            new SimpleObjectProperty<>(this, "onSendFiles");
+    private final ObjectProperty<Consumer<ChatFile>> onCancel = new SimpleObjectProperty<>(this, "onCancel");
+    private final ObjectProperty<Consumer<ChatFile>> onRetry = new SimpleObjectProperty<>(this, "onRetry");
+    private final ObjectProperty<Consumer<ChatFile>> onDismiss = new SimpleObjectProperty<>(this, "onDismiss");
+    /** The cards of the files the reader sends, after the messages. */
+    private final UploadList uploads = new UploadList(this);
+    /** The paperclip's choice of files and the files dropped onto the view. */
+    private final FileSending fileSending;
+    /** The largest share of the conversation's height the cards of the files the reader sends take. */
+    private static final double UPLOADS_SHARE = 0.5;
     private final ObservableList<String> codeLanguages = FXCollections.observableArrayList(CODE_LANGUAGES);
     private final Label noRoom = new Label();
     private final BorderPane roomPane = new BorderPane();
@@ -250,10 +298,11 @@ public class ChatView extends StackPane {
         header = new ChatHeader(this);
         roomPane.getStyleClass().add("chat-room");
         roomPane.setTop(header);
-        roomPane.setCenter(messages);
+        roomPane.setCenter(conversation());
         input = new ChatInput(this);
         // The connection's notice above the input, shown also while no room is open.
-        BorderPane frame = new BorderPane(new StackPane(roomPane, noRoom));
+        fileSending = new FileSending(this);
+        BorderPane frame = new BorderPane(new StackPane(roomPane, noRoom, fileSending.frame()));
         frame.setBottom(new VBox(new ConnectionNotice(model), input));
         getChildren().add(frame);
         model.openRoomProperty().addListener(new WeakInvalidationListener(openRoomListener));
@@ -397,6 +446,159 @@ public class ChatView extends StackPane {
         return codeLanguages;
     }
 
+    // --- Files -------------------------------------------------------------------------------------------------------
+
+    /**
+     * The handler of the files the reader sends to the open room, by the paperclip or by dropping them onto the
+     * conversation, given the room and the files' paths in the order the reader chose them; folders are left out. The
+     * host sends each file as a message of its own, and puts each into the room's
+     * {@linkplain ChatRoom#getUploads() uploads} meanwhile. A text in the input stays there. Null, the default, leaves
+     * sending files off: the paperclip is disabled and a drop is refused.
+     *
+     * @return the property of the handler of the files the reader sends
+     * @since 1.1.0-RC3
+     */
+    public final ObjectProperty<BiConsumer<ChatRoom, List<Path>>> onSendFilesProperty() {
+        return onSendFiles;
+    }
+
+    /**
+     * Returns the handler of the files the reader sends.
+     *
+     * @return the handler, null for none
+     * @since 1.1.0-RC3
+     */
+    public final BiConsumer<ChatRoom, List<Path>> getOnSendFiles() {
+        return onSendFiles.get();
+    }
+
+    /**
+     * Sets the handler of the files the reader sends.
+     *
+     * @param handler the handler, given the open room and the files' paths; null for none
+     * @since 1.1.0-RC3
+     */
+    public final void setOnSendFiles(BiConsumer<ChatRoom, List<Path>> handler) {
+        onSendFiles.set(handler);
+    }
+
+    /**
+     * The handler of <i>Cancel</i> on a file whose transfer waits or moves, given the host's file. The host stops the
+     * transfer and sets the file's {@linkplain ChatFile#transferProperty() transfer} to
+     * {@link ChatTransfer.Cancelled}. <i>Cancel</i> works also while the connection is not there. Null, the default,
+     * shows no <i>Cancel</i>.
+     *
+     * @return the property of the cancel handler
+     * @since 1.1.0-RC3
+     */
+    public final ObjectProperty<Consumer<ChatFile>> onCancelProperty() {
+        return onCancel;
+    }
+
+    /**
+     * Returns the handler of <i>Cancel</i> on a file's transfer.
+     *
+     * @return the handler, null for none
+     * @since 1.1.0-RC3
+     */
+    public final Consumer<ChatFile> getOnCancel() {
+        return onCancel.get();
+    }
+
+    /**
+     * Sets the handler of <i>Cancel</i> on a file's transfer.
+     *
+     * @param handler the handler, given the host's file; null for none
+     * @since 1.1.0-RC3
+     */
+    public final void setOnCancel(Consumer<ChatFile> handler) {
+        onCancel.set(handler);
+    }
+
+    /**
+     * The handler of <i>Try again</i> on a file whose transfer {@linkplain ChatTransfer.Failed failed}, given the host's
+     * file. The host starts the transfer anew and sets the file's state. <i>Try again</i> is disabled while the
+     * connection is not there. Null, the default, shows no <i>Try again</i>.
+     *
+     * @return the property of the retry handler
+     * @since 1.1.0-RC3
+     */
+    public final ObjectProperty<Consumer<ChatFile>> onRetryProperty() {
+        return onRetry;
+    }
+
+    /**
+     * Returns the handler of <i>Try again</i> on a failed transfer.
+     *
+     * @return the handler, null for none
+     * @since 1.1.0-RC3
+     */
+    public final Consumer<ChatFile> getOnRetry() {
+        return onRetry.get();
+    }
+
+    /**
+     * Sets the handler of <i>Try again</i> on a failed transfer.
+     *
+     * @param handler the handler, given the host's file; null for none
+     * @since 1.1.0-RC3
+     */
+    public final void setOnRetry(Consumer<ChatFile> handler) {
+        onRetry.set(handler);
+    }
+
+    /**
+     * The handler of the close button on the card of a file the reader sent that was not sent, its transfer
+     * {@linkplain ChatTransfer.Cancelled cancelled} or {@linkplain ChatTransfer.Failed failed}, given the host's file.
+     * The host takes the file out of the room's {@linkplain ChatRoom#getUploads() uploads}, which takes its card away.
+     * Null, the default, shows no close button.
+     *
+     * @return the property of the dismiss handler
+     * @since 1.1.0-RC3
+     */
+    public final ObjectProperty<Consumer<ChatFile>> onDismissProperty() {
+        return onDismiss;
+    }
+
+    /**
+     * Returns the handler of the close button on the card of a file that was not sent.
+     *
+     * @return the handler, null for none
+     * @since 1.1.0-RC3
+     */
+    public final Consumer<ChatFile> getOnDismiss() {
+        return onDismiss.get();
+    }
+
+    /**
+     * Sets the handler of the close button on the card of a file that was not sent.
+     *
+     * @param handler the handler, given the host's file; null for none
+     * @since 1.1.0-RC3
+     */
+    public final void setOnDismiss(Consumer<ChatFile> handler) {
+        onDismiss.set(handler);
+    }
+
+    /**
+     * How the reader sends files: the paperclip's choice and the drop onto the view, and the seams of the tests for
+     * both.
+     */
+    FileSending fileSending() {
+        return fileSending;
+    }
+
+    /**
+     * The conversation under the header: the list of the messages, and after them the cards of the files the reader
+     * sends, which take at most half of its height.
+     */
+    private BorderPane conversation() {
+        BorderPane conversation = new BorderPane(messages);
+        conversation.setBottom(uploads);
+        uploads.maxHeightProperty().bind(conversation.heightProperty().multiply(UPLOADS_SHARE));
+        return conversation;
+    }
+
     // --- Deleting ----------------------------------------------------------------------------------------------------
 
     /**
@@ -490,6 +692,7 @@ public class ChatView extends StackPane {
         noRoom.setVisible(room == null);
         header.show(room);
         input.show(room);
+        uploads.show(room);
         messages.setItems(room == null ? FXCollections.emptyObservableList() : room.getMessages());
         watchMessages(room);
         older.open(room);
