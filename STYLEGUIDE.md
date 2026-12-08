@@ -784,6 +784,222 @@ A header button of the application's own is an `icon-button` with a Bootstrap ic
 in a tab's `getHeaderButtons()` or a content's `SideBarContent.getHeaderButtons()`: it takes the
 header's look without a rule of its own.
 
+**Chat list and chat view** (`ChatList`, `ChatView`, package `org.karthu.fx.chat`) — a chat in two
+components on one model. The list is the reader's conversations on a navigation tree, made to lie
+in a side bar's tab: a row per room with its avatar, its title and the unread count as a badge,
+folders as rows of their own with their icon, the name in bold and the unread sum, the tree's
+search field above, and the reader with *Show me online* at the bottom, above a divider. The view
+is one conversation on the surface: the header on the raised colour with a divider below, the
+messages as cards in a virtual list without frame, selection or hover, and the input below them,
+with the connection's notice above it while the connection is not there. A card holds the
+author's avatar, a line of the display name (bold) and the time (secondary), and the bubble with
+the text rendered as Markdown: others' cards on the left, their bubble on the raised colour in a
+1px frame, the reader's own on the right, their bubble on the accent's tint without frame. A
+bubble is as wide as its text needs, at most 72 % of the view's width, 94 % for a message with a
+code block (set in code); a deleted or unreadable message shows a dashed frame without fill. An
+avatar is a circle in one of eight colours, chosen by the person's id, with the initials in white;
+a group's is the group symbol on the accent's tint. A presence dot is filled in the status colour
+while its person is online and a hollow ring while not. Rules in `base.css` under *Chat list* and
+*Chat view*. The avatars' colours are tokens of their own (section 2, *Chat*):
+`-fx-chat-avatar-1-color` to `-fx-chat-avatar-8-color` (the circles) and
+`-fx-chat-avatar-text-color` (the initials), the same in both schemes. Every other colour is a
+theme token: `-fx-surface-color` (the view, the input, the tab *Files*, the drop frame, the ring
+of the list's presence dots), `-fx-raised-color` (the header, the search bar, others' bubbles,
+the ring of the header's presence dots), `-fx-row-divider-color` (the lines below the header and
+the search bar and above the reader in the list), `-fx-control-border` (a bubble's frame, a
+placeholder's dashed frame, the frame of the switch *Text* / *Code*), `-fx-accent-tint-color`
+(the reader's bubbles, a group's circle), `-fx-accent-color` (the unread badges, a group's
+symbol, the rules of *New messages*, the shown tab's bar, the send button, a file's icon, the drop
+frame, where a dragged row would go, the frame of the card with the keyboard focus, the settings
+and paperclip icons under the pointer), `-fx-accent-hover-color` (the send button under the
+pointer), `-fx-accent-text-color` (a badge's count, the send icon), `-fx-link-color` (*New
+messages*), `-fx-status-normal` (a presence dot while online), `-fx-status-paused` (a transfer
+that waits for the connection), `-fx-status-error` (why a text or a file was not sent, or a file
+not saved), `-fx-danger-border` (an upload that was not sent), `-fx-danger-text-hover-color` (the
+trash under the pointer), `-fx-warning-bg` and `-fx-warning-text` (the connection notice; the
+mark *Not verified* in `-fx-warning-text`), `-fx-markdown-search-current-color` and
+`-fx-markdown-search-current-text-color` (a file's name that holds the search's current hit),
+`-fx-hover-color` (a folder's row a drop would go into, a side of the switch under the pointer),
+`-fx-button-color` (the switch's chosen side), `-fx-selection-text-color` (a selected row of the
+files' table), `-fx-text-color` and `-fx-text-secondary-color`. The labels in the list's cells
+set the fill of their `.text`, since the theme's rule for every text of a list cell would win
+over their text fill. The style classes and pseudo-classes are a public contract, also listed in
+the classes' JavaDoc: renaming one is a breaking change.
+
+The list, beside the navigation tree's own classes:
+
+| Style class | On | Look |
+|---|---|---|
+| `chat-list` | the list, a `VBox`: the navigation tree, then the reader at the bottom | no look of its own; it lies on the side bar's panel |
+| `chat-list-tree` | its navigation tree, a `NavigationTree` (keeps the tree's classes), which grows | the navigation tree's; a row (a `tree-cell`) with padding `4 12 4 8` instead of the tree's `6 12 6 8` |
+| `chat-list-row` | what a room's row shows, an `HBox`: the picture, the title, the unread badge at the end | spacing 8 |
+| `chat-list-picture` | the avatar with its presence dot at the bottom right, a `StackPane`, in a room's row (the dot for a direct conversation only) and in `chat-me` | no look of its own |
+| `chat-list-title` | a room's title or a folder's name, a highlight node of the search field, also `navigation-tree-text`; a long title wraps | the navigation tree's text; a folder's name bold |
+| `chat-unread` | the badge of a room's unread count or a folder's unread sum, a `Label`, shown while positive | 11px bold `-fx-accent-text-color` on `-fx-accent-color`, radius 9, padding `1 6`, at least 18 wide, centred |
+| `chat-list-folder` | what a folder's row shows, an `HBox`: the icon, the name, the unread sum | spacing 8 |
+| `chat-list-folder-icon` | a folder's icon, Bootstrap `FOLDER`, `FOLDER2_OPEN` while unfolded, also `navigation-tree-icon` | the navigation tree's icon: 14px `-fx-text-secondary-color`, `-fx-accent-color` on the selected row |
+| `chat-drop-before`, `chat-drop-into` | on the row, the `tree-cell`, a dragged row would go before or into | before: a 2px `-fx-accent-color` line along the row's top; into: a 1px `-fx-accent-color` frame around the row on `-fx-hover-color` |
+| `chat-drop-end` | on the tree view while a dragged row would go to the end of the top level | a 1px `-fx-accent-color` frame around the rows |
+| `chat-new-folder` | the folder button, the first header button, a `Button` beside `icon-button`, Bootstrap `FOLDER_PLUS`, not focus traversable | icon 14px in `-fx-text-secondary-color`, `-fx-text-color` under the pointer, as the tree's *Expand all* and *Collapse all*, also outside a side bar's header |
+| `chat-list-menu` | the rows' context menu, a `ContextMenu` | the theme's context menu |
+| `chat-me` | the reader at the bottom, an `HBox`: the picture, the names, the switch | padding `10 12`, spacing 10, a 1px `-fx-row-divider-color` line above; the initials 12px |
+| `chat-me-names` | the reader's name over the switch's label, a `VBox` | spacing 1 |
+| `chat-me-name` | the reader's display name, a `Label` | 13px bold `-fx-text-color` |
+| `chat-show-me-online` | *Show me online*, the switch's `Label` | 11.5px `-fx-text-secondary-color` |
+| `chat-online-switch` | the switch, a `ToggleSwitch`; disabled while the connection is not there or the reader is not known | the theme's toggle switch |
+
+Avatars and presence dots, in both components; their sizes are set in code:
+
+| Style class | On | Look |
+|---|---|---|
+| `chat-avatar` | an avatar, a `StackPane` of the circle, the initials and the group symbol: 28px in a list's row, 32px in `chat-me` and on a card, 36px in the header | no look of its own |
+| `chat-avatar-1` … `chat-avatar-8` | on a person's avatar, the colour chosen by the person's id | the circle in `-fx-chat-avatar-1-color` … `-fx-chat-avatar-8-color` |
+| `chat-avatar-group` | on a group's avatar | the circle in `-fx-accent-tint-color`, the symbol 16px in `-fx-accent-color`, 14px in the list |
+| `chat-avatar-circle` | the circle, a `Circle` | filled by the avatar's colour class |
+| `chat-initials` | the initials of the display name, a `Label` | bold `-fx-chat-avatar-text-color`: 11px in the list's rows, 12px in `chat-me` and in the view |
+| `chat-avatar-icon` | the group symbol, Bootstrap `PEOPLE_FILL`, shown on a group's avatar only | see `chat-avatar-group` |
+| `chat-presence` | a presence dot, a `Region`: 10px on the list's avatars, 12px on the header's, 8px before a member's name in the header | radius 20; on an avatar a hollow `-fx-text-secondary-color` ring inside a 2px ring of what it lies on, `-fx-surface-color` in the list, `-fx-raised-color` in the header; before a member's name a 1.5px hollow ring alone |
+
+The view and its header:
+
+| Style class | On | Look |
+|---|---|---|
+| `chat-view` | the view, a `StackPane` | `-fx-surface-color` |
+| `chat-no-room` | *Choose a conversation*, a `Label` in the middle while no room is open | 14px `-fx-text-secondary-color` |
+| `chat-room` | the open room, a `BorderPane`: the header, below it the conversation (the search bar, the list, the uploads) or the tab *Files* | no look of its own |
+| `chat-header` | the header, an `HBox`: the picture, the names, the tabs, the settings button at the end | padding `10 16`, spacing 10, `-fx-raised-color`, a 1px `-fx-row-divider-color` line below |
+| `chat-header-picture` | the room's avatar with, for a direct conversation, the presence dot at its bottom right, a `StackPane` | no look of its own |
+| `chat-header-names` | the title and the line under it, a `VBox` | spacing 2 |
+| `chat-title` | the room's title, a `Label` | 15px bold `-fx-text-color` |
+| `chat-subtitle` | the line under the title, a `Label`: *Online* or *Offline* for a direct conversation, *Only you* for the personal one | 11.5px `-fx-text-secondary-color` |
+| `chat-members` | a group's members besides the reader, a `Label` whose graphic is the member line, every name in its tooltip | no look of its own |
+| `chat-member-line` | the member line, an `HBox`: up to three names, else the first two and `chat-more-members` | spacing 6 |
+| `chat-member` | a member's name, a `Label` with the presence dot as its graphic | 11.5px `-fx-text-secondary-color`, 4px between dot and name |
+| `chat-more-members` | *and 4 more*, a `Label` | 11.5px `-fx-text-secondary-color` |
+| `chat-tabs` | the tabs after the names, an `HBox` | spacing 4, 12px in from the names |
+| `chat-tab` | a tab, a `ToggleButton` with its text, the key of its command in the tooltip once the commands are registered (*Files (Ctrl+Shift+2)*); `:selected` while it is shown | plain text in `-fx-text-secondary-color`, `-fx-text-color` under the pointer, no frame, no radius, padding `4 10 3 10`, a transparent 3px bar below; `:selected` bold `-fx-text-color` on a `-fx-accent-color` bar |
+| `chat-tab-chat`, `chat-tab-files` | the tabs *Chat* and *Files* | no look of their own |
+| `chat-settings-button` | the settings button at the header's end, a `Button` beside `icon-button`, tooltip *Chat settings*, not focus traversable; shown while the view has `onSave` | the theme's icon button |
+| `chat-settings-icon` | its icon, Bootstrap `GEAR` | 16px `-fx-text-secondary-color`, `-fx-accent-color` under the pointer |
+
+The messages and the search:
+
+| Style class | On | Look |
+|---|---|---|
+| `chat-messages` | the list of the messages, a `ListView` (keeps `list-view`) | `-fx-surface-color`, no frame, no padding, also focused; its cells transparent, without padding, also under the pointer and focused |
+| `chat-message-cell` | a row of the list, a `ListCell`: the older row on the first, the unread line where it applies, the card; never `:selected` | no look of its own; in the focused list the card of the focused row in a 1px `-fx-accent-color` frame, radius 6 |
+| `chat-message-menu` | the cards' context menu, the list's `ContextMenu`: *Copy text*, *Delete* | the theme's context menu |
+| `chat-older` | the row above the oldest loaded message and in an empty room's list, an `HBox`, centred: *Loading older messages ...*, *Could not load older messages* with *Try again*, or *This is the start of the conversation* | padding `10 16 6 16`, spacing 10 |
+| `chat-older-text` | the row's text, a `Label` | 11.5px `-fx-text-secondary-color` |
+| `chat-older-retry` | *Try again*, a `Button`, shown while the row is `:failed` | the theme's button |
+| `chat-unread-line` | the line *New messages* above the first unread message, an `HBox` | padding `8 16 2 16`, spacing 10 |
+| `chat-unread-text` | *New messages*, a `Label` between the rules | 11px bold `-fx-link-color` |
+| `chat-unread-rule` | a rule on either side, a `Region` that grows | 1px high, `-fx-accent-color` |
+| `chat-search` | the search's bar above the list, an `HBox`, shown while the search is open | padding `6 16`, spacing 8, `-fx-raised-color`, a 1px `-fx-row-divider-color` line below |
+| `chat-search-field` | the search field, a `SearchInput` (keeps its own classes), at most 420 wide (set in code) | the search input's |
+| `chat-search-count` | its counter (*3 of 12*), a `Label`, an own control of the field, also `form-search-count`; `:no-match` without hits | the search input's counter |
+| `chat-search-older-match`, `chat-search-newer-match` | its arrows, Bootstrap `CHEVRON_UP` and `CHEVRON_DOWN`, own controls of the field with the look of its icons; disabled without hits | the search input's trailing icons |
+| `chat-search-status` | the line beside the field, a `Label`: *Searching older messages ...*, why a page failed, or that it searched to the start | 11.5px `-fx-text-secondary-color` |
+| `chat-search-older`, `chat-search-stop` | *Search older messages* and *Stop*, `Button`s, each shown while it has something to do | the theme's button |
+| `chat-search-close` | the close button, a `Button` beside `icon-button`, Bootstrap `X`, not focus traversable | the theme's icon button |
+
+The cards:
+
+| Style class | On | Look |
+|---|---|---|
+| `chat-card` | a message's card, a `Region`: the avatar (left, or right while `:own`), and beside it the card's line over the bubble, with the trash beside the reader's bubble | padding `6 16` |
+| `chat-card-header` | the card's line, an `HBox`: the name, the time, the mark *Not verified* | spacing 8 |
+| `chat-name` | the author's display name, a `Label`, the full name and the person name in its tooltip | 12px bold `-fx-text-color` |
+| `chat-time` | the time, with the date for a message of another day, a `Label` | 11px `-fx-text-secondary-color` |
+| `chat-not-verified` | *Not verified*, a `Label` with the icon, the note in its tooltip; shown while the message is not verified | 11px bold `-fx-warning-text`, 4px between icon and text |
+| `chat-not-verified-icon` | its icon, Bootstrap `SHIELD_EXCLAMATION` | 12px `-fx-warning-text` |
+| `chat-bubble` | the bubble, a `StackPane` holding the text, a file's card with the text under it, or the placeholder; `:placeholder` while it shows the placeholder | a 1px `-fx-control-border` frame on `-fx-raised-color`, radius 8; in an `:own` card `-fx-accent-tint-color` without frame, radius 8 |
+| `chat-text` | the message's text, a `MarkdownView` as high as its text, without zoom bar | transparent, no padding; its document padding `7 10`, spacing 6 |
+| `chat-placeholder` | the placeholder of a deleted or unreadable message, a `Label` with the icon | italic `-fx-text-secondary-color`, 6px between icon and text |
+| `chat-placeholder-icon` | its icon, Bootstrap `TRASH` for a deleted message, `LOCK` for an unreadable one | 13px `-fx-text-secondary-color` |
+| `chat-delete-button` | the trash beside the reader's bubble, a `Button` beside `icon-button`, Bootstrap `TRASH`, tooltip *Delete for everyone*, not focus traversable; shown while the pointer is on the card or the card has the keyboard focus, and the view has `onDelete` | icon 14px `-fx-text-secondary-color`, `-fx-danger-text-hover-color` under the pointer |
+
+Files: a file's card, the uploads after the list, and the frame of a drop:
+
+| Style class | On | Look |
+|---|---|---|
+| `chat-file` | a file's card in a bubble, an `HBox`: the icon, the lines, the actions; `:waiting`, `:not-sent`, `:not-saved` by the transfer's state | padding `10 12`, spacing 12 |
+| `chat-file-icon` | the icon of the file's type, one of Bootstrap's `FILE_EARMARK` icons | 28px `-fx-accent-color` |
+| `chat-file-lines` | the name, the bar and the line of the state, a `VBox` | spacing 4 |
+| `chat-file-name` | the file's name, a `Label`; `:search-current` while it holds the search's current hit | bold `-fx-text-color` |
+| `chat-file-progress` | the bar of a transfer that moves or waits for the connection, a `ProgressBar` | the theme's progress bar |
+| `chat-file-info` | the line of the state, a `Label`: the size and the type, the transfer's state, or *Saved to* and the folder, a reason or the saved file's path in its tooltip | 11.5px `-fx-text-secondary-color` |
+| `chat-file-actions` | the actions at the card's end, an `HBox` | spacing 6 |
+| `chat-file-action` | every action with a text, a `Button` | padding `3 10`, 12px |
+| `chat-file-cancel`, `chat-file-retry`, `chat-file-open`, `chat-file-show`, `chat-file-save` | *Cancel*, *Try again*, *Open*, *Show in folder* and *Save*, each a `chat-file-action`, shown while the state offers it and the view has its handler | no look of their own |
+| `chat-file-dismiss` | the close button of an upload that was not sent, a `Button` beside `icon-button`, Bootstrap `X`, not focus traversable | icon 16px `-fx-text-secondary-color`, `-fx-text-color` under the pointer |
+| `chat-uploads` | the uploads after the list, a `ScrollPane` of at most half the conversation's height (set in code), shown while the room has uploads | transparent, no frame, no padding, also focused, its viewport too |
+| `chat-upload-cards` | the uploads' cards, a `VBox` | no look of its own |
+| `chat-upload` | an upload's card, a `chat-card` that is always `:own`, the sender's avatar on the right; `:not-sent` while its file was not sent | the card's; `:not-sent` its bubble without fill in a dashed `-fx-danger-border` frame, radius 8 |
+| `chat-drop-frame` | the frame over the conversation while files are dragged onto it, a `StackPane` | `-fx-surface-color` at opacity 0.95, a dashed 2px `-fx-accent-color` frame (segments 10, 6), radius 10, 10 in from the edges |
+| `chat-drop-content` | its content, a `VBox`, centred | spacing 6, padding 24 |
+| `chat-drop-icon` | the icon, Bootstrap `UPLOAD` | 40px `-fx-accent-color` |
+| `chat-drop-title` | what a drop does, a `Label` | 17px bold `-fx-text-color`, centred |
+| `chat-drop-names` | the files' names, a `Label` | 12px `-fx-text-color`, padding 8 on top, centred |
+| `chat-drop-folders` | the folders a drop leaves out, a `Label` | `-fx-text-secondary-color`, centred |
+
+The tab *Files*:
+
+| Style class | On | Look |
+|---|---|---|
+| `chat-files` | the tab *Files*, a `VBox`: the toolbar, the table, the storage line | padding `12 16`, spacing 10, `-fx-surface-color` |
+| `chat-files-toolbar` | the toolbar, an `HBox`: the search field, *Share a file* | spacing 10 |
+| `chat-files-search` | the search field, a `SearchInput` (keeps its own classes) | the search input's, at most 360 wide |
+| `chat-files-share` | *Share a file*, a `Button` with its icon; disabled without `onSendFiles` or while the connection is not there | the theme's button |
+| `chat-files-share-icon` | its icon, Bootstrap `UPLOAD` | 14px `-fx-text-color` |
+| `chat-files-table` | the table of the room's files, a `TableView` | the theme's table |
+| `chat-files-name`, `chat-files-sender`, `chat-files-date`, `chat-files-size`, `chat-files-state` | the columns *Name*, *Sent by*, *Shared on*, *Size* and *State*, on the column, its header and its cells | no look of their own |
+| `chat-files-placeholder` | the table's placeholder, a `Label`: *No files in this conversation yet*, or *No file matches the search* | `-fx-text-secondary-color` |
+| `chat-storage` | the storage line (*9.8 GB of 50 GB used*), a `Label`, shown while the model knows the use and the limit | 11.5px `-fx-text-secondary-color` |
+| `chat-files-name-box` | a name cell's content, an `HBox`: the icon, the name | spacing 8 |
+| `chat-files-icon` | the icon of the file's type in a name cell | 16px `-fx-accent-color`; `-fx-selection-text-color` in a selected row |
+| `chat-file-row` | on the `chat-file` in a state cell, without icon and name: the bar, the line, the actions in one line | padding 0, spacing 8; the bar 90 wide, at least 60; its actions padding `1 8`, 11.5px; in a selected row the line in `-fx-selection-text-color` |
+
+The room's settings, the connection's notice and the input:
+
+| Style class | On | Look |
+|---|---|---|
+| `chat-settings` | the dialog of a room's settings, a `VBox` with the classes of a `CustomDialog` (`custom-dialog` and its parts), 440 wide (set in code), in a window of its own | the custom dialog's |
+| `chat-settings-label` | *Save files*, a `Label`, also `custom-dialog-header-text` | the custom dialog's header text |
+| `chat-settings-ask`, `chat-settings-folder` | *Ask each time* and *Into this folder*, `RadioButton`s | the theme's radio button |
+| `chat-settings-path` | the folder field, a `PathInput` (keeps its own classes), enabled only for *Into this folder* | the path input's |
+| `chat-settings-cancel`, `chat-settings-ok` | *Cancel* and *OK*, `Button`s, also `custom-dialog-button`; *OK* the default button, also `primary-button` | the custom dialog's buttons; *OK* the primary button |
+| `chat-notice` | the notice of the connection above the input, a `Label` with the state's icon and text, across the view; shown while the connection is not there | `-fx-warning-text` on `-fx-warning-bg`, padding `6 16`, 8px between icon and text |
+| `chat-notice-icon` | its icon: Bootstrap `WIFI_OFF`, `CLOUD_SLASH`, `HOURGLASS_SPLIT` or `SLASH_CIRCLE` by the state | 15px `-fx-warning-text` |
+| `chat-input` | the input below the list, a `VBox`: the text area, the status line, the tools; `:code` while its switch is on *Code* | padding `8 16 12 16`, spacing 6, `-fx-surface-color` |
+| `chat-input-text` | the text area, a `TextArea` that wraps, in the font of code while `:code` (set in code) | 76 high, three lines in either font |
+| `chat-input-status` | the line under the text, a `Label`: *Sending ...*, or why a text was not sent while `:failed` | 12px `-fx-text-secondary-color`, padding `0 4` |
+| `chat-input-tools` | the row under it, an `HBox`: the switch, the language, the hint, the paperclip, the send button at the end | spacing 8 |
+| `chat-mode` | the switch *Text* / *Code*, an `HBox` of two joined `ToggleButton`s, always one of them chosen | one 1px `-fx-control-border` frame, radius 4 at the ends; a side 12px `-fx-text-secondary-color` on `-fx-surface-color`, padding `3 10`, `-fx-hover-color` under the pointer; the chosen side bold `-fx-text-color` on `-fx-button-color`; icons 13px in the side's text colour |
+| `chat-mode-text`, `chat-mode-code` | the sides *Text*, Bootstrap `FONTS`, and *Code*, Bootstrap `CODE_SLASH` | radius 4 on their outer corners; *Code* closes the frame on the right |
+| `chat-language` | the choice of the code's language, a `ComboBox`, shown while the switch is on *Code* | 12px |
+| `chat-input-hint` | *Enter sends, Shift+Enter makes a new line*, a `Label` | 11px `-fx-text-secondary-color` |
+| `chat-attach` | the paperclip, a `Button` beside `icon-button`, not focus traversable; disabled without `onSendFiles` | the theme's icon button |
+| `chat-attach-icon` | its icon, Bootstrap `PAPERCLIP` | 16px `-fx-text-secondary-color`, `-fx-accent-color` under the pointer |
+| `chat-send` | the send button, a `Button` beside `icon-button`, not focus traversable; disabled without `onSend` or a text | `-fx-accent-color`, `-fx-accent-hover-color` under the pointer, radius 6, padding `5 12` |
+| `chat-send-icon` | its icon, the Bootstrap `CURSOR_FILL` turned to a paper plane | 15px `-fx-accent-text-color` |
+
+| Pseudo-class | On | Look |
+|---|---|---|
+| `:online` | `chat-presence`, while its person is online | filled in `-fx-status-normal`; on an avatar inside the ring of what it lies on, before a member's name without ring |
+| `:selected` | `chat-tab`, while it is shown; never on `chat-message-cell` | bold `-fx-text-color` on a 3px `-fx-accent-color` bar |
+| `:own` | `chat-card`, the reader's own, its avatar on the right (set in code); always on `chat-upload` | the bubble `-fx-accent-tint-color` without frame, radius 8 |
+| `:placeholder` | `chat-bubble`, while it shows the placeholder of a deleted or unreadable message | transparent, a dashed 1px `-fx-control-border` frame (segments 5, 4), radius 8, padding `6 12` |
+| `:loading`, `:failed`, `:start` | `chat-older`, by what it says | no look of their own |
+| `:no-match` | `chat-search-count`, while the search has no hits | the search input's: `-fx-status-paused` |
+| `:search-current` | `chat-file-name`, while it holds the search's current hit | `-fx-markdown-search-current-text-color` on `-fx-markdown-search-current-color`, radius 3, padding `0 2` |
+| `:waiting` | `chat-file`, while its file waits for the connection | the bar and the line in `-fx-status-paused` |
+| `:not-sent` | `chat-file`, an upload that was not sent | the line in `-fx-status-error` |
+| `:not-sent` | `chat-upload`, while its file was not sent | the bubble without fill in a dashed 1px `-fx-danger-border` frame (segments 5, 4), radius 8 |
+| `:not-saved` | `chat-file`, a file whose save failed | the line in `-fx-status-error` |
+| `:code` | `chat-input`, while its switch is on *Code* | no look of its own: the text area takes the font of code in code |
+| `:failed` | `chat-input-status`, while it says why a text was not sent | `-fx-status-error` |
+
 **Form fields** (package `org.karthu.fx.form`) — a collection of standardized form inputs that
 look and behave alike: text, password, number (with spinner arrows), combo, editable combo, text
 area, path and cron, each in the same shell, and the form row that holds any of them. Every input

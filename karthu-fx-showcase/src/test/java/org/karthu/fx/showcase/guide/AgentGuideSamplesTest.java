@@ -38,6 +38,15 @@ import javafx.stage.Window;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.karthu.fx.chat.ChatFile;
+import org.karthu.fx.chat.ChatLayout;
+import org.karthu.fx.chat.ChatList;
+import org.karthu.fx.chat.ChatMessage;
+import org.karthu.fx.chat.ChatModel;
+import org.karthu.fx.chat.ChatPerson;
+import org.karthu.fx.chat.ChatRoom;
+import org.karthu.fx.chat.ChatRoomKind;
+import org.karthu.fx.chat.ChatView;
 import org.karthu.fx.command.Command;
 import org.karthu.fx.command.CommandContext;
 import org.karthu.fx.command.CommandGroup;
@@ -92,12 +101,16 @@ import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Base64;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CompletionStage;
 import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutionException;
 import java.util.concurrent.TimeUnit;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -720,6 +733,178 @@ class AgentGuideSamplesTest {
         keptWidth = width;
         keptTabId = tabId;
         keptCollapsed = collapsed;
+    }
+
+    @Test
+    @DisplayName("Chat: the list in a side bar tab with the sum of the unread counts, the view with every handler on "
+            + "the application's backend, the open room marked read, the view's commands")
+    void chat() throws Exception {
+        onFxThread(() -> {
+            ChatModel model = new ChatModel();
+            ChatPerson lena = new ChatPerson("lena", "Lena", "Lena Brandt");
+            ChatPerson anna = new ChatPerson("anna", "Anna", "Anna Keller");
+            anna.setOnline(true);
+            ChatRoom withAnna = new ChatRoom("room-17", ChatRoomKind.DIRECT, "Anna");
+            withAnna.getMembers().addAll(lena, anna);
+            withAnna.getMessages().add(
+                    new ChatMessage(41, anna, Instant.parse("2026-12-08T09:15:00Z"), "The **plan** is ready."));
+            withAnna.setHasOlder(true);
+            withAnna.setUnreadCount(1);
+            model.setMe(lena);
+            model.getRooms().add(withAnna);
+            model.setLayout(storedChatLayout());
+
+            IntegerProperty unread = new SimpleIntegerProperty();
+            InvalidationListener sumUnread = observable -> unread.set(
+                    model.getRooms().stream().mapToInt(ChatRoom::getUnreadCount).sum());
+            for (ChatRoom room : model.getRooms()) {
+                room.unreadCountProperty().addListener(sumUnread);
+            }
+            sumUnread.invalidated(null);
+            SideBarTab chats = new SideBarTab("chats", "Chats", BootstrapIcons.CHAT_DOTS, new ChatList(model));
+            chats.badgeProperty().bind(unread);
+            chats.badgeTextFormatProperty().bind(model.getTexts().unreadTextProperty());
+            SideBar sideBar = new SideBar();
+            sideBar.setMenuButtonVisible(false);
+            sideBar.getTabs().add(chats);
+
+            ChatView view = new ChatView(model);
+            view.setOnSend((room, markdown) -> backend.send(room, markdown));
+            view.setOnLoadOlder(room -> backend.loadOlder(room));
+            view.setOnSendFiles((room, paths) -> paths.forEach(path -> backend.upload(room, path)));
+            view.setOnCancel(file -> backend.cancel(file));
+            view.setOnRetry(file -> backend.retry(file));
+            view.setOnDismiss(file -> model.getOpenRoom().getUploads().remove(file));
+            view.setOnSave((file, path) -> backend.download(file, path));
+            view.setOnOpenFile(file -> openOnDesktop(file.getSavedTo()));
+            view.setOnShowInFolder(file -> openOnDesktop(file.getSavedTo().getParent()));
+            view.setOnDelete(message -> backend.delete(message));
+            view.setOnOpenLink(address -> openLink(address));
+
+            model.openRoomProperty().addListener((observable, before, room) -> {
+                if (room != null && room.getUnreadCount() > 0) {
+                    backend.markRead(room);
+                    room.setUnreadCount(0);
+                }
+            });
+            model.showMeOnlineProperty().addListener((observable, before, show) -> backend.showMeOnline(show));
+            model.layoutProperty().addListener((observable, before, layout) -> storeChatLayout(layout));
+
+            BorderPane window = new BorderPane(view);
+            window.setLeft(sideBar);
+            Scene scene = new Scene(window, 1100, 700);
+            ThemeManager.apply(scene);
+            CommandRegistry registry = new CommandRegistry(scene);
+            view.registerCommands(registry, registry.addGroup("chat", "Chat"), "chat");
+
+            window.applyCss();
+            window.layout();
+            assertEquals(1, chats.getBadge(), "the sum of the rooms' unread counts");
+            ToggleButton chatsButton = (ToggleButton) sideBar.lookup(".side-bar-tab");
+            assertEquals("Chats, 1 unread", chatsButton.getAccessibleText(), "the badge's count for a screen reader");
+            assertEquals(List.of("chat.search", "chat.show.chat", "chat.show.files"),
+                    registry.getCommands().stream().map(Command::getId).toList());
+            model.setOpenRoom(withAnna);
+            assertTrue(backend.calls.contains("read room-17"), "the application marked the opened room read");
+            assertEquals(0, chats.getBadge());
+            view.getOnSend().apply(withAnna, "Thanks!");
+            assertTrue(backend.calls.contains("send room-17 Thanks!"));
+            model.setShowMeOnline(true);
+            assertTrue(backend.calls.contains("online true"), "the application sent the reader's switch");
+            model.getTexts().setUnreadText("{0} ungelesen");
+            withAnna.setUnreadCount(3);
+            assertEquals("Chats, 3 ungelesen", chatsButton.getAccessibleText(), "the badge follows the texts");
+            assertSame(ChatLayout.EMPTY, model.getLayout(), "the stored layout, empty the first time");
+        });
+    }
+
+    /** Stands for the application's connection to its chat server: it notes what the application asked of it. */
+    private final ChatBackend backend = new ChatBackend();
+
+    /** Stands for the application's own storage of the chat list's layout: empty the first time. */
+    private static ChatLayout storedChatLayout() {
+        return ChatLayout.EMPTY;
+    }
+
+    /** Stands for the application's own storage of the chat list's layout. */
+    private void storeChatLayout(ChatLayout layout) {
+        backend.calls.add("layout " + layout.entries().size());
+    }
+
+    /** Stands for the desktop opening a file or a folder. */
+    private void openOnDesktop(Path path) {
+        backend.calls.add("open " + path);
+    }
+
+    /** Stands for the desktop opening a link, after the application's own checks. */
+    private void openLink(String address) {
+        backend.calls.add("link " + address);
+    }
+
+    /** A chat server's connection, as the sample calls it: each call is noted, the stages complete at once. */
+    private static final class ChatBackend {
+
+        private final List<String> calls = new ArrayList<>();
+
+        CompletionStage<Void> send(ChatRoom room, String markdown) {
+            calls.add("send " + room.getId() + " " + markdown);
+            return CompletableFuture.completedFuture(null);
+        }
+
+        CompletionStage<Void> loadOlder(ChatRoom room) {
+            calls.add("older " + room.getId());
+            room.setHasOlder(false);
+            return CompletableFuture.completedFuture(null);
+        }
+
+        void upload(ChatRoom room, Path path) {
+            calls.add("upload " + room.getId() + " " + path.getFileName());
+        }
+
+        void cancel(ChatFile file) {
+            calls.add("cancel " + file.getName());
+        }
+
+        void retry(ChatFile file) {
+            calls.add("retry " + file.getName());
+        }
+
+        void download(ChatFile file, Path path) {
+            calls.add("save " + file.getName() + " " + path);
+        }
+
+        void delete(ChatMessage message) {
+            calls.add("delete " + message.getNumber());
+        }
+
+        void markRead(ChatRoom room) {
+            calls.add("read " + room.getId());
+        }
+
+        void showMeOnline(boolean show) {
+            calls.add("online " + show);
+        }
+    }
+
+    /** Runs a sample on the JavaFX application thread, as an application builds its window there, and waits. */
+    private static void onFxThread(Runnable sample) throws Exception {
+        CompletableFuture<Void> done = new CompletableFuture<>();
+        Platform.runLater(() -> {
+            try {
+                sample.run();
+                done.complete(null);
+            } catch (Throwable failure) {
+                done.completeExceptionally(failure);
+            }
+        });
+        try {
+            done.get(1, TimeUnit.MINUTES);
+        } catch (ExecutionException failed) {
+            if (failed.getCause() instanceof Error error) {
+                throw error;
+            }
+            throw failed;
+        }
     }
 
     /** Compiled only: the dialog is a window. */

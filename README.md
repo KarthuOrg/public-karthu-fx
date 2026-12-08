@@ -13,8 +13,9 @@ them all.
 
 - **A demonstration.** It shows what JavaFX components built with an AI assistant look like:
   themed dialogs, a settings dialog, form inputs, a Markdown view, commands with keyboard
-  shortcuts the user can change, a side bar with a searchable navigation tree, and a few custom
-  controls, all in one theme with two colour schemes, Nebula Light and Nebula Dark.
+  shortcuts the user can change, a side bar with a searchable navigation tree, a chat of a
+  conversation list and a conversation view, and a few custom controls, all in one theme with two
+  colour schemes, Nebula Light and Nebula Dark.
 - **A showcase application.** Every component and every themed standard control has a page to
   click through, in either scheme: a switch in its toolbar chooses Light, Dark or System.
 - **Free to read and to copy from.** The licence is MIT-0: take what is useful, no attribution
@@ -77,6 +78,14 @@ collapsed to the stripe with a click, its width dragged at its edge, and its tab
 Alt+9 among the application's commands.
 Its ready-made content, `NavigationTree`, shows the application's own tree under a search field
 that narrows it to the hits and, once cleared, gives the tree back folded as the user left it.
+
+### A chat on the application's own backend
+
+`ChatList` shows the reader's conversations in folders of their own, with unread counts, in a side
+bar tab; `ChatView` shows one conversation: messages as Markdown with coloured code, an input for
+text or code, files sent and saved with their progress, a search, and a tab of the room's files.
+Both show one `ChatModel` that the application fills from its backend; what the reader does goes
+to the application's handlers.
 
 ## Have a look
 

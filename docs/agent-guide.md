@@ -45,6 +45,7 @@ Only these packages are API. Anything else in the jar is internal and not export
 | `org.karthu.fx.markdown` | `MarkdownView` and what an application plugs into it |
 | `org.karthu.fx.command` | `CommandRegistry`, `Command`, `Shortcut`, the `ShortcutsDialog` and `ShortcutsEditor` (from 1.1.0-RC2) |
 | `org.karthu.fx.sidebar` | `SideBar`, `SideBarTab`, `NavigationTree`, `OpenMode`, `SideBarContent` (from 1.1.0-RC2) |
+| `org.karthu.fx.chat` | `ChatList`, `ChatView` and their `ChatModel` of people, rooms, messages and files (from 1.1.0-RC3) |
 | `org.karthu.fx.dialog` | `CustomDialog` |
 | `org.karthu.fx.settings` | settings dialog and its model |
 | `org.karthu.fx.components` | `ToggleSwitch`, `TwinColumnSelector`, `KeyValueEditor` |
@@ -127,6 +128,42 @@ Keep these; most mistakes come from breaking one of them.
     the content's view options; everything else is an item of the tab's menu. The side bar adds the
     menu button and the hide button itself; where the menus would hold only *Hide*, leave the menu
     button out (`setMenuButtonVisible(false)`).
+21. **A chat is a `ChatList` and a `ChatView` on one `ChatModel`, which the application fills and
+    keeps, on the JavaFX Application Thread.** Create each person, room, message and file once and
+    change its properties as the backend reports, from the backend's threads through
+    `Platform.runLater`. The components store nothing and copy nothing: they show the
+    application's objects and hand the same objects to the handlers.
+22. **The chat components write only what the reader chose, for the application to send or
+    store:** the model's `openRoom` (mark the room read in the backend, then set its `unreadCount`
+    to 0), `showMeOnline` (send it), `layout` (store it for the account and set it again at start,
+    `ChatLayout.EMPTY` the first time), and a room's `saveMode` and `saveFolder` (store them for
+    the device and set them again at start).
+23. **Each handler of the `ChatView` is an action the application does in its backend, and the
+    outcome shows in the model.** The view does none of it itself; a handler not set leaves its
+    action off.
+    - `onSend`: send the Markdown into the room; the stage it returns fails with the reason the
+      reader sees.
+    - `onLoadOlder`: put the next page of older messages in front of the room's messages and set
+      `hasOlder`, then complete the stage.
+    - `onSendFiles`: send each path as a message of its own, its `ChatFile` in the room's `uploads`
+      with its transfer while it moves.
+    - `onCancel` and `onRetry`: stop a file's upload or save, or start it again.
+    - `onDismiss`: take a file that was not sent out of the room's `uploads`.
+    - `onSave`: save the file to the path, its transfer set while it moves, `savedTo` once saved.
+    - `onOpenFile` and `onShowInFolder`: open the saved file, or its folder, on the desktop.
+    - `onDelete`: delete the reader's message for everyone and set its `deletedAt`.
+    - `onOpenLink`: open the address, the application deciding whether and how.
+24. **A room's `files` holds every file of the room, the same `ChatFile` objects as its loaded
+    messages.** Fill it from the backend, also with the files of messages not loaded, add the file
+    of a new message and take out a deleted one's; never put a copy there, so that a transfer and
+    `savedTo` show alike in the conversation and in the tab *Files*.
+25. **The application sums the rooms' unread counts for the chat list's tab.** Bind the tab's
+    `badge` to the sum and its `badgeTextFormat` to `ChatTexts.unreadTextProperty()`, and leave the
+    side bar's menu button out.
+26. **The chat's dialogs open only in a window that shows.** The delete confirmation, a folder's
+    name and the room's settings open with `show()` over the components' window, and not while the
+    components lie in no showing window; the save dialog and the choice of files are the
+    platform's, modal to that window.
 
 ## 3. Which component for what
 
@@ -146,7 +183,7 @@ Keep these; most mistakes come from breaking one of them.
 | A field that searches the text of a `MarkdownView` | `SearchInput`, connected with `search(view)` |
 | A value that comes from a variable instead of being typed | the input's `FieldBinding` |
 | Rendered Markdown (help texts, release notes, documentation) | `MarkdownView` |
-| Short Markdown texts one below the other in a list, such as chat messages or comments, each as large as its text | `MarkdownView` with `setFitToContent(true)` |
+| Short Markdown texts one below the other in a list, such as comments, each as large as its text | `MarkdownView` with `setFitToContent(true)` |
 | A message, a question, a one-line text prompt | `CustomDialog` |
 | A settings window with categories | `SettingsDialog` with a `SettingsModel` |
 | On/off | `ToggleSwitch` |
@@ -158,6 +195,8 @@ Keep these; most mistakes come from breaking one of them.
 | Panels at the left or right edge of a window, one open at a time, collapsed to a stripe, as an IDE's tool windows | `SideBar` with `SideBarTab`s |
 | A tree of the application's entries with a search field, to open one, in a side bar or alone | `NavigationTree<T>` |
 | Header buttons, menu items or the focus of a panel's own content | `SideBarContent` |
+| A chat's conversations in the reader's folders, with unread counts, in a side bar tab | `ChatList` on a `ChatModel` |
+| One conversation of a chat: messages as Markdown, the input, files and their transfers, the search | `ChatView` on the same `ChatModel` |
 | Light, dark or the operating system's colour scheme | `ThemeManager.setAppearance(Appearance)` |
 | A colour of the application's own, in both schemes | a token of its own under `.root:light` and `.root:dark`; in code `ThemeManager.colorSchemeProperty()` |
 | Window position and size kept between runs | `ConfigService`, `WindowState` |
@@ -737,6 +776,84 @@ sideBar.collapsedProperty().addListener(keepLayout);
   `setBadgeTextFormat("{0} ungelesen")`, and the tree's `setExpandAllText`, `setCollapseAllText`
   and `setNoMatchesText`.
 
+### Chat
+
+```java
+ChatModel model = new ChatModel();
+ChatPerson lena = new ChatPerson("lena", "Lena", "Lena Brandt");
+ChatPerson anna = new ChatPerson("anna", "Anna", "Anna Keller");
+anna.setOnline(true);
+ChatRoom withAnna = new ChatRoom("room-17", ChatRoomKind.DIRECT, "Anna");
+withAnna.getMembers().addAll(lena, anna);
+withAnna.getMessages().add(
+        new ChatMessage(41, anna, Instant.parse("2026-12-08T09:15:00Z"), "The **plan** is ready."));
+withAnna.setHasOlder(true);
+withAnna.setUnreadCount(1);
+model.setMe(lena);
+model.getRooms().add(withAnna);
+model.setLayout(storedChatLayout());
+
+IntegerProperty unread = new SimpleIntegerProperty();
+InvalidationListener sumUnread = observable -> unread.set(
+        model.getRooms().stream().mapToInt(ChatRoom::getUnreadCount).sum());
+for (ChatRoom room : model.getRooms()) {
+    room.unreadCountProperty().addListener(sumUnread);
+}
+sumUnread.invalidated(null);
+SideBarTab chats = new SideBarTab("chats", "Chats", BootstrapIcons.CHAT_DOTS, new ChatList(model));
+chats.badgeProperty().bind(unread);
+chats.badgeTextFormatProperty().bind(model.getTexts().unreadTextProperty());
+SideBar sideBar = new SideBar();
+sideBar.setMenuButtonVisible(false);
+sideBar.getTabs().add(chats);
+
+ChatView view = new ChatView(model);
+view.setOnSend((room, markdown) -> backend.send(room, markdown));
+view.setOnLoadOlder(room -> backend.loadOlder(room));
+view.setOnSendFiles((room, paths) -> paths.forEach(path -> backend.upload(room, path)));
+view.setOnCancel(file -> backend.cancel(file));
+view.setOnRetry(file -> backend.retry(file));
+view.setOnDismiss(file -> model.getOpenRoom().getUploads().remove(file));
+view.setOnSave((file, path) -> backend.download(file, path));
+view.setOnOpenFile(file -> openOnDesktop(file.getSavedTo()));
+view.setOnShowInFolder(file -> openOnDesktop(file.getSavedTo().getParent()));
+view.setOnDelete(message -> backend.delete(message));
+view.setOnOpenLink(address -> openLink(address));
+
+model.openRoomProperty().addListener((observable, before, room) -> {
+    if (room != null && room.getUnreadCount() > 0) {
+        backend.markRead(room);
+        room.setUnreadCount(0);
+    }
+});
+model.showMeOnlineProperty().addListener((observable, before, show) -> backend.showMeOnline(show));
+model.layoutProperty().addListener((observable, before, layout) -> storeChatLayout(layout));
+
+BorderPane window = new BorderPane(view);
+window.setLeft(sideBar);
+Scene scene = new Scene(window, 1100, 700);
+ThemeManager.apply(scene);
+CommandRegistry registry = new CommandRegistry(scene);
+view.registerCommands(registry, registry.addGroup("chat", "Chat"), "chat");
+```
+
+- From 1.1.0-RC3 on. `backend` stands for the application's connection to its chat server. It
+  answers `send` and `loadOlder` with a stage that it completes on its own thread, and it changes
+  the model on the JavaFX Application Thread (`Platform.runLater`): a new message into the room's
+  `messages` and its file into `files`, a room's `unreadCount` while the room is not open, a file's
+  transfer and `savedTo`, a message's `deletedAt`, a person's `online`, the model's `connection`.
+  `storedChatLayout`, `storeChatLayout`, `openOnDesktop` and `openLink` stand for the
+  application's own settings and the desktop.
+- The list and the view share the model: a click on a row opens its room in the view. The view's
+  commands hold while the focus is in it: Ctrl+F searches the conversation, Ctrl+Shift+1 and
+  Ctrl+Shift+2 show the tabs *Chat* and *Files*. Register them once, before the registry gets the
+  user's keys back with `setChangedShortcuts`.
+- A room's `saveMode` and `saveFolder` are the reader's per device: store them when they change, as
+  the layout, and set them again at start. Tell the model the reader's storage with
+  `setStorageUsed` and `setStorageLimit` to show *9.8 GB of 50 GB used* under the files.
+- Translate through the model's texts, such as `model.getTexts().setUnreadText("{0} ungelesen")`,
+  which the tab's badge follows here, and `setChooseConversationText`.
+
 ### Controls
 
 ```java
@@ -855,3 +972,7 @@ new SettingsDialog.Builder()
 - Panels at the window's edge are tabs of a `SideBar`, whose commands are registered with the
   window's registry, and the application keeps its width, its open tab and whether it is
   collapsed.
+- A chat's `ChatModel` is filled and changed by the application on the JavaFX Application Thread,
+  every handler of the `ChatView` is set, the room the reader opens is marked read in the backend,
+  the layout and the rooms' save settings are stored and set again at start, and the chat list's
+  tab shows the sum of the rooms' unread counts.
