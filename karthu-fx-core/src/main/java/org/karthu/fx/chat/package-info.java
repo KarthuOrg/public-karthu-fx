@@ -13,8 +13,9 @@
  *
  * <p>The host creates the model objects, sets their properties from its backend and hands the same model to each
  * component. The components read the model, show every change at once, and report what the reader does through
- * handlers; the list writes only the open room, the reader's switch and the layout of its folders. They store
- * nothing. Every building block inside them, a card or an avatar, stays internal.
+ * handlers; the list writes only the open room, the reader's switch and the layout of its folders, the view only a
+ * room's save mode and save folder. They store nothing. Every building block inside them, a card or an avatar, stays
+ * internal.
  *
  * <p>Every component takes its look from the theme: apply it to the scene with
  * {@link org.karthu.fx.theme.ThemeManager#apply(javafx.scene.Scene)}. Like all JavaFX controls, the components and the

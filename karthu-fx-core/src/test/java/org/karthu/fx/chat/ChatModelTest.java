@@ -169,6 +169,24 @@ class ChatModelTest {
     }
 
     @Test
+    @DisplayName("a room starts asking where to save, without a folder; it takes a mode and a folder, and refuses a"
+            + " mode of null")
+    void roomSaveSetting() {
+        ChatRoom room = new ChatRoom("school", ChatRoomKind.GROUP, "School");
+
+        assertEquals(ChatSaveMode.ASK, room.getSaveMode());
+        assertNull(room.getSaveFolder());
+
+        room.setSaveMode(ChatSaveMode.FOLDER);
+        room.setSaveFolder(Path.of("/home/lena/School"));
+        assertEquals(ChatSaveMode.FOLDER, room.saveModeProperty().get());
+        assertEquals(Path.of("/home/lena/School"), room.saveFolderProperty().get());
+        assertThrows(NullPointerException.class, () -> room.setSaveMode(null));
+        assertThrows(NullPointerException.class, () -> room.saveModeProperty().set(null));
+        assertEquals(ChatSaveMode.FOLDER, room.getSaveMode());
+    }
+
+    @Test
     @DisplayName("a message keeps number, author and time; with a text it is readable, verified and not deleted")
     void message() {
         ChatPerson anna = new ChatPerson("anna", "Anna", "Anna Keller");

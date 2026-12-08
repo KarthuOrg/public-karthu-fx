@@ -4480,6 +4480,17 @@ Text {
     -fx-background-insets: 0;
 }
 
+/* The settings button at the header's end: a quiet gear, in the accent
+ * colour under the pointer. */
+.chat-view .chat-settings-button .chat-settings-icon {
+    -fx-icon-size: 16;
+    -fx-icon-color: -fx-text-secondary-color;
+}
+
+.chat-view .chat-settings-button:hover .chat-settings-icon {
+    -fx-icon-color: -fx-accent-color;
+}
+
 /* --- The list of messages --------------------------------------------- */
 .chat-view .chat-messages,
 .chat-view .chat-messages:focused {
@@ -4796,9 +4807,11 @@ Text {
  * colour, the name in bold, the bar of a transfer that moves or waits for
  * the connection, the line in the secondary colour, and the actions at its
  * end. While the file waits for the connection (:waiting) the bar and the
- * line take the paused colour; an upload that was not sent (:not-sent)
- * has its line in the error colour and its bubble without fill in a
- * dashed frame of the danger border colour, since nobody sees it. The
+ * line take the paused colour. An upload that was not sent (:not-sent)
+ * and a file whose save failed (:not-saved) have their line in the error
+ * colour; the upload has its bubble without fill in a dashed frame of the
+ * danger border colour, since nobody sees it. The save actions (Open, Show
+ * in folder, Save) are buttons as Cancel and Try again are. The
  * uploads after the list lie on the surface without a frame. The
  * paperclip is a quiet icon button beside the hint, in the accent colour
  * under the pointer. */
@@ -4834,7 +4847,8 @@ Text {
     -fx-background-color: -fx-status-paused;
 }
 
-.chat-view .chat-file:not-sent .chat-file-info .text {
+.chat-view .chat-file:not-sent .chat-file-info .text,
+.chat-view .chat-file:not-saved .chat-file-info .text {
     -fx-fill: -fx-status-error;
 }
 

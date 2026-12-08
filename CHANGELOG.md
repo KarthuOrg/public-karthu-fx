@@ -32,6 +32,9 @@ someone who uses the library. The sections follow [Keep a Changelog](https://kee
 - `ChatView.onSendFiles`: the reader sends files by the paperclip or a drop; `ChatRoom.uploads`
   (`ChatFile`, `ChatTransfer`) show with progress, *Cancel*, *Try again* and close
   (`onCancel`, `onRetry`, `onDismiss`); a message shows its `ChatMessage.file`.
+- `ChatView.onSave`: *Save* on a file asks where, or saves into the room's folder under a free
+  name (`ChatRoom.saveMode`, `saveFolder`, `ChatSaveMode`), set in the header's chat settings; a
+  saved file offers *Open* and *Show in folder* (`onOpenFile`, `onShowInFolder`).
 - `ChatList` folders: the reader makes, renames, deletes and drags folders at any depth; the list
   writes them as a `ChatLayout` to `ChatModel.layout`, for the host to store.
 

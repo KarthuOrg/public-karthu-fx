@@ -22,6 +22,7 @@ import javafx.scene.input.ScrollEvent;
 import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
+import javafx.stage.Stage;
 import org.karthu.fx.dialog.CustomDialog;
 
 import java.nio.file.Path;
@@ -159,6 +160,27 @@ import java.util.function.Function;
  * and times itself. While the connection is not there, the paperclip is disabled, a drop is refused and <i>Try
  * again</i> is disabled; <i>Cancel</i> and the close button stay.
  *
+ * <p><b>Saving.</b> Once the host has set {@link #onSaveProperty() onSave}, the file of every message offers
+ * <i>Save</i> while nothing moves, the reader's own files too. How it saves is the room's
+ * {@linkplain ChatRoom#saveModeProperty() save mode}: {@link ChatSaveMode#ASK} asks with the platform's save dialog,
+ * which starts in the room's {@linkplain ChatRoom#saveFolderProperty() save folder}, else in the reader's
+ * <i>Downloads</i> folder, and makes the chosen folder the room's; {@link ChatSaveMode#FOLDER} saves at once into the
+ * room's folder, under the file's name made free with " (2)" and onward, every character no file name may hold made
+ * an underscore. The view hands the host's file and the path to {@code onSave}:
+ * <pre>{@code
+ * view.setOnSave((file, path) -> backend.save(file, path));
+ * view.setOnOpenFile(file -> getHostServices().showDocument(file.getSavedTo().toUri().toString()));
+ * view.setOnShowInFolder(file -> files.showInFolder(file.getSavedTo()));
+ * }</pre>
+ * The card shows the save's state as it shows an upload's, with <i>Cancel</i> while it waits or moves, and <i>Not
+ * saved:</i> and the reason with <i>Try again</i> after a failure. Once the host has set the file's
+ * {@linkplain ChatFile#savedToProperty() savedTo} it says <i>Saved to</i> and the folder, the path in its tooltip,
+ * with <i>Open</i> ({@link #onOpenFileProperty() onOpenFile}) and <i>Show in folder</i>
+ * ({@link #onShowInFolderProperty() onShowInFolder}). The settings button at the header's end, shown while the view
+ * has {@code onSave}, opens a small dialog of the room's settings with the one setting <i>Save files</i>: <i>Ask each
+ * time</i> or <i>Into this folder</i> with a folder field, enabled only for the folder. Its <i>OK</i> writes the room's
+ * save mode and, for the folder, its save folder; the host stores both per device and sets them again at the start.
+ *
  * <p>The view follows the model at once: the open room, the room's title, members and messages, every message's and
  * person's properties, the reader and the {@linkplain ChatModel#getTexts() texts}, through bindings and weak
  * listeners, so the model, which the host keeps, never holds on to a view it let go. The view stores nothing and
@@ -170,10 +192,11 @@ import java.util.function.Function;
  *   <li>{@code chat-view} the view; {@code chat-no-room} the text while no room is open; {@code chat-room} the open
  *       room, header, list and uploads;</li>
  *   <li>{@code chat-header} the header, holding {@code chat-header-picture} (the avatar and, for a direct
- *       conversation, its presence dot) and {@code chat-header-names} with {@code chat-title}, {@code chat-subtitle}
+ *       conversation, its presence dot), {@code chat-header-names} with {@code chat-title}, {@code chat-subtitle}
  *       (online or offline, or <i>Only you</i>) and {@code chat-members} (a group's members, whose graphic
  *       {@code chat-member-line} holds a {@code chat-member} per name, a label with its presence dot as graphic, and
- *       {@code chat-more-members});</li>
+ *       {@code chat-more-members}), and the settings button {@code chat-settings-button}, an {@code icon-button}
+ *       with the icon {@code chat-settings-icon};</li>
  *   <li>{@code chat-presence} a presence dot, {@code :online} while its person is online;</li>
  *   <li>{@code chat-messages} the list, {@code chat-message-cell} a row of it, never {@code :selected};
  *       {@code chat-message-menu} the cards' context menu, which is the list's;</li>
@@ -188,10 +211,11 @@ import java.util.function.Function;
  *       holding the Markdown view {@code chat-text} or the label {@code chat-placeholder} with the icon
  *       {@code chat-placeholder-icon}, and {@code chat-delete-button} the trash, an {@code icon-button};</li>
  *   <li>{@code chat-file} a file's card in a bubble, {@code :waiting} while its file waits for the connection,
- *       {@code :not-sent} for an upload that was not sent, holding the icon {@code chat-file-icon},
- *       {@code chat-file-lines} with the label {@code chat-file-name}, the progress bar {@code chat-file-progress} and
- *       the label {@code chat-file-info}, and {@code chat-file-actions} with the buttons {@code chat-file-cancel} and
- *       {@code chat-file-retry}, both {@code chat-file-action}, and the close button {@code chat-file-dismiss}, an
+ *       {@code :not-sent} for an upload that was not sent, {@code :not-saved} for a file whose save failed, holding
+ *       the icon {@code chat-file-icon}, {@code chat-file-lines} with the label {@code chat-file-name}, the progress
+ *       bar {@code chat-file-progress} and the label {@code chat-file-info}, and {@code chat-file-actions} with the
+ *       buttons {@code chat-file-cancel}, {@code chat-file-retry}, {@code chat-file-open}, {@code chat-file-show} and
+ *       {@code chat-file-save}, each a {@code chat-file-action}, and the close button {@code chat-file-dismiss}, an
  *       {@code icon-button};</li>
  *   <li>{@code chat-uploads} the scroll pane of the uploads after the list, holding {@code chat-upload-cards}, a
  *       {@code chat-upload} per upload, a {@code chat-card} that is always {@code :own} and {@code :not-sent} while
@@ -199,6 +223,11 @@ import java.util.function.Function;
  *   <li>{@code chat-drop-frame} the frame over the conversation while files are dragged onto it, holding
  *       {@code chat-drop-content} with the icon {@code chat-drop-icon} and the labels {@code chat-drop-title},
  *       {@code chat-drop-names} and {@code chat-drop-folders};</li>
+ *   <li>{@code chat-settings} the dialog of a room's settings, with the classes of a
+ *       {@link org.karthu.fx.dialog.CustomDialog}, holding the label {@code chat-settings-label}, the radio buttons
+ *       {@code chat-settings-ask} and {@code chat-settings-folder}, the folder field {@code chat-settings-path}, a
+ *       {@link org.karthu.fx.form.PathInput}, and the buttons {@code chat-settings-cancel} and
+ *       {@code chat-settings-ok};</li>
  *   <li>{@code chat-avatar} an avatar, with {@code chat-avatar-1} to {@code chat-avatar-8} for a person's colour or
  *       {@code chat-avatar-group} for a group, holding {@code chat-avatar-circle}, {@code chat-initials} and
  *       {@code chat-avatar-icon}, the group symbol;</li>
@@ -230,6 +259,14 @@ public class ChatView extends StackPane {
     private final ObjectProperty<Consumer<ChatFile>> onCancel = new SimpleObjectProperty<>(this, "onCancel");
     private final ObjectProperty<Consumer<ChatFile>> onRetry = new SimpleObjectProperty<>(this, "onRetry");
     private final ObjectProperty<Consumer<ChatFile>> onDismiss = new SimpleObjectProperty<>(this, "onDismiss");
+    private final ObjectProperty<BiConsumer<ChatFile, Path>> onSave = new SimpleObjectProperty<>(this, "onSave");
+    private final ObjectProperty<Consumer<ChatFile>> onOpenFile = new SimpleObjectProperty<>(this, "onOpenFile");
+    private final ObjectProperty<Consumer<ChatFile>> onShowInFolder =
+            new SimpleObjectProperty<>(this, "onShowInFolder");
+    /** <i>Save</i> on a file's card: where the file goes, asked or in the room's folder. */
+    private final FileSaving fileSaving = new FileSaving(this);
+    /** The dialog of the open room's settings, which the header's settings button opens. */
+    private final ChatSettings settings = new ChatSettings(this);
     /** The cards of the files the reader sends, after the messages. */
     private final UploadList uploads = new UploadList(this);
     /** The paperclip's choice of files and the files dropped onto the view. */
@@ -586,6 +623,127 @@ public class ChatView extends StackPane {
      */
     FileSending fileSending() {
         return fileSending;
+    }
+
+    // --- Saving files ------------------------------------------------------------------------------------------------
+
+    /**
+     * The handler of a file the reader saves, given the host's file and the path to save it to: the path the reader
+     * chose in the save dialog, or the file's name in the room's {@linkplain ChatRoom#saveFolderProperty() save
+     * folder}, made free (see {@link ChatSaveMode}). The host saves the file there in its backend, sets the file's
+     * {@linkplain ChatFile#transferProperty() transfer} while it moves, and its {@linkplain ChatFile#savedToProperty()
+     * savedTo} once it is saved. Null, the default, leaves saving off: the file cards show no <i>Save</i>.
+     *
+     * @return the property of the save handler
+     * @since 1.1.0-RC3
+     */
+    public final ObjectProperty<BiConsumer<ChatFile, Path>> onSaveProperty() {
+        return onSave;
+    }
+
+    /**
+     * Returns the handler of a file the reader saves.
+     *
+     * @return the handler, null for none
+     * @since 1.1.0-RC3
+     */
+    public final BiConsumer<ChatFile, Path> getOnSave() {
+        return onSave.get();
+    }
+
+    /**
+     * Sets the handler of a file the reader saves.
+     *
+     * @param handler the handler, given the host's file and the path to save it to; null for none
+     * @since 1.1.0-RC3
+     */
+    public final void setOnSave(BiConsumer<ChatFile, Path> handler) {
+        onSave.set(handler);
+    }
+
+    /**
+     * The handler of <i>Open</i> on a saved file, one whose {@linkplain ChatFile#savedToProperty() savedTo} is set,
+     * given the host's file. The host opens the saved file with the computer's program for it. Null, the default,
+     * shows no <i>Open</i>.
+     *
+     * @return the property of the handler that opens a saved file
+     * @since 1.1.0-RC3
+     */
+    public final ObjectProperty<Consumer<ChatFile>> onOpenFileProperty() {
+        return onOpenFile;
+    }
+
+    /**
+     * Returns the handler of <i>Open</i> on a saved file.
+     *
+     * @return the handler, null for none
+     * @since 1.1.0-RC3
+     */
+    public final Consumer<ChatFile> getOnOpenFile() {
+        return onOpenFile.get();
+    }
+
+    /**
+     * Sets the handler of <i>Open</i> on a saved file.
+     *
+     * @param handler the handler, given the host's file; null for none
+     * @since 1.1.0-RC3
+     */
+    public final void setOnOpenFile(Consumer<ChatFile> handler) {
+        onOpenFile.set(handler);
+    }
+
+    /**
+     * The handler of <i>Show in folder</i> on a saved file, one whose {@linkplain ChatFile#savedToProperty() savedTo}
+     * is set, given the host's file. The host shows the folder of the saved file in the computer's file manager. Null,
+     * the default, shows no <i>Show in folder</i>.
+     *
+     * @return the property of the handler that shows a saved file's folder
+     * @since 1.1.0-RC3
+     */
+    public final ObjectProperty<Consumer<ChatFile>> onShowInFolderProperty() {
+        return onShowInFolder;
+    }
+
+    /**
+     * Returns the handler of <i>Show in folder</i> on a saved file.
+     *
+     * @return the handler, null for none
+     * @since 1.1.0-RC3
+     */
+    public final Consumer<ChatFile> getOnShowInFolder() {
+        return onShowInFolder.get();
+    }
+
+    /**
+     * Sets the handler of <i>Show in folder</i> on a saved file.
+     *
+     * @param handler the handler, given the host's file; null for none
+     * @since 1.1.0-RC3
+     */
+    public final void setOnShowInFolder(Consumer<ChatFile> handler) {
+        onShowInFolder.set(handler);
+    }
+
+    /**
+     * How the reader saves a file of the open room: <i>Save</i> on the file cards goes through it, and the seam of the
+     * tests for the save dialog.
+     */
+    FileSaving fileSaving() {
+        return fileSaving;
+    }
+
+    /** Opens the dialog of the open room's settings: the header's settings button. */
+    void openSettings() {
+        settings.open(model.getOpenRoom());
+    }
+
+    /**
+     * The window of the dialog of a room's settings the view shows at the moment, null while none. Package-private: the
+     * tests' seam, since the view shows it only in a shown window; it is no part of the API.
+     */
+    Stage settingsDialog() {
+        return settings.stage();
     }
 
     /**

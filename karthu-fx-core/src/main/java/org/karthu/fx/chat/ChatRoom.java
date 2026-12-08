@@ -2,13 +2,16 @@ package org.karthu.fx.chat;
 
 import javafx.beans.property.BooleanProperty;
 import javafx.beans.property.IntegerProperty;
+import javafx.beans.property.ObjectProperty;
 import javafx.beans.property.SimpleBooleanProperty;
 import javafx.beans.property.SimpleIntegerProperty;
+import javafx.beans.property.SimpleObjectProperty;
 import javafx.beans.property.SimpleStringProperty;
 import javafx.beans.property.StringProperty;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 
+import java.nio.file.Path;
 import java.util.Objects;
 
 /**
@@ -21,6 +24,10 @@ import java.util.Objects;
  * title}, its {@linkplain #getMembers() members}, the {@linkplain #getMessages() messages} the host has loaded, oldest
  * first, whether {@linkplain #hasOlderProperty() older messages} exist that are not loaded, and how many messages the
  * reader has {@linkplain #unreadCountProperty() not read}.
+ *
+ * <p>Two properties the chat view writes: the room's {@linkplain #saveModeProperty() save mode} and
+ * {@linkplain #saveFolderProperty() save folder}, which the reader sets in the view's settings of the room and a save
+ * into a folder the reader chose updates. The host stores both per device and sets them again at the start.
  *
  * <p>Like every model object of the chat, a room is changed by the host on the JavaFX Application Thread only.
  *
@@ -36,6 +43,14 @@ public class ChatRoom {
     private final ObservableList<ChatFile> uploads = FXCollections.observableArrayList();
     private final BooleanProperty hasOlder = new SimpleBooleanProperty(this, "hasOlder", false);
     private final IntegerProperty unreadCount = new SimpleIntegerProperty(this, "unreadCount", 0);
+    private final ObjectProperty<ChatSaveMode> saveMode =
+            new SimpleObjectProperty<>(this, "saveMode", ChatSaveMode.ASK) {
+                @Override
+                public void set(ChatSaveMode newMode) {
+                    super.set(Objects.requireNonNull(newMode, "saveMode"));
+                }
+            };
+    private final ObjectProperty<Path> saveFolder = new SimpleObjectProperty<>(this, "saveFolder");
 
     /**
      * Creates a room without members and messages, with nothing older and nothing unread.
@@ -211,6 +226,76 @@ public class ChatRoom {
      */
     public final void setUnreadCount(int count) {
         unreadCount.set(count);
+    }
+
+    // --- Saving files ------------------------------------------------------------------------------------------------
+
+    /**
+     * How the room saves its files when the reader clicks <i>Save</i> on a file's card, {@link ChatSaveMode#ASK} by
+     * default: asking where, or at once into the {@linkplain #saveFolderProperty() save folder}. The reader chooses it
+     * in the chat view's settings of the room, which write it; the host stores it per device and sets it again at the
+     * start. A room in {@link ChatSaveMode#FOLDER} mode without a save folder asks, as in {@code ASK} mode.
+     *
+     * @return the property of the save mode, which refuses null with a {@link NullPointerException}
+     * @since 1.1.0-RC3
+     */
+    public final ObjectProperty<ChatSaveMode> saveModeProperty() {
+        return saveMode;
+    }
+
+    /**
+     * Returns how the room saves its files.
+     *
+     * @return the save mode
+     * @since 1.1.0-RC3
+     */
+    public final ChatSaveMode getSaveMode() {
+        return saveMode.get();
+    }
+
+    /**
+     * Sets how the room saves its files.
+     *
+     * @param mode the save mode
+     * @throws NullPointerException when the mode is null
+     * @since 1.1.0-RC3
+     */
+    public final void setSaveMode(ChatSaveMode mode) {
+        saveMode.set(mode);
+    }
+
+    /**
+     * The room's folder for its files, null, the default, for none. In {@link ChatSaveMode#FOLDER} mode the files go
+     * into it; in {@link ChatSaveMode#ASK} mode the save dialog starts in it, and the chat view sets it to the folder
+     * the reader chose in the dialog. Without a folder, or while it is no folder on the computer, the dialog starts in
+     * the reader's <i>Downloads</i> folder. The view's settings of the room write it too; the host stores it per
+     * device and sets it again at the start.
+     *
+     * @return the property of the save folder
+     * @since 1.1.0-RC3
+     */
+    public final ObjectProperty<Path> saveFolderProperty() {
+        return saveFolder;
+    }
+
+    /**
+     * Returns the room's folder for its files.
+     *
+     * @return the folder, null for none
+     * @since 1.1.0-RC3
+     */
+    public final Path getSaveFolder() {
+        return saveFolder.get();
+    }
+
+    /**
+     * Sets the room's folder for its files.
+     *
+     * @param folder the folder, null for none
+     * @since 1.1.0-RC3
+     */
+    public final void setSaveFolder(Path folder) {
+        saveFolder.set(folder);
     }
 
     /**
