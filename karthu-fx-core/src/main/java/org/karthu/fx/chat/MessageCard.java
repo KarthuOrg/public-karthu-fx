@@ -5,6 +5,7 @@ import javafx.css.PseudoClass;
 import javafx.geometry.Orientation;
 import javafx.geometry.Point2D;
 import javafx.geometry.Pos;
+import javafx.scene.Node;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.control.Tooltip;
@@ -14,6 +15,7 @@ import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import org.karthu.fx.markdown.MarkdownView;
+import org.karthu.fx.markdown.SearchDirection;
 import org.kordamp.ikonli.bootstrapicons.BootstrapIcons;
 import org.kordamp.ikonli.javafx.FontIcon;
 
@@ -134,6 +136,7 @@ final class MessageCard extends Region {
             avatar.showPerson(null);
             bubble.getChildren().clear();
             showTrash();
+            showSearch();
             return;
         }
         ChatPerson author = message.getAuthor();
@@ -160,6 +163,7 @@ final class MessageCard extends Region {
             watch.values(message.textProperty());
         }
         showContent();
+        showSearch();
     }
 
     /**
@@ -213,6 +217,48 @@ final class MessageCard extends Region {
     /** Whether the bubble shows the message's text, alone or under its file. */
     private boolean showsText() {
         return bubble.getChildren().contains(text) || bubble.getChildren().contains(fileAndText);
+    }
+
+    // --- The search --------------------------------------------------------------------------------------------------
+
+    /**
+     * Marks the search's current hit when it lies in the card's message: in its text with the text's own search, made
+     * current by its number, or in its file's name; else takes the card's marks off, also those of the message the
+     * card showed before.
+     */
+    void showSearch() {
+        ConversationSearch search = view.conversationSearch();
+        int match = message == null ? -1 : search.textMatch(message);
+        if (match < 0) {
+            if (text.getSearchText() != null) {
+                text.clearSearch();
+            }
+        } else {
+            text.setSearchDirection(SearchDirection.FORWARD);
+            text.setSearchText(search.searchText());
+            for (int step = 0; step < text.getSearchMatchCount() && text.getSearchMatchIndex() != match; step++) {
+                text.nextSearchMatch();
+            }
+        }
+        if (fileCard != null) {
+            fileCard.markName(message != null && search.marksName(message));
+        }
+    }
+
+    /**
+     * The node of the search's current hit in the card: the mark of its text's current match, or its file's name; null
+     * while the card marks nothing, or its text has not laid out its marks yet.
+     */
+    Node searchMark() {
+        if (fileCard != null && fileCard.nameMarked()) {
+            return fileCard.nameNode();
+        }
+        if (text.getSearchText() == null || !showsText()) {
+            return null;
+        }
+        text.applyCss();
+        text.layout();
+        return text.lookup(".markdown-search-current");
     }
 
     // --- The trash ---------------------------------------------------------------------------------------------------

@@ -11,6 +11,7 @@ import javafx.collections.FXCollections;
 import javafx.collections.ListChangeListener;
 import javafx.collections.ObservableList;
 import javafx.collections.WeakListChangeListener;
+import javafx.scene.Node;
 import javafx.scene.Scene;
 import javafx.scene.control.IndexedCell;
 import javafx.scene.control.Label;
@@ -22,6 +23,8 @@ import javafx.scene.input.ScrollEvent;
 import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
+import org.karthu.fx.command.CommandGroup;
+import org.karthu.fx.command.CommandRegistry;
 import org.karthu.fx.dialog.CustomDialog;
 
 import java.nio.file.Path;
@@ -159,6 +162,22 @@ import java.util.function.Function;
  * and times itself. While the connection is not there, the paperclip is disabled, a drop is refused and <i>Try
  * again</i> is disabled; <i>Cancel</i> and the close button stay.
  *
+ * <p><b>The search.</b> With the view's commands {@linkplain #registerCommands registered}, Ctrl+F opens a search
+ * above the messages, and Escape or its close button closes it. It searches the loaded messages' texts as their cards
+ * show them, without the Markdown's marks, so {@code report is} finds <code>**report** is</code>, and the names of
+ * their files; a deleted message and one the device cannot read have nothing to find. It matches as a Markdown view's
+ * search does: the search as one piece, case and accents ignored. The hits come newest first, as a conversation is
+ * read from the bottom, and the counter says which one the reader is at, <i>3 of 12</i>: Enter, or the up arrow, goes
+ * to the next older hit, Shift+Enter, or the down arrow, to the next newer one, both wrapping around. The card of the
+ * hit marks it, in its text with the card's Markdown view's search, and comes into view with the mark in the middle of
+ * the list, unless it is in view already; there it stays while older messages arrive above it. The hits follow the
+ * room: a new message adds its hits, a deleted one takes its own away. At the oldest loaded hit, and when the loaded
+ * messages hold none, while the room {@linkplain ChatRoom#hasOlderProperty() has older messages}, the button
+ * <i>Search older messages</i>, and Enter, searches on: it calls {@link #onLoadOlderProperty() onLoadOlder} page by
+ * page, as scrolling up does, until a page brings a hit, which becomes the current one, or the room has nothing older,
+ * which the bar then says. <i>Stop</i> ends it at any time; a page that fails to load ends it with <i>Could not load
+ * older messages</i>, and the button tries again. Another room closes the search.
+ *
  * <p>The view follows the model at once: the open room, the room's title, members and messages, every message's and
  * person's properties, the reader and the {@linkplain ChatModel#getTexts() texts}, through bindings and weak
  * listeners, so the model, which the host keeps, never holds on to a view it let go. The view stores nothing and
@@ -182,6 +201,12 @@ import java.util.function.Function;
  *       {@code :failed}, the button {@code chat-older-retry};</li>
  *   <li>{@code chat-unread-line} the line <i>New messages</i> above the first unread message, holding the label
  *       {@code chat-unread-text} between two {@code chat-unread-rule}s;</li>
+ *   <li>{@code chat-search} the search's bar above the list, holding the search field {@code chat-search-field}, a
+ *       {@link org.karthu.fx.form.SearchInput} whose counter {@code chat-search-count} (also {@code form-search-count},
+ *       {@code :no-match} without hits) and arrows {@code chat-search-older-match} and {@code chat-search-newer-match}
+ *       are its own controls, the label {@code chat-search-status}, the buttons {@code chat-search-older} and
+ *       {@code chat-search-stop}, and the close button {@code chat-search-close}, an {@code icon-button}; a file's
+ *       {@code chat-file-name} is {@code :search-current} while it holds the current hit;</li>
  *   <li>{@code chat-card} a message's card, {@code :own} for the reader's own; in it {@code chat-card-header} the
  *       line of {@code chat-name}, {@code chat-time} and {@code chat-not-verified} (with the icon
  *       {@code chat-not-verified-icon}), {@code chat-bubble}, {@code :placeholder} while it shows a placeholder,
@@ -256,6 +281,10 @@ public class ChatView extends StackPane {
     /** The unread count the open room had when it opened, while its line waits to be placed; 0 once placed. */
     private int unreadToPlace;
     private final MessageActions actions = new MessageActions(this, messages);
+    /** The search in the conversation, its bar above the list. */
+    private final ConversationSearch search;
+    /** The view's commands in the window's registry; null until they are registered. */
+    private ChatCommands commands;
     private final ObservableValue<Boolean> listFocused = messages.sceneProperty()
             .flatMap(Scene::focusOwnerProperty)
             .map(owner -> owner == messages)
@@ -296,6 +325,7 @@ public class ChatView extends StackPane {
         messages.addEventFilter(MouseEvent.MOUSE_PRESSED, event -> readerMoves());
         messages.addEventFilter(KeyEvent.KEY_PRESSED, event -> readerMoves());
         header = new ChatHeader(this);
+        search = new ConversationSearch(this);
         roomPane.getStyleClass().add("chat-room");
         roomPane.setTop(header);
         roomPane.setCenter(conversation());
@@ -446,6 +476,74 @@ public class ChatView extends StackPane {
         return codeLanguages;
     }
 
+    // --- Commands and the search --------------------------------------------------------------------------------------
+
+    /**
+     * Registers the view's commands with the application's registry, so that the reader finds them in the window's
+     * list of keys and changes their keys there. They hold in a context of the view's own node with the id of the
+     * prefix, named <i>Chat</i>: while the focus is in the view, their keys run them, before a command of the whole
+     * window on the same key. The ids start with the prefix:
+     * <ul>
+     *   <li><i>Search in conversation</i>, {@code <prefix>.search}, on Ctrl+F (Cmd+F on macOS): it opens the search
+     *       above the messages with the focus in its field, or puts the focus back into the open search's field and
+     *       selects its text. It is disabled while no room is open.</li>
+     * </ul>
+     * The names follow the model's texts {@linkplain ChatTexts#searchCommandTextProperty() Search in conversation}
+     * and {@linkplain ChatTexts#commandContextTextProperty() Chat}. The registry's rules hold as for any command: one
+     * registry per window, and the keys the user changed come back through
+     * {@link CommandRegistry#setChangedShortcuts(java.util.Map)}, after the view's commands are registered. Without a
+     * registry the view has no keys of its own. A view registers its commands once.
+     *
+     * @param registry the command registry of the view's window
+     * @param group    the group the commands are shown in, one of the registry's, such as <i>Chat</i>
+     * @param idPrefix the start of the commands' ids and the id of their context, such as {@code chat}
+     * @throws NullPointerException     when the registry, the group or the prefix is null
+     * @throws IllegalArgumentException when the prefix is blank, the group is not one of the registry's, or the
+     *                                  registry has a context or a command with one of the view's ids already, or a
+     *                                  context of the view's node; nothing is registered then
+     * @throws IllegalStateException    when the view's commands are registered already
+     * @since 1.1.0-RC3
+     */
+    public final void registerCommands(CommandRegistry registry, CommandGroup group, String idPrefix) {
+        if (commands != null) {
+            throw new IllegalStateException("the chat view's commands are registered already");
+        }
+        commands = new ChatCommands(this, registry, group, idPrefix);
+    }
+
+    /** The search in the conversation, which the cards ask what to mark. */
+    ConversationSearch conversationSearch() {
+        return search;
+    }
+
+    /** Has every card the list holds mark the search's current hit, or take its mark off. */
+    void showSearchMarks() {
+        for (Node node : messages.lookupAll(".chat-card")) {
+            if (node instanceof MessageCard card) {
+                card.showSearch();
+            }
+        }
+    }
+
+    /**
+     * Brings the card of the search's current hit into view, with its mark in the middle of the list unless it is in
+     * view already, and holds it there until the reader moves, also while older messages arrive above it.
+     */
+    void reveal(ChatMessage message) {
+        if (messages.lookup(".virtual-flow") instanceof VirtualFlow<?> flow) {
+            followNewest = false;
+            place.release();
+            place.reveal(flow, message, cell -> cell.card().searchMark());
+        }
+    }
+
+    /** Gives the input's text the keyboard focus, or the list when the input cannot take it. */
+    void focusInput() {
+        if (!input.focusText()) {
+            messages.requestFocus();
+        }
+    }
+
     // --- Files -------------------------------------------------------------------------------------------------------
 
     /**
@@ -594,6 +692,7 @@ public class ChatView extends StackPane {
      */
     private BorderPane conversation() {
         BorderPane conversation = new BorderPane(messages);
+        conversation.setTop(search.bar());
         conversation.setBottom(uploads);
         uploads.maxHeightProperty().bind(conversation.heightProperty().multiply(UPLOADS_SHARE));
         return conversation;
@@ -693,6 +792,7 @@ public class ChatView extends StackPane {
         header.show(room);
         input.show(room);
         uploads.show(room);
+        search.show(room);
         messages.setItems(room == null ? FXCollections.emptyObservableList() : room.getMessages());
         watchMessages(room);
         older.open(room);

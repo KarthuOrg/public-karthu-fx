@@ -1,0 +1,152 @@
+package org.karthu.fx.chat;
+
+import org.karthu.fx.markdown.parser.Block;
+import org.karthu.fx.markdown.parser.BlockQuote;
+import org.karthu.fx.markdown.parser.BulletList;
+import org.karthu.fx.markdown.parser.CodeBlock;
+import org.karthu.fx.markdown.parser.CodeSpan;
+import org.karthu.fx.markdown.parser.Emphasis;
+import org.karthu.fx.markdown.parser.HardBreak;
+import org.karthu.fx.markdown.parser.Heading;
+import org.karthu.fx.markdown.parser.Image;
+import org.karthu.fx.markdown.parser.Inline;
+import org.karthu.fx.markdown.parser.Link;
+import org.karthu.fx.markdown.parser.ListItem;
+import org.karthu.fx.markdown.parser.MarkdownParser;
+import org.karthu.fx.markdown.parser.OrderedList;
+import org.karthu.fx.markdown.parser.Paragraph;
+import org.karthu.fx.markdown.parser.PlainText;
+import org.karthu.fx.markdown.parser.SoftBreak;
+import org.karthu.fx.markdown.parser.SourceBlock;
+import org.karthu.fx.markdown.parser.Strong;
+import org.karthu.fx.markdown.parser.Table;
+import org.karthu.fx.markdown.parser.ThematicBreak;
+
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * The texts of a message that a {@link org.karthu.fx.markdown.MarkdownView} searches, in the order of the document,
+ * without the Markdown's marks: the text a heading, a paragraph, a list item or a quote shows, split where an inline
+ * image stands, which no match spans; a code block's code without its last line feed and a source block's lines; a
+ * table's header and body cells, each on its own, an image in a cell as its alt text. Not searched, as the view does
+ * not: block images, link addresses, list markers. So the search counts in a message the matches its card's view marks,
+ * without a view for each of the thousands of messages a room may have loaded.
+ */
+final class SearchTexts {
+
+    private SearchTexts() {
+    }
+
+    /**
+     * Returns the texts of a Markdown text that its view searches, a match never running from one into the next.
+     *
+     * @param markdown the Markdown text; null for none
+     * @return the texts in the order of the document, none for no text
+     */
+    static List<String> of(String markdown) {
+        List<String> texts = new ArrayList<>();
+        if (markdown != null && !markdown.isBlank()) {
+            addBlocks(MarkdownParser.parse(markdown).blocks(), texts);
+        }
+        return texts;
+    }
+
+    private static void addBlocks(List<Block> blocks, List<String> texts) {
+        for (Block block : blocks) {
+            switch (block) {
+                case Heading heading -> addFlow(heading.content(), texts);
+                case Paragraph paragraph -> addParagraph(paragraph.content(), texts);
+                case BulletList list -> addItems(list.items(), texts);
+                case OrderedList list -> addItems(list.items(), texts);
+                case BlockQuote quote -> addBlocks(quote.blocks(), texts);
+                case CodeBlock code -> {
+                    String literal = code.literal();
+                    texts.add(literal.endsWith("\n") ? literal.substring(0, literal.length() - 1) : literal);
+                }
+                case SourceBlock source -> texts.add(String.join("\n", source.lines()));
+                case Table table -> addTable(table, texts);
+                case ThematicBreak thematicBreak -> {
+                    // A line: no text.
+                }
+            }
+        }
+    }
+
+    private static void addItems(List<ListItem> items, List<String> texts) {
+        for (ListItem item : items) {
+            addBlocks(item.blocks(), texts);
+        }
+    }
+
+    /** A paragraph: a block image when its only content is an image, alone or in a link, which has no text. */
+    private static void addParagraph(List<Inline> content, List<String> texts) {
+        Inline only = onlyInline(content);
+        if (only instanceof Link link) {
+            only = onlyInline(link.content());
+        }
+        if (!(only instanceof Image)) {
+            addFlow(content, texts);
+        }
+    }
+
+    /** The one inline among white space, null when there is none or more than one. */
+    private static Inline onlyInline(List<Inline> content) {
+        Inline only = null;
+        for (Inline inline : content) {
+            boolean whiteSpace = inline instanceof SoftBreak || inline instanceof HardBreak
+                    || (inline instanceof PlainText plainText && plainText.text().isBlank());
+            if (!whiteSpace) {
+                if (only != null) {
+                    return null;
+                }
+                only = inline;
+            }
+        }
+        return only;
+    }
+
+    /** A flow of text: a text for each stretch between its inline images. */
+    private static void addFlow(List<Inline> content, List<String> texts) {
+        List<StringBuilder> stretches = new ArrayList<>();
+        stretches.add(new StringBuilder());
+        addInlines(content, stretches, false);
+        for (StringBuilder stretch : stretches) {
+            texts.add(stretch.toString());
+        }
+    }
+
+    /** A table: each header and body cell on its own, an image in it as its alt text after a break. */
+    private static void addTable(Table table, List<String> texts) {
+        List<Table.Cell> cells = new ArrayList<>(table.header());
+        for (List<Table.Cell> row : table.rows()) {
+            cells.addAll(row);
+        }
+        for (Table.Cell cell : cells) {
+            List<StringBuilder> stretches = new ArrayList<>();
+            stretches.add(new StringBuilder());
+            addInlines(cell.content(), stretches, true);
+            for (StringBuilder stretch : stretches) {
+                texts.add(stretch.toString());
+            }
+        }
+    }
+
+    /**
+     * Appends the text of inlines to the last stretch; an image starts a new one, holding its alt text in a cell.
+     */
+    private static void addInlines(List<Inline> content, List<StringBuilder> stretches, boolean inCell) {
+        for (Inline inline : content) {
+            switch (inline) {
+                case PlainText plainText -> stretches.getLast().append(plainText.text());
+                case CodeSpan codeSpan -> stretches.getLast().append(codeSpan.code());
+                case Emphasis emphasis -> addInlines(emphasis.content(), stretches, inCell);
+                case Strong strong -> addInlines(strong.content(), stretches, inCell);
+                case Link link -> addInlines(link.content(), stretches, inCell);
+                case Image image -> stretches.add(new StringBuilder(inCell ? image.alt() : ""));
+                case SoftBreak softBreak -> stretches.getLast().append(' ');
+                case HardBreak hardBreak -> stretches.getLast().append('\n');
+            }
+        }
+    }
+}

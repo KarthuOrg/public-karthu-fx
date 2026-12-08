@@ -117,6 +117,19 @@ final class ChatInput extends VBox {
         }
     }
 
+    /**
+     * Gives the text area the keyboard focus, as when the search closes.
+     *
+     * @return whether it could take it: not while the input is hidden or disabled
+     */
+    boolean focusText() {
+        if (!isVisible() || text.isDisabled()) {
+            return false;
+        }
+        text.requestFocus();
+        return true;
+    }
+
     /** The line under the text: <i>Sending ...</i> while the stage runs, why the text was not sent after a failure. */
     private Label status() {
         status.getStyleClass().add("chat-input-status");

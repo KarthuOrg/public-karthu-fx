@@ -36,6 +36,30 @@ public final class ChatTexts {
             new SimpleStringProperty(this, "conversationStartText", "This is the start of the conversation");
     private final StringProperty newMessagesText =
             new SimpleStringProperty(this, "newMessagesText", "New messages");
+    private final StringProperty searchCommandText =
+            new SimpleStringProperty(this, "searchCommandText", "Search in conversation");
+    private final StringProperty commandContextText =
+            new SimpleStringProperty(this, "commandContextText", "Chat");
+    private final StringProperty searchPromptText =
+            new SimpleStringProperty(this, "searchPromptText", "Search in this conversation");
+    private final StringProperty searchCountText =
+            new SimpleStringProperty(this, "searchCountText", "{0} of {1}");
+    private final StringProperty noMatchesText =
+            new SimpleStringProperty(this, "noMatchesText", "No matches");
+    private final StringProperty olderMatchText =
+            new SimpleStringProperty(this, "olderMatchText", "Older match (Enter)");
+    private final StringProperty newerMatchText =
+            new SimpleStringProperty(this, "newerMatchText", "Newer match (Shift+Enter)");
+    private final StringProperty searchOlderText =
+            new SimpleStringProperty(this, "searchOlderText", "Search older messages");
+    private final StringProperty searchingOlderText =
+            new SimpleStringProperty(this, "searchingOlderText", "Searching older messages ...");
+    private final StringProperty stopSearchText =
+            new SimpleStringProperty(this, "stopSearchText", "Stop");
+    private final StringProperty searchedToStartText =
+            new SimpleStringProperty(this, "searchedToStartText", "Searched to the start of the conversation");
+    private final StringProperty closeSearchText =
+            new SimpleStringProperty(this, "closeSearchText", "Close the search");
     private final StringProperty personTooltipText =
             new SimpleStringProperty(this, "personTooltipText", "{0}\nPerson name: {1}");
     private final StringProperty deletedText =
@@ -443,6 +467,376 @@ public final class ChatTexts {
      */
     public void setNewMessagesText(String text) {
         newMessagesText.set(text);
+    }
+
+    // --- The search --------------------------------------------------------------------------------------------------
+
+    /**
+     * The name of the view's command that opens the search in the conversation, <i>Search in conversation</i> by
+     * default, as the window's list of keys shows it (see {@link ChatView#registerCommands}).
+     *
+     * @return the property of the text
+     * @since 1.1.0-RC3
+     */
+    public StringProperty searchCommandTextProperty() {
+        return searchCommandText;
+    }
+
+    /**
+     * Returns the name of the command that opens the search.
+     *
+     * @return the text
+     * @since 1.1.0-RC3
+     */
+    public String getSearchCommandText() {
+        return searchCommandText.get();
+    }
+
+    /**
+     * Sets the name of the command that opens the search.
+     *
+     * @param text the text
+     * @since 1.1.0-RC3
+     */
+    public void setSearchCommandText(String text) {
+        searchCommandText.set(text);
+    }
+
+    /**
+     * The name of the part of the window where the view's keys hold, the view itself, <i>Chat</i> by default, as the
+     * window's list of keys shows it (see {@link ChatView#registerCommands}).
+     *
+     * @return the property of the text
+     * @since 1.1.0-RC3
+     */
+    public StringProperty commandContextTextProperty() {
+        return commandContextText;
+    }
+
+    /**
+     * Returns the name of the part of the window where the view's keys hold.
+     *
+     * @return the text
+     * @since 1.1.0-RC3
+     */
+    public String getCommandContextText() {
+        return commandContextText.get();
+    }
+
+    /**
+     * Sets the name of the part of the window where the view's keys hold.
+     *
+     * @param text the text
+     * @since 1.1.0-RC3
+     */
+    public void setCommandContextText(String text) {
+        commandContextText.set(text);
+    }
+
+    /**
+     * The placeholder of the search field, <i>Search in this conversation</i> by default.
+     *
+     * @return the property of the text
+     * @since 1.1.0-RC3
+     */
+    public StringProperty searchPromptTextProperty() {
+        return searchPromptText;
+    }
+
+    /**
+     * Returns the placeholder of the search field.
+     *
+     * @return the text
+     * @since 1.1.0-RC3
+     */
+    public String getSearchPromptText() {
+        return searchPromptText.get();
+    }
+
+    /**
+     * Sets the placeholder of the search field.
+     *
+     * @param text the text
+     * @since 1.1.0-RC3
+     */
+    public void setSearchPromptText(String text) {
+        searchPromptText.set(text);
+    }
+
+    /**
+     * The counter of the search, <i>{0} of {1}</i> by default: {@code {0}} the number of the current match, counted
+     * from the newest, {@code {1}} the number of matches in the loaded messages.
+     *
+     * @return the property of the text
+     * @since 1.1.0-RC3
+     */
+    public StringProperty searchCountTextProperty() {
+        return searchCountText;
+    }
+
+    /**
+     * Returns the counter of the search.
+     *
+     * @return the text
+     * @since 1.1.0-RC3
+     */
+    public String getSearchCountText() {
+        return searchCountText.get();
+    }
+
+    /**
+     * Sets the counter of the search.
+     *
+     * @param text the text, {@code {0}} the current match, {@code {1}} the number of matches
+     * @since 1.1.0-RC3
+     */
+    public void setSearchCountText(String text) {
+        searchCountText.set(text);
+    }
+
+    /**
+     * The counter of a search that finds nothing in the loaded messages, <i>No matches</i> by default.
+     *
+     * @return the property of the text
+     * @since 1.1.0-RC3
+     */
+    public StringProperty noMatchesTextProperty() {
+        return noMatchesText;
+    }
+
+    /**
+     * Returns the counter of a search that finds nothing.
+     *
+     * @return the text
+     * @since 1.1.0-RC3
+     */
+    public String getNoMatchesText() {
+        return noMatchesText.get();
+    }
+
+    /**
+     * Sets the counter of a search that finds nothing.
+     *
+     * @param text the text
+     * @since 1.1.0-RC3
+     */
+    public void setNoMatchesText(String text) {
+        noMatchesText.set(text);
+    }
+
+    /**
+     * The tooltip and accessible text of the search's arrow to the next older match, <i>Older match (Enter)</i> by
+     * default.
+     *
+     * @return the property of the text
+     * @since 1.1.0-RC3
+     */
+    public StringProperty olderMatchTextProperty() {
+        return olderMatchText;
+    }
+
+    /**
+     * Returns the tooltip of the arrow to the next older match.
+     *
+     * @return the text
+     * @since 1.1.0-RC3
+     */
+    public String getOlderMatchText() {
+        return olderMatchText.get();
+    }
+
+    /**
+     * Sets the tooltip of the arrow to the next older match.
+     *
+     * @param text the text
+     * @since 1.1.0-RC3
+     */
+    public void setOlderMatchText(String text) {
+        olderMatchText.set(text);
+    }
+
+    /**
+     * The tooltip and accessible text of the search's arrow to the next newer match, <i>Newer match
+     * (Shift+Enter)</i> by default.
+     *
+     * @return the property of the text
+     * @since 1.1.0-RC3
+     */
+    public StringProperty newerMatchTextProperty() {
+        return newerMatchText;
+    }
+
+    /**
+     * Returns the tooltip of the arrow to the next newer match.
+     *
+     * @return the text
+     * @since 1.1.0-RC3
+     */
+    public String getNewerMatchText() {
+        return newerMatchText.get();
+    }
+
+    /**
+     * Sets the tooltip of the arrow to the next newer match.
+     *
+     * @param text the text
+     * @since 1.1.0-RC3
+     */
+    public void setNewerMatchText(String text) {
+        newerMatchText.set(text);
+    }
+
+    /**
+     * The button that searches on in older messages, loading them page by page, <i>Search older messages</i> by
+     * default.
+     *
+     * @return the property of the text
+     * @since 1.1.0-RC3
+     */
+    public StringProperty searchOlderTextProperty() {
+        return searchOlderText;
+    }
+
+    /**
+     * Returns the button that searches on in older messages.
+     *
+     * @return the text
+     * @since 1.1.0-RC3
+     */
+    public String getSearchOlderText() {
+        return searchOlderText.get();
+    }
+
+    /**
+     * Sets the button that searches on in older messages.
+     *
+     * @param text the text
+     * @since 1.1.0-RC3
+     */
+    public void setSearchOlderText(String text) {
+        searchOlderText.set(text);
+    }
+
+    /**
+     * The line beside the search field while it searches on in older messages, <i>Searching older messages ...</i> by
+     * default, followed by the button {@linkplain #stopSearchTextProperty() Stop}.
+     *
+     * @return the property of the text
+     * @since 1.1.0-RC3
+     */
+    public StringProperty searchingOlderTextProperty() {
+        return searchingOlderText;
+    }
+
+    /**
+     * Returns the line while the search searches older messages.
+     *
+     * @return the text
+     * @since 1.1.0-RC3
+     */
+    public String getSearchingOlderText() {
+        return searchingOlderText.get();
+    }
+
+    /**
+     * Sets the line while the search searches older messages.
+     *
+     * @param text the text
+     * @since 1.1.0-RC3
+     */
+    public void setSearchingOlderText(String text) {
+        searchingOlderText.set(text);
+    }
+
+    /**
+     * The button that stops searching older messages, <i>Stop</i> by default.
+     *
+     * @return the property of the text
+     * @since 1.1.0-RC3
+     */
+    public StringProperty stopSearchTextProperty() {
+        return stopSearchText;
+    }
+
+    /**
+     * Returns the button that stops searching older messages.
+     *
+     * @return the text
+     * @since 1.1.0-RC3
+     */
+    public String getStopSearchText() {
+        return stopSearchText.get();
+    }
+
+    /**
+     * Sets the button that stops searching older messages.
+     *
+     * @param text the text
+     * @since 1.1.0-RC3
+     */
+    public void setStopSearchText(String text) {
+        stopSearchText.set(text);
+    }
+
+    /**
+     * The line beside the search field when searching older messages reached the start of the conversation without a
+     * new match, <i>Searched to the start of the conversation</i> by default.
+     *
+     * @return the property of the text
+     * @since 1.1.0-RC3
+     */
+    public StringProperty searchedToStartTextProperty() {
+        return searchedToStartText;
+    }
+
+    /**
+     * Returns the line when searching older messages reached the start.
+     *
+     * @return the text
+     * @since 1.1.0-RC3
+     */
+    public String getSearchedToStartText() {
+        return searchedToStartText.get();
+    }
+
+    /**
+     * Sets the line when searching older messages reached the start.
+     *
+     * @param text the text
+     * @since 1.1.0-RC3
+     */
+    public void setSearchedToStartText(String text) {
+        searchedToStartText.set(text);
+    }
+
+    /**
+     * The tooltip and accessible text of the button that closes the search, <i>Close the search</i> by default.
+     *
+     * @return the property of the text
+     * @since 1.1.0-RC3
+     */
+    public StringProperty closeSearchTextProperty() {
+        return closeSearchText;
+    }
+
+    /**
+     * Returns the tooltip of the button that closes the search.
+     *
+     * @return the text
+     * @since 1.1.0-RC3
+     */
+    public String getCloseSearchText() {
+        return closeSearchText.get();
+    }
+
+    /**
+     * Sets the tooltip of the button that closes the search.
+     *
+     * @param text the text
+     * @since 1.1.0-RC3
+     */
+    public void setCloseSearchText(String text) {
+        closeSearchText.set(text);
     }
 
     // --- The cards ---------------------------------------------------------------------------------------------------

@@ -4496,6 +4496,37 @@ Text {
     -fx-fill: -fx-link-color;
 }
 
+/* --- The search ------------------------------------------------------- */
+/* The bar above the list while the search is open: on the raised colour
+ * like the header, with a divider below. The field is a search field
+ * whose counter and arrows look like its own; the line beside it
+ * (Searching older messages ..., why a page failed, or that it searched
+ * to the start) small in the secondary colour. A file's name that holds
+ * the current hit (:search-current) shows on the full amber of the
+ * Markdown view's current match, with its text colour. */
+.chat-view .chat-search {
+    -fx-padding: 6 16 6 16;
+    -fx-spacing: 8;
+    -fx-background-color: -fx-raised-color;
+    -fx-border-color: -fx-row-divider-color;
+    -fx-border-width: 0 0 1 0;
+}
+
+.chat-view .chat-search-status {
+    -fx-font-size: 11.5px;
+    -fx-text-fill: -fx-text-secondary-color;
+}
+
+.chat-view .chat-file .chat-file-name:search-current {
+    -fx-background-color: -fx-markdown-search-current-color;
+    -fx-background-radius: 3;
+    -fx-padding: 0 2 0 2;
+}
+
+.chat-view .chat-file .chat-file-name:search-current .text {
+    -fx-fill: -fx-markdown-search-current-text-color;
+}
+
 /* --- Cards ------------------------------------------------------------ */
 .chat-view .chat-card {
     -fx-padding: 6 16 6 16;

@@ -201,6 +201,21 @@ final class FileCard extends HBox {
         dismiss.setVisible(canDismiss && view.getOnDismiss() != null);
     }
 
+    /** Marks the file's name as the search's current hit ({@code :search-current}), or takes the mark off. */
+    void markName(boolean marked) {
+        name.pseudoClassStateChanged(ConversationSearch.SEARCH_CURRENT, marked);
+    }
+
+    /** Whether the file's name is marked as the search's current hit. */
+    boolean nameMarked() {
+        return name.getPseudoClassStates().contains(ConversationSearch.SEARCH_CURRENT);
+    }
+
+    /** The label of the file's name. */
+    Label nameNode() {
+        return name;
+    }
+
     /** Whether a transfer leaves an upload not sent: cancelled or failed. */
     static boolean notSent(ChatTransfer transfer) {
         return transfer instanceof ChatTransfer.Cancelled || transfer instanceof ChatTransfer.Failed;

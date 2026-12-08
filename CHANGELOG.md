@@ -32,6 +32,9 @@ someone who uses the library. The sections follow [Keep a Changelog](https://kee
 - `ChatView.onSendFiles`: the reader sends files by the paperclip or a drop; `ChatRoom.uploads`
   (`ChatFile`, `ChatTransfer`) show with progress, *Cancel*, *Try again* and close
   (`onCancel`, `onRetry`, `onDismiss`); a message shows its `ChatMessage.file`.
+- `ChatView.registerCommands`: Ctrl+F searches the loaded messages' texts and file names, newest
+  first with a counter, the hit marked in its card; *Search older messages* loads older pages
+  until a hit, with *Stop*.
 
 ### Fixed
 

@@ -1,9 +1,12 @@
 package org.karthu.fx.chat;
 
+import javafx.geometry.Bounds;
 import javafx.scene.Node;
 import javafx.scene.control.IndexedCell;
 import javafx.scene.control.ListView;
 import javafx.scene.control.skin.VirtualFlow;
+
+import java.util.function.Function;
 
 /**
  * Holds a message of the chat view's list in place: the top of its part of the row, its line <i>New messages</i> or
@@ -98,6 +101,49 @@ final class MessagePlace {
                 return;
             }
         }
+    }
+
+    /**
+     * Brings a message into view and holds it there, as the search does with a hit: where it lies when the spot in it
+     * is in view already, and its part of the row too as far as it fits; else with the spot in the middle of the list,
+     * as far as the message's part stays whole in view when it fits, and covers the list when it does not.
+     *
+     * @param spot the node of the row to show, such as the mark of a hit; null, or a node not in the row, for its card
+     */
+    void reveal(VirtualFlow<?> flow, ChatMessage message, Function<MessageCell, Node> spot) {
+        int index = list.getItems().indexOf(message);
+        if (index < 0) {
+            return;
+        }
+        list.layout();
+        boolean wasShown = flow.getVisibleCell(index) instanceof MessageCell;
+        if (!wasShown) {
+            flow.scrollToTop(index);
+            list.layout();
+        }
+        if (!(flow.getVisibleCell(index) instanceof MessageCell cell)) {
+            hold(message, 0);
+            return;
+        }
+        double height = flow.getHeight();
+        double partTop = messageTop(flow, cell);
+        double partHeight = top(flow, cell) + cell.getHeight() - partTop;
+        Node shown = spot.apply(cell);
+        if (shown == null || shown.getScene() == null) {
+            shown = cell.card();
+        }
+        Bounds spotBounds = flow.sceneToLocal(shown.localToScene(shown.getLayoutBounds()));
+        double spotTop = spotBounds.getMinY();
+        double spotBottom = spotBounds.getMaxY();
+        boolean partInView = partHeight > height || partTop >= -0.5 && partTop + partHeight <= height + 0.5;
+        double offset = partTop;
+        if (!wasShown || !partInView || spotTop < -0.5 || spotBottom > height + 0.5) {
+            offset = partTop + height / 2 - (spotTop + spotBottom) / 2;
+            offset = partHeight <= height ? Math.clamp(offset, 0, height - partHeight)
+                    : Math.clamp(offset, height - partHeight, 0);
+        }
+        hold(message, offset);
+        keep(flow);
     }
 
     /** The top of a row's part of its message, below the row about older messages, in the flow's coordinates. */
