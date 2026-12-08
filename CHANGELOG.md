@@ -6,6 +6,12 @@ someone who uses the library. The sections follow [Keep a Changelog](https://kee
 
 ## [Unreleased]
 
+## [1.1.0-RC2] - 2026-12-08
+
+The second release candidate of 1.1.0. Its largest additions: the light colour scheme Nebula
+Light beside Nebula Dark, switched while the application runs; commands with keys the user
+changes; a side bar with a searchable navigation tree; and a search in the Markdown view.
+
 ### Added
 
 - A side bar and a navigation tree, in the new package `org.karthu.fx.sidebar`: panels at the
@@ -92,7 +98,6 @@ someone who uses the library. The sections follow [Keep a Changelog](https://kee
   prefixes), a command's parameters such as `-Recurse` as attributes, types in brackets
   (`[string]`, `[int[]]`, generic ones), attributes such as `[CmdletBinding()]` as annotations,
   commands in the form verb-noun and methods as functions, and numbers.
-
 - An application adds its own entries to `MarkdownView`'s context menu: `setContextMenuCallback`
   (with `contextMenuCallbackProperty()` and `getContextMenuCallback()`) takes the new functional
   interface `ContextMenuCallback`, called on every opening of the menu after the view's own entries
