@@ -30,6 +30,7 @@ someone who uses the library. The sections follow [Keep a Changelog](https://kee
   leaves it as it was.
 - `CustomDialog`: closing a dialog shown again answers Cancel, not the earlier answer.
 - A label in a `TreeView` cell keeps its own text colour in the theme.
+- `MarkdownView` fitted to its content: a code block's copy button covers no code.
 
 ## [1.1.0-RC2] - 2026-12-08
 
