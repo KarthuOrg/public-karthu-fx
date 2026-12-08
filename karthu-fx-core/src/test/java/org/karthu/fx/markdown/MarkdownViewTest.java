@@ -528,8 +528,26 @@ class MarkdownViewTest {
         assertFalse(isShown(scrollBar(pane, Orientation.VERTICAL)), "no vertical bar");
         assertEquals(pane.getContent().getLayoutBounds().getHeight(), pane.getViewportBounds().getHeight(), 0.5,
                 "the bar takes room of its own, it covers no line");
-        assertTrue(block.getHeight() >= code.getLayoutBounds().getHeight() + scrollBar(pane, Orientation.HORIZONTAL)
-                .getHeight(), () -> "block height " + block.getHeight());
+        assertEquals(pane.getContent().getLayoutBounds().getHeight() + scrollBar(pane, Orientation.HORIZONTAL)
+                .getHeight(), block.getHeight(), 0.5, "the block as tall as its two lines and the bar, no room below");
+    }
+
+    @Test
+    @DisplayName("coloured code with a long line in a narrow view: the block as tall as its lines and the bar, not as"
+            + " tall as its text would be if it wrapped")
+    void longColouredCodeLineLeavesNoRoomBelow() {
+        MarkdownView view = layOut(new MarkdownView("```java\n" + LONG_CODE_LINE.repeat(4) + "\nshort\n```"), 320);
+
+        Region block = (Region) view.lookup(".markdown-code-block");
+        ScrollPane pane = innerScrollPane(block);
+        Region flow = (Region) pane.getContent();
+        double unwrapped = flow.prefHeight(-1);
+        assertTrue(runs((TextFlow) flow).size() > 1, "coloured: several runs");
+        // The pane snaps the flow's height up to whole pixels.
+        assertEquals(unwrapped, flow.getHeight(), 1.0, "the long line is not wrapped");
+        assertTrue(scrollBar(pane, Orientation.HORIZONTAL).isVisible(), "horizontal bar");
+        assertEquals(flow.getHeight() + scrollBar(pane, Orientation.HORIZONTAL).getHeight(), block.getHeight(), 0.5,
+                "the block as tall as its two lines and the bar, no room below");
     }
 
     @Test
@@ -4384,8 +4402,12 @@ class MarkdownViewTest {
      * Puts the view into a themed scene that is never shown, applies CSS and lays it out.
      */
     private static MarkdownView layOut(MarkdownView view) {
+        return layOut(view, SCENE_WIDTH);
+    }
+
+    private static MarkdownView layOut(MarkdownView view, double sceneWidth) {
         StackPane root = new StackPane(view);
-        Scene scene = new Scene(root, SCENE_WIDTH, SCENE_HEIGHT);
+        Scene scene = new Scene(root, sceneWidth, SCENE_HEIGHT);
         ThemeManager.apply(scene);
         root.applyCss();
         root.layout();

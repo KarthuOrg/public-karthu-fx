@@ -70,7 +70,10 @@ the resources it includes one by one names all three stylesheets.
 
 `SettingsDialog` with a hierarchical model (`SettingCategory`, `SettingGroup`, `SettingEntry`). It
 stores nothing: an application reads the values from the entries, or all at once with
-`SettingsModel.snapshot()`, and keeps them wherever it keeps its data.
+`SettingsModel.snapshot()`, and keeps them wherever it keeps its data. It does so in the dialog's
+`onApply`, which *Apply* calls, and *OK* when a value changed since the dialog opened or since the
+last *Apply*; *Cancel* and the window's close button put back the values of that moment. Without
+a `ResourceBundle` the title and the labels are shown as they are given.
 
 An entry's `SettingType` decides its control: `STRING` a text field, `BOOLEAN` a check box,
 `INTEGER` a spinner, `CHOICE` a combo box, `SECRET` a password field, `DATETIME` a date picker and
