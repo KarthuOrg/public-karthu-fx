@@ -98,7 +98,7 @@ public class ShortcutsShowcaseController {
     @FXML
     private void initialize() {
         // The registry belongs to a window's scene: the page builds its example application when it first enters one,
-        // the showcase's window.
+        // the showcase's window, whose registry the page Chat shares.
         page.sceneProperty().addListener((observable, oldScene, newScene) -> {
             if (newScene != null && registry == null) {
                 install(newScene);
@@ -117,10 +117,12 @@ public class ShortcutsShowcaseController {
 
     /**
      * Builds the example application in the window's scene, as an application builds its window: the registry, its
-     * contexts, groups and commands, and the controls bound to them. Then the cards around it.
+     * contexts, groups and commands, and the controls bound to them. Then the cards around it. The showcase's window
+     * has one registry, which the page Chat registers its view's commands with too: the page binds and shows only its
+     * own groups' commands.
      */
     private void install(Scene scene) {
-        registry = new CommandRegistry(scene);
+        registry = WindowRegistry.of(scene);
 
         MarkdownView document = new MarkdownView(DOCUMENT_TEXT);
         document.setId("document");
@@ -194,10 +196,12 @@ public class ShortcutsShowcaseController {
 
         // The showcase's window holds every page, so the application's commands hold while its page shows: hidden,
         // they are disabled, and a disabled command leaves its key to the window's other pages. In an application of
-        // its own, the window would be the application's alone and this binding would not be needed.
+        // its own, the window would be the application's alone and this binding would not be needed. The other pages'
+        // commands in the window's registry keep their own bindings.
+        List<CommandGroup> groups = List.of(file, edit, search, documentGroup, view, help);
         BooleanBinding pageHidden = Bindings.createBooleanBinding(() -> page.getScene() == null, page.sceneProperty());
         for (Command command : registry.getCommands()) {
-            if (command != undo && command != findInDocument) {
+            if (groups.contains(command.getGroup()) && command != undo && command != findInDocument) {
                 command.disabledProperty().bind(pageHidden);
             }
         }
@@ -229,7 +233,7 @@ public class ShortcutsShowcaseController {
         toolbar.setAlignment(Pos.CENTER_LEFT);
         HBox toolbarRow = new HBox(12, toolbar, note);
         toolbarRow.setAlignment(Pos.CENTER_LEFT);
-        exampleContainer.getChildren().addAll(menuBar(inNote), toolbarRow, document);
+        exampleContainer.getChildren().addAll(menuBar(groups, inNote), toolbarRow, document);
 
         fillStoredList();
         Button openDialog = new Button();
@@ -243,13 +247,13 @@ public class ShortcutsShowcaseController {
     }
 
     /**
-     * The example application's menu bar: a menu for each group, an item for each command of the window or the
+     * The example application's menu bar: a menu for each of its groups, an item for each command of the window or the
      * document that has an action. The note's commands are the field's own keys and stay out of the menus.
      */
-    private MenuBar menuBar(CommandContext inNote) {
+    private MenuBar menuBar(List<CommandGroup> groups, CommandContext inNote) {
         MenuBar menuBar = new MenuBar();
         menuBar.setId("exampleMenuBar");
-        for (CommandGroup group : registry.getGroups()) {
+        for (CommandGroup group : groups) {
             Menu menu = new Menu();
             menu.textProperty().bind(group.nameProperty());
             for (Command command : registry.getCommands()) {

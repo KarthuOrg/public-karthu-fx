@@ -46,7 +46,7 @@ class StyleShowcaseViewModelTest {
                 "    Overview", "    Text Input", "    Password Input", "    Number Input", "    Combo Input",
                 "    Editable Combo Input", "    Text Area Input", "    Path Input", "    Cron Input", "    Search Input",
                 "  Components",
-                "    Toggle Switch", "    Twin Column Selector", "    Key-Value Editor", "    Side Bar",
+                "    Toggle Switch", "    Twin Column Selector", "    Key-Value Editor", "    Side Bar", "    Chat",
                 "  Dialogs",
                 "    Dialog / Alert", "    Settings Dialog",
                 "  Markdown", "  Shortcuts", "  Icons",
@@ -88,7 +88,7 @@ class StyleShowcaseViewModelTest {
     void pagesAsToday() {
         StyleShowcaseViewModel viewModel = new StyleShowcaseViewModel();
 
-        assertEquals(44, viewModel.getShowcaseItems().size());
+        assertEquals(45, viewModel.getShowcaseItems().size());
         Set<String> names = new HashSet<>();
         Set<String> files = new HashSet<>();
         for (ShowcaseItem item : viewModel.getShowcaseItems()) {

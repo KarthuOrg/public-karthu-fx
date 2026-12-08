@@ -16,33 +16,16 @@ someone who uses the library. The sections follow [Keep a Changelog](https://kee
 - `SideBarTab.badge`, a count on the tab's stripe button, and `SideBar.menuButtonVisible`, which
   leaves out the header's menu button.
 - `MarkdownView.fitToContent`: the view sizes itself to its text, without scroll bars.
-- Package `org.karthu.fx.chat`: `ChatView` shows the open room of a `ChatModel` (persons, rooms,
-  messages, texts) as message cards in a virtual list, under a header with presence.
-- `ChatView`: an input that sends text and code (*Text* / *Code* with a language, `codeLanguages`)
-  through `onSend`, showing *Sending ...*, and the reason when it was not sent.
-- `ChatView.onDelete`: the reader deletes their own messages after a confirmation, by the trash
-  or the cards' context menu, which also copies a message's text.
-- `ChatModel.connection` (`ChatConnection`): `ChatView` shows a notice while the connection is
-  lost, not there, waiting for confirmation or stopped, and disables the input, keeping its text.
-- `ChatView.onLoadOlder`: older messages load as the reader scrolls up, the message in view stays
-  in place; a room opens at the line *New messages*.
-- `ChatList`: the rooms of a `ChatModel` with avatar, presence, unread count and a search, for a
-  side bar tab; a click opens a room. At the bottom the switch *Show me online*
-  (`ChatModel.showMeOnline`), disabled while not connected.
-- `ChatView.onSendFiles`: the reader sends files by the paperclip or a drop; `ChatRoom.uploads`
-  (`ChatFile`, `ChatTransfer`) show with progress, *Cancel*, *Try again* and close
-  (`onCancel`, `onRetry`, `onDismiss`); a message shows its `ChatMessage.file`.
-- `ChatView.onSave`: *Save* on a file asks where, or saves into the room's folder under a free
-  name (`ChatRoom.saveMode`, `saveFolder`, `ChatSaveMode`), set in the header's chat settings; a
-  saved file offers *Open* and *Show in folder* (`onOpenFile`, `onShowInFolder`).
-- `ChatList` folders: the reader makes, renames, deletes and drags folders at any depth; the list
-  writes them as a `ChatLayout` to `ChatModel.layout`, for the host to store.
-- `ChatView.registerCommands`: Ctrl+F searches the loaded messages' texts and file names, newest
-  first with a counter, the hit marked in its card; *Search older messages* loads older pages
-  until a hit, with *Stop*.
-- `ChatView` tabs *Chat* and *Files* (Ctrl+Shift+1, Ctrl+Shift+2): `ChatRoom.files` in a table
-  sortable by every column and searchable by name, with *Share a file*, *Save* and the reader's
-  storage use (`ChatModel.storageUsed`, `storageLimit`).
+- A chat, package `org.karthu.fx.chat`: `ChatList`, the reader's conversations for a side bar tab,
+  and `ChatView`, one conversation, both on a `ChatModel` that the application fills.
+- `ChatList`: unread counts, presence, a search, the reader's own folders (`ChatLayout`) and the
+  switch *Show me online*.
+- `ChatView`: messages as Markdown cards, an input for text and code, older messages as the reader
+  scrolls up, and deleting and copying a message.
+- `ChatView`: files sent and saved with their progress, and a tab of the room's files.
+- `ChatView`: a notice while the connection is lost, a search in the conversation, and keys for
+  the search and the tabs (`registerCommands`).
+- The showcase: a page for the chat.
 
 ### Fixed
 

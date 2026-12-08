@@ -1,0 +1,512 @@
+package org.karthu.fx.showcase.viewmodel;
+
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+import org.karthu.fx.chat.ChatConnection;
+import org.karthu.fx.chat.ChatFile;
+import org.karthu.fx.chat.ChatLayout;
+import org.karthu.fx.chat.ChatMessage;
+import org.karthu.fx.chat.ChatModel;
+import org.karthu.fx.chat.ChatPerson;
+import org.karthu.fx.chat.ChatRoom;
+import org.karthu.fx.chat.ChatRoomKind;
+import org.karthu.fx.chat.ChatSaveMode;
+import org.karthu.fx.chat.ChatTransfer;
+
+import java.io.IOException;
+import java.io.RandomAccessFile;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.time.Duration;
+import java.time.Instant;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.IdentityHashMap;
+import java.util.List;
+import java.util.Set;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ExecutionException;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertInstanceOf;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNotSame;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+/**
+ * The chat page's simulated host, without a window: the sample it fills the model with, and how it answers the chat
+ * view's handlers and the page's switches as a backend would, its time moved on by the test.
+ */
+class ChatShowcaseViewModelTest {
+
+    /** The simulated clock's start: Tuesday 8 December 2026, 14:00 UTC. */
+    private static final Instant START = Instant.parse("2026-12-08T14:00:00Z");
+
+    @Test
+    @DisplayName("the sample: the reader Lena, six others, direct conversations, groups and the personal one, a long "
+            + "room with older messages, folders inside folders, and code in several languages")
+    void sample() {
+        ChatShowcaseViewModel host = new ChatShowcaseViewModel(START);
+        ChatModel model = host.getModel();
+
+        assertEquals("lena", model.getMe().getId());
+        assertEquals(List.of("anna", "ben", "carl", "dora", "emil", "frida"), ids(host.getOthers()));
+        assertTrue(count(model, ChatRoomKind.DIRECT) >= 5, "direct conversations");
+        assertTrue(count(model, ChatRoomKind.GROUP) >= 3, "groups");
+        assertEquals(1, count(model, ChatRoomKind.PERSONAL), "the reader's personal conversation");
+        assertTrue(model.getRooms().stream().anyMatch(room -> room.hasOlder() && room.getMessages().size() <= 40),
+                "a long room of which only the newest part is loaded");
+        assertTrue(model.getRooms().stream().anyMatch(room -> room.getMembers().size() >= 7),
+                "a group whose header shortens its members");
+        assertTrue(model.getRooms().stream().anyMatch(room -> room.getKind() == ChatRoomKind.DIRECT
+                && room.getMessages().isEmpty()), "a conversation nobody wrote in yet");
+        assertTrue(hasNestedFolder(model.getLayout().entries()), "a folder inside a folder");
+        assertTrue(host.getModel().getStorageUsed() > 0 && host.getModel().getStorageLimit() > 0,
+                "the storage line known at the start");
+
+        List<String> texts = new ArrayList<>();
+        for (ChatRoom room : model.getRooms()) {
+            for (ChatMessage message : room.getMessages()) {
+                if (message.getText() != null) {
+                    texts.add(message.getText());
+                }
+            }
+        }
+        for (String fence : List.of("```java", "```json", "```yaml", "```sql", "```bash", "```xml", "```powershell")) {
+            assertTrue(texts.stream().anyMatch(text -> text.contains(fence)), "code in " + fence);
+        }
+        List<ChatMessage> all = allLoadedMessages(model);
+        assertTrue(all.stream().anyMatch(message -> message.getDeletedAt() != null), "a deleted message");
+        assertTrue(all.stream().anyMatch(message -> !message.isVerified() && message.getVerificationNote() != null),
+                "a message not verified, with its note");
+        assertTrue(all.stream().anyMatch(message -> !message.isReadable()), "a message the device cannot read");
+        assertTrue(all.stream().anyMatch(message -> message.getFile() != null
+                && message.getFile().getSize() > 1_000_000_000L), "a file of more than a gigabyte");
+        assertTrue(all.stream().anyMatch(message -> message.getFile() != null
+                && message.getFile().getSize() < 100_000L), "a small file");
+    }
+
+    @Test
+    @DisplayName("a room's files are complete, also of messages not loaded, and the same objects as the loaded "
+            + "messages' files")
+    void roomFilesAreTheMessagesFiles() {
+        ChatShowcaseViewModel host = new ChatShowcaseViewModel(START);
+
+        for (ChatRoom room : host.getModel().getRooms()) {
+            Set<ChatFile> files = Collections.newSetFromMap(new IdentityHashMap<>());
+            files.addAll(room.getFiles());
+            for (ChatMessage message : room.getMessages()) {
+                if (message.getFile() != null && message.getDeletedAt() == null) {
+                    assertTrue(files.contains(message.getFile()), room.getTitle() + ": " + message.getFile());
+                }
+            }
+        }
+        ChatRoom longRoom = longRoom(host);
+        long loadedFiles = longRoom.getMessages().stream().filter(message -> message.getFile() != null).count();
+        assertTrue(longRoom.getFiles().size() > loadedFiles, "the long room lists the files of older messages too");
+    }
+
+    @Test
+    @DisplayName("a text sent arrives as the reader's message after a moment, and its stage completes; with the "
+            + "switch Sending fails the stage fails with the reason and nothing arrives")
+    void sending() {
+        ChatShowcaseViewModel host = new ChatShowcaseViewModel(START);
+        ChatRoom dora = room(host, "dora");
+        int before = dora.getMessages().size();
+
+        CompletableFuture<?> sent = host.send(dora, "On my way.").toCompletableFuture();
+        assertFalse(sent.isDone(), "the backend takes a moment");
+        host.advance(Duration.ofMillis(300));
+        assertFalse(sent.isDone());
+        host.advance(Duration.ofMillis(300));
+        assertTrue(sent.isDone() && !sent.isCompletedExceptionally());
+        assertEquals(before + 1, dora.getMessages().size());
+        assertSent(dora, "On my way.");
+        ChatMessage last = dora.getMessages().get(dora.getMessages().size() - 1);
+        assertSame(host.getModel().getMe(), last.getAuthor());
+        assertEquals(START.plusMillis(600), last.getSentAt());
+        assertEquals(dora.getMessages().get(before - 1).getNumber() + 1, last.getNumber());
+        assertTrue(host.getLog().get(0).endsWith("Sent a message to Dora"), host.getLog().get(0));
+
+        host.failSendingProperty().set(true);
+        CompletableFuture<?> refused = host.send(dora, "Again?").toCompletableFuture();
+        host.advance(Duration.ofSeconds(1));
+        assertTrue(refused.isCompletedExceptionally());
+        ExecutionException failure = assertThrows(ExecutionException.class, refused::get);
+        assertEquals("the server did not answer in time.", failure.getCause().getMessage());
+        assertEquals(before + 1, dora.getMessages().size(), "nothing arrives");
+    }
+
+    @Test
+    @DisplayName("the unread sum counts every room's unread messages; opening a room marks it read, a message in "
+            + "another room raises that room's count and the sum, one in the open room does not")
+    void unread() {
+        ChatShowcaseViewModel host = new ChatShowcaseViewModel(START);
+        ChatModel model = host.getModel();
+        int sum = model.getRooms().stream().mapToInt(ChatRoom::getUnreadCount).sum();
+        assertTrue(sum > 0, "something is unread at the start");
+        assertEquals(sum, host.unreadSumProperty().get());
+
+        ChatRoom family = room(host, "family");
+        int familyUnread = family.getUnreadCount();
+        assertTrue(familyUnread > 0);
+        model.setOpenRoom(family);
+        assertEquals(0, family.getUnreadCount(), "the host marks the open room read");
+        assertEquals(sum - familyUnread, host.unreadSumProperty().get());
+        assertTrue(host.getLog().get(0).endsWith("Marked Family read"), host.getLog().get(0));
+
+        int familyMessages = family.getMessages().size();
+        host.messageInOpenRoom();
+        assertEquals(familyMessages + 1, family.getMessages().size());
+        ChatMessage answer = family.getMessages().get(familyMessages);
+        assertNotEquals("lena", answer.getAuthor().getId(), "someone else writes");
+        assertTrue(family.getMembers().contains(answer.getAuthor()), "a member of the room");
+        assertEquals(0, family.getUnreadCount(), "the reader reads it in the open room");
+
+        int sumBefore = host.unreadSumProperty().get();
+        ChatRoom arrived = host.messageInAnotherRoom();
+        assertNotSame(family, arrived, "never the open room");
+        assertNotEquals(ChatRoomKind.PERSONAL, arrived.getKind(), "nobody else writes in the personal room");
+        assertEquals(sumBefore + 1, host.unreadSumProperty().get());
+        ChatRoom next = host.messageInAnotherRoom();
+        assertNotSame(arrived, next, "the next message arrives in the next room");
+        assertEquals(sumBefore + 2, host.unreadSumProperty().get());
+    }
+
+    @Test
+    @DisplayName("older messages arrive a page at a time after the chosen delay, in front of the loaded ones; with the "
+            + "switch on the load fails with the reason; at the start of the conversation nothing older is left")
+    void loadingOlder() {
+        ChatShowcaseViewModel host = new ChatShowcaseViewModel(START);
+        ChatRoom release = longRoom(host);
+        assertEquals(ChatShowcaseViewModel.LoadDelay.SHORT, host.olderDelayProperty().get());
+        host.olderDelayProperty().set(ChatShowcaseViewModel.LoadDelay.LONG);
+        long oldest = release.getMessages().get(0).getNumber();
+
+        CompletableFuture<?> page = host.loadOlder(release).toCompletableFuture();
+        host.advance(Duration.ofMillis(2900));
+        assertFalse(page.isDone(), "three seconds");
+        assertEquals(40, release.getMessages().size());
+        host.advance(Duration.ofMillis(100));
+        assertTrue(page.isDone() && !page.isCompletedExceptionally());
+        assertEquals(40 + ChatShowcaseViewModel.OLDER_PAGE, release.getMessages().size());
+        assertEquals(oldest - ChatShowcaseViewModel.OLDER_PAGE, release.getMessages().get(0).getNumber());
+        assertTrue(release.hasOlder());
+
+        host.failOlderProperty().set(true);
+        CompletableFuture<?> failed = host.loadOlder(release).toCompletableFuture();
+        host.advance(Duration.ofSeconds(3));
+        ExecutionException failure = assertThrows(ExecutionException.class, failed::get);
+        assertEquals("the server does not answer.", failure.getCause().getMessage());
+        assertEquals(40 + ChatShowcaseViewModel.OLDER_PAGE, release.getMessages().size(), "nothing arrives");
+
+        host.failOlderProperty().set(false);
+        host.olderDelayProperty().set(ChatShowcaseViewModel.LoadDelay.SHORT);
+        while (release.hasOlder()) {
+            host.loadOlder(release);
+            host.advance(Duration.ofMillis(300));
+        }
+        for (int index = 0; index < release.getMessages().size(); index++) {
+            assertEquals(index + 1, release.getMessages().get(index).getNumber(), "the whole history, in order");
+        }
+        assertTrue(host.getLog().get(0).contains("older messages of Release 1.1"), host.getLog().get(0));
+    }
+
+    @Test
+    @DisplayName("the connection's switch sets each state with its reason and next try, which moves on while it "
+            + "reconnects; the reader shows online only while connected and the switch Show me online is on")
+    void connection() {
+        ChatShowcaseViewModel host = new ChatShowcaseViewModel(START);
+        ChatModel model = host.getModel();
+        assertEquals(ChatConnection.State.CONNECTED, host.connectionStateProperty().get());
+        assertTrue(model.isShowMeOnline());
+        assertTrue(model.getMe().isOnline());
+
+        host.connectionStateProperty().set(ChatConnection.State.RECONNECTING);
+        assertEquals(ChatConnection.reconnecting(START.plusSeconds(30), "the server does not answer."),
+                model.getConnection());
+        assertFalse(model.getMe().isOnline(), "nobody sees the reader without a connection");
+        host.advance(Duration.ofSeconds(30));
+        assertEquals(START.plusSeconds(60), model.getConnection().getNextTry(), "the next try after the last");
+
+        host.connectionStateProperty().set(ChatConnection.State.NOT_CONNECTED);
+        assertEquals(ChatConnection.notConnected(), model.getConnection());
+        host.connectionStateProperty().set(ChatConnection.State.WAITING_FOR_CONFIRMATION);
+        assertEquals(ChatConnection.waitingForConfirmation(), model.getConnection());
+        host.connectionStateProperty().set(ChatConnection.State.STOPPED);
+        assertEquals(ChatConnection.stopped("the server refused this device's key."), model.getConnection());
+
+        host.connectionStateProperty().set(ChatConnection.State.CONNECTED);
+        assertEquals(ChatConnection.connected(), model.getConnection());
+        assertTrue(model.getMe().isOnline());
+        model.setShowMeOnline(false);
+        assertFalse(model.getMe().isOnline(), "the backend hides the reader");
+        assertTrue(host.getLog().get(0).endsWith("Show me online: off"), host.getLog().get(0));
+    }
+
+    @Test
+    @DisplayName("files sent go one at a time, the others waiting with their place; a file sent arrives as the "
+            + "reader's message with the same file, in the room's files and the storage; folders are not sent")
+    void sendingFiles(@TempDir Path folder) throws IOException {
+        ChatShowcaseViewModel host = new ChatShowcaseViewModel(START);
+        ChatRoom dora = room(host, "dora");
+        Path minutes = sized(folder.resolve("minutes.pdf"), 5_000_000);
+        Path photo = sized(folder.resolve("photo.jpg"), 2_500_000);
+        long storage = host.getModel().getStorageUsed();
+        assertEquals(ChatShowcaseViewModel.TransferSpeed.NORMAL, host.transferSpeedProperty().get());
+
+        host.sendFiles(dora, List.of(minutes, folder, photo));
+        assertEquals(2, dora.getUploads().size(), "the folder is left out");
+        ChatFile first = dora.getUploads().get(0);
+        ChatFile second = dora.getUploads().get(1);
+        assertEquals("minutes.pdf", first.getName());
+        assertEquals(5_000_000, first.getSize());
+        assertEquals("application/pdf", first.getType());
+        assertSame(host.getModel().getMe(), first.getSender());
+        assertEquals(new ChatTransfer.Moving(0, 5_000_000, 2_500_000, Duration.ofSeconds(2)), first.getTransfer());
+        assertEquals(new ChatTransfer.Waiting(1), second.getTransfer());
+
+        host.advance(Duration.ofSeconds(1));
+        assertEquals(new ChatTransfer.Moving(2_500_000, 5_000_000, 2_500_000, Duration.ofSeconds(1)),
+                first.getTransfer());
+        int messages = dora.getMessages().size();
+        host.advance(Duration.ofSeconds(1));
+        assertEquals(List.of(second), dora.getUploads(), "the host takes the upload away once its message is there");
+        assertEquals(messages + 1, dora.getMessages().size());
+        ChatMessage sent = dora.getMessages().get(messages);
+        assertSame(first, sent.getFile(), "the message carries the file that was sent");
+        assertSame(host.getModel().getMe(), sent.getAuthor());
+        assertNull(first.getTransfer(), "nothing moves any more");
+        assertTrue(dora.getFiles().contains(first));
+        assertEquals(storage + 5_000_000, host.getModel().getStorageUsed());
+        assertEquals(new ChatTransfer.Moving(0, 2_500_000, 2_500_000, Duration.ofSeconds(1)), second.getTransfer());
+        assertTrue(host.getLog().stream().anyMatch(line -> line.endsWith("Sent minutes.pdf to Dora")), host.getLog()::toString);
+    }
+
+    @Test
+    @DisplayName("an upload the reader cancels is not sent and frees its place; one that failed goes again on Try "
+            + "again; a refused one says why; Close takes its card away")
+    void cancellingAndRetrying() {
+        ChatShowcaseViewModel host = new ChatShowcaseViewModel(START);
+        ChatRoom anna = room(host, "anna");
+        host.getModel().setOpenRoom(anna);
+
+        host.sendSampleFiles();
+        List<ChatFile> uploads = List.copyOf(anna.getUploads());
+        assertEquals(3, uploads.size());
+        ChatFile video = uploads.get(0);
+        ChatFile pdf = uploads.get(1);
+        ChatFile zip = uploads.get(2);
+        assertTrue(video.getSize() > 1_000_000_000L);
+        assertEquals(new ChatTransfer.Failed("the file has 1.4 GB, more than the 1 GB the server takes."),
+                video.getTransfer(), "refused at once, the next one moves");
+        assertInstanceOf(ChatTransfer.Moving.class, pdf.getTransfer());
+        assertEquals(new ChatTransfer.Waiting(1), zip.getTransfer());
+
+        host.cancel(pdf);
+        assertEquals(new ChatTransfer.Cancelled(), pdf.getTransfer());
+        assertInstanceOf(ChatTransfer.Moving.class, zip.getTransfer(), "the next file goes");
+        host.dismiss(pdf);
+        host.dismiss(video);
+        assertEquals(List.of(zip), anna.getUploads());
+
+        host.refuseUploadsProperty().set(true);
+        host.cancel(zip);
+        host.retry(zip);
+        assertEquals(new ChatTransfer.Failed("your storage is full."), zip.getTransfer(),
+                "the backend refuses it when it starts");
+        host.refuseUploadsProperty().set(false);
+        host.retry(zip);
+        assertEquals(new ChatTransfer.Moving(0, zip.getSize(), 2_500_000,
+                Duration.ofMillis(zip.getSize() * 1000 / 2_500_000)), zip.getTransfer());
+    }
+
+    @Test
+    @DisplayName("without a connection a moving file keeps its progress and waits with its next try, which moves "
+            + "back further each time; back online it goes on; with Transfers break off it fails halfway")
+    void transfersWithoutConnection() {
+        ChatShowcaseViewModel host = new ChatShowcaseViewModel(START);
+        ChatRoom anna = room(host, "anna");
+        host.getModel().setOpenRoom(anna);
+        host.transferSpeedProperty().set(ChatShowcaseViewModel.TransferSpeed.SLOW);
+        host.sendSampleFiles();
+        ChatFile pdf = anna.getUploads().get(1);
+        host.advance(Duration.ofSeconds(2));
+        ChatTransfer.Moving moving = assertInstanceOf(ChatTransfer.Moving.class, pdf.getTransfer());
+        assertEquals(600_000, moving.done());
+
+        host.connectionStateProperty().set(ChatConnection.State.RECONNECTING);
+        host.advance(Duration.ofMillis(100));
+        ChatTransfer.WaitingForConnection waiting =
+                assertInstanceOf(ChatTransfer.WaitingForConnection.class, pdf.getTransfer());
+        assertEquals(600_000, waiting.done(), "the progress stays");
+        assertEquals(host.now().plusSeconds(2), waiting.nextTry());
+        assertEquals("the server does not answer.", waiting.reason());
+        host.advance(Duration.ofSeconds(2));
+        waiting = assertInstanceOf(ChatTransfer.WaitingForConnection.class, pdf.getTransfer());
+        assertEquals(host.now().plusSeconds(4), waiting.nextTry(), "the pause doubles");
+
+        host.connectionStateProperty().set(ChatConnection.State.CONNECTED);
+        host.advance(Duration.ofSeconds(1));
+        moving = assertInstanceOf(ChatTransfer.Moving.class, pdf.getTransfer());
+        assertEquals(900_000, moving.done(), "back online it goes on");
+
+        host.breakOffProperty().set(true);
+        host.advance(Duration.ofSeconds(10));
+        assertEquals(new ChatTransfer.Failed("the connection broke off."), pdf.getTransfer());
+    }
+
+    @Test
+    @DisplayName("saves run two at once, the third waits; a saved file is saved to its path, nothing written; Open, "
+            + "Show in folder and a link are only logged")
+    void saving(@TempDir Path folder) {
+        ChatShowcaseViewModel host = new ChatShowcaseViewModel(START);
+        List<ChatFile> files = longRoom(host).getFiles().subList(0, 3);
+        host.transferSpeedProperty().set(ChatShowcaseViewModel.TransferSpeed.FAST);
+
+        for (ChatFile file : files) {
+            host.save(file, folder.resolve(file.getName()));
+        }
+        assertInstanceOf(ChatTransfer.Moving.class, files.get(0).getTransfer());
+        assertInstanceOf(ChatTransfer.Moving.class, files.get(1).getTransfer());
+        assertEquals(new ChatTransfer.Waiting(1), files.get(2).getTransfer());
+
+        for (int second = 0; second < 30; second++) {
+            host.advance(Duration.ofSeconds(1));
+        }
+        for (ChatFile file : files) {
+            assertEquals(new ChatTransfer.Done(), file.getTransfer(), file.getName());
+            assertEquals(folder.resolve(file.getName()), file.getSavedTo());
+        }
+        assertTrue(Files.notExists(folder.resolve(files.get(0).getName())), "nothing is written");
+
+        host.openFile(files.get(0));
+        assertTrue(host.getLog().get(0).endsWith("Open " + folder.resolve(files.get(0).getName())
+                + " (not run: nothing was written)"), host.getLog().get(0));
+        host.showInFolder(files.get(0));
+        assertTrue(host.getLog().get(0).endsWith("Show " + folder + " (not run)"), host.getLog().get(0));
+        host.openLink("https://example.org/plan");
+        assertTrue(host.getLog().get(0).endsWith("Open the link https://example.org/plan (not run)"),
+                host.getLog().get(0));
+    }
+
+    @Test
+    @DisplayName("a deleted message stays as a placeholder with the time of its deletion; its file leaves the room's "
+            + "files, its save stops, and the reader's own file frees its storage")
+    void deleting() {
+        ChatShowcaseViewModel host = new ChatShowcaseViewModel(START);
+        ChatRoom anna = room(host, "anna");
+        ChatMessage priceList = anna.getMessages().stream()
+                .filter(message -> message.getFile() != null && message.getFile().getName().equals("price-list-2027.pdf"))
+                .findFirst().orElseThrow();
+        ChatFile file = priceList.getFile();
+        host.save(file, Path.of("price-list-2027.pdf"));
+        long storage = host.getModel().getStorageUsed();
+        host.advance(Duration.ofSeconds(5));
+
+        host.delete(priceList);
+        assertEquals(host.now(), priceList.getDeletedAt());
+        assertFalse(anna.getFiles().contains(file));
+        assertTrue(anna.getMessages().contains(priceList), "the placeholder stays");
+        assertEquals(storage - file.getSize(), host.getModel().getStorageUsed(), "the reader's file freed its room");
+        assertTrue(host.getLog().get(0).endsWith("Deleted a message in Anna"), host.getLog().get(0));
+    }
+
+    @Test
+    @DisplayName("the switch of the storage makes it unknown and known again; the host logs what it stores: the "
+            + "layout, a room's save setting")
+    void storageAndWhatTheHostStores() {
+        ChatShowcaseViewModel host = new ChatShowcaseViewModel(START);
+        ChatModel model = host.getModel();
+        assertTrue(host.storageKnownProperty().get());
+
+        host.storageKnownProperty().set(false);
+        assertTrue(model.getStorageUsed() < 0 && model.getStorageLimit() < 0, "unknown");
+        host.storageKnownProperty().set(true);
+        assertEquals(9_800_000_000L, model.getStorageUsed());
+        assertEquals(50_000_000_000L, model.getStorageLimit());
+
+        model.setLayout(ChatLayout.EMPTY);
+        assertTrue(host.getLog().get(0).endsWith("Stored the layout of the folders"), host.getLog().get(0));
+        ChatRoom family = room(host, "family");
+        family.setSaveMode(ChatSaveMode.FOLDER);
+        assertTrue(host.getLog().get(0).endsWith("Stored the save setting of Family: into a folder"),
+                host.getLog().get(0));
+        family.setSaveFolder(Path.of("/home/lena/Family"));
+        assertTrue(host.getLog().get(0).endsWith("Stored the save folder of Family: /home/lena/Family"),
+                host.getLog().get(0));
+    }
+
+    // --- Helpers -------------------------------------------------------------------------------------
+
+    /** A file of a size on disk, without writing its bytes. */
+    private static Path sized(Path file, long size) throws IOException {
+        try (RandomAccessFile bytes = new RandomAccessFile(file.toFile(), "rw")) {
+            bytes.setLength(size);
+        }
+        return file;
+    }
+
+    private static List<String> ids(List<ChatPerson> persons) {
+        List<String> ids = new ArrayList<>();
+        for (ChatPerson person : persons) {
+            ids.add(person.getId());
+        }
+        return ids;
+    }
+
+    private static long count(ChatModel model, ChatRoomKind kind) {
+        return model.getRooms().stream().filter(room -> room.getKind() == kind).count();
+    }
+
+    private static boolean hasNestedFolder(List<ChatLayout.Entry> entries) {
+        for (ChatLayout.Entry entry : entries) {
+            if (entry instanceof ChatLayout.Folder folder
+                    && folder.entries().stream().anyMatch(inner -> inner instanceof ChatLayout.Folder)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static List<ChatMessage> allLoadedMessages(ChatModel model) {
+        List<ChatMessage> all = new ArrayList<>();
+        for (ChatRoom room : model.getRooms()) {
+            all.addAll(room.getMessages());
+        }
+        return all;
+    }
+
+    /** The room with older messages than it has loaded. */
+    private static ChatRoom longRoom(ChatShowcaseViewModel host) {
+        for (ChatRoom room : host.getModel().getRooms()) {
+            if (room.hasOlder()) {
+                return room;
+            }
+        }
+        throw new AssertionError("no room with older messages");
+    }
+
+    /** The room of an id. */
+    private static ChatRoom room(ChatShowcaseViewModel host, String id) {
+        for (ChatRoom room : host.getModel().getRooms()) {
+            if (room.getId().equals(id)) {
+                return room;
+            }
+        }
+        throw new AssertionError("no room " + id);
+    }
+
+    private static void assertSent(ChatRoom room, String text) {
+        ChatMessage last = room.getMessages().get(room.getMessages().size() - 1);
+        assertNotNull(last.getText());
+        assertEquals(text, last.getText());
+        assertFalse(last.getDeletedAt() != null);
+    }
+}

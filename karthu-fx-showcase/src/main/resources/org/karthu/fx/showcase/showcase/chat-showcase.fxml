@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.CheckBox?>
+<?import javafx.scene.control.ComboBox?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.ListView?>
+<?import javafx.scene.layout.BorderPane?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.VBox?>
+
+<!-- The page of the chat. The controller builds the chat list in a side bar tab and the chat view beside it, both on
+     the model of a simulated host that stands for the application and its backend, and puts them into the example
+     window, a frame that stands for an application's window. The switches drive the host, the log shows what it did.
+     The texts' minimum height is their preferred one (-Infinity is USE_PREF_SIZE), and so is the example window's
+     and the log's: the showcase fits a page to its window's height, which would cut them. -->
+
+<VBox xmlns="http://javafx.com/javafx"
+      xmlns:fx="http://javafx.com/fxml"
+      fx:id="page"
+      fx:controller="org.karthu.fx.showcase.controller.showcase.ChatShowcaseController"
+      styleClass="showcase-page" spacing="16">
+
+    <Label text="Chat" styleClass="showcase-page-title"/>
+    <Label text="A chat for an application's window, package org.karthu.fx.chat: a ChatList of the reader's conversations in folders, made for a side bar tab, and a ChatView of the open conversation, with Markdown, code, files and a search, both showing one ChatModel. The application fills the model and keeps it; the components store nothing and do nothing on their own: what the reader does goes to the application's handlers, which talk to the backend and change the model. On this page a simulated host stands for the application and its backend: it answers after simulated delays, moves files without reading or writing a byte, and logs what an application would do."
+           styleClass="showcase-page-description" wrapText="true" minHeight="-Infinity"/>
+
+    <VBox styleClass="showcase-card" spacing="12">
+        <Label text="A chat beside its list" styleClass="showcase-card-title"/>
+        <Label text="Click a conversation to open it; the badge of the tab Chats sums the unread messages of all conversations, and a conversation opened shows the line New messages above its unread ones. Enter sends what you write, Shift+Enter makes a new line, and the switch Code sends code in the language beside it. Scroll up in Release 1.1 for older messages. With the focus in the chat, Ctrl+F searches the conversation, Ctrl+Shift+1 and Ctrl+Shift+2 switch between the tabs Chat and Files. Send files with the paperclip or by dragging them onto the conversation, save one with Save on its card: the dialogs are the platform's, but nothing is read or written. A right click on a message of yours offers Delete; the folder button and a right click on a conversation make folders, and conversations drag into them."
+               styleClass="showcase-page-description" wrapText="true" minHeight="-Infinity"/>
+        <HBox spacing="16" alignment="CENTER_LEFT">
+            <Label text="Connection" minWidth="120"/>
+            <ComboBox fx:id="connectionChoice" prefWidth="220"/>
+            <CheckBox fx:id="storageSwitch" text="Storage use known"/>
+        </HBox>
+        <HBox spacing="16" alignment="CENTER_LEFT">
+            <Label text="Online" minWidth="120"/>
+            <HBox fx:id="presenceBox" spacing="16" alignment="CENTER_LEFT"/>
+        </HBox>
+        <HBox spacing="16" alignment="CENTER_LEFT">
+            <Label text="Messages" minWidth="120"/>
+            <CheckBox fx:id="failSendingSwitch" text="Sending fails"/>
+            <Label text="Older messages take"/>
+            <ComboBox fx:id="olderDelayChoice" prefWidth="90"/>
+            <CheckBox fx:id="failOlderSwitch" text="Loading older fails"/>
+        </HBox>
+        <HBox spacing="16" alignment="CENTER_LEFT">
+            <Label text="Transfers" minWidth="120"/>
+            <ComboBox fx:id="speedChoice" prefWidth="180"/>
+            <CheckBox fx:id="refuseUploadsSwitch" text="Uploads refused"/>
+            <CheckBox fx:id="breakOffSwitch" text="Transfers break off"/>
+            <Button fx:id="sampleFilesButton" text="Send sample files"/>
+        </HBox>
+        <HBox spacing="16" alignment="CENTER_LEFT">
+            <Label text="Others write" minWidth="120"/>
+            <Button fx:id="messageElsewhereButton" text="A message in another conversation"/>
+            <Button fx:id="messageHereButton" text="A message in this conversation"/>
+        </HBox>
+        <BorderPane fx:id="exampleWindow" prefHeight="640" minHeight="-Infinity"
+                    style="-fx-border-color: -fx-control-border; -fx-border-width: 1;"/>
+        <Label text="What the host did, newest first" styleClass="showcase-card-title"/>
+        <ListView fx:id="logList" prefHeight="200" minHeight="-Infinity"/>
+    </VBox>
+
+</VBox>

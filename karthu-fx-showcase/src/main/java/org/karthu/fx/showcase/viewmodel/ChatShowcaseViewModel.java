@@ -1,0 +1,778 @@
+package org.karthu.fx.showcase.viewmodel;
+
+import javafx.beans.InvalidationListener;
+import javafx.beans.property.BooleanProperty;
+import javafx.beans.property.ObjectProperty;
+import javafx.beans.property.ReadOnlyIntegerProperty;
+import javafx.beans.property.ReadOnlyIntegerWrapper;
+import javafx.beans.property.SimpleBooleanProperty;
+import javafx.beans.property.SimpleObjectProperty;
+import javafx.collections.FXCollections;
+import javafx.collections.ObservableList;
+import org.karthu.fx.chat.ChatConnection;
+import org.karthu.fx.chat.ChatFile;
+import org.karthu.fx.chat.ChatMessage;
+import org.karthu.fx.chat.ChatModel;
+import org.karthu.fx.chat.ChatPerson;
+import org.karthu.fx.chat.ChatRoom;
+import org.karthu.fx.chat.ChatRoomKind;
+import org.karthu.fx.chat.ChatSaveMode;
+import org.karthu.fx.chat.ChatTransfer;
+
+import java.io.IOException;
+import java.net.URLConnection;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.time.Duration;
+import java.time.Instant;
+import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
+import java.util.Locale;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CompletionStage;
+
+/**
+ * The chat page's simulated host: what an application does around a chat list and a chat view, with a backend made
+ * up in memory.
+ */
+public class ChatShowcaseViewModel {
+
+    /** The reader's storage at the start, and the limit. */
+    private static final long STORAGE_USED = 9_800_000_000L;
+    private static final long STORAGE_LIMIT = 50_000_000_000L;
+
+    /** How long the backend takes to take a message. */
+    private static final Duration SENDING = Duration.ofMillis(600);
+
+    /** How long the backend waits between two tries to connect, and why it lost the connection. */
+    private static final Duration RECONNECT_PAUSE = Duration.ofSeconds(30);
+    private static final String SERVER_SILENT = "the server does not answer.";
+
+    /** The largest file the backend takes. */
+    private static final long MAX_FILE = 1_000_000_000L;
+
+    /** How many older messages a load brings. */
+    public static final int OLDER_PAGE = 25;
+
+    /** How many lines the log keeps, the newest first. */
+    private static final int LOG_LINES = 200;
+
+    private static final DateTimeFormatter CLOCK = DateTimeFormatter.ofPattern("HH:mm:ss")
+            .withZone(ZoneId.systemDefault());
+
+    private final ChatModel model = new ChatModel();
+    private final ChatSample sample;
+    private final ObservableList<String> log = FXCollections.observableArrayList();
+
+    private final ObjectProperty<ChatConnection.State> connectionState =
+            new SimpleObjectProperty<>(this, "connectionState", ChatConnection.State.CONNECTED);
+    private final BooleanProperty failSending = new SimpleBooleanProperty(this, "failSending");
+    private final ObjectProperty<LoadDelay> olderDelay = new SimpleObjectProperty<>(this, "olderDelay",
+            LoadDelay.SHORT);
+    private final BooleanProperty failOlder = new SimpleBooleanProperty(this, "failOlder");
+    private final ReadOnlyIntegerWrapper unreadSum = new ReadOnlyIntegerWrapper(this, "unreadSum");
+    private final ObjectProperty<TransferSpeed> transferSpeed = new SimpleObjectProperty<>(this, "transferSpeed",
+            TransferSpeed.NORMAL);
+    private final BooleanProperty refuseUploads = new SimpleBooleanProperty(this, "refuseUploads");
+    private final BooleanProperty breakOff = new SimpleBooleanProperty(this, "breakOff");
+    private final BooleanProperty storageKnown = new SimpleBooleanProperty(this, "storageKnown", true);
+
+    /** The files the reader sends and saves. */
+    private final SimulatedTransfers transfers = new SimulatedTransfers(new TransferBackend());
+
+    /** How many bytes the reader's files take on the backend, shown while the storage is known. */
+    private long storage = STORAGE_USED;
+
+    /** Sums the rooms' unread counts again. */
+    private final InvalidationListener sumUnread = observable -> sumUnread();
+
+    /** What the others write while the page runs, in turn. */
+    private static final List<String> ARRIVING = List.of(
+            "Are you there?",
+            "Short question: did you see my last message?",
+            """
+            Two more points:
+
+            - the **progress** line reads well
+            - can *Save* go into the context menu too?""",
+            "Here is how I'd call it: `chat.open(room)`. Does that work?",
+            "OK, let's do it that way.",
+            "See [the plan](https://example.org/plan) for the dates.");
+
+    /** The next of {@link #ARRIVING}, the next room and the next writer that a message arrives from. */
+    private int nextText;
+    private int nextRoom;
+    private int nextWriter;
+
+    /** The simulated time. */
+    private Instant now;
+
+    /** What the backend does later, in the order it is due. */
+    private final List<Due> scheduled = new ArrayList<>();
+
+    /** How many actions were scheduled, which orders those due at once. */
+    private long scheduledCount;
+
+    /**
+     * Creates the host with its sample, its simulated time starting at the given instant.
+     *
+     * @param start the simulated time's start
+     */
+    public ChatShowcaseViewModel(Instant start) {
+        now = start;
+        sample = new ChatSample(start);
+        model.setMe(sample.lena);
+        model.getRooms().setAll(sample.rooms());
+        model.setLayout(sample.layout());
+        showStorage();
+        storageKnown.addListener(observable -> showStorage());
+        for (ChatRoom room : model.getRooms()) {
+            room.unreadCountProperty().addListener(sumUnread);
+            // What the reader sets in the room's settings, the host stores per device.
+            room.saveModeProperty().addListener((observable, before, mode) -> log("Stored the save setting of "
+                    + room.getTitle() + ": " + (mode == ChatSaveMode.ASK ? "ask each time" : "into a folder")));
+            room.saveFolderProperty().addListener((observable, before, folder) -> log("Stored the save folder of "
+                    + room.getTitle() + ": " + folder));
+        }
+        sumUnread();
+        // The folders the reader makes and moves, the host stores account-wide.
+        model.layoutProperty().addListener(observable -> log("Stored the layout of the folders"));
+        // The reader shows as online while the backend has a connection and the reader's switch is on.
+        model.setShowMeOnline(true);
+        model.showMeOnlineProperty().addListener((observable, before, show) -> {
+            showMe();
+            log("Show me online: " + (show ? "on" : "off"));
+        });
+        connectionState.addListener((observable, before, state) -> connect(state));
+        // The backend marks the room the reader opens read; the view has taken its unread count before.
+        model.openRoomProperty().addListener((observable, before, room) -> {
+            if (room != null && room.getUnreadCount() > 0) {
+                room.setUnreadCount(0);
+                log("Marked " + room.getTitle() + " read");
+            }
+        });
+    }
+
+    /**
+     * The sum of the rooms' unread counts, the badge of the chat list's side bar tab.
+     *
+     * @return the sum
+     */
+    public ReadOnlyIntegerProperty unreadSumProperty() {
+        return unreadSum.getReadOnlyProperty();
+    }
+
+    /**
+     * Someone else writes in the open room, which the reader reads there: its unread count stays. Nothing happens
+     * while no room is open, or the personal one, where nobody else writes.
+     */
+    public void messageInOpenRoom() {
+        ChatRoom room = model.getOpenRoom();
+        if (room == null || room.getKind() == ChatRoomKind.PERSONAL) {
+            return;
+        }
+        ChatPerson writer = writerOf(room);
+        arrive(room, writer, nextArriving());
+        log(writer.getDisplayName() + " wrote in " + room.getTitle());
+    }
+
+    /**
+     * Someone writes in a room that is not open, the next one in turn, the personal one left out: its unread count and
+     * the sum rise.
+     *
+     * @return the room the message arrived in
+     */
+    public ChatRoom messageInAnotherRoom() {
+        List<ChatRoom> rooms = model.getRooms();
+        for (int tried = 0; tried < rooms.size(); tried++) {
+            ChatRoom room = rooms.get(nextRoom++ % rooms.size());
+            if (room != model.getOpenRoom() && room.getKind() != ChatRoomKind.PERSONAL) {
+                ChatPerson writer = writerOf(room);
+                arrive(room, writer, nextArriving());
+                room.setUnreadCount(room.getUnreadCount() + 1);
+                log(writer.getDisplayName() + " wrote in " + room.getTitle() + ", " + room.getUnreadCount()
+                        + " unread");
+                return room;
+            }
+        }
+        return null;
+    }
+
+    /** One of the room's members besides the reader, the next in turn. */
+    private ChatPerson writerOf(ChatRoom room) {
+        List<ChatPerson> others = new ArrayList<>(room.getMembers());
+        others.remove(model.getMe());
+        return others.get(nextWriter++ % others.size());
+    }
+
+    /** The next text the others write. */
+    private String nextArriving() {
+        return ARRIVING.get(nextText++ % ARRIVING.size());
+    }
+
+    /** Sets the sum of the rooms' unread counts. */
+    private void sumUnread() {
+        int sum = 0;
+        for (ChatRoom room : model.getRooms()) {
+            sum += room.getUnreadCount();
+        }
+        unreadSum.set(sum);
+    }
+
+    /**
+     * The model the page's chat list and chat view share.
+     *
+     * @return the model
+     */
+    public ChatModel getModel() {
+        return model;
+    }
+
+    /**
+     * The people besides the reader, whose presence the page switches.
+     *
+     * @return the others, by id
+     */
+    public List<ChatPerson> getOthers() {
+        return sample.others();
+    }
+
+    /**
+     * What the host did, newest first, each line with its time: what it sent, stored, saved, opened.
+     *
+     * @return the log
+     */
+    public ObservableList<String> getLog() {
+        return log;
+    }
+
+    /**
+     * The simulated time.
+     *
+     * @return the time now
+     */
+    public Instant now() {
+        return now;
+    }
+
+    /**
+     * Moves the simulated time on and does what is due: what the backend answers.
+     *
+     * @param elapsed how long
+     */
+    public void advance(Duration elapsed) {
+        now = now.plus(elapsed);
+        ChatConnection connection = model.getConnection();
+        if (connection.getState() == ChatConnection.State.RECONNECTING && !now.isBefore(connection.getNextTry())) {
+            // The try failed: the next one comes later.
+            model.setConnection(ChatConnection.reconnecting(now.plus(RECONNECT_PAUSE), SERVER_SILENT));
+        }
+        runDue();
+        transfers.tick(elapsed);
+    }
+
+    // --- The view's handlers ---------------------------------------------------------------------------------------
+
+    /**
+     * Sends a text, the chat view's {@code onSend}: after a moment it arrives as the reader's message, and the stage
+     * completes; it fails with a reason while {@link #failSendingProperty() failSending} is on.
+     *
+     * @param room     the room
+     * @param markdown the text
+     * @return the stage of the sending
+     */
+    public CompletionStage<Void> send(ChatRoom room, String markdown) {
+        CompletableFuture<Void> sent = new CompletableFuture<>();
+        later(SENDING, () -> {
+            if (failSending.get()) {
+                sent.completeExceptionally(new IOException("the server did not answer in time."));
+                log("Could not send a message to " + room.getTitle());
+                return;
+            }
+            arrive(room, model.getMe(), markdown);
+            log("Sent a message to " + room.getTitle());
+            sent.complete(null);
+        });
+        return sent;
+    }
+
+    /**
+     * Loads older messages, the chat view's {@code onLoadOlder}: after the {@link #olderDelayProperty() delay} the
+     * next {@value #OLDER_PAGE} older messages arrive in front of the loaded ones, and the stage completes; it fails
+     * with a reason while {@link #failOlderProperty() failOlder} is on.
+     *
+     * @param room the room
+     * @return the stage of the load
+     */
+    public CompletionStage<Void> loadOlder(ChatRoom room) {
+        CompletableFuture<Void> loaded = new CompletableFuture<>();
+        later(olderDelay.get().duration(), () -> {
+            if (failOlder.get()) {
+                loaded.completeExceptionally(new IOException(SERVER_SILENT));
+                log("Could not load older messages of " + room.getTitle());
+                return;
+            }
+            List<ChatMessage> older = sample.older().getOrDefault(room, new ArrayList<>());
+            List<ChatMessage> page = new ArrayList<>(older.subList(Math.max(0, older.size() - OLDER_PAGE),
+                    older.size()));
+            older.removeAll(page);
+            room.getMessages().addAll(0, page);
+            room.setHasOlder(!older.isEmpty());
+            log("Loaded " + page.size() + " older messages of " + room.getTitle());
+            loaded.complete(null);
+        });
+        return loaded;
+    }
+
+    /**
+     * Sends files, the chat view's {@code onSendFiles}: each becomes an upload of the room, the reader's, with its
+     * name, size and type from the disk, and goes into the backend's queue; a folder is left out. Nothing is read.
+     *
+     * @param room  the room
+     * @param paths the files
+     */
+    public void sendFiles(ChatRoom room, List<Path> paths) {
+        for (Path path : paths) {
+            if (Files.isDirectory(path) || path.getFileName() == null) {
+                continue;
+            }
+            String name = path.getFileName().toString();
+            long size;
+            try {
+                size = Files.size(path);
+            } catch (IOException unreadable) {
+                size = 0;
+            }
+            upload(room, name, size, typeOf(path));
+        }
+    }
+
+    /**
+     * Sends three sample files into the open room, without choosing files on the disk: a video larger than the
+     * backend takes, a document and an archive, which waits for the document.
+     */
+    public void sendSampleFiles() {
+        ChatRoom room = model.getOpenRoom();
+        if (room == null) {
+            return;
+        }
+        upload(room, "holiday-video-4k.mp4", 1_400_000_000L, "video/mp4");
+        upload(room, "minutes-2026-12-08.pdf", 2_300_000, "application/pdf");
+        upload(room, "climbing-photos.zip", 64_000_000, "application/zip");
+    }
+
+    /**
+     * Cancels a file's transfer, the chat view's {@code onCancel}: a file sent is not sent, a save leaves nothing.
+     *
+     * @param file the file
+     */
+    public void cancel(ChatFile file) {
+        transfers.cancel(file);
+    }
+
+    /**
+     * Starts a file's transfer again from the start, the chat view's {@code onRetry}.
+     *
+     * @param file the file
+     */
+    public void retry(ChatFile file) {
+        transfers.retry(file);
+    }
+
+    /**
+     * Takes the card of a file that was not sent away, the chat view's {@code onDismiss}.
+     *
+     * @param file the file
+     */
+    public void dismiss(ChatFile file) {
+        for (ChatRoom room : model.getRooms()) {
+            if (room.getUploads().remove(file)) {
+                transfers.forget(file);
+                log("Closed the card of " + file.getName());
+            }
+        }
+    }
+
+    /**
+     * Saves a file to a path, the chat view's {@code onSave}: it goes into the backend's queue of saves and ends saved
+     * to the path. Nothing is written.
+     *
+     * @param file   the file
+     * @param target where to
+     */
+    public void save(ChatFile file, Path target) {
+        log("Saving " + file.getName() + " to " + target);
+        transfers.save(file, target);
+    }
+
+    /**
+     * Opens a saved file, the chat view's {@code onOpenFile}: only logged, as the simulated save wrote nothing.
+     *
+     * @param file the file
+     */
+    public void openFile(ChatFile file) {
+        log("Open " + file.getSavedTo() + " (not run: nothing was written)");
+    }
+
+    /**
+     * Shows a saved file's folder, the chat view's {@code onShowInFolder}: only logged.
+     *
+     * @param file the file
+     */
+    public void showInFolder(ChatFile file) {
+        Path saved = file.getSavedTo();
+        log("Show " + (saved == null || saved.getParent() == null ? saved : saved.getParent()) + " (not run)");
+    }
+
+    /**
+     * Opens a link of a message, the chat view's {@code onOpenLink}: only logged, the showcase opens no browser.
+     *
+     * @param address the link's address
+     */
+    public void openLink(String address) {
+        log("Open the link " + address + " (not run)");
+    }
+
+    /**
+     * Deletes the reader's message for everyone, the chat view's {@code onDelete}: it stays as a placeholder with the
+     * time of its deletion, its file leaves the room's files, and a file of the reader's frees its storage.
+     *
+     * @param message the message
+     */
+    public void delete(ChatMessage message) {
+        message.setDeletedAt(now);
+        ChatFile file = message.getFile();
+        for (ChatRoom room : model.getRooms()) {
+            if (room.getMessages().contains(message)) {
+                if (file != null) {
+                    room.getFiles().remove(file);
+                }
+                log("Deleted a message in " + room.getTitle());
+            }
+        }
+        if (file != null) {
+            transfers.forget(file);
+            if (file.getSender() == model.getMe()) {
+                storage -= file.getSize();
+                showStorage();
+            }
+        }
+    }
+
+    // --- The page's switches ---------------------------------------------------------------------------------------
+
+    /**
+     * Whether the host knows the reader's storage use and limit, which the tab <i>Files</i> shows.
+     *
+     * @return the switch
+     */
+    public BooleanProperty storageKnownProperty() {
+        return storageKnown;
+    }
+
+    /**
+     * How fast files move.
+     *
+     * @return the switch
+     */
+    public ObjectProperty<TransferSpeed> transferSpeedProperty() {
+        return transferSpeed;
+    }
+
+    /**
+     * Whether the backend refuses every file sent for the reader's full storage.
+     *
+     * @return the switch
+     */
+    public BooleanProperty refuseUploadsProperty() {
+        return refuseUploads;
+    }
+
+    /**
+     * Whether every transfer, sent or saved, breaks off halfway.
+     *
+     * @return the switch
+     */
+    public BooleanProperty breakOffProperty() {
+        return breakOff;
+    }
+
+    /**
+     * The state of the backend's connection, which the host sets as the model's connection, with a reason and a next
+     * try where the state has them.
+     *
+     * @return the switch
+     */
+    public ObjectProperty<ChatConnection.State> connectionStateProperty() {
+        return connectionState;
+    }
+
+    /**
+     * How long the backend takes to load older messages.
+     *
+     * @return the delay
+     */
+    public ObjectProperty<LoadDelay> olderDelayProperty() {
+        return olderDelay;
+    }
+
+    /**
+     * Whether loading older messages fails, so that the view offers <i>Try again</i>.
+     *
+     * @return the switch
+     */
+    public BooleanProperty failOlderProperty() {
+        return failOlder;
+    }
+
+    /**
+     * Whether the backend refuses every text sent, so that the view shows why it was not sent.
+     *
+     * @return the switch
+     */
+    public BooleanProperty failSendingProperty() {
+        return failSending;
+    }
+
+    // --- The backend -----------------------------------------------------------------------------------------------
+
+    /** The backend's connection changes: the model's connection, and whether the reader shows as online. */
+    private void connect(ChatConnection.State state) {
+        model.setConnection(switch (state) {
+            case CONNECTED -> ChatConnection.connected();
+            case RECONNECTING -> ChatConnection.reconnecting(now.plus(RECONNECT_PAUSE), SERVER_SILENT);
+            case NOT_CONNECTED -> ChatConnection.notConnected();
+            case WAITING_FOR_CONFIRMATION -> ChatConnection.waitingForConfirmation();
+            case STOPPED -> ChatConnection.stopped("the server refused this device's key.");
+        });
+        showMe();
+        log("Connection: " + state.name().toLowerCase(Locale.ROOT).replace('_', ' '));
+    }
+
+    /** A file of the reader's becomes an upload of a room and goes into the queue. */
+    private void upload(ChatRoom room, String name, long size, String type) {
+        ChatFile file = new ChatFile(name, size, type, model.getMe(), now);
+        room.getUploads().add(file);
+        log("Sending " + name + " to " + room.getTitle());
+        transfers.send(file, room);
+    }
+
+    /** A file's type by the end of its name, else as the system knows it. */
+    private static String typeOf(Path path) {
+        String type = URLConnection.guessContentTypeFromName(path.getFileName().toString());
+        if (type == null) {
+            try {
+                type = Files.probeContentType(path);
+            } catch (IOException unknown) {
+                type = null;
+            }
+        }
+        return type == null ? "application/octet-stream" : type;
+    }
+
+    /** A size as people read it: 18 KB, 2.3 MB, 1.4 GB. */
+    static String size(long bytes) {
+        if (bytes < 1000) {
+            return bytes + " B";
+        }
+        if (bytes < 1_000_000) {
+            return String.format(Locale.ROOT, "%.0f KB", bytes / 1000.0);
+        }
+        if (bytes < 1_000_000_000) {
+            return String.format(Locale.ROOT, "%.1f MB", bytes / 1_000_000.0);
+        }
+        return String.format(Locale.ROOT, "%.1f GB", bytes / 1_000_000_000.0);
+    }
+
+    /** The storage the model shows, while it is known. */
+    private void showStorage() {
+        model.setStorageUsed(storageKnown.get() ? storage : -1);
+        model.setStorageLimit(storageKnown.get() ? STORAGE_LIMIT : -1);
+    }
+
+    /** What the transfers ask of the backend, and what it does when a file is there. */
+    private final class TransferBackend implements SimulatedTransfers.Backend {
+
+        @Override
+        public Instant now() {
+            return now;
+        }
+
+        @Override
+        public boolean connected() {
+            return model.getConnection().isConnected();
+        }
+
+        @Override
+        public String connectionLost() {
+            String reason = model.getConnection().getReason();
+            return reason == null ? "not connected." : reason;
+        }
+
+        @Override
+        public double bytesPerSecond() {
+            return transferSpeed.get().bytesPerSecond();
+        }
+
+        @Override
+        public String refusal(ChatFile file) {
+            if (file.getSize() > MAX_FILE) {
+                return "the file has " + size(file.getSize()) + ", more than the 1 GB"
+                        + " the server takes.";
+            }
+            return refuseUploads.get() ? "your storage is full." : null;
+        }
+
+        @Override
+        public boolean breaksOff() {
+            return breakOff.get();
+        }
+
+        @Override
+        public void sent(ChatFile file, ChatRoom room) {
+            room.getUploads().remove(file);
+            file.setTransfer(null);
+            ChatMessage message = new ChatMessage(nextNumber(room), file.getSender(), now, null, file);
+            room.getMessages().add(message);
+            room.getFiles().add(file);
+            storage += file.getSize();
+            showStorage();
+            log("Sent " + file.getName() + " to " + room.getTitle());
+        }
+
+        @Override
+        public void saved(ChatFile file, Path target) {
+            file.setSavedTo(target);
+            file.setTransfer(new ChatTransfer.Done());
+            log("Saved " + file.getName() + " to " + target + " (simulated: nothing written)");
+        }
+
+        @Override
+        public void log(String line) {
+            ChatShowcaseViewModel.this.log(line);
+        }
+    }
+
+    /** The others see the reader online while connected and the reader's switch is on. */
+    private void showMe() {
+        model.getMe().setOnline(model.getConnection().isConnected() && model.isShowMeOnline());
+    }
+
+    /** A message arrives in a room, the newest. */
+    private ChatMessage arrive(ChatRoom room, ChatPerson author, String markdown) {
+        ChatMessage message = new ChatMessage(nextNumber(room), author, now, markdown);
+        room.getMessages().add(message);
+        return message;
+    }
+
+    /** The number of the next message of a room. */
+    private long nextNumber(ChatRoom room) {
+        List<ChatMessage> messages = room.getMessages();
+        return messages.isEmpty() ? 1 : messages.get(messages.size() - 1).getNumber() + 1;
+    }
+
+    /** Has the backend do something after a while. */
+    private void later(Duration delay, Runnable action) {
+        scheduled.add(new Due(now.plus(delay), scheduledCount++, action));
+    }
+
+    /** Runs what is due, the earliest first, also what it schedules and is due already. */
+    private void runDue() {
+        while (true) {
+            Due next = scheduled.stream()
+                    .filter(due -> !due.at().isAfter(now))
+                    .min(Comparator.comparing(Due::at).thenComparing(Due::order))
+                    .orElse(null);
+            if (next == null) {
+                return;
+            }
+            scheduled.remove(next);
+            next.action().run();
+        }
+    }
+
+    /** Puts a line at the top of the log. */
+    private void log(String line) {
+        log.add(0, CLOCK.format(now) + "  " + line);
+        if (log.size() > LOG_LINES) {
+            log.remove(LOG_LINES, log.size());
+        }
+    }
+
+    /** How fast files move, a choice of the page. */
+    public enum TransferSpeed {
+
+        /** A slow line, to watch a file move. */
+        SLOW(300_000, "Slow, 300 KB/s"),
+
+        /** A fair line. */
+        NORMAL(2_500_000, "Normal, 2.5 MB/s"),
+
+        /** A fast line. */
+        FAST(40_000_000, "Fast, 40 MB/s");
+
+        private final double bytesPerSecond;
+        private final String text;
+
+        TransferSpeed(double bytesPerSecond, String text) {
+            this.bytesPerSecond = bytesPerSecond;
+            this.text = text;
+        }
+
+        /**
+         * How many bytes move in a second.
+         *
+         * @return the speed
+         */
+        public double bytesPerSecond() {
+            return bytesPerSecond;
+        }
+
+        @Override
+        public String toString() {
+            return text;
+        }
+    }
+
+    /** How long the backend takes to load older messages, a choice of the page. */
+    public enum LoadDelay {
+
+        /** A fast backend. */
+        SHORT(Duration.ofMillis(300), "0.3 s"),
+
+        /** A slow one. */
+        SECOND(Duration.ofSeconds(1), "1 s"),
+
+        /** A very slow one, to watch the row <i>Loading older messages ...</i>. */
+        LONG(Duration.ofSeconds(3), "3 s");
+
+        private final Duration duration;
+        private final String text;
+
+        LoadDelay(Duration duration, String text) {
+            this.duration = duration;
+            this.text = text;
+        }
+
+        /**
+         * How long a load takes.
+         *
+         * @return the duration
+         */
+        public Duration duration() {
+            return duration;
+        }
+
+        @Override
+        public String toString() {
+            return text;
+        }
+    }
+
+    /** An action of the backend and when it is due; the order keeps actions due at once in their order. */
+    private record Due(Instant at, long order, Runnable action) {
+    }
+}

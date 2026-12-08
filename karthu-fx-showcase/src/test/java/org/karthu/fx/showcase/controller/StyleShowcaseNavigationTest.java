@@ -131,8 +131,8 @@ class StyleShowcaseNavigationTest {
 
         List<String> rows = rows(window);
         assertEquals(List.of("JavaFX", "  Inputs", "    Buttons", "    Text Field"), rows.subList(0, 4));
-        assertEquals(55, rows.size(), "3 sections, 8 groups and 44 pages");
-        assertEquals("Job Scheduler", window.tree.getTreeItem(54).getValue().text());
+        assertEquals(56, rows.size(), "3 sections, 8 groups and 45 pages");
+        assertEquals("Job Scheduler", window.tree.getTreeItem(55).getValue().text());
         assertEquals(List.of("Buttons", "Text Field", "Text Area"), texts(window, 2, 5));
         assertEquals(List.of("JavaFX", "Inputs"), texts(window, 0, 2));
         assertNotNull(cellOf(window.tree, row(window, "Buttons")).lookup(".navigation-tree-icon"),
@@ -274,7 +274,7 @@ class StyleShowcaseNavigationTest {
         window.search.setText("karthu");
         List<String> rows = rows(window);
         assertEquals("karthu-fx", rows.get(0));
-        assertEquals(23, rows.size(), "the section, its 3 groups and its 19 pages");
+        assertEquals(24, rows.size(), "the section, its 3 groups and its 20 pages");
         assertEquals("  Icons", rows.get(rows.size() - 1));
     }
 
@@ -290,7 +290,7 @@ class StyleShowcaseNavigationTest {
 
         Label counter = (Label) window.search.lookup(".form-search-count");
         assertNotNull(counter, "the search's counter");
-        assertEquals("3 of 55", counter.getText(), "the group Dialogs, Dialog / Alert and Settings Dialog");
+        assertEquals("3 of 56", counter.getText(), "the group Dialogs, Dialog / Alert and Settings Dialog");
     }
 
     @Test
@@ -370,7 +370,7 @@ class StyleShowcaseNavigationTest {
         press(window.search.getTextField(), KeyCode.ESCAPE, false);
 
         assertEquals("", window.search.getText());
-        assertEquals(55, rows(window).size());
+        assertEquals(56, rows(window).size());
     }
 
     @Test
