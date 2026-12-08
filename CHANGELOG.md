@@ -6,6 +6,11 @@ someone who uses the library. The sections follow [Keep a Changelog](https://kee
 
 ## [Unreleased]
 
+### Fixed
+
+- `SettingsDialog` shows the given title when no resource bundle holds it, not "Settings".
+- The agent guide's settings sample stores only in `onApply`, not again after OK.
+
 ## [1.1.0-RC2] - 2026-12-08
 
 The second release candidate of 1.1.0. Details of each component: `docs/components.md`.

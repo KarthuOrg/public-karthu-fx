@@ -58,8 +58,16 @@ import org.karthu.fx.theme.ThemeManager;
  *     .build()
  *     .showAndWait();
  * }</pre>
+ *
+ * <p>The dialog stores nothing itself. Its controls change the model's entries as the user edits them, and the
+ * application keeps the values in its {@linkplain Builder#onApply(Runnable) apply callback}: <em>Apply</em> calls it,
+ * and so does <em>OK</em> when a value changed since the dialog opened or since the last <em>Apply</em>.
+ * <em>Cancel</em> puts back the values of that moment. The result of {@link #showAndWait()} only says how the user
+ * closed the dialog: after {@link SettingsDialogResult#OK} nothing is left to store.</p>
  */
 public class SettingsDialog {
+
+    private static final String DEFAULT_TITLE = "Settings";
 
     private static final String BUTTON_OK_KEY = "settings.button.ok";
     private static final String BUTTON_CANCEL_KEY = "settings.button.cancel";
@@ -200,9 +208,12 @@ public class SettingsDialog {
     }
 
     /**
-     * Shows the dialog and waits for the user to close it.
+     * Shows the dialog and waits for the user to close it. Changed values have gone through the
+     * {@linkplain Builder#onApply(Runnable) apply callback} by then, when the user closed the dialog with <em>OK</em>:
+     * store them there, not again after this method returns.
      *
-     * @return the dialog result
+     * @return {@link SettingsDialogResult#OK} when the user closed the dialog with <em>OK</em>,
+     *         {@link SettingsDialogResult#CANCEL} otherwise; values applied with <em>Apply</em> before stay applied
      */
     public SettingsDialogResult showAndWait() {
         dialogStage.showAndWait();
@@ -527,11 +538,22 @@ public class SettingsDialog {
         return button;
     }
 
-    private String resolveTitle(String titleKey) {
-        String resolved = model.resolve(titleKey);
-        return resolved.equals(titleKey) ? "Settings" : resolved;
+    /**
+     * The window's title: the given title through the model's bundle, which leaves a text it does not hold as it is,
+     * like every label of the dialog. Only a missing or blank title becomes "Settings".
+     */
+    private String resolveTitle(String title) {
+        if (title == null || title.isBlank()) {
+            return DEFAULT_TITLE;
+        }
+        return model.resolve(title);
     }
 
+    /**
+     * A button's text: the dialog's own key through the model's bundle, or the English text when the bundle does not
+     * hold the key. The key is the dialog's, never the application's text, so falling back on a key that resolves to
+     * itself is right here.
+     */
     private String resolveButtonText(String key, String fallback) {
         String resolved = model.resolve(key);
         return resolved.equals(key) ? fallback : resolved;
@@ -545,7 +567,7 @@ public class SettingsDialog {
     public static class Builder {
 
         private Window owner;
-        private String title = "Settings";
+        private String title = DEFAULT_TITLE;
         private SettingsModel model;
         private Runnable onApply;
         private double minWidth = 600;
@@ -572,10 +594,10 @@ public class SettingsDialog {
         }
 
         /**
-         * Sets the dialog title. This can be an i18n key that will be resolved
-         * through the model's ResourceBundle.
+         * Sets the dialog title. A key the model's ResourceBundle holds is resolved through it; any other text, and
+         * every title of a model without a bundle, is shown as it is, like the labels of the entries.
          *
-         * @param title the title or its i18n key (default "Settings")
+         * @param title the title or its i18n key (default "Settings"); null or blank for the default
          * @return this builder
          */
         public Builder title(String title) {
@@ -595,7 +617,11 @@ public class SettingsDialog {
         }
 
         /**
-         * Sets the callback invoked when the user clicks Apply or OK (if dirty).
+         * Sets the callback that applies the values, the one place where the application stores them. It runs when
+         * the user clicks <em>Apply</em>, and when the user clicks <em>OK</em> after changing a value since the dialog
+         * opened or since the last <em>Apply</em>; once per click, never on <em>Cancel</em>. When it runs, the model's
+         * entries hold the values the user chose. An application that stores here does not store again after
+         * {@link SettingsDialog#showAndWait()} returns {@link SettingsDialogResult#OK}.
          *
          * @param onApply the callback, or null for none (the default)
          * @return this builder
