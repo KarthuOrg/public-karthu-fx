@@ -2,31 +2,43 @@ package org.karthu.fx.chat;
 
 import javafx.beans.InvalidationListener;
 import javafx.beans.WeakInvalidationListener;
+import javafx.beans.property.IntegerProperty;
+import javafx.beans.property.SimpleIntegerProperty;
+import javafx.scene.Node;
 import javafx.scene.control.TreeItem;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.VBox;
+import org.karthu.fx.dialog.CustomDialog;
 import org.karthu.fx.sidebar.NavigationTree;
 import org.karthu.fx.sidebar.OpenMode;
 import org.karthu.fx.sidebar.SideBarContent;
 
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.IdentityHashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 import java.util.function.Function;
 
 /**
  * The reader's conversations: the {@linkplain ChatModel#getRooms() rooms} of a {@link ChatModel} as rows of a
- * {@link NavigationTree}, under a search field, with the reader and the switch <i>Show me online</i> at the bottom. A
- * click on a row opens its room in the model, which the {@link ChatView} of the same model shows.
+ * {@link NavigationTree}, in folders of the reader's own, under a search field, with the reader and the switch
+ * <i>Show me online</i> at the bottom. A click on a room's row opens its room in the model, which the {@link ChatView}
+ * of the same model shows.
  *
  * <p>It is made to lie in a {@link org.karthu.fx.sidebar.SideBarTab side bar's tab}, which collapses it to the
  * side bar's stripe and opens it again by its key. The host binds the tab's badge to the sum of the rooms'
  * {@linkplain ChatRoom#unreadCountProperty() unread counts}, so that the stripe tells that something is new while the
- * list is collapsed, and leaves out the side bar's menu button:
+ * list is collapsed, and leaves out the side bar's menu button. It sets the reader's saved
+ * {@linkplain ChatModel#layoutProperty() layout} of the folders and stores the layout the list writes:
  * <pre>{@code
  * ChatModel model = new ChatModel();
+ * model.setLayout(saved);   // the host's stored layout, ChatLayout.EMPTY the first time
  * ChatList list = new ChatList(model);
  * SideBarTab chats = new SideBarTab("chats", "Chats", BootstrapIcons.CHAT, list);
  * chats.badgeProperty().bind(unreadSum);   // the host's sum of the rooms' unread counts
@@ -35,11 +47,12 @@ import java.util.function.Function;
  * sideBar.setMenuButtonVisible(false);
  * model.openRoomProperty().addListener((observable, before, room) -> backend.markRead(room));
  * model.showMeOnlineProperty().addListener((observable, before, show) -> backend.showMeOnline(show));
+ * model.layoutProperty().addListener((observable, before, layout) -> backend.storeLayout(layout));
  * }</pre>
  *
- * <p><b>The rows</b> show the rooms in the order of the model's list, each with its avatar, its title and, while the
- * reader has not read everything, its {@linkplain ChatRoom#unreadCountProperty() unread count} as a badge on the
- * right. The avatar tells the room's {@linkplain ChatRoomKind kind}:
+ * <p><b>The rows</b> show the rooms as the layout places them, each with its avatar, its title and, while the reader
+ * has not read everything, its {@linkplain ChatRoom#unreadCountProperty() unread count} as a badge on the right. The
+ * avatar tells the room's {@linkplain ChatRoomKind kind}:
  * <ul>
  *   <li>a {@link ChatRoomKind#DIRECT direct conversation} the other person's initials, in the person's colour, with a
  *       presence dot that is filled while the person is {@linkplain ChatPerson#onlineProperty() online};</li>
@@ -49,17 +62,53 @@ import java.util.function.Function;
  * A screen reader names a row by its title, a direct conversation's presence and the unread count, such as <i>Anna,
  * Online, 3 unread</i>. A long title wraps, and the list never scrolls sideways. The rows follow the model at once:
  * the rooms the host adds, removes and reorders, their titles, members and unread counts, the people's names and
- * presence, the reader and the texts.
+ * presence, the reader, the layout and the texts.
  *
- * <p><b>The search</b> above the rows narrows them by the rooms' titles, by karthu-fx's search rule (see
- * {@link NavigationTree}), and marks the match in each title; emptied, it shows every row again. Ctrl+F in the rows
- * and {@link #focusSearch()} put the focus into the field. There Arrow down and Enter open the first room the search
- * found, Arrow down moving the focus to the rows.
+ * <p><b>Folders.</b> The reader orders the rooms into folders of their own, folders in folders at any depth, which
+ * the model's {@linkplain ChatModel#layoutProperty() layout} holds: the host sets the saved {@link ChatLayout}, at the
+ * start or later, and the list writes a new one into the model on every change the reader makes, which the host
+ * stores. On every level the conversations come first, then the folders; a room the layout does not name shows at the
+ * top level after the conversations there, in the order of the model's rooms, and an id no room of the model has
+ * stays in the layout untouched (see {@link ChatLayout}). A folder's row shows its name and, while the rooms in it and
+ * in the folders inside it have unread messages, their sum as a badge; a screen reader names it by its name and that
+ * sum, such as <i>School, 5 unread</i>. A click on a folder's row, its arrow, Enter and the tree's keys fold and unfold
+ * it, and the layout keeps whether it is unfolded.
+ * <ul>
+ *   <li><b>The folder button</b>, the first of the {@linkplain #getHeaderButtons() header buttons}, makes a folder at
+ *       the top level, whatever row is selected.</li>
+ *   <li><b>Dragging</b> a room's or a folder's row moves it: dropped on the upper third of a folder's row before the
+ *       folder, on the rest of it into the folder, on a room's row before the room, and below the last row to the end
+ *       of the top level. A room lands among the rooms of its new level, a folder among the folders, as near to the
+ *       drop as that allows: a room dropped before a folder goes after the rooms there, a folder dropped before a room
+ *       before the first folder there. A folder never goes into itself or a folder inside it: there a drop changes
+ *       nothing. While the pointer is over a place a drop may go, the row shows where the drop goes. The press
+ *       that starts the drag of a room opens the room, as any press does.</li>
+ *   <li><b>The context menu</b> of a row, by a right click, which neither selects the row nor opens its room, or by the
+ *       menu key and Shift+F10 on the row with the keyboard focus. A room's: <i>Move to folder</i> with every folder by
+ *       its path, such as <i>Family / School</i>, but the one the room lies in; <i>New folder...</i>, which makes a
+ *       folder at the top level and moves the room into it; <i>Remove from folder</i>, to the top level, while the room
+ *       lies in a folder. A folder's: <i>Move folder to</i> with <i>Top level</i> while the folder lies in another, and
+ *       every folder by its path but itself, those inside it and the one it lies in; <i>Rename...</i>;
+ *       <i>Delete</i>; <i>New folder inside...</i>; <i>New folder at the top level...</i>.</li>
+ *   <li><b>Deleting</b> a folder hands its rooms and folders to the folder it lay in, or the top level, at its place:
+ *       its folders where it stood, keeping their entries and whether they are unfolded, its rooms after the rooms
+ *       there. No room is lost.</li>
+ * </ul>
+ * A room or a folder moved into a folder lands after the rooms there, or after the folders, and the folder unfolds, so
+ * that it shows. A new folder is unfolded and lands after the folders of its level. A new folder and a rename ask for
+ * the name in a {@link org.karthu.fx.dialog.CustomDialog} over the list's window; a name of whitespace only changes
+ * nothing.
  *
- * <p><b>Opening.</b> A press on a row, or a key that moves the selection, such as Arrow down, opens the row's room: the
- * list sets the model's {@linkplain ChatModel#openRoomProperty() open room} to the host's room. The row of the open room
- * is selected, also when the host opens a room, and no row while none is open. A change of the rooms, such as a room
- * the host removes, opens no other room: the host closes a room it removes.
+ * <p><b>The search</b> above the rows narrows them by the rooms' titles and the folders' names, by karthu-fx's search
+ * rule (see {@link NavigationTree}), and marks the match in each; a folder whose name matches keeps its whole content.
+ * Emptied, it shows every row again. Ctrl+F in the rows and {@link #focusSearch()} put the focus into the field. There
+ * Arrow down and Enter open the first room the search found, Arrow down moving the focus to the rows.
+ *
+ * <p><b>Opening.</b> A press on a room's row, or a key that moves the selection, such as Arrow down, opens the row's
+ * room: the list sets the model's {@linkplain ChatModel#openRoomProperty() open room} to the host's room. The row of
+ * the open room is selected, also when the host opens a room, which unfolds the folders above it; no row while none is
+ * open. A change of the rooms or of the layout opens no other room: the selected row stays selected while it shows,
+ * otherwise the open room's row, or the folded folder that hides it. The host closes a room it removes.
  *
  * <p><b>The reader</b> sits at the bottom, below the rows: the reader's avatar with the presence dot of the reader's
  * own {@linkplain ChatPerson#onlineProperty() online} property, the display name, and the switch <i>Show me online</i>,
@@ -70,9 +119,10 @@ import java.util.function.Function;
  * every state but {@link ChatConnection.State#CONNECTED CONNECTED}, and while the {@linkplain ChatModel#meProperty()
  * reader} is not known, when the avatar and the name do not show either.
  *
- * <p><b>Side bar content.</b> {@link #focusContent()} puts the focus into the rows, on the open room's row, as when the
- * side bar opens the list; {@link #focusSearch()} into the search field. The list has no header buttons or menu items
- * of its own.
+ * <p><b>Side bar content.</b> The {@linkplain #getHeaderButtons() header buttons} are the folder button, then the
+ * tree's <i>Expand all</i> and <i>Collapse all</i>, which unfold and fold every folder, the layout keeping it.
+ * {@link #focusContent()} puts the focus into the rows, on the open room's row, as when the side bar opens the list;
+ * {@link #focusSearch()} into the search field. The list has no menu items of its own.
  *
  * <p>Every text the list shows is one of the model's {@linkplain ChatModel#getTexts() texts}. The list stores nothing
  * and holds on to the model only through bindings and weak listeners, so the model, which the host keeps, never holds
@@ -85,6 +135,13 @@ import java.util.function.Function;
  *   <li>{@code chat-list-row} what a room's row shows, holding {@code chat-list-picture} (the avatar and, for a direct
  *       conversation, its presence dot), {@code chat-list-title} (the title, a highlight node of the search field, also
  *       {@code navigation-tree-text}) and {@code chat-unread}, the badge of the unread count;</li>
+ *   <li>{@code chat-list-folder} what a folder's row shows, holding {@code chat-list-folder-icon} (the folder's icon,
+ *       open while it is unfolded, also {@code navigation-tree-icon}), {@code chat-list-title} (the name) and
+ *       {@code chat-unread} (the unread sum);</li>
+ *   <li>{@code chat-drop-before} and {@code chat-drop-into} on the row, the tree cell, a drop would go before or into,
+ *       and {@code chat-drop-end} on the tree view while a drop would go to the end of the top level;</li>
+ *   <li>{@code chat-new-folder} the folder button, beside {@code icon-button}; {@code chat-list-menu} the rows'
+ *       context menu;</li>
  *   <li>{@code chat-avatar} an avatar, with {@code chat-avatar-1} to {@code chat-avatar-8} for a person's colour or
  *       {@code chat-avatar-group} for a group, holding {@code chat-avatar-circle}, {@code chat-initials} and
  *       {@code chat-avatar-icon}, as in the {@link ChatView};</li>
@@ -104,14 +161,32 @@ public class ChatList extends VBox implements SideBarContent {
     private final NavigationTree<Object> tree = new NavigationTree<>(root);
     /** The tree item of each room, kept while the room is in the model, so that a row keeps its item. */
     private final Map<ChatRoom, TreeItem<Object>> items = new IdentityHashMap<>();
+    /** The tree item of each folder, kept while the folder is in the layout. */
+    private final Map<ChatFolder, TreeItem<Object>> folderItems = new IdentityHashMap<>();
+    /** The room the list shows for each id: the first room of the model with it. */
+    private final Map<String, ChatRoom> roomsById = new HashMap<>();
+    /** The reader's layout as the list edits it, made anew from the model's layout whenever the host sets one. */
+    private ListLayout layout;
+    /** The layout the list wrote into the model last. */
+    private ChatLayout written;
+    /** Whether the list arranges the tree: the folds it sets then are the layout's, no change of the reader's. */
+    private boolean arranging;
+    /** Counts the arrangements, so that a folder's row follows what lies in its folder. */
+    private final IntegerProperty arrangements = new SimpleIntegerProperty(this, "arrangements");
     /** Watches the model's rooms: a room added, removed or moved changes the rows. */
     private final Watch roomsWatch = new Watch(this::arrange);
+    /** Watches the model's layout: one the host sets shows at once. */
+    private final Watch layoutWatch = new Watch(this::layoutChanged);
     /** Watches the rooms' titles, which a search under way matches. */
     private final Watch titlesWatch = new Watch(this::searchAgain);
     private final InvalidationListener openRoomListener = observable -> selectOpenRoom();
+    /** The folder button, the rows' context menu, dragging and the folder dialogs. */
+    private final ListActions actions;
+    /** The header buttons: the folder button, then the tree's Expand all and Collapse all. */
+    private final List<Node> headerButtons;
 
     /**
-     * Creates a list of the model's rooms.
+     * Creates a list of the model's rooms, in the model's layout.
      *
      * @param model the chat's model, shared with the chat's other components
      * @throws NullPointerException when the model is null
@@ -119,6 +194,7 @@ public class ChatList extends VBox implements SideBarContent {
      */
     public ChatList(ChatModel model) {
         this.model = Objects.requireNonNull(model, "model");
+        layout = new ListLayout(model.getLayout());
         getStyleClass().add("chat-list");
         tree.getStyleClass().add("chat-list-tree");
         tree.setOpenMode(OpenMode.SELECTION);
@@ -126,10 +202,18 @@ public class ChatList extends VBox implements SideBarContent {
         tree.setOnOpen(this::open);
         tree.getSearchInput().promptTextProperty().bind(model.getTexts().searchConversationsTextProperty());
         tree.noMatchesTextProperty().bind(model.getTexts().noConversationsFoundTextProperty());
+        tree.expandAllTextProperty().bind(model.getTexts().expandAllTextProperty());
+        tree.collapseAllTextProperty().bind(model.getTexts().collapseAllTextProperty());
         tree.getTreeView().setCellFactory(view -> new ChatListCell(this));
+        actions = new ListActions(this);
+        List<Node> buttons = new ArrayList<>();
+        buttons.add(actions.newFolderButton());
+        buttons.addAll(tree.getHeaderButtons());
+        headerButtons = List.copyOf(buttons);
         VBox.setVgrow(tree, Priority.ALWAYS);
         getChildren().addAll(tree, new MeBar(model));
         roomsWatch.list(model.getRooms());
+        layoutWatch.values(model.layoutProperty());
         model.openRoomProperty().addListener(new WeakInvalidationListener(openRoomListener));
         arrange();
     }
@@ -166,38 +250,215 @@ public class ChatList extends VBox implements SideBarContent {
         return tree.focusSearch();
     }
 
+    /**
+     * Returns the buttons for the header of the side bar's panel: the folder button, which asks for a name and makes a
+     * folder at the top level, then the tree's <i>Expand all</i> and <i>Collapse all</i>, which unfold and fold every
+     * folder. Their tooltips and accessible texts are the model's texts.
+     *
+     * @return the folder button, Expand all and Collapse all, the same three buttons on every call
+     * @since 1.1.0-RC3
+     */
+    @Override
+    public List<Node> getHeaderButtons() {
+        return headerButtons;
+    }
+
+    /** The folder dialog the list asks at the moment, null while none: the tests' seam, since they show no window. */
+    CustomDialog folderDialog() {
+        return actions.dialog();
+    }
+
     /** The tree inside, whose search field's highlight marks in a row's title what matches the search. */
     NavigationTree<Object> tree() {
         return tree;
     }
 
+    /** The reader's layout as the list edits it now. */
+    ListLayout folders() {
+        return layout;
+    }
+
+    /** Counts the arrangements of the tree: a folder's row watches it to follow what lies in its folder. */
+    IntegerProperty arrangementsProperty() {
+        return arrangements;
+    }
+
+    /** The rooms the list shows in a folder and in the folders inside it. */
+    List<ChatRoom> roomsIn(ChatFolder folder) {
+        List<ChatRoom> rooms = new ArrayList<>();
+        for (String id : ListLayout.roomIds(folder)) {
+            ChatRoom room = roomsById.get(id);
+            if (room != null) {
+                rooms.add(room);
+            }
+        }
+        return rooms;
+    }
+
     /**
-     * Puts the model's rooms into the tree, in the model's order, each in its own item, kept as long as the room is in
-     * the model, and selects the open room's row again. The one place that builds the tree from the model: the rows
-     * carry the host's rooms as their values, and a value of another kind is a row the cells and the open handler know
-     * apart from a room's.
+     * Makes a change of the reader's: the rooms the list shows without the layout naming them are named at their
+     * places, the change is made, and when the layout is another now, the list writes it into the model and shows it. A
+     * change that changes nothing writes nothing and names nothing.
+     *
+     * @param edit the change of the {@linkplain #folders() layout}
+     * @return whether the layout changed
+     */
+    boolean change(Runnable edit) {
+        List<String> placed = layout.place(unnamedIds());
+        ChatLayout before = layout.toLayout();
+        edit.run();
+        ChatLayout after = layout.toLayout();
+        if (after.equals(before)) {
+            layout.unplace(placed);
+            return false;
+        }
+        written = after;
+        model.setLayout(after);
+        arrange();
+        return true;
+    }
+
+    /** The model's layout changed: one the host set replaces the layout the list edits. */
+    private void layoutChanged() {
+        if (model.getLayout() == written) {
+            return;
+        }
+        layout = new ListLayout(model.getLayout());
+        arrange();
+    }
+
+    /**
+     * Puts the model's rooms into the tree as the layout places them, each in its own item, kept as long as the room is
+     * in the model, and each folder in its own, kept as long as the folder is in the layout; after a change of the tree
+     * it selects the row that was selected again, or the open room's. The one place that builds the tree from the
+     * model: the rows carry the host's rooms and the list's folders as their values, which the cells and the open
+     * handler tell apart.
      */
     private void arrange() {
-        List<TreeItem<Object>> rows = new ArrayList<>();
-        Map<ChatRoom, TreeItem<Object>> kept = new IdentityHashMap<>();
+        roomsById.clear();
         for (ChatRoom room : model.getRooms()) {
-            TreeItem<Object> item = items.get(room);
-            if (item == null) {
-                item = new TreeItem<>(room);
+            roomsById.putIfAbsent(room.getId(), room);
+        }
+        Map<TreeItem<Object>, List<TreeItem<Object>>> wanted = new LinkedHashMap<>();
+        Map<ChatRoom, TreeItem<Object>> keptRooms = new IdentityHashMap<>();
+        Map<ChatFolder, TreeItem<Object>> keptFolders = new IdentityHashMap<>();
+        collect(layout.top, root, wanted, keptRooms, keptFolders);
+        List<TreeItem<Object>> top = wanted.get(root);
+        List<TreeItem<Object>> unnamed = new ArrayList<>();
+        for (String id : unnamedIds()) {
+            unnamed.add(roomItem(roomsById.get(id), keptRooms));
+        }
+        top.addAll(roomRows(top), unnamed);
+
+        Object selected = tree.getSelectedValue();
+        boolean changed = false;
+        arranging = true;
+        try {
+            // Every item first leaves the parent that no longer wants it, so that no item has two parents at a time.
+            for (Map.Entry<ChatFolder, TreeItem<Object>> gone : folderItems.entrySet()) {
+                if (!keptFolders.containsKey(gone.getKey()) && !gone.getValue().getChildren().isEmpty()) {
+                    gone.getValue().getChildren().clear();
+                    changed = true;
+                }
             }
-            kept.put(room, item);
-            rows.add(item);
+            for (Map.Entry<TreeItem<Object>, List<TreeItem<Object>>> parent : wanted.entrySet()) {
+                Set<TreeItem<Object>> stay = Collections.newSetFromMap(new IdentityHashMap<>());
+                stay.addAll(parent.getValue());
+                changed |= parent.getKey().getChildren().removeIf(child -> !stay.contains(child));
+            }
+            for (Map.Entry<TreeItem<Object>, List<TreeItem<Object>>> parent : wanted.entrySet()) {
+                if (!parent.getKey().getChildren().equals(parent.getValue())) {
+                    parent.getKey().getChildren().setAll(parent.getValue());
+                    changed = true;
+                }
+            }
+            for (Map.Entry<ChatFolder, TreeItem<Object>> folder : keptFolders.entrySet()) {
+                folder.getValue().setExpanded(folder.getKey().unfolded);
+            }
+        } finally {
+            arranging = false;
         }
         items.clear();
-        items.putAll(kept);
+        items.putAll(keptRooms);
+        folderItems.clear();
+        folderItems.putAll(keptFolders);
         titlesWatch.clear();
         for (ChatRoom room : model.getRooms()) {
             titlesWatch.values(room.titleProperty());
         }
-        if (!rows.equals(root.getChildren())) {
-            root.getChildren().setAll(rows);
+        arrangements.set(arrangements.get() + 1);
+        if (changed || tree.getSelectedValue() != selected) {
+            selectAgain(selected);
         }
-        selectOpenRoom();
+    }
+
+    /** How many of a level's items are rooms' items: they stand first. */
+    private static int roomRows(List<TreeItem<Object>> items) {
+        int rows = 0;
+        while (rows < items.size() && items.get(rows).getValue() instanceof ChatRoom) {
+            rows++;
+        }
+        return rows;
+    }
+
+    /**
+     * Collects the items a folder of the layout wants as its children, its shown rooms first, then its folders, and
+     * those of the folders inside it.
+     */
+    private void collect(ChatFolder folder, TreeItem<Object> item, Map<TreeItem<Object>, List<TreeItem<Object>>> wanted,
+                         Map<ChatRoom, TreeItem<Object>> keptRooms, Map<ChatFolder, TreeItem<Object>> keptFolders) {
+        List<TreeItem<Object>> children = new ArrayList<>();
+        wanted.put(item, children);
+        for (Object entry : folder.entries) {
+            if (entry instanceof ChatFolder child) {
+                TreeItem<Object> childItem = folderItems.get(child);
+                if (childItem == null) {
+                    childItem = folderItem(child);
+                }
+                keptFolders.put(child, childItem);
+                children.add(childItem);
+                collect(child, childItem, wanted, keptRooms, keptFolders);
+            } else {
+                ChatRoom room = roomsById.get(entry);
+                if (room != null && !keptRooms.containsKey(room)) {
+                    children.add(roomItem(room, keptRooms));
+                }
+            }
+        }
+    }
+
+    /** The item of a room, kept from the arrangement before, or new. */
+    private TreeItem<Object> roomItem(ChatRoom room, Map<ChatRoom, TreeItem<Object>> keptRooms) {
+        TreeItem<Object> item = items.get(room);
+        if (item == null) {
+            item = new TreeItem<>(room);
+        }
+        keptRooms.put(room, item);
+        return item;
+    }
+
+    /** A new item of a folder, whose folding by the reader is a change the list writes into the layout. */
+    private TreeItem<Object> folderItem(ChatFolder folder) {
+        TreeItem<Object> item = new TreeItem<>(folder);
+        item.setExpanded(folder.unfolded);
+        item.expandedProperty().addListener((observable, before, unfolded) -> {
+            if (!arranging && layout.holds(folder)) {
+                change(() -> folder.unfolded = unfolded);
+            }
+        });
+        return item;
+    }
+
+    /** The ids of the model's rooms the layout does not name, in the model's order: shown at the top level. */
+    private List<String> unnamedIds() {
+        Set<String> named = new HashSet<>(layout.roomIds());
+        List<String> ids = new ArrayList<>();
+        for (ChatRoom room : model.getRooms()) {
+            if (roomsById.get(room.getId()) == room && named.add(room.getId())) {
+                ids.add(room.getId());
+            }
+        }
+        return ids;
     }
 
     /** The reader opened a row: a room's row opens the room in the model. */
@@ -208,27 +469,79 @@ public class ChatList extends VBox implements SideBarContent {
     }
 
     /**
-     * Selects the row of the model's open room, or none: a selection that opens nothing, also when the tree moved the
-     * selection because the rooms changed.
+     * The open room changed: its row is selected, the folders above it unfolding, or none while no room is open; a
+     * selection that opens nothing.
      */
     private void selectOpenRoom() {
         tree.select(model.getOpenRoom());
     }
 
     /**
-     * A room's title changed: a search under way matches the titles again. The tree searches anew when it gets another
-     * search text function, one that matches the titles as before.
+     * Selects again, after the tree changed, the row that was selected while it shows as it is, otherwise the open
+     * room's row, or the folded folder that hides it, or none: a selection that opens nothing and unfolds no folder.
      */
-    private void searchAgain() {
+    private void selectAgain(Object selected) {
+        if (selected != null && showsAsItIs(selected)) {
+            tree.select(selected);
+            return;
+        }
+        Object shown = model.getOpenRoom();
+        TreeItem<Object> item = shown == null ? null : items.get(shown);
+        if (item != null && !searching()) {
+            for (TreeItem<Object> up = item.getParent(); up != null && up != root; up = up.getParent()) {
+                if (!up.isExpanded()) {
+                    shown = up.getValue();
+                }
+            }
+        }
+        tree.select(shown);
+    }
+
+    /**
+     * Whether the row of a value shows without a folder unfolding; during a search, whether the tree holds the value.
+     */
+    private boolean showsAsItIs(Object value) {
+        TreeItem<Object> item = value instanceof ChatFolder folder ? folderItems.get(folder) : items.get(value);
+        if (item == null || item.getParent() == null) {
+            return false;
+        }
+        if (searching()) {
+            return true;
+        }
+        for (TreeItem<Object> up = item.getParent(); up != null && up != root; up = up.getParent()) {
+            if (!up.isExpanded()) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /** Whether the tree shows a search, a copy of the tree. */
+    private boolean searching() {
+        String text = tree.getSearchInput().getText();
+        return text != null && !text.isBlank();
+    }
+
+    /**
+     * A room's title or a folder's name changed: a search under way matches them again. The tree searches anew when it
+     * gets another search text function, one that matches the titles and names as before.
+     */
+    void searchAgain() {
         tree.setSearchTextFunction(new TitleOf());
     }
 
-    /** The text of a row: a room's title, the empty text for none. */
+    /** The text of a row: a room's title, a folder's name, the empty text for none. */
     private static String textOf(Object value) {
-        return value instanceof ChatRoom room && room.getTitle() != null ? room.getTitle() : "";
+        String text = null;
+        if (value instanceof ChatRoom room) {
+            text = room.getTitle();
+        } else if (value instanceof ChatFolder folder) {
+            text = folder.getName();
+        }
+        return text == null ? "" : text;
     }
 
-    /** What the search matches of a row, its title: a new object for every new search. */
+    /** What the search matches of a row, its title or name: a new object for every new search. */
     private static final class TitleOf implements Function<Object, String> {
 
         @Override

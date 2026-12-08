@@ -10,7 +10,7 @@ someone who uses the library. The sections follow [Keep a Changelog](https://kee
 
 - `CustomDialog.confirm` with own button texts and a default button, such as *Delete* and
   *Cancel* with *Cancel* the default; Escape cancels.
-- `CustomDialog.getResult` and `getStage`, for a dialog opened with `show`.
+- `CustomDialog.getResult`, `getInputValue` and `getStage`, for a dialog opened with `show`.
 - `ToggleSwitch` takes the focus with Tab, toggles with Space, shows a focus ring and a disabled
   look, and tells a screen reader its role, text and state.
 - `SideBarTab.badge`, a count on the tab's stripe button, and `SideBar.menuButtonVisible`, which
@@ -35,6 +35,8 @@ someone who uses the library. The sections follow [Keep a Changelog](https://kee
 - `ChatView.onSave`: *Save* on a file asks where, or saves into the room's folder under a free
   name (`ChatRoom.saveMode`, `saveFolder`, `ChatSaveMode`), set in the header's chat settings; a
   saved file offers *Open* and *Show in folder* (`onOpenFile`, `onShowInFolder`).
+- `ChatList` folders: the reader makes, renames, deletes and drags folders at any depth; the list
+  writes them as a `ChatLayout` to `ChatModel.layout`, for the host to store.
 - `ChatView.registerCommands`: Ctrl+F searches the loaded messages' texts and file names, newest
   first with a counter, the hit marked in its card; *Search older messages* loads older pages
   until a hit, with *Stop*.

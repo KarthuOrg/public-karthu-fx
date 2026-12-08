@@ -7,12 +7,15 @@
  * {@linkplain org.karthu.fx.chat.ChatPerson persons}, {@linkplain org.karthu.fx.chat.ChatRoom rooms} of a
  * {@linkplain org.karthu.fx.chat.ChatRoomKind kind}, {@linkplain org.karthu.fx.chat.ChatMessage messages}, their
  * {@linkplain org.karthu.fx.chat.ChatFile files} with the {@linkplain org.karthu.fx.chat.ChatTransfer state} of a
- * transfer, the {@linkplain org.karthu.fx.chat.ChatConnection connection} to the host's backend, and
+ * transfer, the {@linkplain org.karthu.fx.chat.ChatConnection connection} to the host's backend, the
+ * {@linkplain org.karthu.fx.chat.ChatLayout layout} of the list's folders, and
  * {@linkplain org.karthu.fx.chat.ChatTexts every text} the components show.
  *
  * <p>The host creates the model objects, sets their properties from its backend and hands the same model to each
  * component. The components read the model, show every change at once, and report what the reader does through
- * handlers; the list writes only the open room and the reader's switch. They store nothing. Every building block inside them, a card or an avatar, stays internal.
+ * handlers; the list writes only the open room, the reader's switch and the layout of its folders, the view only a
+ * room's save mode and save folder. They store nothing. Every building block inside them, a card or an avatar, stays
+ * internal.
  *
  * <p>Every component takes its look from the theme: apply it to the scene with
  * {@link org.karthu.fx.theme.ThemeManager#apply(javafx.scene.Scene)}. Like all JavaFX controls, the components and the

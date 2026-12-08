@@ -352,6 +352,18 @@ public class CustomDialog {
     }
 
     /**
+     * Returns the text the user confirmed in an {@link DialogType#INPUT} dialog, with OK or Enter in its field, as
+     * {@link #showAndWaitForInput()} returns it; after {@link #show()} it is read once the window has closed, as
+     * {@link #getResult()} is.
+     *
+     * @return the confirmed text; null while the user confirmed none, after Cancel, and in a dialog of another type
+     * @since 1.1.0-RC3
+     */
+    public String getInputValue() {
+        return result == DialogResult.OK ? inputValue : null;
+    }
+
+    /**
      * Returns the dialog's window, built and themed by the builder before it shows, for what the builder does not
      * offer, such as a handler that reads {@link #getResult()} when a dialog opened with {@link #show()} closes.
      *

@@ -24,6 +24,40 @@ public final class ChatTexts {
             new SimpleStringProperty(this, "showMeOnlineText", "Show me online");
     private final StringProperty unreadText =
             new SimpleStringProperty(this, "unreadText", "{0} unread");
+    private final StringProperty newFolderTooltipText =
+            new SimpleStringProperty(this, "newFolderTooltipText", "New folder at the top level");
+    private final StringProperty expandAllText =
+            new SimpleStringProperty(this, "expandAllText", "Expand all");
+    private final StringProperty collapseAllText =
+            new SimpleStringProperty(this, "collapseAllText", "Collapse all");
+    private final StringProperty moveToFolderText =
+            new SimpleStringProperty(this, "moveToFolderText", "Move to folder");
+    private final StringProperty newFolderText =
+            new SimpleStringProperty(this, "newFolderText", "New folder...");
+    private final StringProperty removeFromFolderText =
+            new SimpleStringProperty(this, "removeFromFolderText", "Remove from folder");
+    private final StringProperty moveFolderToText =
+            new SimpleStringProperty(this, "moveFolderToText", "Move folder to");
+    private final StringProperty topLevelText =
+            new SimpleStringProperty(this, "topLevelText", "Top level");
+    private final StringProperty renameFolderText =
+            new SimpleStringProperty(this, "renameFolderText", "Rename...");
+    private final StringProperty deleteFolderText =
+            new SimpleStringProperty(this, "deleteFolderText", "Delete");
+    private final StringProperty newFolderInsideText =
+            new SimpleStringProperty(this, "newFolderInsideText", "New folder inside...");
+    private final StringProperty newTopLevelFolderText =
+            new SimpleStringProperty(this, "newTopLevelFolderText", "New folder at the top level...");
+    private final StringProperty newFolderTitleText =
+            new SimpleStringProperty(this, "newFolderTitleText", "New folder");
+    private final StringProperty renameFolderTitleText =
+            new SimpleStringProperty(this, "renameFolderTitleText", "Rename folder");
+    private final StringProperty folderNameText =
+            new SimpleStringProperty(this, "folderNameText", "Name of the folder");
+    private final StringProperty folderOkText =
+            new SimpleStringProperty(this, "folderOkText", "OK");
+    private final StringProperty folderCancelText =
+            new SimpleStringProperty(this, "folderCancelText", "Cancel");
     private final StringProperty chooseConversationText =
             new SimpleStringProperty(this, "chooseConversationText", "Choose a conversation");
     private final StringProperty loadingOlderText =
@@ -314,6 +348,529 @@ public final class ChatTexts {
      */
     public void setUnreadText(String text) {
         unreadText.set(text);
+    }
+
+    // --- The list's folders ------------------------------------------------------------------------------------------
+
+    /**
+     * The tooltip and accessible text of the chat list's folder button, which makes a folder at the top level, <i>New
+     * folder at the top level</i> by default.
+     *
+     * @return the property of the text
+     * @since 1.1.0-RC3
+     */
+    public StringProperty newFolderTooltipTextProperty() {
+        return newFolderTooltipText;
+    }
+
+    /**
+     * Returns the tooltip of the chat list's folder button.
+     *
+     * @return the text
+     * @since 1.1.0-RC3
+     */
+    public String getNewFolderTooltipText() {
+        return newFolderTooltipText.get();
+    }
+
+    /**
+     * Sets the tooltip of the chat list's folder button.
+     *
+     * @param text the text
+     * @since 1.1.0-RC3
+     */
+    public void setNewFolderTooltipText(String text) {
+        newFolderTooltipText.set(text);
+    }
+
+    /**
+     * The tooltip and accessible text of the chat list's button that unfolds every folder, <i>Expand all</i> by
+     * default.
+     *
+     * @return the property of the text
+     * @since 1.1.0-RC3
+     */
+    public StringProperty expandAllTextProperty() {
+        return expandAllText;
+    }
+
+    /**
+     * Returns the tooltip of the chat list's button that unfolds every folder.
+     *
+     * @return the text
+     * @since 1.1.0-RC3
+     */
+    public String getExpandAllText() {
+        return expandAllText.get();
+    }
+
+    /**
+     * Sets the tooltip of the chat list's button that unfolds every folder.
+     *
+     * @param text the text
+     * @since 1.1.0-RC3
+     */
+    public void setExpandAllText(String text) {
+        expandAllText.set(text);
+    }
+
+    /**
+     * The tooltip and accessible text of the chat list's button that folds every folder, <i>Collapse all</i> by
+     * default.
+     *
+     * @return the property of the text
+     * @since 1.1.0-RC3
+     */
+    public StringProperty collapseAllTextProperty() {
+        return collapseAllText;
+    }
+
+    /**
+     * Returns the tooltip of the chat list's button that folds every folder.
+     *
+     * @return the text
+     * @since 1.1.0-RC3
+     */
+    public String getCollapseAllText() {
+        return collapseAllText.get();
+    }
+
+    /**
+     * Sets the tooltip of the chat list's button that folds every folder.
+     *
+     * @param text the text
+     * @since 1.1.0-RC3
+     */
+    public void setCollapseAllText(String text) {
+        collapseAllText.set(text);
+    }
+
+    /**
+     * The entry of a room's context menu in the chat list that lists the folders the room may move into, <i>Move to
+     * folder</i> by default.
+     *
+     * @return the property of the text
+     * @since 1.1.0-RC3
+     */
+    public StringProperty moveToFolderTextProperty() {
+        return moveToFolderText;
+    }
+
+    /**
+     * Returns the entry of a room's context menu that lists the folders.
+     *
+     * @return the text
+     * @since 1.1.0-RC3
+     */
+    public String getMoveToFolderText() {
+        return moveToFolderText.get();
+    }
+
+    /**
+     * Sets the entry of a room's context menu that lists the folders.
+     *
+     * @param text the text
+     * @since 1.1.0-RC3
+     */
+    public void setMoveToFolderText(String text) {
+        moveToFolderText.set(text);
+    }
+
+    /**
+     * The entry of a room's context menu in the chat list that makes a folder at the top level and moves the room into
+     * it, <i>New folder...</i> by default.
+     *
+     * @return the property of the text
+     * @since 1.1.0-RC3
+     */
+    public StringProperty newFolderTextProperty() {
+        return newFolderText;
+    }
+
+    /**
+     * Returns the entry of a room's context menu that makes a folder for it.
+     *
+     * @return the text
+     * @since 1.1.0-RC3
+     */
+    public String getNewFolderText() {
+        return newFolderText.get();
+    }
+
+    /**
+     * Sets the entry of a room's context menu that makes a folder for it.
+     *
+     * @param text the text
+     * @since 1.1.0-RC3
+     */
+    public void setNewFolderText(String text) {
+        newFolderText.set(text);
+    }
+
+    /**
+     * The entry of a room's context menu in the chat list that moves the room out of its folder to the top level,
+     * <i>Remove from folder</i> by default.
+     *
+     * @return the property of the text
+     * @since 1.1.0-RC3
+     */
+    public StringProperty removeFromFolderTextProperty() {
+        return removeFromFolderText;
+    }
+
+    /**
+     * Returns the entry of a room's context menu that moves it to the top level.
+     *
+     * @return the text
+     * @since 1.1.0-RC3
+     */
+    public String getRemoveFromFolderText() {
+        return removeFromFolderText.get();
+    }
+
+    /**
+     * Sets the entry of a room's context menu that moves it to the top level.
+     *
+     * @param text the text
+     * @since 1.1.0-RC3
+     */
+    public void setRemoveFromFolderText(String text) {
+        removeFromFolderText.set(text);
+    }
+
+    /**
+     * The entry of a folder's context menu in the chat list that lists where the folder may move, <i>Move folder to</i>
+     * by default.
+     *
+     * @return the property of the text
+     * @since 1.1.0-RC3
+     */
+    public StringProperty moveFolderToTextProperty() {
+        return moveFolderToText;
+    }
+
+    /**
+     * Returns the entry of a folder's context menu that lists where it may move.
+     *
+     * @return the text
+     * @since 1.1.0-RC3
+     */
+    public String getMoveFolderToText() {
+        return moveFolderToText.get();
+    }
+
+    /**
+     * Sets the entry of a folder's context menu that lists where it may move.
+     *
+     * @param text the text
+     * @since 1.1.0-RC3
+     */
+    public void setMoveFolderToText(String text) {
+        moveFolderToText.set(text);
+    }
+
+    /**
+     * The entry of a folder's menu <i>Move folder to</i> in the chat list that moves the folder to the top level,
+     * <i>Top level</i> by default.
+     *
+     * @return the property of the text
+     * @since 1.1.0-RC3
+     */
+    public StringProperty topLevelTextProperty() {
+        return topLevelText;
+    }
+
+    /**
+     * Returns the entry that moves a folder to the top level.
+     *
+     * @return the text
+     * @since 1.1.0-RC3
+     */
+    public String getTopLevelText() {
+        return topLevelText.get();
+    }
+
+    /**
+     * Sets the entry that moves a folder to the top level.
+     *
+     * @param text the text
+     * @since 1.1.0-RC3
+     */
+    public void setTopLevelText(String text) {
+        topLevelText.set(text);
+    }
+
+    /**
+     * The entry of a folder's context menu in the chat list that renames the folder, <i>Rename...</i> by default.
+     *
+     * @return the property of the text
+     * @since 1.1.0-RC3
+     */
+    public StringProperty renameFolderTextProperty() {
+        return renameFolderText;
+    }
+
+    /**
+     * Returns the entry of a folder's context menu that renames it.
+     *
+     * @return the text
+     * @since 1.1.0-RC3
+     */
+    public String getRenameFolderText() {
+        return renameFolderText.get();
+    }
+
+    /**
+     * Sets the entry of a folder's context menu that renames it.
+     *
+     * @param text the text
+     * @since 1.1.0-RC3
+     */
+    public void setRenameFolderText(String text) {
+        renameFolderText.set(text);
+    }
+
+    /**
+     * The entry of a folder's context menu in the chat list that deletes the folder, handing what it holds to the
+     * folder it lies in, <i>Delete</i> by default.
+     *
+     * @return the property of the text
+     * @since 1.1.0-RC3
+     */
+    public StringProperty deleteFolderTextProperty() {
+        return deleteFolderText;
+    }
+
+    /**
+     * Returns the entry of a folder's context menu that deletes it.
+     *
+     * @return the text
+     * @since 1.1.0-RC3
+     */
+    public String getDeleteFolderText() {
+        return deleteFolderText.get();
+    }
+
+    /**
+     * Sets the entry of a folder's context menu that deletes it.
+     *
+     * @param text the text
+     * @since 1.1.0-RC3
+     */
+    public void setDeleteFolderText(String text) {
+        deleteFolderText.set(text);
+    }
+
+    /**
+     * The entry of a folder's context menu in the chat list that makes a folder inside it, <i>New folder inside...</i>
+     * by default.
+     *
+     * @return the property of the text
+     * @since 1.1.0-RC3
+     */
+    public StringProperty newFolderInsideTextProperty() {
+        return newFolderInsideText;
+    }
+
+    /**
+     * Returns the entry of a folder's context menu that makes a folder inside it.
+     *
+     * @return the text
+     * @since 1.1.0-RC3
+     */
+    public String getNewFolderInsideText() {
+        return newFolderInsideText.get();
+    }
+
+    /**
+     * Sets the entry of a folder's context menu that makes a folder inside it.
+     *
+     * @param text the text
+     * @since 1.1.0-RC3
+     */
+    public void setNewFolderInsideText(String text) {
+        newFolderInsideText.set(text);
+    }
+
+    /**
+     * The entry of a folder's context menu in the chat list that makes a folder at the top level, <i>New folder at the
+     * top level...</i> by default.
+     *
+     * @return the property of the text
+     * @since 1.1.0-RC3
+     */
+    public StringProperty newTopLevelFolderTextProperty() {
+        return newTopLevelFolderText;
+    }
+
+    /**
+     * Returns the entry of a folder's context menu that makes a folder at the top level.
+     *
+     * @return the text
+     * @since 1.1.0-RC3
+     */
+    public String getNewTopLevelFolderText() {
+        return newTopLevelFolderText.get();
+    }
+
+    /**
+     * Sets the entry of a folder's context menu that makes a folder at the top level.
+     *
+     * @param text the text
+     * @since 1.1.0-RC3
+     */
+    public void setNewTopLevelFolderText(String text) {
+        newTopLevelFolderText.set(text);
+    }
+
+    /**
+     * The title of the chat list's dialog that asks for a new folder's name, <i>New folder</i> by default.
+     *
+     * @return the property of the text
+     * @since 1.1.0-RC3
+     */
+    public StringProperty newFolderTitleTextProperty() {
+        return newFolderTitleText;
+    }
+
+    /**
+     * Returns the title of the dialog that asks for a new folder's name.
+     *
+     * @return the text
+     * @since 1.1.0-RC3
+     */
+    public String getNewFolderTitleText() {
+        return newFolderTitleText.get();
+    }
+
+    /**
+     * Sets the title of the dialog that asks for a new folder's name.
+     *
+     * @param text the text
+     * @since 1.1.0-RC3
+     */
+    public void setNewFolderTitleText(String text) {
+        newFolderTitleText.set(text);
+    }
+
+    /**
+     * The title of the chat list's dialog that asks for a folder's new name, <i>Rename folder</i> by default.
+     *
+     * @return the property of the text
+     * @since 1.1.0-RC3
+     */
+    public StringProperty renameFolderTitleTextProperty() {
+        return renameFolderTitleText;
+    }
+
+    /**
+     * Returns the title of the dialog that asks for a folder's new name.
+     *
+     * @return the text
+     * @since 1.1.0-RC3
+     */
+    public String getRenameFolderTitleText() {
+        return renameFolderTitleText.get();
+    }
+
+    /**
+     * Sets the title of the dialog that asks for a folder's new name.
+     *
+     * @param text the text
+     * @since 1.1.0-RC3
+     */
+    public void setRenameFolderTitleText(String text) {
+        renameFolderTitleText.set(text);
+    }
+
+    /**
+     * What the chat list's folder dialogs ask above the field for the name, <i>Name of the folder</i> by default.
+     *
+     * @return the property of the text
+     * @since 1.1.0-RC3
+     */
+    public StringProperty folderNameTextProperty() {
+        return folderNameText;
+    }
+
+    /**
+     * Returns what the folder dialogs ask above the field for the name.
+     *
+     * @return the text
+     * @since 1.1.0-RC3
+     */
+    public String getFolderNameText() {
+        return folderNameText.get();
+    }
+
+    /**
+     * Sets what the folder dialogs ask above the field for the name.
+     *
+     * @param text the text
+     * @since 1.1.0-RC3
+     */
+    public void setFolderNameText(String text) {
+        folderNameText.set(text);
+    }
+
+    /**
+     * The button of the chat list's folder dialogs that takes the name, <i>OK</i> by default.
+     *
+     * @return the property of the text
+     * @since 1.1.0-RC3
+     */
+    public StringProperty folderOkTextProperty() {
+        return folderOkText;
+    }
+
+    /**
+     * Returns the button of the folder dialogs that takes the name.
+     *
+     * @return the text
+     * @since 1.1.0-RC3
+     */
+    public String getFolderOkText() {
+        return folderOkText.get();
+    }
+
+    /**
+     * Sets the button of the folder dialogs that takes the name.
+     *
+     * @param text the text
+     * @since 1.1.0-RC3
+     */
+    public void setFolderOkText(String text) {
+        folderOkText.set(text);
+    }
+
+    /**
+     * The button of the chat list's folder dialogs that changes nothing, <i>Cancel</i> by default.
+     *
+     * @return the property of the text
+     * @since 1.1.0-RC3
+     */
+    public StringProperty folderCancelTextProperty() {
+        return folderCancelText;
+    }
+
+    /**
+     * Returns the button of the folder dialogs that changes nothing.
+     *
+     * @return the text
+     * @since 1.1.0-RC3
+     */
+    public String getFolderCancelText() {
+        return folderCancelText.get();
+    }
+
+    /**
+     * Sets the button of the folder dialogs that changes nothing.
+     *
+     * @param text the text
+     * @since 1.1.0-RC3
+     */
+    public void setFolderCancelText(String text) {
+        folderCancelText.set(text);
     }
 
     // --- The view ----------------------------------------------------------------------------------------------------

@@ -4280,7 +4280,9 @@ Text {
  * with the presence dot, the display name (bold), the label Show me
  * online (secondary) and the switch. Presence dots as in the chat view:
  * filled in the status colour while online (:online), hollow while not,
- * with a ring of the surface. The style classes are a documented
+ * with a ring of the surface. Folders as rows of their own, with their
+ * icon, the name in bold and the unread sum; a dragged row shows where
+ * it would go in the accent colour. The style classes are a documented
  * contract (ChatList's JavaDoc); colours are the theme's tokens.
  * =================================================================== */
 .chat-list .navigation-tree .tree-view .tree-cell {
@@ -4347,6 +4349,46 @@ Text {
 .chat-list .chat-show-me-online {
     -fx-font-size: 11.5px;
     -fx-text-fill: -fx-text-secondary-color;
+}
+
+/* A folder's row: the folder's icon (open while unfolded) in the
+ * secondary text colour, the accent colour on the selected row, the name
+ * bold, and the unread sum as a room's badge. */
+.chat-list .chat-list-folder {
+    -fx-spacing: 8;
+}
+
+.chat-list .chat-list-folder .chat-list-title .search-text {
+    -fx-font-weight: bold;
+}
+
+/* Where a dragged row would go: a line over the row it would go before,
+ * a frame around the folder's row it would go into, and a frame around
+ * the rows while it would go to the end of the top level. */
+.chat-list .navigation-tree .tree-view .tree-cell.chat-drop-before {
+    -fx-background-color: -fx-accent-color, transparent;
+    -fx-background-insets: 0, 2 0 0 0;
+}
+
+.chat-list .navigation-tree .tree-view .tree-cell.chat-drop-into {
+    -fx-background-color: -fx-accent-color, -fx-hover-color;
+    -fx-background-insets: 0, 1;
+}
+
+.chat-list .navigation-tree .tree-view.chat-drop-end {
+    -fx-border-color: -fx-accent-color;
+    -fx-border-width: 1;
+}
+
+/* The folder button among the header buttons, like the tree's Expand all
+ * and Collapse all, also outside a side bar's header. */
+.chat-new-folder .ikonli-font-icon {
+    -fx-icon-size: 14;
+    -fx-icon-color: -fx-text-secondary-color;
+}
+
+.chat-new-folder:hover .ikonli-font-icon {
+    -fx-icon-color: -fx-text-color;
 }
 
 /* ===================================================================

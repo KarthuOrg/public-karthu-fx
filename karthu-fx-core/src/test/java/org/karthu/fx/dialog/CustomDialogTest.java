@@ -1,12 +1,14 @@
 package org.karthu.fx.dialog;
 
 import javafx.application.Platform;
+import javafx.event.ActionEvent;
 import javafx.event.Event;
 import javafx.scene.Node;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
+import javafx.scene.control.TextField;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
 import javafx.stage.Stage;
@@ -25,6 +27,7 @@ import java.util.concurrent.atomic.AtomicReference;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -151,6 +154,46 @@ class CustomDialogTest {
                 assertFalse(button.isCancelButton(), button.getText());
             }
         });
+    }
+
+    @Test
+    @DisplayName("an input dialog opened with show tells the text the user confirmed with OK or Enter, none after"
+            + " Cancel")
+    void inputValueAfterShow() throws InterruptedException {
+        onFxThread(() -> {
+            CustomDialog ok = nameInput();
+            assertNull(ok.getInputValue(), "nothing confirmed yet");
+            Scene okScene = scene(ok);
+            inputField(okScene).setText("School");
+            button(okScene, "OK").fire();
+            assertEquals(DialogResult.OK, ok.getResult());
+            assertEquals("School", ok.getInputValue());
+
+            CustomDialog enter = nameInput();
+            TextField field = inputField(scene(enter));
+            field.setText("Family");
+            field.fireEvent(new ActionEvent());
+            assertEquals("Family", enter.getInputValue());
+
+            CustomDialog cancel = nameInput();
+            Scene cancelScene = scene(cancel);
+            inputField(cancelScene).setText("Hobbies");
+            button(cancelScene, "Cancel").fire();
+            assertEquals(DialogResult.CANCEL, cancel.getResult());
+            assertNull(cancel.getInputValue());
+        });
+    }
+
+    /** An input dialog that asks for a folder's name, opened with show, as a component opens it. */
+    private static CustomDialog nameInput() {
+        return new CustomDialog.Builder(DialogType.INPUT)
+                .title("New folder")
+                .headerText("Name of the folder")
+                .build();
+    }
+
+    private static TextField inputField(Scene scene) {
+        return (TextField) scene.getRoot().lookup(".custom-dialog-input");
     }
 
     /**
