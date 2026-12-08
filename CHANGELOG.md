@@ -6,6 +6,12 @@ someone who uses the library. The sections follow [Keep a Changelog](https://kee
 
 ## [Unreleased]
 
+### Added
+
+- `CustomDialog.confirm` with own button texts and a default button, such as *Delete* and
+  *Cancel* with *Cancel* the default; Escape cancels.
+- `CustomDialog.getResult` and `getStage`, for a dialog opened with `show`.
+
 ### Fixed
 
 - `SettingsDialog` shows the given title when no resource bundle holds it, not "Settings".
@@ -15,6 +21,7 @@ someone who uses the library. The sections follow [Keep a Changelog](https://kee
 - `MarkdownView`: coloured code with a long line leaves no empty room below its lines.
 - `NavigationTree` in `SELECTION` mode folds a folder on the click, not on the press: a drag
   leaves it as it was.
+- `CustomDialog`: closing a dialog shown again answers Cancel, not the earlier answer.
 
 ## [1.1.0-RC2] - 2026-12-08
 

@@ -1,5 +1,6 @@
 package org.karthu.fx.dialog;
 
+import java.util.Objects;
 import java.util.Optional;
 
 import javafx.geometry.Insets;
@@ -18,6 +19,7 @@ import javafx.stage.Modality;
 import javafx.stage.Stage;
 import javafx.stage.StageStyle;
 import javafx.stage.Window;
+import javafx.stage.WindowEvent;
 
 import org.kordamp.ikonli.bootstrapicons.BootstrapIcons;
 import org.kordamp.ikonli.javafx.FontIcon;
@@ -63,6 +65,19 @@ public class CustomDialog {
         CANCEL
     }
 
+    /**
+     * The button of a {@link DialogType#CONFIRMATION} dialog that Enter fires and that has the focus when the dialog
+     * opens.
+     *
+     * @since 1.1.0-RC3
+     */
+    public enum DefaultButton {
+        /** The button that confirms, the Yes button: Enter confirms. */
+        CONFIRM,
+        /** The button that cancels, the No button: Enter cancels, so it never confirms by mistake. */
+        CANCEL
+    }
+
     private final Stage dialogStage;
     private final TextField inputField;
 
@@ -75,6 +90,8 @@ public class CustomDialog {
         dialogStage.initModality(builder.modality);
         dialogStage.setResizable(true);
         dialogStage.setTitle(builder.title);
+        // The window's close button chooses nothing: it cancels, also in a dialog shown again
+        dialogStage.addEventHandler(WindowEvent.WINDOW_CLOSE_REQUEST, e -> result = DialogResult.CANCEL);
 
         if (builder.owner != null) {
             dialogStage.initOwner(builder.owner);
@@ -148,7 +165,7 @@ public class CustomDialog {
         buttonBar.setAlignment(Pos.CENTER_RIGHT);
         buttonBar.setPadding(new Insets(8, 15, 8, 15));
 
-        createButtons(builder, buttonBar);
+        Button defaultButton = createButtons(builder, buttonBar);
 
         // Assemble dialog
         root.getChildren().addAll(header, content, buttonBar);
@@ -158,6 +175,11 @@ public class CustomDialog {
         ThemeManager.apply(scene);
 
         dialogStage.setScene(scene);
+        // The default button has the focus, which the scene keeps when the window shows: Enter on a focused button
+        // fires that button, so a focus elsewhere would let Enter bypass the default
+        if (defaultButton != null) {
+            defaultButton.requestFocus();
+        }
         dialogStage.setMinWidth(builder.minWidth);
         dialogStage.setMinHeight(builder.minHeight);
         if (builder.prefWidth > 0) {
@@ -210,10 +232,14 @@ public class CustomDialog {
         };
     }
 
-    private void createButtons(Builder builder, HBox buttonBar) {
+    /**
+     * Puts the dialog type's buttons into the bar and returns the default button, or null when there is none.
+     */
+    private Button createButtons(Builder builder, HBox buttonBar) {
         Region spacer = new Region();
         HBox.setHgrow(spacer, Priority.ALWAYS);
 
+        Button defaultButton = null;
         if (builder.type == DialogType.CONFIRMATION) {
             Button noButton = createButton(builder.noButtonText, null, () -> {
                 result = DialogResult.NO;
@@ -224,6 +250,11 @@ public class CustomDialog {
                 dialogStage.close();
             });
             buttonBar.getChildren().addAll(spacer, noButton, yesButton);
+            if (builder.defaultButton != null) {
+                defaultButton = builder.defaultButton == DefaultButton.CONFIRM ? yesButton : noButton;
+                defaultButton.setDefaultButton(true);
+                noButton.setCancelButton(true);
+            }
         } else if (builder.type == DialogType.INPUT) {
             Button cancelButton = createButton(builder.cancelButtonText, null, () -> {
                 result = DialogResult.CANCEL;
@@ -242,6 +273,7 @@ public class CustomDialog {
             });
             buttonBar.getChildren().addAll(spacer, okButton);
         }
+        return defaultButton;
     }
 
     private Button createButton(String text, String styleClass, Runnable action) {
@@ -308,6 +340,28 @@ public class CustomDialog {
         return Optional.empty();
     }
 
+    /**
+     * Returns the dialog's result: the button the user chose, or {@link DialogResult#CANCEL} while they chose none and
+     * when they closed the window without choosing. After {@link #show()} it is read once the window has closed.
+     *
+     * @return the dialog result
+     * @since 1.1.0-RC3
+     */
+    public DialogResult getResult() {
+        return result;
+    }
+
+    /**
+     * Returns the dialog's window, built and themed by the builder before it shows, for what the builder does not
+     * offer, such as a handler that reads {@link #getResult()} when a dialog opened with {@link #show()} closes.
+     *
+     * @return the dialog's window
+     * @since 1.1.0-RC3
+     */
+    public Stage getStage() {
+        return dialogStage;
+    }
+
     // --- Static convenience methods ---
 
     /**
@@ -342,6 +396,36 @@ public class CustomDialog {
                 .title(title)
                 .headerText(header)
                 .contentText(content)
+                .build()
+                .showAndWaitForConfirmation();
+    }
+
+    /**
+     * Shows a confirmation dialog with the application's own button texts and default button, such as
+     * <em>Delete</em> and <em>Cancel</em> with <em>Cancel</em> the default, so that Enter never confirms a
+     * destructive action by mistake. Escape and the window's close button cancel.
+     *
+     * @param owner         the owner window, or null for none
+     * @param title         the dialog title
+     * @param message       the question shown
+     * @param confirmText   the text of the button that confirms
+     * @param cancelText    the text of the button that cancels
+     * @param defaultButton the button that Enter fires and that has the focus when the dialog opens
+     * @return true if the user confirmed
+     * @throws NullPointerException if {@code confirmText}, {@code cancelText} or {@code defaultButton} is null
+     * @since 1.1.0-RC3
+     */
+    public static boolean confirm(Window owner, String title, String message,
+                                  String confirmText, String cancelText, DefaultButton defaultButton) {
+        Objects.requireNonNull(confirmText, "confirmText");
+        Objects.requireNonNull(cancelText, "cancelText");
+        return new Builder(DialogType.CONFIRMATION)
+                .owner(owner)
+                .title(title)
+                .headerText(message)
+                .yesButtonText(confirmText)
+                .noButtonText(cancelText)
+                .defaultButton(defaultButton)
                 .build()
                 .showAndWaitForConfirmation();
     }
@@ -471,6 +555,7 @@ public class CustomDialog {
         private double prefWidth = 0;
         private double prefHeight = 0;
         private Modality modality = Modality.APPLICATION_MODAL;
+        private DefaultButton defaultButton;
 
         /**
          * Creates a builder for a dialog of the given type.
@@ -566,6 +651,21 @@ public class CustomDialog {
          */
         public Builder cancelButtonText(String text) {
             this.cancelButtonText = text;
+            return this;
+        }
+
+        /**
+         * Chooses the default button of a {@link DialogType#CONFIRMATION} dialog: the button that Enter fires and
+         * that has the focus when the dialog opens. With it Escape presses the No button, the one that cancels;
+         * without it the dialog has no default button and Escape does nothing. Other dialog types ignore it.
+         *
+         * @param defaultButton the default button
+         * @return this builder
+         * @throws NullPointerException if {@code defaultButton} is null
+         * @since 1.1.0-RC3
+         */
+        public Builder defaultButton(DefaultButton defaultButton) {
+            this.defaultButton = Objects.requireNonNull(defaultButton, "defaultButton");
             return this;
         }
 

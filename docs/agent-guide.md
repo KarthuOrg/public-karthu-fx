@@ -732,6 +732,8 @@ List<KeyValueEntry.Snapshot> pairs = headers.snapshot();
 CustomDialog.info(owner, "Export", "The export is finished.");
 CustomDialog.error(owner, "Export", "The export failed", "The file is in use by another program.");
 boolean delete = CustomDialog.confirm(owner, "Delete", "Delete the job \"Nightly export\"?");
+boolean deleteMessage = CustomDialog.confirm(owner, "Delete message", "Delete this message for everyone?",
+        "Delete", "Cancel", CustomDialog.DefaultButton.CANCEL);
 Optional<String> name = CustomDialog.input(owner, "Rename", "New name", "Nightly export");
 
 CustomDialog.DialogResult answer = new CustomDialog.Builder(CustomDialog.DialogType.CONFIRMATION)
@@ -747,6 +749,10 @@ CustomDialog.DialogResult answer = new CustomDialog.Builder(CustomDialog.DialogT
 
 Use these in place of JavaFX's `Alert` and `TextInputDialog`, which do not carry the theme. Pass
 the owner window, so the dialog is centred on it and takes its icon. They block until closed.
+
+- A destructive action is confirmed with its own button texts and `DefaultButton.CANCEL` (from
+  1.1.0-RC3): Enter fires the default button, which has the focus, so Enter never deletes by
+  mistake. Escape and the window's close button cancel.
 
 ### Settings dialog
 
