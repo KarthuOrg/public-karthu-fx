@@ -49,7 +49,7 @@ public class ChatShowcaseViewModel {
 
     /** How long the backend waits between two tries to connect, and why it lost the connection. */
     private static final Duration RECONNECT_PAUSE = Duration.ofSeconds(30);
-    private static final String SERVER_SILENT = "the server does not answer.";
+    private static final String SERVER_SILENT = "The server does not answer.";
 
     /** The largest file the backend takes. */
     private static final long MAX_FILE = 1_000_000_000L;

@@ -203,7 +203,7 @@ class ChatShowcaseViewModelTest {
         CompletableFuture<?> failed = host.loadOlder(release).toCompletableFuture();
         host.advance(Duration.ofSeconds(3));
         ExecutionException failure = assertThrows(ExecutionException.class, failed::get);
-        assertEquals("the server does not answer.", failure.getCause().getMessage());
+        assertEquals("The server does not answer.", failure.getCause().getMessage());
         assertEquals(40 + ChatShowcaseViewModel.OLDER_PAGE, release.getMessages().size(), "nothing arrives");
 
         host.failOlderProperty().set(false);
@@ -229,7 +229,7 @@ class ChatShowcaseViewModelTest {
         assertTrue(model.getMe().isOnline());
 
         host.connectionStateProperty().set(ChatConnection.State.RECONNECTING);
-        assertEquals(ChatConnection.reconnecting(START.plusSeconds(30), "the server does not answer."),
+        assertEquals(ChatConnection.reconnecting(START.plusSeconds(30), "The server does not answer."),
                 model.getConnection());
         assertFalse(model.getMe().isOnline(), "nobody sees the reader without a connection");
         host.advance(Duration.ofSeconds(30));
@@ -347,7 +347,7 @@ class ChatShowcaseViewModelTest {
                 assertInstanceOf(ChatTransfer.WaitingForConnection.class, pdf.getTransfer());
         assertEquals(600_000, waiting.done(), "the progress stays");
         assertEquals(host.now().plusSeconds(2), waiting.nextTry());
-        assertEquals("the server does not answer.", waiting.reason());
+        assertEquals("The server does not answer.", waiting.reason());
         host.advance(Duration.ofSeconds(2));
         waiting = assertInstanceOf(ChatTransfer.WaitingForConnection.class, pdf.getTransfer());
         assertEquals(host.now().plusSeconds(4), waiting.nextTry(), "the pause doubles");
