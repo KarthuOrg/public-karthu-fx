@@ -26,6 +26,9 @@ someone who uses the library. The sections follow [Keep a Changelog](https://kee
   lost, not there, waiting for confirmation or stopped, and disables the input, keeping its text.
 - `ChatView.onLoadOlder`: older messages load as the reader scrolls up, the message in view stays
   in place; a room opens at the line *New messages*.
+- `ChatList`: the rooms of a `ChatModel` with avatar, presence, unread count and a search, for a
+  side bar tab; a click opens a room. At the bottom the switch *Show me online*
+  (`ChatModel.showMeOnline`), disabled while not connected.
 - `ChatView.onSendFiles`: the reader sends files by the paperclip or a drop; `ChatRoom.uploads`
   (`ChatFile`, `ChatTransfer`) show with progress, *Cancel*, *Try again* and close
   (`onCancel`, `onRetry`, `onDismiss`); a message shows its `ChatMessage.file`.

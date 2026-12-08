@@ -37,6 +37,16 @@ class ChatModelTest {
     }
 
     @Test
+    @DisplayName("a model starts with the reader not shown online, until the host sets it from its backend")
+    void modelStartsNotShowingTheReaderOnline() {
+        ChatModel model = new ChatModel();
+
+        assertFalse(model.isShowMeOnline());
+        model.setShowMeOnline(true);
+        assertTrue(model.showMeOnlineProperty().get());
+    }
+
+    @Test
     @DisplayName("a model starts connected: no state to tell, no reason and no next try")
     void modelStartsConnected() {
         ChatModel model = new ChatModel();

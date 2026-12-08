@@ -1,7 +1,9 @@
 /**
- * A chat in which people talk to each other: the {@link org.karthu.fx.chat.ChatView}, which shows one conversation
- * as cards, others' messages on the left and the reader's own on the right, each rendered as Markdown, and the shared
- * model the host feeds it: the {@link org.karthu.fx.chat.ChatModel} with the reader, the rooms and the open room, its
+ * A chat in which people talk to each other: the {@link org.karthu.fx.chat.ChatList} of the reader's conversations
+ * with the reader's switch <i>Show me online</i>, made to lie in a side bar's tab; the
+ * {@link org.karthu.fx.chat.ChatView}, which shows one conversation as cards, others' messages on the left and the
+ * reader's own on the right, each rendered as Markdown; and the shared model the host feeds both: the
+ * {@link org.karthu.fx.chat.ChatModel} with the reader, the rooms and the open room, its
  * {@linkplain org.karthu.fx.chat.ChatPerson persons}, {@linkplain org.karthu.fx.chat.ChatRoom rooms} of a
  * {@linkplain org.karthu.fx.chat.ChatRoomKind kind}, {@linkplain org.karthu.fx.chat.ChatMessage messages}, their
  * {@linkplain org.karthu.fx.chat.ChatFile files} with the {@linkplain org.karthu.fx.chat.ChatTransfer state} of a
@@ -9,8 +11,8 @@
  * {@linkplain org.karthu.fx.chat.ChatTexts every text} the components show.
  *
  * <p>The host creates the model objects, sets their properties from its backend and hands the same model to each
- * component. The components only read the model, show every change at once, and report what the reader does through
- * handlers; they store nothing. Every building block inside them, a card or an avatar, stays internal.
+ * component. The components read the model, show every change at once, and report what the reader does through
+ * handlers; the list writes only the open room and the reader's switch. They store nothing. Every building block inside them, a card or an avatar, stays internal.
  *
  * <p>Every component takes its look from the theme: apply it to the scene with
  * {@link org.karthu.fx.theme.ThemeManager#apply(javafx.scene.Scene)}. Like all JavaFX controls, the components and the

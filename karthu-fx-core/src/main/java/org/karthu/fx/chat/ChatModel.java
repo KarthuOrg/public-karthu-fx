@@ -1,9 +1,11 @@
 package org.karthu.fx.chat;
 
 import javafx.beans.binding.Bindings;
+import javafx.beans.property.BooleanProperty;
 import javafx.beans.property.ObjectProperty;
 import javafx.beans.property.ReadOnlyBooleanProperty;
 import javafx.beans.property.ReadOnlyBooleanWrapper;
+import javafx.beans.property.SimpleBooleanProperty;
 import javafx.beans.property.SimpleObjectProperty;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
@@ -12,14 +14,17 @@ import java.util.Objects;
 
 /**
  * The chat's shared model, one per window, given to the constructor of each of the chat's components: the reader,
- * the rooms, the room that is open, the connection, and the texts. The host creates it, fills it from its backend,
- * and keeps it up to date as its backend reports changes; the components show every change at once.
+ * the rooms, the room that is open, the connection, the reader's switch <i>Show me online</i>, and the texts. The host
+ * creates it, fills it from its backend, and keeps it up to date as its backend reports changes; the components show
+ * every change at once.
  *
  * <p><b>Who writes what.</b> The host creates the model objects ({@link ChatPerson}, {@link ChatRoom},
- * {@link ChatMessage}, {@link ChatFile}) and sets their properties, on the JavaFX Application Thread only. The components read the
- * model and never copy a model object: they show the host's objects and hand the same objects back. The one property a
- * component writes is the {@linkplain #openRoomProperty() open room}, when the reader opens a room in a list; the host
- * may set it too, and listens to it to mark the room read in its backend.
+ * {@link ChatMessage}, {@link ChatFile}) and sets their properties, on the JavaFX Application Thread only. The
+ * components read the model and never copy a model object: they show the host's objects and hand the same objects
+ * back. Two properties a component writes: the {@linkplain #openRoomProperty() open room}, when the reader opens a room in the
+ * {@link ChatList}, which the host may set too and listens to, to mark the room read in its backend; and the
+ * {@linkplain #showMeOnlineProperty() reader's switch}, when the reader flips it in the list, which the host listens
+ * to, to send it to its backend.
  *
  * <p><b>Nothing is stored.</b> The components store nothing; what the host's backend keeps, it keeps itself.
  *
@@ -48,6 +53,7 @@ public class ChatModel {
             };
     /** Whether the connection is there, for the parts of the components that are off without it. */
     private final ReadOnlyBooleanWrapper connected = new ReadOnlyBooleanWrapper(this, "connected");
+    private final BooleanProperty showMeOnline = new SimpleBooleanProperty(this, "showMeOnline", false);
     private final ChatTexts texts = new ChatTexts();
 
     /**
@@ -190,6 +196,40 @@ public class ChatModel {
     /** Whether the connection is there, in the state {@link ChatConnection.State#CONNECTED CONNECTED}. */
     boolean isConnected() {
         return connected.get();
+    }
+
+    /**
+     * The reader's switch <i>Show me online</i>: whether the others may see the reader online, false by default. The
+     * host sets it from its backend at the start; a {@link ChatList} writes it when the reader flips its switch, and
+     * the host listens to it and sends it to its backend. The switch is disabled while the connection is not there or
+     * the {@linkplain #meProperty() reader} is not known. Whether the reader shows as online is the reader's own
+     * {@linkplain ChatPerson#onlineProperty() online} property, which the host sets as its backend reports it.
+     *
+     * @return the property of the reader's switch
+     * @since 1.1.0-RC3
+     */
+    public final BooleanProperty showMeOnlineProperty() {
+        return showMeOnline;
+    }
+
+    /**
+     * Returns whether the others may see the reader online.
+     *
+     * @return the state of the reader's switch
+     * @since 1.1.0-RC3
+     */
+    public final boolean isShowMeOnline() {
+        return showMeOnline.get();
+    }
+
+    /**
+     * Sets whether the others may see the reader online.
+     *
+     * @param show true to let the others see the reader online
+     * @since 1.1.0-RC3
+     */
+    public final void setShowMeOnline(boolean show) {
+        showMeOnline.set(show);
     }
 
     /**
