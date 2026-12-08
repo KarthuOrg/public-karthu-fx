@@ -485,8 +485,9 @@ dependency.
   double click or Enter, as in a file manager; `SELECTION` as soon as the user selects it, by a
   click or an arrow key, as in a list of pages. The open handler (`onOpen`) receives the entry's
   value, the application's own; a folder's too, which the application ignores when it has no use
-  for it. A double click or Enter (a single click in `SELECTION` mode) also folds or unfolds a
-  folder, and the disclosure arrow always does. `selectedValue` is read-only, `select(value)`
+  for it. A double click or Enter (a single click in `SELECTION` mode, on the click, not on the
+  press, so a drag that starts on a folder leaves it as it was) also folds or unfolds a folder,
+  and the disclosure arrow always does. `selectedValue` is read-only, `select(value)`
   selects the entry that holds a value, unfolds the folders above it and scrolls to it, and
   `expandAll()` and `collapseAll()` unfold and fold the whole tree. A placeholder shows while the
   tree has no entry. The inner `TreeView` is exposed, for a context menu or the application's own

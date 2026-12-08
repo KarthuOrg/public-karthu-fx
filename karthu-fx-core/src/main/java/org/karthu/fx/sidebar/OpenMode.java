@@ -22,7 +22,8 @@ public enum OpenMode {
     /**
      * Selecting an entry opens it: a click, or an arrow key that moves the selection, whenever the user's gesture
      * changes the selection. A single click on an entry with children also folds or unfolds it, and so does Enter,
-     * which selects the entry the keyboard focus is on, as a click would.
+     * which selects the entry the keyboard focus is on, as a click would. The press opens the entry at once, the
+     * click that ends it folds or unfolds it; a press that starts a drag leaves it folded or unfolded as it was.
      *
      * @since 1.1.0-RC2
      */

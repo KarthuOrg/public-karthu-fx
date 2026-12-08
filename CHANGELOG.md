@@ -6,6 +6,11 @@ someone who uses the library. The sections follow [Keep a Changelog](https://kee
 
 ## [Unreleased]
 
+### Fixed
+
+- `NavigationTree` in `SELECTION` mode folds a folder on the click, not on the press: a drag
+  leaves it as it was.
+
 ## [1.1.0-RC2] - 2026-12-08
 
 The second release candidate of 1.1.0. Details of each component: `docs/components.md`.
