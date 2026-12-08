@@ -58,7 +58,7 @@ An application's own colours get a value per scheme in its own stylesheet.
 ### A Markdown view without a browser
 
 `MarkdownView` shows Markdown as plain JavaFX nodes. It needs no `WebView` and no `javafx.web`
-module, so no browser engine ships with the application. Code blocks are coloured for seven
+module, so no browser engine ships with the application. Code blocks are coloured for eight
 languages, the reader selects, copies and zooms as in a browser, and a search field connected to
 the view marks every match and goes from one to the next.
 

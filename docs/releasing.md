@@ -64,17 +64,19 @@ into the version's (step 1 below), and the release on GitHub shows the section.
    so nothing else changes. (`showcase.app.version` of the `showcase-exe` profile is the
    showcase executable's own version and is not touched.) In `CHANGELOG.md`, change the heading
    `## [Unreleased]` into `## [X.Y.Z] - YYYY-MM-DD`, the day of the release, and put a new, empty
-   `## [Unreleased]` above it.
+   `## [Unreleased]` above it. The dependency snippets of `docs/getting-started.md` and
+   `docs/agent-guide.md` name the newest version on Maven Central: set them to `X.Y.Z`.
 2. Build the full reactor, and do not commit or tag unless it is green: `mvn clean verify`, on
    Linux under `xvfb-run -a`. `verify` packages too, so this build also checks the JavaDoc of
    `karthu-fx-core` and builds its `-sources` and `-javadoc` jars.
-3. Check that only the three POMs and the changelog changed, commit them by name, tag and push.
-   All of them have LF line endings in the index: `git diff --stat` shows a few lines per file,
-   not a whole-file rewrite.
+3. Check that only the three POMs, the changelog and the two snippets changed, commit them by
+   name, tag and push. All of them have LF line endings in the index: `git diff --stat` shows a
+   few lines per file, not a whole-file rewrite.
    ```
    git status --short
    git diff --stat
-   git add pom.xml karthu-fx-core/pom.xml karthu-fx-showcase/pom.xml CHANGELOG.md
+   git add pom.xml karthu-fx-core/pom.xml karthu-fx-showcase/pom.xml CHANGELOG.md \
+           docs/getting-started.md docs/agent-guide.md
    git commit -m "Release X.Y.Z"
    git tag vX.Y.Z
    git push origin HEAD
@@ -86,9 +88,11 @@ into the version's (step 1 below), and the release on GitHub shows the section.
    deployment is dropped there instead, and nothing reaches Central. A published version can never
    be changed or removed.
 5. On GitHub, under *Releases*, open the draft the run made for the tag, read its text and press
-   *Publish release*. Had the deployment to be dropped, delete the draft and the tag instead.
+   *Publish release*. Had the deployment to be dropped, delete the draft and the tag instead, and
+   set the snippets back to the newest version on Maven Central.
 6. Move to the next development version the same way, and build before you commit and push:
-   `versions:set` to `X.Y.(Z+1)-SNAPSHOT` (or `X.(Y+1).0-SNAPSHOT`), then `mvn clean verify`
+   `versions:set` to `X.Y.(Z+1)-SNAPSHOT` (or `X.(Y+1).0-SNAPSHOT`; after a release candidate
+   back to `X.Y.Z-SNAPSHOT`), then `mvn clean verify`
    (under `xvfb-run -a` on Linux), `git status --short`, the three POMs by name, commit and push.
    Snapshots are not published: `mvn install` puts one into the local Maven repository.
 
