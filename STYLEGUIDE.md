@@ -869,16 +869,16 @@ The view and its header:
 | `chat-view` | the view, a `StackPane` | `-fx-surface-color` |
 | `chat-no-room` | *Choose a conversation*, a `Label` in the middle while no room is open | 14px `-fx-text-secondary-color` |
 | `chat-room` | the open room, a `BorderPane`: the header, below it the conversation (the search bar, the list, the uploads) or the tab *Files* | no look of its own |
-| `chat-header` | the header, an `HBox`: the picture, the names, the tabs, the settings button at the end | padding `10 16`, spacing 10, `-fx-raised-color`, a 1px `-fx-row-divider-color` line below |
+| `chat-header` | the header, an `HBox`: the picture, the names, which take the room between, the tabs and the settings button at the end | padding `10 16`, spacing 10, `-fx-raised-color`, a 1px `-fx-row-divider-color` line below |
 | `chat-header-picture` | the room's avatar with, for a direct conversation, the presence dot at its bottom right, a `StackPane` | no look of its own |
-| `chat-header-names` | the title and the line under it, a `VBox` | spacing 2 |
+| `chat-header-names` | the title and the line under it, a `VBox` that takes the room between the picture and the tabs; a title too long for it is cut | spacing 2 |
 | `chat-title` | the room's title, a `Label` | 15px bold `-fx-text-color` |
 | `chat-subtitle` | the line under the title, a `Label`: *Online* or *Offline* for a direct conversation, *Only you* for the personal one | 11.5px `-fx-text-secondary-color` |
 | `chat-members` | a group's members besides the reader, a `Label` whose graphic is the member line, every name in its tooltip | no look of its own |
 | `chat-member-line` | the member line, an `HBox`: up to three names, else the first two and `chat-more-members` | spacing 6 |
 | `chat-member` | a member's name, a `Label` with the presence dot as its graphic | 11.5px `-fx-text-secondary-color`, 4px between dot and name |
 | `chat-more-members` | *and 4 more*, a `Label` | 11.5px `-fx-text-secondary-color` |
-| `chat-tabs` | the tabs after the names, an `HBox` | spacing 4, 12px in from the names |
+| `chat-tabs` | the tabs at a fixed place at the header's end, beside the settings button, an `HBox` | spacing 4, 12px in from the names |
 | `chat-tab` | a tab, a `ToggleButton` with its text, the key of its command in the tooltip once the commands are registered (*Files (Ctrl+Shift+2)*); `:selected` while it is shown | plain text in `-fx-text-secondary-color`, `-fx-text-color` under the pointer, no frame, no radius, padding `4 10 3 10`, a transparent 3px bar below; `:selected` bold `-fx-text-color` on a `-fx-accent-color` bar |
 | `chat-tab-chat`, `chat-tab-files` | the tabs *Chat* and *Files* | no look of their own |
 | `chat-settings-button` | the settings button at the header's end, a `Button` beside `icon-button`, tooltip *Chat settings*, not focus traversable; shown while the view has `onSave` | the theme's icon button |

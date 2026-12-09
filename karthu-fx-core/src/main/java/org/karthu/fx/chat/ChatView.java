@@ -902,7 +902,7 @@ public class ChatView extends StackPane {
 
     // --- The tabs and the files -------------------------------------------------------------------------------------
 
-    /** The tabs <i>Chat</i> and <i>Files</i>, which the header shows after the room's names. */
+    /** The tabs <i>Chat</i> and <i>Files</i>, which the header shows at its end, beside the settings button. */
     ChatTabs tabs() {
         return tabs;
     }

@@ -634,7 +634,8 @@ dependency.
   since its menu would hold only *Hide*.
 - **The chat view.** `ChatView` shows the model's open room, or *Choose a conversation* while none
   is open. The header shows the room's avatar, its title and what the room's kind tells: the other
-  person and whether they are online, a group's members with a presence dot each, or *Only you*. The
+  person and whether they are online, a group's members with a presence dot each, or *Only you*;
+  the tabs *Chat* and *Files* sit at a fixed place at its end, beside the settings button. The
   messages are cards in a virtual list, so a room of thousands of messages opens and scrolls as fast
   as a short one. A card shows the author's avatar, the display name (the full name and the id in
   its tooltip), the time and the text, rendered as Markdown and never collapsed; a deleted or

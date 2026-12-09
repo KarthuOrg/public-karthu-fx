@@ -1,9 +1,11 @@
 package org.karthu.fx.chat;
 
 import javafx.css.PseudoClass;
+import javafx.geometry.Bounds;
 import javafx.scene.Node;
 import javafx.scene.Parent;
 import javafx.scene.control.Label;
+import javafx.scene.layout.HBox;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -153,7 +155,43 @@ class ChatViewHeaderTest {
         assertNull(shownNode(view, ".chat-header"));
     }
 
+    @Test
+    @DisplayName("the tabs sit at a fixed place at the header's end, beside the settings button: a short title, a long"
+            + " one, a group's members or a narrower view's width do not move them from the end, and a title too long"
+            + " for the header is cut before them")
+    void tabsAtAFixedPlace() {
+        ChatTestHost host = new ChatTestHost();
+        ChatRoom direct = host.direct(host.anna);
+        ChatRoom longTitle = host.group("The family, the grandparents, the cousins and everyone else who belongs"
+                + " to it, with their friends", host.anna, host.ben, host.carl, host.dora);
+        host.model.setOpenRoom(direct);
+        ChatView view = laidOut(host.viewSavingFiles());
+        Bounds settings = sceneBounds(shownNode(view, ".chat-settings-button"));
+        Bounds tabs = sceneBounds(shownNode(view, ".chat-tabs"));
+
+        assertTrue(tabs.getMaxX() <= settings.getMinX(), "the tabs not before the settings button");
+        assertEquals(settings.getMinX() - tabs.getMaxX(), gap(view), 1.0, "the tabs not beside the settings button");
+
+        host.model.setOpenRoom(longTitle);
+        relayOut(view);
+
+        assertEquals(tabs.getMinX(), sceneBounds(shownNode(view, ".chat-tabs")).getMinX(), 0.5, "moved by the title");
+        Bounds title = sceneBounds(shownNode(view, ".chat-title"));
+        assertTrue(title.getMaxX() <= tabs.getMinX(), "the title runs under the tabs");
+
+        ChatTestHost.laidOut(view, 600, ChatTestHost.HEIGHT);
+
+        assertEquals(settings.getMinX() - 200, sceneBounds(shownNode(view, ".chat-settings-button")).getMinX(), 0.5);
+        assertEquals(tabs.getMinX() - 200, sceneBounds(shownNode(view, ".chat-tabs")).getMinX(), 0.5,
+                "not at the end of a narrower header");
+    }
+
     // --- Helpers -----------------------------------------------------------------------------------------------------
+
+    /** The space between the header's parts. */
+    private static double gap(ChatView view) {
+        return ((HBox) header(view)).getSpacing();
+    }
 
     private static Parent header(ChatView view) {
         Node header = shownNode(view, ".chat-header");

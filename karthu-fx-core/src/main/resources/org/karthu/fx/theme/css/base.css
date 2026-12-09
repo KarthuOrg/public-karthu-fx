@@ -4491,7 +4491,8 @@ Text {
     -fx-icon-color: -fx-accent-color;
 }
 
-/* The tabs Chat and Files after the room's names: plain words in the
+/* The tabs Chat and Files at the header's end, beside the settings button,
+ * at a fixed place whatever the title: plain words in the
  * secondary colour, the shown one bold in the text colour on a bar of the
  * accent colour below it. Every tab keeps a transparent bar, so the choice
  * moves nothing. */

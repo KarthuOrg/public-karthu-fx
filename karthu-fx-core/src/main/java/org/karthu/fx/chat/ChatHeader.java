@@ -24,8 +24,9 @@ import java.util.stream.Collectors;
  * A direct conversation shows the other person's initials with a presence dot and says whether they are online; a
  * group shows the group symbol and its members besides the reader, each with a presence dot, shortened to the first
  * names and the number of the others, with all names in the tooltip; the personal conversation shows the reader's
- * initials and says <i>Only you</i>. After the names follow the tabs <i>Chat</i> and <i>Files</i>, and at its end the
- * settings button opens the dialog of the room's settings.
+ * initials and says <i>Only you</i>. The tabs <i>Chat</i> and <i>Files</i> sit at a fixed place at the header's end,
+ * beside the settings button, which opens the dialog of the room's settings: the names take the room between the
+ * picture and the tabs, and a title too long for it is cut.
  *
  * <p>It follows the room's title and members, every member's display name and presence, the model's reader and the
  * texts, through bindings and weak listeners, so the model never holds on to it.
@@ -81,9 +82,10 @@ final class ChatHeader extends HBox {
         VBox names = new VBox(title, subtitle, members);
         names.getStyleClass().add("chat-header-names");
         names.setAlignment(Pos.CENTER_LEFT);
-        Region spacer = new Region();
-        HBox.setHgrow(spacer, Priority.ALWAYS);
-        getChildren().addAll(picture, names, view.tabs(), spacer, settingsButton());
+        names.setMinWidth(0);
+        names.setMaxWidth(Double.MAX_VALUE);
+        HBox.setHgrow(names, Priority.ALWAYS);
+        getChildren().addAll(picture, names, view.tabs(), settingsButton());
         show(null);
     }
 
