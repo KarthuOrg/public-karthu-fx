@@ -12,6 +12,8 @@ import javafx.scene.input.MouseEvent;
 import javafx.scene.input.ScrollEvent;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
+import javafx.scene.paint.Paint;
+import javafx.scene.shape.Shape;
 import org.karthu.fx.markdown.MarkdownView;
 import org.karthu.fx.theme.ThemeManager;
 
@@ -288,6 +290,16 @@ final class ChatTestHost {
     }
 
     // --- What the view shows -----------------------------------------------------------------------------------------
+
+    /** The avatar a card, a header or a row shows. */
+    static Region avatar(Parent parent) {
+        return (Region) shownNode(parent, ".chat-avatar");
+    }
+
+    /** The colour of an avatar's circle. */
+    static Paint avatarFill(Region avatar) {
+        return ((Shape) shownNode(avatar, ".chat-avatar-circle")).getFill();
+    }
 
     /** The cards the view shows, from top to bottom. */
     static List<Region> cards(ChatView view) {

@@ -39,6 +39,7 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.fail;
+import static org.karthu.fx.chat.ChatTestHost.avatar;
 import static org.karthu.fx.chat.ChatTestHost.card;
 import static org.karthu.fx.chat.ChatTestHost.laidOut;
 import static org.karthu.fx.chat.ChatTestHost.relayOut;
@@ -456,9 +457,6 @@ class ChatViewDeletingTest {
                 .orElseThrow(() -> new AssertionError("no entry " + text + " in " + entries(menu)));
     }
 
-    private static Region avatar(Region card) {
-        return (Region) ChatTestHost.shownNode(card, ".chat-avatar");
-    }
 
     /**
      * The scene of the confirmation the view asks, styled and laid out as it would be when shown, which gives its

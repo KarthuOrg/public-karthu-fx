@@ -6,6 +6,7 @@ import javafx.scene.Node;
 import javafx.scene.Parent;
 import javafx.scene.control.Label;
 import javafx.scene.layout.HBox;
+import javafx.scene.layout.Region;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -19,6 +20,9 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.karthu.fx.chat.ChatTestHost.avatar;
+import static org.karthu.fx.chat.ChatTestHost.avatarFill;
+import static org.karthu.fx.chat.ChatTestHost.card;
 import static org.karthu.fx.chat.ChatTestHost.laidOut;
 import static org.karthu.fx.chat.ChatTestHost.relayOut;
 import static org.karthu.fx.chat.ChatTestHost.sceneBounds;
@@ -47,14 +51,15 @@ class ChatViewHeaderTest {
     void directConversation() {
         ChatTestHost host = new ChatTestHost();
         ChatRoom room = host.direct(host.anna);
+        host.write(room, host.anna, "Hi");
         host.model.setOpenRoom(room);
         ChatView view = laidOut(host.view());
         Parent header = header(view);
 
         assertEquals("Anna", shownText(header, ".chat-title"));
         assertEquals("A", shownText(header, ".chat-initials"));
-        assertTrue(shownNode(header, ".chat-avatar").getStyleClass().contains(
-                "chat-avatar-" + ChatFormat.avatarColour("anna")));
+        assertEquals(avatarFill(avatar(card(view, "Hi"))), avatarFill((Region) shownNode(header, ".chat-avatar")),
+                "not Anna's colour");
         assertEquals("Offline", shownText(header, ".chat-subtitle"));
         assertFalse(isOnline(shownNode(header, ".chat-presence")));
 

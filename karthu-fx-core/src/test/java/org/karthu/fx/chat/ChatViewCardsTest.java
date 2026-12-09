@@ -6,7 +6,6 @@ import javafx.scene.control.Label;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.paint.Paint;
-import javafx.scene.shape.Shape;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -25,6 +24,8 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.karthu.fx.chat.ChatTestHost.avatar;
+import static org.karthu.fx.chat.ChatTestHost.avatarFill;
 import static org.karthu.fx.chat.ChatTestHost.card;
 import static org.karthu.fx.chat.ChatTestHost.cardTexts;
 import static org.karthu.fx.chat.ChatTestHost.cards;
@@ -173,11 +174,11 @@ class ChatViewCardsTest {
         host.model.setOpenRoom(room);
         ChatView view = laidOut(host.view());
 
-        Paint annas = avatarFill(card(view, "From Anna"));
-        assertEquals(annas, avatarFill(card(view, "From Annie")), "another object of the same person");
+        Paint annas = avatarFill(avatar(card(view, "From Anna")));
+        assertEquals(annas, avatarFill(avatar(card(view, "From Annie"))), "another object of the same person");
         Set<Paint> fills = new HashSet<>();
         for (ChatPerson author : authors) {
-            Paint fill = avatarFill(card(view, "From " + author.getDisplayName()));
+            Paint fill = avatarFill(avatar(card(view, "From " + author.getDisplayName())));
             assertTrue(themeAvatarColours(view).contains(fill), () -> author + ": " + fill);
             fills.add(fill);
         }
@@ -186,7 +187,7 @@ class ChatViewCardsTest {
         host.anna.setDisplayName("Anna K.");
         relayOut(view);
 
-        assertEquals(annas, avatarFill(card(view, "From Anna")));
+        assertEquals(annas, avatarFill(avatar(card(view, "From Anna"))));
     }
 
     @Test
@@ -462,13 +463,6 @@ class ChatViewCardsTest {
         return (Region) shownNode(card, ".chat-bubble");
     }
 
-    private static Region avatar(Region card) {
-        return (Region) shownNode(card, ".chat-avatar");
-    }
-
-    private static Paint avatarFill(Region card) {
-        return ((Shape) shownNode(avatar(card), ".chat-avatar-circle")).getFill();
-    }
 
     /** The eight avatar colours of the theme, as its tokens resolve in the view's scene. */
     private static Set<Paint> themeAvatarColours(ChatView view) {

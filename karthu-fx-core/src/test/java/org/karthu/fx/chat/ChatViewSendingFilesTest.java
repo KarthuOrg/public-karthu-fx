@@ -36,9 +36,12 @@ import static org.karthu.fx.chat.ChatViewInputTest.type;
 /**
  * Sending files through the chat view's public interface, driven by a small test host in a themed scene that is never
  * shown: the paperclip, which chooses several files, and files dragged onto the conversation, with the frame that says
- * what a drop does and that folders are not sent. A test cannot make a drag gesture nor answer a file dialog, so the
- * tests hand the dragged files to the view's drop handling and answer its file chooser through the view's seams. The
- * tests run on the JavaFX thread, as the host drives the view there.
+ * what a drop does and that folders are not sent. A test cannot answer a file dialog, so the tests answer the file
+ * chooser through the view's seam. Nor can a test make a drag gesture: JavaFX gives no {@code DragEvent} whose
+ * {@code Dragboard} holds files without a real drag, so the drop tests hand the dragged files to the view's
+ * package-private drop handling ({@code fileSending().dragOver}, {@code dragExited} and {@code drop}), which the view's
+ * drag handlers call with the dragboard's files; that is the one place these tests reach past the public interface.
+ * The tests run on the JavaFX thread, as the host drives the view there.
  */
 @ExtendWith(OnFxThread.class)
 class ChatViewSendingFilesTest {

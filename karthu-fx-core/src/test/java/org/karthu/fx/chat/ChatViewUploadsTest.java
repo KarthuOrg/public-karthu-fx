@@ -26,10 +26,10 @@ import static org.junit.jupiter.api.Assertions.fail;
 import static org.karthu.fx.chat.ChatTestHost.card;
 import static org.karthu.fx.chat.ChatTestHost.laidOut;
 import static org.karthu.fx.chat.ChatTestHost.relayOut;
-import static org.karthu.fx.chat.ChatTestHost.today;
 import static org.karthu.fx.chat.ChatTestHost.sceneBounds;
 import static org.karthu.fx.chat.ChatTestHost.shown;
 import static org.karthu.fx.chat.ChatTestHost.shownNode;
+import static org.karthu.fx.chat.ChatTestHost.today;
 import static org.karthu.fx.chat.ChatViewFilesTest.text;
 
 /**
@@ -65,8 +65,9 @@ class ChatViewUploadsTest {
         assertTrue(sceneBounds(upload).getMinY() >= sceneBounds(card(view, "Here it comes")).getMaxY() - 0.5,
                 "not after the messages");
         Node bubble = shownNode(upload, ".chat-bubble");
-        assertEquals(sceneBounds(view).getMaxX() - 16 - MessageCard.AVATAR_SIZE - 10, sceneBounds(bubble).getMaxX(),
-                1, "not on the right beside the avatar");
+        Node avatar = shownNode(upload, ".chat-avatar");
+        assertEquals(sceneBounds(view).getMaxX() - 16, sceneBounds(avatar).getMaxX(), 1, "the avatar not on the right");
+        assertEquals(sceneBounds(avatar).getMinX() - 10, sceneBounds(bubble).getMaxX(), 1, "not beside the avatar");
     }
 
     @Test
