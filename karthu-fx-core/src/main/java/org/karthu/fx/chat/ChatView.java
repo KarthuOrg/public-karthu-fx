@@ -4,22 +4,14 @@ import javafx.beans.InvalidationListener;
 import javafx.beans.WeakInvalidationListener;
 import javafx.beans.property.ObjectProperty;
 import javafx.beans.property.ReadOnlyObjectProperty;
-import javafx.beans.property.ReadOnlyObjectWrapper;
 import javafx.beans.property.SimpleObjectProperty;
 import javafx.beans.value.ObservableValue;
 import javafx.collections.FXCollections;
-import javafx.collections.ListChangeListener;
 import javafx.collections.ObservableList;
-import javafx.collections.WeakListChangeListener;
 import javafx.scene.Node;
 import javafx.scene.Scene;
-import javafx.scene.control.IndexedCell;
 import javafx.scene.control.Label;
 import javafx.scene.control.ListView;
-import javafx.scene.control.skin.VirtualFlow;
-import javafx.scene.input.KeyEvent;
-import javafx.scene.input.MouseEvent;
-import javafx.scene.input.ScrollEvent;
 import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
@@ -296,7 +288,19 @@ import java.util.function.Function;
  */
 public class ChatView extends StackPane {
 
+    /**
+     * The languages a {@link org.karthu.fx.markdown.MarkdownView} colours, by the names a reader knows them by, Java
+     * first: the input's choice of languages until the host changes it.
+     */
+    private static final List<String> CODE_LANGUAGES =
+            List.of("Java", "JSON", "YAML", "SQL", "XML", "HTML", "Bash", "PowerShell", "Markdown");
+    /** The largest share of the conversation's height the cards of the files the reader sends take. */
+    private static final double UPLOADS_SHARE = 0.5;
+
     private final ChatModel model;
+
+    // --- The host's handlers and choices -----------------------------------------------------------------------------
+
     private final ObjectProperty<Consumer<String>> onOpenLink = new SimpleObjectProperty<>(this, "onOpenLink");
     private final ObjectProperty<Function<ChatRoom, CompletionStage<?>>> onLoadOlder =
             new SimpleObjectProperty<>(this, "onLoadOlder");
@@ -312,69 +316,48 @@ public class ChatView extends StackPane {
     private final ObjectProperty<Consumer<ChatFile>> onOpenFile = new SimpleObjectProperty<>(this, "onOpenFile");
     private final ObjectProperty<Consumer<ChatFile>> onShowInFolder =
             new SimpleObjectProperty<>(this, "onShowInFolder");
+    private final ObservableList<String> codeLanguages = FXCollections.observableArrayList(CODE_LANGUAGES);
+
+    // --- The view's parts --------------------------------------------------------------------------------------------
+
+    /** The text that asks for a room while none is open. */
+    private final Label noRoom = new Label();
+    /** The open room: the header above, the page of the selected tab below. */
+    private final BorderPane roomPane = new BorderPane();
+    /** The tabs <i>Chat</i> and <i>Files</i> in the header. */
+    private final ChatTabs tabs;
+    private final ChatHeader header;
+    private final ListView<ChatMessage> messages = new ListView<>();
+    /** The row above the oldest loaded message, which asks the host for older ones. */
+    private final OlderMessages older;
+    /** Where the list stands: the line <i>New messages</i>, the newest message, the message held in place. */
+    private final ConversationScroll scroll;
+    /** The cards' trash, their context menu and the confirmation of a deletion. */
+    private final MessageActions actions = new MessageActions(this, messages);
+    /** The search in the conversation, its bar above the list. */
+    private final ConversationSearch search;
+    /** The cards of the files the reader sends, after the messages. */
+    private final UploadList uploads = new UploadList(this);
+    private final ChatInput input;
+    /** The page of the tab <i>Files</i>. */
+    private final FilesTab files;
+    /** The paperclip's choice of files and the files dropped onto the view. */
+    private final FileSending fileSending;
     /** <i>Save</i> on a file's card: where the file goes, asked or in the room's folder. */
     private final FileSaving fileSaving = new FileSaving(this);
     /** The dialog of the open room's settings, which the header's settings button opens. */
     private final ChatSettings settings = new ChatSettings(this);
-    /** The cards of the files the reader sends, after the messages. */
-    private final UploadList uploads = new UploadList(this);
-    /** The paperclip's choice of files and the files dropped onto the view. */
-    private final FileSending fileSending;
-    /** The largest share of the conversation's height the cards of the files the reader sends take. */
-    private static final double UPLOADS_SHARE = 0.5;
-    private final ObservableList<String> codeLanguages = FXCollections.observableArrayList(CODE_LANGUAGES);
-    private final Label noRoom = new Label();
-    private final BorderPane roomPane = new BorderPane();
-    private final ChatHeader header;
-    private final ChatInput input;
-    private final ListView<ChatMessage> messages = new ListView<>();
-    private final InvalidationListener openRoomListener = observable -> showOpenRoom();
-    private final InvalidationListener meListener = observable -> messages.refresh();
-    private final OlderMessages older;
-    private final MessagePlace place = new MessagePlace(messages);
-    private final ListChangeListener<ChatMessage> messagesListener = change -> messagesChange();
-    private final WeakListChangeListener<ChatMessage> weakMessagesListener =
-            new WeakListChangeListener<>(messagesListener);
-    /** The messages of the room shown, which the view watches; null while no room is open. */
-    private ObservableList<ChatMessage> watched;
-    /** The message with the line <i>New messages</i> above it, from the opening of its room on; null for none. */
-    private final ReadOnlyObjectWrapper<ChatMessage> unreadLine = new ReadOnlyObjectWrapper<>(this, "unreadLine");
-    /** The unread count the open room had when it opened, while its line waits to be placed; 0 once placed. */
-    private int unreadToPlace;
-    private final MessageActions actions = new MessageActions(this, messages);
-    /** The search in the conversation, its bar above the list. */
-    private final ConversationSearch search;
     /** The view's commands in the window's registry; null until they are registered. */
     private ChatCommands commands;
-    /** The tabs <i>Chat</i> and <i>Files</i> in the header. */
-    private final ChatTabs tabs;
-    /** The page of the tab <i>Files</i>. */
-    private final FilesTab files;
+
+    // --- What the view watches ---------------------------------------------------------------------------------------
+
+    private final InvalidationListener openRoomListener = observable -> showOpenRoom();
+    private final InvalidationListener meListener = observable -> messages.refresh();
     private final ObservableValue<Boolean> listFocused = messages.sceneProperty()
             .flatMap(Scene::focusOwnerProperty)
             .map(owner -> owner == messages)
             .orElse(false);
-    /**
-     * The languages a {@link org.karthu.fx.markdown.MarkdownView} colours, by the names a reader knows them by, Java
-     * first: the input's choice of languages until the host changes it.
-     */
-    private static final List<String> CODE_LANGUAGES =
-            List.of("Java", "JSON", "YAML", "SQL", "XML", "HTML", "Bash", "PowerShell", "Markdown");
-    /** How often the list is laid out and scrolled at most in one layout to show the newest message at its bottom. */
-    private static final int NEWEST_ROUNDS = 4;
-
-    /**
-     * Whether every layout shows the newest message at the bottom, until the reader scrolls, presses a key or a mouse
-     * button in the list: from the opening of a room without unread messages, from a change of the room's messages
-     * while the reader saw the newest whole at the bottom, and after the reader's own send.
-     */
-    private boolean followNewest;
-
-    /**
-     * Whether the reader sent a text in the open room since it opened: the line <i>New messages</i> then goes in
-     * without pulling the view away from the newest message, also when the room's messages arrive after the send.
-     */
-    private boolean sentSinceOpen;
 
     /**
      * Creates a view of the model's open room.
@@ -392,9 +375,7 @@ public class ChatView extends StackPane {
         messages.getStyleClass().add("chat-messages");
         messages.setCellFactory(list -> new MessageCell(this));
         messages.setPlaceholder(older.row());
-        messages.addEventFilter(ScrollEvent.SCROLL, event -> readerMoves());
-        messages.addEventFilter(MouseEvent.MOUSE_PRESSED, event -> readerMoves());
-        messages.addEventFilter(KeyEvent.KEY_PRESSED, event -> readerMoves());
+        scroll = new ConversationScroll(this, messages, older);
         tabs = new ChatTabs(model.getTexts());
         files = new FilesTab(this);
         header = new ChatHeader(this);
@@ -403,9 +384,9 @@ public class ChatView extends StackPane {
         roomPane.setTop(header);
         roomPane.setCenter(pages());
         input = new ChatInput(this);
-        // The connection's notice above the input, shown also while no room is open.
         fileSending = new FileSending(this);
         BorderPane frame = new BorderPane(new StackPane(roomPane, noRoom, fileSending.frame()));
+        // The connection's notice above the input, shown also while no room is open.
         frame.setBottom(new VBox(new ConnectionNotice(model), input));
         getChildren().add(frame);
         model.openRoomProperty().addListener(new WeakInvalidationListener(openRoomListener));
@@ -611,11 +592,7 @@ public class ChatView extends StackPane {
      * view already, and holds it there until the reader moves, also while older messages arrive above it.
      */
     void reveal(ChatMessage message) {
-        if (messages.lookup(".virtual-flow") instanceof VirtualFlow<?> flow) {
-            followNewest = false;
-            place.release();
-            place.reveal(flow, message, cell -> cell.card().searchMark());
-        }
+        scroll.reveal(message);
     }
 
     /** Gives the input's text the keyboard focus, or the list when the input cannot take it. */
@@ -993,7 +970,7 @@ public class ChatView extends StackPane {
     /** Whether the reader may delete a message: their own, not deleted yet, with a delete handler set. */
     boolean canDelete(ChatMessage message) {
         return message != null && getOnDelete() != null && message.getDeletedAt() == null
-                && isMine(message.getAuthor());
+                && model.isReader(message.getAuthor());
     }
 
     /** What the reader does with a message: the cards' trash and context menu go through it. */
@@ -1025,21 +1002,13 @@ public class ChatView extends StackPane {
         actions.setClipboard(clipboard);
     }
 
-    /** Whether a person is the reader: the model's reader has the person's id. */
-    boolean isMine(ChatPerson person) {
-        ChatPerson me = model.getMe();
-        return me != null && person != null && me.getId().equals(person.getId());
-    }
-
     /**
      * Shows the newest message at the bottom of the list again and keeps it there, as after opening a room, until the
      * reader scrolls, presses a key or a mouse button in the list: when the reader sends a text and when it is sent,
      * so that they see their message arrive.
      */
     void followNewestAgain() {
-        followNewest = model.getOpenRoom() != null;
-        sentSinceOpen = followNewest;
-        requestLayout();
+        scroll.followNewestAgain();
     }
 
     /** Shows the model's open room, or the text that asks for one. */
@@ -1053,9 +1022,8 @@ public class ChatView extends StackPane {
         search.show(room);
         showRoomsFiles(room);
         messages.setItems(room == null ? FXCollections.emptyObservableList() : room.getMessages());
-        watchMessages(room);
         older.open(room);
-        openWhereTheReaderLeftOff(room);
+        scroll.open(room);
         requestLayout();
     }
 
@@ -1067,144 +1035,11 @@ public class ChatView extends StackPane {
     @Override
     protected void layoutChildren() {
         super.layoutChildren();
-        placeTheLine();
-        if (messages.lookup(".virtual-flow") instanceof VirtualFlow<?> flow) {
-            place(flow);
-            older.check(flow);
-        }
+        scroll.layout();
     }
 
     /** The message with the line <i>New messages</i> above it; null for none. */
     ReadOnlyObjectProperty<ChatMessage> unreadLineProperty() {
-        return unreadLine.getReadOnlyProperty();
-    }
-
-    /**
-     * Opens a room where the reader left off: with the unread count the room had when it opened, at the line <i>New
-     * messages</i>, which the next layout places once the room has messages; without, at the newest message.
-     */
-    private void openWhereTheReaderLeftOff(ChatRoom room) {
-        place.release();
-        unreadLine.set(null);
-        unreadToPlace = room == null ? 0 : model.unreadAtOpen();
-        followNewest = room != null && unreadToPlace <= 0;
-        sentSinceOpen = false;
-    }
-
-    /**
-     * Places the line <i>New messages</i> above the first of the open room's last unread messages written by others,
-     * once the room has messages, and holds it at the top of the list. It does so in a layout, after the host put
-     * all the messages it had at hand into the room. Without a message by others the room opens at the newest, and
-     * after the reader's own send it stays there.
-     */
-    private void placeTheLine() {
-        if (unreadToPlace <= 0 || watched == null || watched.isEmpty()) {
-            return;
-        }
-        ChatMessage first = firstUnread(watched, unreadToPlace);
-        unreadToPlace = 0;
-        unreadLine.set(first);
-        if (first == null || sentSinceOpen) {
-            followNewest = true;
-        } else {
-            followNewest = false;
-            place.hold(first, 0);
-        }
-    }
-
-    /**
-     * The first of the last messages written by others, as many as the count; the oldest loaded one by others when
-     * fewer are loaded; null when none is.
-     */
-    private ChatMessage firstUnread(List<ChatMessage> loaded, int count) {
-        ChatMessage first = null;
-        int found = 0;
-        for (int i = loaded.size() - 1; i >= 0 && found < count; i--) {
-            if (!isMine(loaded.get(i).getAuthor())) {
-                first = loaded.get(i);
-                found++;
-            }
-        }
-        return first;
-    }
-
-    /** Shows the newest message at the bottom while the view follows it, else the message it holds in place. */
-    private void place(VirtualFlow<?> flow) {
-        if (followNewest) {
-            place.release();
-            showNewest(flow);
-        } else {
-            place.keep(flow);
-        }
-    }
-
-    /**
-     * The reader scrolls, presses a key or a mouse button in the list: the view lets go of the place it held, after it
-     * brought the list there once more, so the reader's move starts from what they saw.
-     */
-    private void readerMoves() {
-        if ((followNewest || place.holding()) && messages.lookup(".virtual-flow") instanceof VirtualFlow<?> flow) {
-            place(flow);
-        }
-        followNewest = false;
-        place.release();
-        older.arm();
-    }
-
-    /** Watches the messages of the room shown, and no longer those of the room shown before. */
-    private void watchMessages(ChatRoom room) {
-        if (watched != null) {
-            watched.removeListener(weakMessagesListener);
-        }
-        watched = room == null ? null : room.getMessages();
-        if (watched != null) {
-            watched.addListener(weakMessagesListener);
-        }
-    }
-
-    /**
-     * The open room's messages change, before the change reaches the list's cells: unless the view follows the newest
-     * message or holds one already, it holds the message the reader sees at the top in place, or follows the newest
-     * when the list shows it whole at its bottom.
-     */
-    private void messagesChange() {
-        older.arm();
-        if (!followNewest && !place.holding() && messages.lookup(".virtual-flow") instanceof VirtualFlow<?> flow) {
-            if (MessagePlace.showsNewest(flow)) {
-                followNewest = true;
-            } else {
-                place.holdTop(flow);
-            }
-        }
-        requestLayout();
-    }
-
-    /**
-     * Shows the newest message whole at the bottom of the list. The list places its cards by an estimate of their
-     * heights, which grows better with every card it lays out, and moves them again as it does; so the view lays out
-     * the list and scrolls it by the pixels the newest card's bottom lies off the list's, until it lies there or the
-     * list cannot scroll further, and does so again in every layout while it follows the newest message.
-     */
-    private void showNewest(VirtualFlow<?> flow) {
-        int newest = messages.getItems().size() - 1;
-        if (newest < 0) {
-            return;
-        }
-        if (flow.getVisibleCell(newest) == null) {
-            messages.scrollTo(newest);
-        }
-        for (int round = 0; round < NEWEST_ROUNDS; round++) {
-            messages.layout();
-            IndexedCell<?> cell = flow.getVisibleCell(newest);
-            if (cell == null) {
-                messages.scrollTo(newest);
-                continue;
-            }
-            double bottom = flow.sceneToLocal(cell.localToScene(0, cell.getHeight())).getY();
-            double off = bottom - flow.getHeight();
-            if (Math.abs(off) < 0.5 || flow.scrollPixels(off) == 0) {
-                return;
-            }
-        }
+        return scroll.unreadLineProperty();
     }
 }

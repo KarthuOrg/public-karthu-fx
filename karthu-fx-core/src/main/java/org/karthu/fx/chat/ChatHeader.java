@@ -13,7 +13,6 @@ import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 
 import org.kordamp.ikonli.bootstrapicons.BootstrapIcons;
-import org.kordamp.ikonli.javafx.FontIcon;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -96,15 +95,8 @@ final class ChatHeader extends HBox {
      */
     private Button settingsButton() {
         Button settings = new Button();
-        settings.getStyleClass().addAll("icon-button", "chat-settings-button");
-        FontIcon icon = FontIcon.of(BootstrapIcons.GEAR);
-        icon.getStyleClass().add("chat-settings-icon");
-        settings.setGraphic(icon);
-        settings.setFocusTraversable(false);
-        Tooltip tooltip = new Tooltip();
-        tooltip.textProperty().bind(texts.chatSettingsTextProperty());
-        settings.setTooltip(tooltip);
-        settings.accessibleTextProperty().bind(texts.chatSettingsTextProperty());
+        ChatFx.iconButton(settings, "chat-settings-button", BootstrapIcons.GEAR, texts.chatSettingsTextProperty())
+                .getStyleClass().add("chat-settings-icon");
         settings.visibleProperty().bind(view.onSaveProperty().isNotNull());
         settings.managedProperty().bind(settings.visibleProperty());
         settings.setOnAction(event -> view.openSettings());
@@ -146,7 +138,8 @@ final class ChatHeader extends HBox {
             avatar.showPerson(null);
             return;
         }
-        List<ChatPerson> others = room.getMembers().stream().filter(member -> !view.isMine(member)).toList();
+        List<ChatPerson> others = room.getMembers().stream()
+                .filter(member -> !view.getModel().isReader(member)).toList();
         switch (room.getKind()) {
             case DIRECT -> showOther(others.isEmpty() ? null : others.getFirst());
             case GROUP -> {

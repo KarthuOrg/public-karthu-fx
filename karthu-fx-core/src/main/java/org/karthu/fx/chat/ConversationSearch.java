@@ -7,7 +7,6 @@ import javafx.geometry.Pos;
 import javafx.scene.Node;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
-import javafx.scene.control.Tooltip;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
 import javafx.scene.layout.HBox;
@@ -16,7 +15,6 @@ import javafx.scene.layout.Region;
 import org.karthu.fx.form.SearchInput;
 import org.karthu.fx.form.search.PhraseQuery;
 import org.kordamp.ikonli.bootstrapicons.BootstrapIcons;
-import org.kordamp.ikonli.javafx.FontIcon;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -118,7 +116,7 @@ final class ConversationSearch {
         searchOlder.setOnAction(event -> startSearchingOlder());
         button(stop, "chat-search-stop", texts.stopSearchTextProperty());
         stop.setOnAction(event -> endSearchingOlder(Outcome.NONE));
-        iconButton(close, "chat-search-close", BootstrapIcons.X, texts.closeSearchTextProperty());
+        ChatFx.iconButton(close, "chat-search-close", BootstrapIcons.X, texts.closeSearchTextProperty());
         close.setOnAction(event -> close());
         Region space = new Region();
         HBox.setHgrow(space, Priority.ALWAYS);
@@ -459,21 +457,6 @@ final class ConversationSearch {
         button.managedProperty().bind(button.visibleProperty());
     }
 
-    /**
-     * Makes an icon button of the bar: the theme's icon button, out of the tab order, with its tooltip and accessible
-     * text bound to the same text.
-     */
-    private static void iconButton(Button button, String styleClass, BootstrapIcons icon,
-                                   ObservableValue<String> text) {
-        button.getStyleClass().addAll("icon-button", styleClass);
-        button.setGraphic(FontIcon.of(icon));
-        button.setFocusTraversable(false);
-        Tooltip tooltip = new Tooltip();
-        tooltip.textProperty().bind(text);
-        button.setTooltip(tooltip);
-        button.accessibleTextProperty().bind(text);
-    }
-
     /** Whether a node lies in the search's bar. */
     private boolean isInBar(Node node) {
         for (Node at = node; at != null; at = at.getParent()) {
@@ -497,22 +480,16 @@ final class ConversationSearch {
         Field() {
             getStyleClass().add("chat-search-field");
             counter.getStyleClass().addAll("form-search-count", "chat-search-count");
-            arrow(olderArrow, "chat-search-older-match", BootstrapIcons.CHEVRON_UP, texts.olderMatchTextProperty());
+            // The arrows: the chat's icon buttons, styled as the field's trailing icons.
+            ChatFx.iconButton(olderArrow, "chat-search-older-match", BootstrapIcons.CHEVRON_UP,
+                    texts.olderMatchTextProperty());
+            styleAsIcon(olderArrow);
             olderArrow.setOnAction(event -> older());
-            arrow(newerArrow, "chat-search-newer-match", BootstrapIcons.CHEVRON_DOWN, texts.newerMatchTextProperty());
+            ChatFx.iconButton(newerArrow, "chat-search-newer-match", BootstrapIcons.CHEVRON_DOWN,
+                    texts.newerMatchTextProperty());
+            styleAsIcon(newerArrow);
             newerArrow.setOnAction(event -> newer());
             getOwnControls().addAll(getOwnControls().size() - 1, List.of(counter, olderArrow, newerArrow));
-        }
-
-        /** An arrow: a trailing icon of the field, its tooltip and accessible text bound to the same text. */
-        private static void arrow(Button arrow, String styleClass, BootstrapIcons icon, ObservableValue<String> text) {
-            arrow.getStyleClass().add(styleClass);
-            styleAsIcon(arrow);
-            arrow.setGraphic(FontIcon.of(icon));
-            Tooltip tooltip = new Tooltip();
-            tooltip.textProperty().bind(text);
-            arrow.setTooltip(tooltip);
-            arrow.accessibleTextProperty().bind(text);
         }
 
         /** Shows the counter and the arrows while there is a search, the arrows disabled without hits. */

@@ -14,6 +14,8 @@ import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.paint.Paint;
 import javafx.scene.shape.Shape;
+import org.karthu.fx.command.Command;
+import org.karthu.fx.command.CommandRegistry;
 import org.karthu.fx.markdown.MarkdownView;
 import org.karthu.fx.theme.ThemeManager;
 
@@ -287,6 +289,27 @@ final class ChatTestHost {
             root.applyCss();
             root.layout();
         }
+    }
+
+    /**
+     * Runs what the view handed to the JavaFX thread and lays it out, as the turns and pulses after a change would: on
+     * the JavaFX thread in a nested event loop, from another thread by waiting for the JavaFX thread.
+     */
+    static void settle(ChatView view) {
+        fxEvents();
+        relayOut(view);
+        fxEvents();
+        relayOut(view);
+    }
+
+    /** The registry's command with an id. */
+    static Command command(CommandRegistry registry, String id) {
+        for (Command command : registry.getCommands()) {
+            if (command.getId().equals(id)) {
+                return command;
+            }
+        }
+        throw new AssertionError("no command " + id);
     }
 
     // --- What the view shows -----------------------------------------------------------------------------------------

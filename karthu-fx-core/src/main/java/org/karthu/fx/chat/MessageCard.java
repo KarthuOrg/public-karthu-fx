@@ -162,7 +162,7 @@ final class MessageCard extends Region {
             return;
         }
         ChatPerson author = message.getAuthor();
-        own = view.isMine(author);
+        own = view.getModel().isReader(author);
         pseudoClassStateChanged(OWN, own);
         avatar.showPerson(author);
         name.textProperty().bind(author.displayNameProperty());
@@ -293,13 +293,7 @@ final class MessageCard extends Region {
      * text. It shows while the pointer is on the card or the card has the keyboard focus.
      */
     private void setUpTrash() {
-        trash.getStyleClass().addAll("icon-button", "chat-delete-button");
-        trash.setGraphic(FontIcon.of(BootstrapIcons.TRASH));
-        trash.setFocusTraversable(false);
-        Tooltip tooltip = new Tooltip();
-        tooltip.textProperty().bind(texts.deleteMessageTooltipTextProperty());
-        trash.setTooltip(tooltip);
-        trash.accessibleTextProperty().bind(texts.deleteMessageTooltipTextProperty());
+        ChatFx.iconButton(trash, "chat-delete-button", BootstrapIcons.TRASH, texts.deleteMessageTooltipTextProperty());
         trash.setOnAction(event -> view.actions().askDelete(message));
         addEventHandler(MouseEvent.MOUSE_ENTERED, event -> {
             pointerOn = true;

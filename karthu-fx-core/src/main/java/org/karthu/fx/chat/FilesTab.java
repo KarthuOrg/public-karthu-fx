@@ -225,8 +225,7 @@ final class FilesTab extends VBox {
      */
     private static int stateRank(ChatFile file) {
         ChatTransfer transfer = file.getTransfer();
-        if (transfer instanceof ChatTransfer.Waiting || transfer instanceof ChatTransfer.Moving
-                || transfer instanceof ChatTransfer.WaitingForConnection) {
+        if (TransferStates.underWay(transfer)) {
             return 2;
         }
         if (transfer instanceof ChatTransfer.Failed) {

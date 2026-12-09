@@ -2,9 +2,7 @@ package org.karthu.fx.chat;
 
 import javafx.collections.ObservableList;
 import javafx.event.ActionEvent;
-import javafx.event.Event;
 import javafx.event.EventTarget;
-import javafx.geometry.Bounds;
 import javafx.geometry.Point2D;
 import javafx.scene.Node;
 import javafx.scene.control.ContextMenu;
@@ -14,9 +12,7 @@ import javafx.scene.control.SeparatorMenuItem;
 import javafx.scene.input.Clipboard;
 import javafx.scene.input.ClipboardContent;
 import javafx.scene.input.ContextMenuEvent;
-import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
-import javafx.scene.input.PickResult;
 import javafx.stage.Stage;
 import javafx.stage.Window;
 import javafx.stage.WindowEvent;
@@ -99,20 +95,10 @@ final class MessageActions {
      * on Windows: then the menu opens twice at the same place, which shows it once.
      */
     private void keyPressed(KeyEvent event) {
-        boolean menuKey = event.getCode() == KeyCode.CONTEXT_MENU
-                || (event.getCode() == KeyCode.F10 && event.isShiftDown() && !event.isShortcutDown()
-                && !event.isAltDown());
-        if (!menuKey || !(event.getTarget() instanceof Node focusOwner)) {
-            return;
+        if (ChatFx.isMenuKey(event) && event.getTarget() instanceof Node focusOwner) {
+            event.consume();
+            ChatFx.requestMenu(focusOwner);
         }
-        event.consume();
-        Bounds bounds = focusOwner.localToScene(focusOwner.getLayoutBounds());
-        double x = bounds.getMinX() + bounds.getWidth() / 4;
-        double y = bounds.getCenterY();
-        Point2D screen = focusOwner.localToScreen(focusOwner.sceneToLocal(x, y));
-        Event.fireEvent(focusOwner, new ContextMenuEvent(ContextMenuEvent.CONTEXT_MENU_REQUESTED, x, y,
-                screen == null ? x : screen.getX(), screen == null ? y : screen.getY(), true,
-                new PickResult(focusOwner, x, y)));
     }
 
     /**

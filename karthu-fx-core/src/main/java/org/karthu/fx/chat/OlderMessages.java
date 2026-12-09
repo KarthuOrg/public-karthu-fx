@@ -126,7 +126,7 @@ final class OlderMessages {
         if (stage == null) {
             stage = CompletableFuture.failedStage(new NullPointerException("onLoadOlder returned no stage"));
         }
-        stage.whenComplete((result, failure) -> onFxThread(() -> end(load, failure)));
+        stage.whenComplete((result, failure) -> ChatFx.onFxThread(() -> end(load, failure)));
         return load;
     }
 
@@ -142,15 +142,6 @@ final class OlderMessages {
             load.complete(null);
         } else {
             load.completeExceptionally(failure);
-        }
-    }
-
-    /** Runs an action on the JavaFX thread: at once when called there, else later. */
-    private static void onFxThread(Runnable action) {
-        if (Platform.isFxApplicationThread()) {
-            action.run();
-        } else {
-            Platform.runLater(action);
         }
     }
 

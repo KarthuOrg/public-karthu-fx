@@ -1,6 +1,5 @@
 package org.karthu.fx.chat;
 
-import javafx.application.Platform;
 import javafx.beans.binding.Bindings;
 import javafx.beans.binding.BooleanBinding;
 import javafx.beans.property.BooleanProperty;
@@ -228,16 +227,10 @@ final class ChatInput extends VBox {
     /** The send button: the paper plane, as an icon button out of the tab order, off without a handler or a text. */
     private Button sendButton() {
         // The paper plane: the filled cursor turned to point ahead, as the prototype's.
-        FontIcon plane = FontIcon.of(BootstrapIcons.CURSOR_FILL);
+        FontIcon plane = ChatFx.iconButton(sendButton, "chat-send", BootstrapIcons.CURSOR_FILL,
+                texts.sendTextProperty());
         plane.setRotate(PLANE_ANGLE);
         plane.getStyleClass().add("chat-send-icon");
-        sendButton.setGraphic(plane);
-        sendButton.getStyleClass().addAll("icon-button", "chat-send");
-        sendButton.setFocusTraversable(false);
-        Tooltip tooltip = new Tooltip();
-        tooltip.textProperty().bind(texts.sendTextProperty());
-        sendButton.setTooltip(tooltip);
-        sendButton.accessibleTextProperty().bind(texts.sendTextProperty());
         sendButton.disableProperty().bind(view.onSendProperty().isNull()
                 .or(Bindings.createBooleanBinding(() -> trimmed(text.getText()).isEmpty(), text.textProperty())));
         sendButton.setOnAction(event -> send());
@@ -250,15 +243,8 @@ final class ChatInput extends VBox {
      */
     private Button paperclip() {
         Button paperclip = new Button();
-        FontIcon icon = FontIcon.of(BootstrapIcons.PAPERCLIP);
-        icon.getStyleClass().add("chat-attach-icon");
-        paperclip.setGraphic(icon);
-        paperclip.getStyleClass().addAll("icon-button", "chat-attach");
-        paperclip.setFocusTraversable(false);
-        Tooltip tooltip = new Tooltip();
-        tooltip.textProperty().bind(texts.sendFilesTextProperty());
-        paperclip.setTooltip(tooltip);
-        paperclip.accessibleTextProperty().bind(texts.sendFilesTextProperty());
+        ChatFx.iconButton(paperclip, "chat-attach", BootstrapIcons.PAPERCLIP, texts.sendFilesTextProperty())
+                .getStyleClass().add("chat-attach-icon");
         paperclip.disableProperty().bind(view.onSendFilesProperty().isNull());
         paperclip.setOnAction(event -> view.fileSending().choose());
         return paperclip;
@@ -328,7 +314,7 @@ final class ChatInput extends VBox {
             done(room, thrown);
             return;
         }
-        stage.whenComplete((result, thrown) -> onFxThread(() -> done(room, thrown)));
+        stage.whenComplete((result, thrown) -> ChatFx.onFxThread(() -> done(room, thrown)));
     }
 
     /**
@@ -368,15 +354,6 @@ final class ChatInput extends VBox {
         }
         String message = reason.getMessage();
         return message == null || message.isBlank() ? reason.getClass().getSimpleName() : message;
-    }
-
-    /** Runs the action on the JavaFX application thread: at once when it is the current one, else later. */
-    private static void onFxThread(Runnable action) {
-        if (Platform.isFxApplicationThread()) {
-            action.run();
-        } else {
-            Platform.runLater(action);
-        }
     }
 
     /**

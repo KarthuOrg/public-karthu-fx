@@ -136,8 +136,7 @@ final class FileSaving {
             return false;
         }
         ChatTransfer transfer = file.getTransfer();
-        boolean ended = transfer instanceof ChatTransfer.Done || transfer instanceof ChatTransfer.Failed
-                || transfer instanceof ChatTransfer.Cancelled;
+        boolean ended = TransferStates.ended(transfer);
         if (ended) {
             underWay.remove(path);
         }

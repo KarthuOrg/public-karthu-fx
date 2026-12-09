@@ -132,13 +132,7 @@ final class FileCard extends HBox {
         action(cancel, "chat-file-cancel", texts.cancelTransferTextProperty(), ChatView::getOnCancel);
         action(retry, "chat-file-retry", texts.retryTransferTextProperty(), ChatView::getOnRetry);
         retry.disableProperty().bind(view.getModel().connectedProperty().not());
-        dismiss.getStyleClass().addAll("icon-button", "chat-file-dismiss");
-        dismiss.setGraphic(FontIcon.of(BootstrapIcons.X));
-        dismiss.setFocusTraversable(false);
-        Tooltip tooltip = new Tooltip();
-        tooltip.textProperty().bind(texts.dismissUploadTextProperty());
-        dismiss.setTooltip(tooltip);
-        dismiss.accessibleTextProperty().bind(texts.dismissUploadTextProperty());
+        ChatFx.iconButton(dismiss, "chat-file-dismiss", BootstrapIcons.X, texts.dismissUploadTextProperty());
         dismiss.setOnAction(event -> hand(view.getOnDismiss()));
         dismiss.managedProperty().bind(dismiss.visibleProperty());
         action(open, "chat-file-open", texts.openFileTextProperty(), ChatView::getOnOpenFile);
@@ -253,7 +247,7 @@ final class FileCard extends HBox {
         reason.setText(why);
         info.setTooltip(why == null || why.isBlank() ? null : reason);
         pseudoClassStateChanged(WAITING, transfer instanceof ChatTransfer.WaitingForConnection);
-        pseudoClassStateChanged(NOT_SENT, upload && notSent(transfer));
+        pseudoClassStateChanged(NOT_SENT, upload && TransferStates.notSent(transfer));
         pseudoClassStateChanged(NOT_SAVED, !upload && transfer instanceof ChatTransfer.Failed);
         bar.setVisible(progress >= 0);
         bar.setProgress(Math.max(0, progress));
@@ -262,19 +256,13 @@ final class FileCard extends HBox {
         dismiss.setVisible(canDismiss && view.getOnDismiss() != null);
         open.setVisible(canOpen && view.getOnOpenFile() != null);
         showInFolder.setVisible(canOpen && view.getOnShowInFolder() != null);
-        save.setVisible(!upload && !moves(transfer) && view.getOnSave() != null);
+        save.setVisible(!upload && !TransferStates.underWay(transfer) && view.getOnSave() != null);
     }
 
     /** The folder a saved file lies in, the path itself for one without. */
     private static Path folderOf(Path savedTo) {
         Path folder = savedTo.getParent();
         return folder == null ? savedTo : folder;
-    }
-
-    /** Whether a transfer waits or moves: in the queue, moving, or waiting for the connection. */
-    private static boolean moves(ChatTransfer transfer) {
-        return transfer instanceof ChatTransfer.Waiting || transfer instanceof ChatTransfer.Moving
-                || transfer instanceof ChatTransfer.WaitingForConnection;
     }
 
     /** Marks the file's name as the search's current hit ({@code :search-current}), or takes the mark off. */
@@ -290,11 +278,6 @@ final class FileCard extends HBox {
     /** The label of the file's name. */
     Label nameNode() {
         return name;
-    }
-
-    /** Whether a transfer leaves an upload not sent: cancelled or failed. */
-    static boolean notSent(ChatTransfer transfer) {
-        return transfer instanceof ChatTransfer.Cancelled || transfer instanceof ChatTransfer.Failed;
     }
 
     /** How much of the whole is done, 0 to 1; 0 for a whole of nothing. */

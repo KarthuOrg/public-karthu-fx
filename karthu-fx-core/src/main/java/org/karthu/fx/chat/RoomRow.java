@@ -101,7 +101,7 @@ final class RoomRow extends HBox {
         }
         switch (room.getKind()) {
             case DIRECT -> {
-                ChatPerson other = other(room, model.getMe());
+                ChatPerson other = other(room, model);
                 avatar.showPerson(other);
                 if (other != null) {
                     presence.setVisible(true);
@@ -145,7 +145,7 @@ final class RoomRow extends HBox {
         List<String> parts = new ArrayList<>();
         parts.add(room.getTitle() == null ? "" : room.getTitle());
         if (presence.isVisible()) {
-            ChatPerson other = other(room, model.getMe());
+            ChatPerson other = other(room, model);
             parts.add(other != null && other.isOnline() ? texts.getOnlineText() : texts.getOfflineText());
         }
         if (room.getUnreadCount() > 0) {
@@ -158,9 +158,9 @@ final class RoomRow extends HBox {
      * The other person of a direct conversation: its first member who is not the reader, null for none. Without a
      * reader every member is another.
      */
-    static ChatPerson other(ChatRoom room, ChatPerson me) {
+    static ChatPerson other(ChatRoom room, ChatModel model) {
         for (ChatPerson member : room.getMembers()) {
-            if (me == null || !me.getId().equals(member.getId())) {
+            if (!model.isReader(member)) {
                 return member;
             }
         }

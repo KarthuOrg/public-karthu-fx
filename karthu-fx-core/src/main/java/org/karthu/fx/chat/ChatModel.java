@@ -118,6 +118,15 @@ public class ChatModel {
     }
 
     /**
+     * Whether a person is the reader: the reader has the person's id. A person is never the reader while the reader is
+     * not known, so that every member of a room is another then.
+     */
+    boolean isReader(ChatPerson person) {
+        ChatPerson reader = me.get();
+        return reader != null && person != null && reader.getId().equals(person.getId());
+    }
+
+    /**
      * Returns the reader's rooms, which the host adds and removes as its backend reports them.
      *
      * @return the live list of the rooms

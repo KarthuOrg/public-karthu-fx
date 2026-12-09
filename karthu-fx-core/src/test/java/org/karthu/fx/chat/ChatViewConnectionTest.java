@@ -10,7 +10,6 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
-
 import org.karthu.fx.chat.ChatViewInputTest.Sends;
 
 import java.util.stream.Stream;
@@ -24,13 +23,13 @@ import static org.junit.jupiter.api.Assertions.fail;
 import static org.karthu.fx.chat.ChatTestHost.laidOut;
 import static org.karthu.fx.chat.ChatTestHost.relayOut;
 import static org.karthu.fx.chat.ChatTestHost.sceneBounds;
+import static org.karthu.fx.chat.ChatTestHost.settle;
 import static org.karthu.fx.chat.ChatTestHost.shownNode;
 import static org.karthu.fx.chat.ChatTestHost.shownText;
 import static org.karthu.fx.chat.ChatTestHost.today;
 import static org.karthu.fx.chat.ChatViewInputTest.input;
 import static org.karthu.fx.chat.ChatViewInputTest.press;
 import static org.karthu.fx.chat.ChatViewInputTest.sendButton;
-import static org.karthu.fx.chat.ChatViewInputTest.settle;
 import static org.karthu.fx.chat.ChatViewInputTest.status;
 import static org.karthu.fx.chat.ChatViewInputTest.type;
 

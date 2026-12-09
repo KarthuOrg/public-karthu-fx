@@ -25,10 +25,10 @@ import static org.karthu.fx.chat.ChatTestHost.card;
 import static org.karthu.fx.chat.ChatTestHost.cardText;
 import static org.karthu.fx.chat.ChatTestHost.cardTexts;
 import static org.karthu.fx.chat.ChatTestHost.cards;
-import static org.karthu.fx.chat.ChatTestHost.fxEvents;
 import static org.karthu.fx.chat.ChatTestHost.laidOut;
 import static org.karthu.fx.chat.ChatTestHost.relayOut;
 import static org.karthu.fx.chat.ChatTestHost.sceneBounds;
+import static org.karthu.fx.chat.ChatTestHost.settle;
 import static org.karthu.fx.chat.ChatTestHost.shownNode;
 import static org.karthu.fx.chat.ChatTestHost.shownText;
 import static org.karthu.fx.chat.ChatTestHost.wheel;
@@ -486,14 +486,6 @@ class ChatViewOlderTest {
             }
         }
         throw new AssertionError("no card at " + y + ": " + inSight(view));
-    }
-
-    /** Runs what the view handed to the JavaFX thread and lays it out, as the turns and pulses after a change would. */
-    private static void settle(ChatView view) {
-        fxEvents();
-        relayOut(view);
-        fxEvents();
-        relayOut(view);
     }
 
     /** The texts of the cards that lie at least partly in the view's list, from top to bottom. */

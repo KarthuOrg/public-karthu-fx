@@ -42,6 +42,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.fail;
 import static org.karthu.fx.chat.ChatTestHost.at;
 import static org.karthu.fx.chat.ChatTestHost.card;
+import static org.karthu.fx.chat.ChatTestHost.command;
 import static org.karthu.fx.chat.ChatTestHost.laidOut;
 import static org.karthu.fx.chat.ChatTestHost.relayOut;
 import static org.karthu.fx.chat.ChatTestHost.shown;
@@ -490,16 +491,6 @@ class ChatViewFilesTabTest {
     /** A file the sender shared at the given time. */
     private static ChatFile fileAt(String name, long size, ChatPerson sender, Instant sharedAt) {
         return new ChatFile(name, size, "application/octet-stream", sender, sharedAt);
-    }
-
-    /** The registry's command with the id. */
-    private static Command command(CommandRegistry registry, String id) {
-        for (Command command : registry.getCommands()) {
-            if (command.getId().equals(id)) {
-                return command;
-            }
-        }
-        return fail("no command " + id);
     }
 
     /** Presses a key where the platform sends it, on the node with the focus; Ctrl is the platform's shortcut key. */

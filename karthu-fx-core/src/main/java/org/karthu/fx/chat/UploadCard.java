@@ -77,7 +77,7 @@ final class UploadCard extends Region {
 
     /** Marks the card of an upload that was not sent. */
     private void showState() {
-        pseudoClassStateChanged(NOT_SENT, FileCard.notSent(file.getTransfer()));
+        pseudoClassStateChanged(NOT_SENT, TransferStates.notSent(file.getTransfer()));
     }
 
     @Override

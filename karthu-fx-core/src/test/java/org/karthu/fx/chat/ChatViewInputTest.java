@@ -1,6 +1,5 @@
 package org.karthu.fx.chat;
 
-import javafx.application.Platform;
 import javafx.event.Event;
 import javafx.scene.control.Button;
 import javafx.scene.control.ComboBox;
@@ -28,8 +27,6 @@ import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionException;
-import java.util.concurrent.CountDownLatch;
-import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -46,6 +43,7 @@ import static org.karthu.fx.chat.ChatTestHost.cards;
 import static org.karthu.fx.chat.ChatTestHost.laidOut;
 import static org.karthu.fx.chat.ChatTestHost.relayOut;
 import static org.karthu.fx.chat.ChatTestHost.sceneBounds;
+import static org.karthu.fx.chat.ChatTestHost.settle;
 import static org.karthu.fx.chat.ChatTestHost.shownNode;
 import static org.karthu.fx.chat.ChatTestHost.wheel;
 
@@ -685,18 +683,5 @@ class ChatViewInputTest {
     /** Presses the key with Shift in the input. */
     static void pressShifted(ChatView view, KeyCode key) {
         Event.fireEvent(input(view), new KeyEvent(KeyEvent.KEY_PRESSED, "", "", key, true, false, false, false));
-    }
-
-    /** Waits until the JavaFX thread has run what was handed to it so far, then lays the view out again. */
-    static void settle(ChatView view) {
-        CountDownLatch ran = new CountDownLatch(1);
-        Platform.runLater(ran::countDown);
-        try {
-            assertTrue(ran.await(10, TimeUnit.SECONDS), "the toolkit's thread did not run");
-        } catch (InterruptedException interrupted) {
-            Thread.currentThread().interrupt();
-            fail(interrupted);
-        }
-        relayOut(view);
     }
 }

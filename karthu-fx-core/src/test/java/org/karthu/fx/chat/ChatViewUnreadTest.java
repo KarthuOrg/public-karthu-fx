@@ -15,10 +15,10 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.karthu.fx.chat.ChatTestHost.card;
 import static org.karthu.fx.chat.ChatTestHost.cards;
-import static org.karthu.fx.chat.ChatTestHost.fxEvents;
 import static org.karthu.fx.chat.ChatTestHost.laidOut;
 import static org.karthu.fx.chat.ChatTestHost.relayOut;
 import static org.karthu.fx.chat.ChatTestHost.sceneBounds;
+import static org.karthu.fx.chat.ChatTestHost.settle;
 import static org.karthu.fx.chat.ChatTestHost.shownNode;
 import static org.karthu.fx.chat.ChatTestHost.shownText;
 import static org.karthu.fx.chat.ChatTestHost.wheel;
@@ -258,14 +258,6 @@ class ChatViewUnreadTest {
         relayOut(view);
 
         assertEquals("Neue Nachrichten", shownText(view, ".chat-unread-text"));
-    }
-
-    /** Runs what the view handed to the JavaFX thread and lays it out, as the turns and pulses after a change would. */
-    private static void settle(ChatView view) {
-        fxEvents();
-        relayOut(view);
-        fxEvents();
-        relayOut(view);
     }
 
     /** The top of the view's list in the scene. */

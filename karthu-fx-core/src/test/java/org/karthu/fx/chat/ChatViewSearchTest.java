@@ -35,10 +35,12 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.karthu.fx.chat.ChatTestHost.card;
 import static org.karthu.fx.chat.ChatTestHost.cardText;
 import static org.karthu.fx.chat.ChatTestHost.cards;
+import static org.karthu.fx.chat.ChatTestHost.command;
 import static org.karthu.fx.chat.ChatTestHost.fxEvents;
 import static org.karthu.fx.chat.ChatTestHost.laidOut;
 import static org.karthu.fx.chat.ChatTestHost.relayOut;
 import static org.karthu.fx.chat.ChatTestHost.sceneBounds;
+import static org.karthu.fx.chat.ChatTestHost.settle;
 import static org.karthu.fx.chat.ChatTestHost.shown;
 
 /**
@@ -136,7 +138,7 @@ class ChatViewSearchTest {
         ChatRoom other = host.direct(host.ben);
         host.write(other, host.ben, "Hello too");
         ChatView view = opened(host);
-        Command search = command(view);
+        Command search = searchCommand(view);
 
         assertTrue(search.isDisabled(), "enabled without an open room");
 
@@ -273,7 +275,7 @@ class ChatViewSearchTest {
         host.model.setOpenRoom(room);
         ChatView view = opened(host.viewLoadingOlder());
         ChatTexts texts = host.model.getTexts();
-        Command search = command(view);
+        Command search = searchCommand(view);
 
         texts.setSearchCommandText("Im Gespräch suchen");
         texts.setCommandContextText("Gespräch");
@@ -505,7 +507,7 @@ class ChatViewSearchTest {
     }
 
     /** The command <i>Search in conversation</i> of a view {@linkplain #opened(ChatView) opened} by the test. */
-    private static Command command(ChatView view) {
+    private static Command searchCommand(ChatView view) {
         return command((CommandRegistry) view.getProperties().get(REGISTRY), "chat.search");
     }
 
@@ -630,24 +632,6 @@ class ChatViewSearchTest {
         Bounds bounds = sceneBounds(card);
         assertTrue(bounds.getMinY() >= list.getMinY() - 0.5 && bounds.getMaxY() <= list.getMaxY() + 0.5,
                 () -> "the card " + cardText(card) + " not in sight: " + bounds + " in " + list);
-    }
-
-    /** Runs what the view handed to the JavaFX thread and lays it out, as the turns and pulses after a change would. */
-    private static void settle(ChatView view) {
-        fxEvents();
-        relayOut(view);
-        fxEvents();
-        relayOut(view);
-    }
-
-    /** The registry's command with an id. */
-    private static Command command(CommandRegistry registry, String id) {
-        for (Command command : registry.getCommands()) {
-            if (command.getId().equals(id)) {
-                return command;
-            }
-        }
-        throw new AssertionError("no command " + id);
     }
 
     /** Whether the view shows its search bar. */

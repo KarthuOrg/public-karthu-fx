@@ -1,6 +1,5 @@
 package org.karthu.fx.chat;
 
-import javafx.application.Platform;
 import javafx.event.Event;
 import javafx.event.EventType;
 import javafx.geometry.Bounds;
@@ -22,15 +21,14 @@ import javafx.scene.input.PickResult;
 import javafx.scene.layout.Region;
 import javafx.stage.Stage;
 import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.karthu.fx.dialog.CustomDialog;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.concurrent.CountDownLatch;
-import java.util.concurrent.TimeUnit;
-import java.util.concurrent.atomic.AtomicReference;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -53,6 +51,7 @@ import static org.karthu.fx.chat.ChatTestHost.shown;
  * host sets later. The tests run on the JavaFX Application Thread, where the confirmation's window has to be made even
  * though it is never shown.
  */
+@ExtendWith(OnFxThread.class)
 class ChatViewDeletingTest {
 
     @BeforeAll
@@ -60,338 +59,321 @@ class ChatViewDeletingTest {
         ChatTestHost.startToolkit();
     }
 
+    @BeforeEach
+    void forgetDeleted() {
+        DELETED.clear();
+    }
+
     @Test
     @DisplayName("the trash shows on the reader's own card while the pointer is on it, never on another's card")
-    void trashOnOwnCardsUnderThePointer() throws InterruptedException {
-        onFxThread(() -> {
-            ChatTestHost host = new ChatTestHost();
-            ChatRoom room = host.direct(host.anna);
-            host.write(room, host.anna, "Hello Lena");
-            host.write(room, host.me, "Hi Anna");
-            host.model.setOpenRoom(room);
-            ChatView view = laidOut(deletingView(host));
-            Region mine = card(view, "Hi Anna");
-            Region annas = card(view, "Hello Lena");
+    void trashOnOwnCardsUnderThePointer() {
+        ChatTestHost host = new ChatTestHost();
+        ChatRoom room = host.direct(host.anna);
+        host.write(room, host.anna, "Hello Lena");
+        host.write(room, host.me, "Hi Anna");
+        host.model.setOpenRoom(room);
+        ChatView view = laidOut(deletingView(host));
+        Region mine = card(view, "Hi Anna");
+        Region annas = card(view, "Hello Lena");
 
-            assertFalse(trashShown(mine), "at rest");
-            pointer(mine, MouseEvent.MOUSE_ENTERED);
-            assertTrue(trashShown(mine), "under the pointer");
-            assertTrue(sceneBounds(trash(mine)).getMaxX() <= sceneBounds(shownBubble(mine)).getMinX(),
-                    "beside the bubble, towards the middle");
-            pointer(mine, MouseEvent.MOUSE_EXITED);
-            assertFalse(trashShown(mine), "the pointer left");
+        assertFalse(trashShown(mine), "at rest");
+        pointer(mine, MouseEvent.MOUSE_ENTERED);
+        assertTrue(trashShown(mine), "under the pointer");
+        assertTrue(sceneBounds(trash(mine)).getMaxX() <= sceneBounds(shownBubble(mine)).getMinX(),
+                "beside the bubble, towards the middle");
+        pointer(mine, MouseEvent.MOUSE_EXITED);
+        assertFalse(trashShown(mine), "the pointer left");
 
-            pointer(annas, MouseEvent.MOUSE_ENTERED);
-            assertNull(trash(annas), "no trash on another's card");
-        });
+        pointer(annas, MouseEvent.MOUSE_ENTERED);
+        assertNull(trash(annas), "no trash on another's card");
     }
 
     @Test
     @DisplayName("a wide code message of the reader's own leaves room for the trash beside it, inside the view")
-    void trashBesideWideCode() throws InterruptedException {
-        onFxThread(() -> {
-            ChatTestHost host = new ChatTestHost();
-            ChatRoom room = host.direct(host.anna);
-            String code = "Look:\n\n```java\nint answer = compute(\"" + "x".repeat(150) + "\");\n```";
-            host.write(room, host.me, code);
-            host.model.setOpenRoom(room);
-            ChatView view = laidOut(deletingView(host));
-            Region mine = card(view, code);
-            pointer(mine, MouseEvent.MOUSE_ENTERED);
+    void trashBesideWideCode() {
+        ChatTestHost host = new ChatTestHost();
+        ChatRoom room = host.direct(host.anna);
+        String code = "Look:\n\n```java\nint answer = compute(\"" + "x".repeat(150) + "\");\n```";
+        host.write(room, host.me, code);
+        host.model.setOpenRoom(room);
+        ChatView view = laidOut(deletingView(host));
+        Region mine = card(view, code);
+        pointer(mine, MouseEvent.MOUSE_ENTERED);
 
-            Bounds trash = sceneBounds(trash(mine));
-            Bounds bubble = sceneBounds(shownBubble(mine));
-            assertTrue(trash.getMaxX() <= bubble.getMinX(), () -> "trash " + trash + ", bubble " + bubble);
-            assertTrue(trash.getMinX() >= sceneBounds(view).getMinX(), () -> "trash " + trash);
-            assertTrue(bubble.getWidth() / view.getWidth() > 0.8, () -> "bubble " + bubble);
-        });
+        Bounds trash = sceneBounds(trash(mine));
+        Bounds bubble = sceneBounds(shownBubble(mine));
+        assertTrue(trash.getMaxX() <= bubble.getMinX(), () -> "trash " + trash + ", bubble " + bubble);
+        assertTrue(trash.getMinX() >= sceneBounds(view).getMinX(), () -> "trash " + trash);
+        assertTrue(bubble.getWidth() / view.getWidth() > 0.8, () -> "bubble " + bubble);
     }
 
     @Test
     @DisplayName("the trash shows on the reader's own card while it has the keyboard focus in the list, and goes with"
             + " the focus")
-    void trashOnKeyboardFocus() throws InterruptedException {
-        onFxThread(() -> {
-            ChatTestHost host = new ChatTestHost();
-            ChatRoom room = host.direct(host.anna);
-            host.write(room, host.anna, "Hello Lena");
-            host.write(room, host.me, "Hi Anna");
-            host.write(room, host.anna, "Bye");
-            host.model.setOpenRoom(room);
-            ChatView view = laidOut(deletingView(host));
-            Node list = view.lookup(".chat-messages");
-            list.requestFocus();
+    void trashOnKeyboardFocus() {
+        ChatTestHost host = new ChatTestHost();
+        ChatRoom room = host.direct(host.anna);
+        host.write(room, host.anna, "Hello Lena");
+        host.write(room, host.me, "Hi Anna");
+        host.write(room, host.anna, "Bye");
+        host.model.setOpenRoom(room);
+        ChatView view = laidOut(deletingView(host));
+        Node list = view.lookup(".chat-messages");
+        list.requestFocus();
 
-            press(list, KeyCode.END);
-            assertFalse(trashShown(card(view, "Hi Anna")), "the focus on Anna's last message");
+        press(list, KeyCode.END);
+        assertFalse(trashShown(card(view, "Hi Anna")), "the focus on Anna's last message");
 
-            press(list, KeyCode.UP);
-            assertTrue(trashShown(card(view, "Hi Anna")), "the focus on the reader's message");
+        press(list, KeyCode.UP);
+        assertTrue(trashShown(card(view, "Hi Anna")), "the focus on the reader's message");
 
-            press(list, KeyCode.UP);
-            assertFalse(trashShown(card(view, "Hi Anna")), "the focus moved on");
+        press(list, KeyCode.UP);
+        assertFalse(trashShown(card(view, "Hi Anna")), "the focus moved on");
 
-            press(list, KeyCode.DOWN);
-            assertTrue(trashShown(card(view, "Hi Anna")));
+        press(list, KeyCode.DOWN);
+        assertTrue(trashShown(card(view, "Hi Anna")));
 
-            view.getScene().getRoot().requestFocus();
-            relayOut(view);
-            assertFalse(trashShown(card(view, "Hi Anna")), "the list lost the focus");
-        });
+        view.getScene().getRoot().requestFocus();
+        relayOut(view);
+        assertFalse(trashShown(card(view, "Hi Anna")), "the list lost the focus");
     }
 
     @Test
     @DisplayName("the trash asks Delete this message for everyone? with Cancel and Delete, Cancel the default and"
             + " focused: Enter and Cancel keep the message, Delete hands the host's message to onDelete")
-    void trashAsksBeforeDeleting() throws InterruptedException {
-        onFxThread(() -> {
-            ChatTestHost host = new ChatTestHost();
-            ChatRoom room = host.direct(host.anna);
-            host.write(room, host.anna, "Hello Lena");
-            ChatMessage hi = host.write(room, host.me, "Hi Anna");
-            host.model.setOpenRoom(room);
-            ChatView view = laidOut(deletingView(host));
-            Region mine = card(view, "Hi Anna");
-            pointer(mine, MouseEvent.MOUSE_ENTERED);
+    void trashAsksBeforeDeleting() {
+        ChatTestHost host = new ChatTestHost();
+        ChatRoom room = host.direct(host.anna);
+        host.write(room, host.anna, "Hello Lena");
+        ChatMessage hi = host.write(room, host.me, "Hi Anna");
+        host.model.setOpenRoom(room);
+        ChatView view = laidOut(deletingView(host));
+        Region mine = card(view, "Hi Anna");
+        pointer(mine, MouseEvent.MOUSE_ENTERED);
 
-            trash(mine).fire();
+        trash(mine).fire();
 
-            Scene dialog = confirmation(view);
-            assertEquals("Delete message", ((Stage) dialog.getWindow()).getTitle());
-            assertEquals("Delete this message for everyone?",
-                    ((Label) dialog.getRoot().lookup(".custom-dialog-header-text")).getText());
-            assertEquals(List.of("Cancel", "Delete"), buttonTexts(dialog));
-            Button cancel = button(dialog, "Cancel");
-            assertTrue(cancel.isDefaultButton(), "Cancel is the default");
-            assertSame(cancel, dialog.getFocusOwner(), "Cancel has the focus");
+        Scene dialog = confirmation(view);
+        assertEquals("Delete message", ((Stage) dialog.getWindow()).getTitle());
+        assertEquals("Delete this message for everyone?",
+                ((Label) dialog.getRoot().lookup(".custom-dialog-header-text")).getText());
+        assertEquals(List.of("Cancel", "Delete"), buttonTexts(dialog));
+        Button cancel = button(dialog, "Cancel");
+        assertTrue(cancel.isDefaultButton(), "Cancel is the default");
+        assertSame(cancel, dialog.getFocusOwner(), "Cancel has the focus");
 
-            press(dialog.getFocusOwner(), KeyCode.ENTER);
+        press(dialog.getFocusOwner(), KeyCode.ENTER);
 
-            assertEquals(List.of(), DELETED, "Enter cancelled");
-            assertNull(view.confirmation(), "answered");
+        assertEquals(List.of(), DELETED, "Enter cancelled");
+        assertNull(view.confirmation(), "answered");
 
-            trash(mine).fire();
-            button(confirmation(view), "Cancel").fire();
+        trash(mine).fire();
+        button(confirmation(view), "Cancel").fire();
 
-            assertEquals(List.of(), DELETED, "Cancel cancelled");
+        assertEquals(List.of(), DELETED, "Cancel cancelled");
 
-            trash(mine).fire();
-            button(confirmation(view), "Delete").fire();
+        trash(mine).fire();
+        button(confirmation(view), "Delete").fire();
 
-            assertEquals(1, DELETED.size());
-            assertSame(hi, DELETED.get(0), "the host's own message");
-            assertNull(view.confirmation());
-        });
+        assertEquals(1, DELETED.size());
+        assertSame(hi, DELETED.get(0), "the host's own message");
+        assertNull(view.confirmation());
     }
 
     @Test
     @DisplayName("a right click on a card opens its context menu: Copy text, and Delete on the reader's own message,"
             + " which asks before it deletes")
-    void contextMenuByRightClick() throws InterruptedException {
-        onFxThread(() -> {
-            ChatTestHost host = new ChatTestHost();
-            ChatRoom room = host.direct(host.anna);
-            host.write(room, host.anna, "Hello Lena");
-            ChatMessage hi = host.write(room, host.me, "Hi Anna");
-            host.model.setOpenRoom(room);
-            ChatView view = laidOut(deletingView(host));
+    void contextMenuByRightClick() {
+        ChatTestHost host = new ChatTestHost();
+        ChatRoom room = host.direct(host.anna);
+        host.write(room, host.anna, "Hello Lena");
+        ChatMessage hi = host.write(room, host.me, "Hi Anna");
+        host.model.setOpenRoom(room);
+        ChatView view = laidOut(deletingView(host));
 
-            assertEquals(List.of("Copy text"), entries(rightClick(avatar(card(view, "Hello Lena")))));
-            ContextMenu menu = rightClick(avatar(card(view, "Hi Anna")));
-            assertEquals(List.of("Copy text", "", "Delete"), entries(menu));
-            assertTrue(menu.getStyleClass().contains("chat-message-menu"));
+        assertEquals(List.of("Copy text"), entries(rightClick(avatar(card(view, "Hello Lena")))));
+        ContextMenu menu = rightClick(avatar(card(view, "Hi Anna")));
+        assertEquals(List.of("Copy text", "", "Delete"), entries(menu));
+        assertTrue(menu.getStyleClass().contains("chat-message-menu"));
 
-            entry(menu, "Delete").fire();
-            assertEquals(List.of(), DELETED, "not before the confirmation");
-            button(confirmation(view), "Delete").fire();
+        entry(menu, "Delete").fire();
+        assertEquals(List.of(), DELETED, "not before the confirmation");
+        button(confirmation(view), "Delete").fire();
 
-            assertEquals(List.of(hi), DELETED);
-        });
+        assertEquals(List.of(hi), DELETED);
     }
 
     @Test
     @DisplayName("Copy text copies the message's Markdown text as written; a deleted or unreadable message has none to"
             + " copy, and the reader's deleted message no Delete")
-    void copyText() throws InterruptedException {
-        onFxThread(() -> {
-            ChatTestHost host = new ChatTestHost();
-            ChatRoom room = host.direct(host.anna);
-            host.write(room, host.anna, "Hello **Lena**,\n\n- one\n- two");
-            host.write(room, host.me, "Gone").setDeletedAt(ChatTestHost.today(10, 15));
-            host.write(room, host.anna, null);
-            host.model.setOpenRoom(room);
-            ChatView view = laidOut(deletingView(host));
-            List<String> copied = new ArrayList<>();
-            view.setClipboard(copied::add);
+    void copyText() {
+        ChatTestHost host = new ChatTestHost();
+        ChatRoom room = host.direct(host.anna);
+        host.write(room, host.anna, "Hello **Lena**,\n\n- one\n- two");
+        host.write(room, host.me, "Gone").setDeletedAt(ChatTestHost.today(10, 15));
+        host.write(room, host.anna, null);
+        host.model.setOpenRoom(room);
+        ChatView view = laidOut(deletingView(host));
+        List<String> copied = new ArrayList<>();
+        view.setClipboard(copied::add);
 
-            entry(rightClick(avatar(card(view, "Hello **Lena**,\n\n- one\n- two"))), "Copy text").fire();
+        entry(rightClick(avatar(card(view, "Hello **Lena**,\n\n- one\n- two"))), "Copy text").fire();
 
-            assertEquals(List.of("Hello **Lena**,\n\n- one\n- two"), copied);
+        assertEquals(List.of("Hello **Lena**,\n\n- one\n- two"), copied);
 
-            ContextMenu deleted = rightClick(avatar(card(view, "Deleted at 10:15")));
-            assertEquals(List.of("Copy text"), entries(deleted), "no Delete for a deleted message");
-            assertTrue(entry(deleted, "Copy text").isDisable());
-            ContextMenu unreadable = rightClick(avatar(card(view, "This device cannot read this message yet.")));
-            assertTrue(entry(unreadable, "Copy text").isDisable());
-        });
+        ContextMenu deleted = rightClick(avatar(card(view, "Deleted at 10:15")));
+        assertEquals(List.of("Copy text"), entries(deleted), "no Delete for a deleted message");
+        assertTrue(entry(deleted, "Copy text").isDisable());
+        ContextMenu unreadable = rightClick(avatar(card(view, "This device cannot read this message yet.")));
+        assertTrue(entry(unreadable, "Copy text").isDisable());
     }
 
     @Test
     @DisplayName("the menu key and Shift+F10 open the context menu of the card with the keyboard focus, as does the"
             + " platform's own request from the keyboard, so the keyboard deletes and copies")
-    void contextMenuByKeyboard() throws InterruptedException {
-        onFxThread(() -> {
-            ChatTestHost host = new ChatTestHost();
-            ChatRoom room = host.direct(host.anna);
-            host.write(room, host.anna, "Hello Lena");
-            ChatMessage hi = host.write(room, host.me, "Hi Anna");
-            host.write(room, host.anna, "Bye");
-            host.model.setOpenRoom(room);
-            ChatView view = laidOut(deletingView(host));
-            List<String> copied = new ArrayList<>();
-            view.setClipboard(copied::add);
-            Node list = view.lookup(".chat-messages");
-            list.requestFocus();
-            press(list, KeyCode.END);
-            press(list, KeyCode.UP);
+    void contextMenuByKeyboard() {
+        ChatTestHost host = new ChatTestHost();
+        ChatRoom room = host.direct(host.anna);
+        host.write(room, host.anna, "Hello Lena");
+        ChatMessage hi = host.write(room, host.me, "Hi Anna");
+        host.write(room, host.anna, "Bye");
+        host.model.setOpenRoom(room);
+        ChatView view = laidOut(deletingView(host));
+        List<String> copied = new ArrayList<>();
+        view.setClipboard(copied::add);
+        Node list = view.lookup(".chat-messages");
+        list.requestFocus();
+        press(list, KeyCode.END);
+        press(list, KeyCode.UP);
 
-            press(list, KeyCode.CONTEXT_MENU);
+        press(list, KeyCode.CONTEXT_MENU);
 
-            ContextMenu menu = menuOf(list);
-            assertEquals(List.of("Copy text", "", "Delete"), entries(menu));
-            entry(menu, "Delete").fire();
-            button(confirmation(view), "Delete").fire();
-            assertEquals(List.of(hi), DELETED);
+        ContextMenu menu = menuOf(list);
+        assertEquals(List.of("Copy text", "", "Delete"), entries(menu));
+        entry(menu, "Delete").fire();
+        button(confirmation(view), "Delete").fire();
+        assertEquals(List.of(hi), DELETED);
 
-            press(list, KeyCode.DOWN);
-            shiftPress(list, KeyCode.F10);
+        press(list, KeyCode.DOWN);
+        shiftPress(list, KeyCode.F10);
 
-            assertEquals(List.of("Copy text"), entries(menu));
-            entry(menu, "Copy text").fire();
-            assertEquals(List.of("Bye"), copied);
+        assertEquals(List.of("Copy text"), entries(menu));
+        entry(menu, "Copy text").fire();
+        assertEquals(List.of("Bye"), copied);
 
-            press(list, KeyCode.UP);
-            keyboardRequest(list);
+        press(list, KeyCode.UP);
+        keyboardRequest(list);
 
-            assertEquals(List.of("Copy text", "", "Delete"), entries(menu), "the platform's request");
-        });
+        assertEquals(List.of("Copy text", "", "Delete"), entries(menu), "the platform's request");
     }
 
     @Test
     @DisplayName("a right click on a card's text opens the text's menu: its Copy for the selection, then the card's"
             + " Copy text in place of Copy Markdown, and Delete on the reader's own message")
-    void contextMenuOnTheText() throws InterruptedException {
-        onFxThread(() -> {
-            ChatTestHost host = new ChatTestHost();
-            ChatRoom room = host.direct(host.anna);
-            host.write(room, host.anna, "Hello **Lena**");
-            ChatMessage hi = host.write(room, host.me, "Hi **Anna**");
-            host.model.setOpenRoom(room);
-            ChatView view = laidOut(deletingView(host));
-            List<String> copied = new ArrayList<>();
-            view.setClipboard(copied::add);
+    void contextMenuOnTheText() {
+        ChatTestHost host = new ChatTestHost();
+        ChatRoom room = host.direct(host.anna);
+        host.write(room, host.anna, "Hello **Lena**");
+        ChatMessage hi = host.write(room, host.me, "Hi **Anna**");
+        host.model.setOpenRoom(room);
+        ChatView view = laidOut(deletingView(host));
+        List<String> copied = new ArrayList<>();
+        view.setClipboard(copied::add);
 
-            assertEquals(List.of("Copy", "", "Copy text"), entries(rightClick(paragraph(view, "Hello **Lena**"))));
-            ContextMenu menu = rightClick(paragraph(view, "Hi **Anna**"));
-            assertEquals(List.of("Copy", "", "Copy text", "", "Delete"), entries(menu));
+        assertEquals(List.of("Copy", "", "Copy text"), entries(rightClick(paragraph(view, "Hello **Lena**"))));
+        ContextMenu menu = rightClick(paragraph(view, "Hi **Anna**"));
+        assertEquals(List.of("Copy", "", "Copy text", "", "Delete"), entries(menu));
 
-            entry(menu, "Copy text").fire();
-            assertEquals(List.of("Hi **Anna**"), copied);
-            entry(menu, "Delete").fire();
-            button(confirmation(view), "Delete").fire();
-            assertEquals(List.of(hi), DELETED);
-        });
+        entry(menu, "Copy text").fire();
+        assertEquals(List.of("Hi **Anna**"), copied);
+        entry(menu, "Delete").fire();
+        button(confirmation(view), "Delete").fire();
+        assertEquals(List.of(hi), DELETED);
     }
 
     @Test
     @DisplayName("the deletion the host sets once its backend deleted the message turns the card into its placeholder,"
             + " without trash and without Delete")
-    void deletionSetLater() throws InterruptedException {
-        onFxThread(() -> {
-            ChatTestHost host = new ChatTestHost();
-            ChatRoom room = host.direct(host.anna);
-            ChatMessage hi = host.write(room, host.me, "Hi Anna");
-            host.model.setOpenRoom(room);
-            ChatView view = laidOut(host.view());
-            view.setOnDelete(message -> message.setDeletedAt(ChatTestHost.today(10, 15)));
-            pointer(card(view, "Hi Anna"), MouseEvent.MOUSE_ENTERED);
+    void deletionSetLater() {
+        ChatTestHost host = new ChatTestHost();
+        ChatRoom room = host.direct(host.anna);
+        ChatMessage hi = host.write(room, host.me, "Hi Anna");
+        host.model.setOpenRoom(room);
+        ChatView view = laidOut(host.view());
+        view.setOnDelete(message -> message.setDeletedAt(ChatTestHost.today(10, 15)));
+        pointer(card(view, "Hi Anna"), MouseEvent.MOUSE_ENTERED);
 
-            trash(card(view, "Hi Anna")).fire();
-            button(confirmation(view), "Delete").fire();
-            relayOut(view);
+        trash(card(view, "Hi Anna")).fire();
+        button(confirmation(view), "Delete").fire();
+        relayOut(view);
 
-            Region card = card(view, "Deleted at 10:15");
-            assertEquals(ChatTestHost.today(10, 15), hi.getDeletedAt());
-            assertNull(trash(card), "no trash on a deleted message");
-            assertEquals(List.of("Copy text"), entries(rightClick(avatar(card))));
-        });
+        Region card = card(view, "Deleted at 10:15");
+        assertEquals(ChatTestHost.today(10, 15), hi.getDeletedAt());
+        assertNull(trash(card), "no trash on a deleted message");
+        assertEquals(List.of("Copy text"), entries(rightClick(avatar(card))));
     }
 
     @Test
     @DisplayName("without a delete handler the reader's cards have no trash and no Delete; a handler set later brings"
             + " both, and taking it away again removes them")
-    void deletingNeedsAHandler() throws InterruptedException {
-        onFxThread(() -> {
-            ChatTestHost host = new ChatTestHost();
-            ChatRoom room = host.direct(host.anna);
-            host.write(room, host.me, "Hi Anna");
-            host.model.setOpenRoom(room);
-            ChatView view = laidOut(host.view());
-            Region mine = card(view, "Hi Anna");
-            pointer(mine, MouseEvent.MOUSE_ENTERED);
+    void deletingNeedsAHandler() {
+        ChatTestHost host = new ChatTestHost();
+        ChatRoom room = host.direct(host.anna);
+        host.write(room, host.me, "Hi Anna");
+        host.model.setOpenRoom(room);
+        ChatView view = laidOut(host.view());
+        Region mine = card(view, "Hi Anna");
+        pointer(mine, MouseEvent.MOUSE_ENTERED);
 
-            assertNull(view.getOnDelete());
-            assertNull(trash(mine));
-            assertEquals(List.of("Copy text"), entries(rightClick(avatar(mine))));
+        assertNull(view.getOnDelete());
+        assertNull(trash(mine));
+        assertEquals(List.of("Copy text"), entries(rightClick(avatar(mine))));
 
-            view.setOnDelete(DELETED::add);
-            relayOut(view);
+        view.setOnDelete(DELETED::add);
+        relayOut(view);
 
-            assertTrue(trashShown(card(view, "Hi Anna")));
-            assertEquals(List.of("Copy text", "", "Delete"), entries(rightClick(avatar(card(view, "Hi Anna")))));
+        assertTrue(trashShown(card(view, "Hi Anna")));
+        assertEquals(List.of("Copy text", "", "Delete"), entries(rightClick(avatar(card(view, "Hi Anna")))));
 
-            view.onDeleteProperty().set(null);
-            relayOut(view);
+        view.onDeleteProperty().set(null);
+        relayOut(view);
 
-            assertNull(trash(card(view, "Hi Anna")));
-        });
+        assertNull(trash(card(view, "Hi Anna")));
     }
 
     @Test
     @DisplayName("the trash, out of the tab order, has its tooltip and accessible text, the menu its entries and the"
             + " confirmation its texts from the model's texts, following their changes")
-    void texts() throws InterruptedException {
-        onFxThread(() -> {
-            ChatTestHost host = new ChatTestHost();
-            ChatRoom room = host.direct(host.anna);
-            host.write(room, host.me, "Hi Anna");
-            host.model.setOpenRoom(room);
-            ChatView view = laidOut(deletingView(host));
-            ChatTexts texts = host.model.getTexts();
-            Button trash = trash(card(view, "Hi Anna"));
+    void texts() {
+        ChatTestHost host = new ChatTestHost();
+        ChatRoom room = host.direct(host.anna);
+        host.write(room, host.me, "Hi Anna");
+        host.model.setOpenRoom(room);
+        ChatView view = laidOut(deletingView(host));
+        ChatTexts texts = host.model.getTexts();
+        Button trash = trash(card(view, "Hi Anna"));
 
-            assertFalse(trash.isFocusTraversable(), "out of the tab order");
-            assertEquals("Delete for everyone", trash.getTooltip().getText());
-            assertEquals("Delete for everyone", trash.getAccessibleText());
+        assertFalse(trash.isFocusTraversable(), "out of the tab order");
+        assertEquals("Delete for everyone", trash.getTooltip().getText());
+        assertEquals("Delete for everyone", trash.getAccessibleText());
 
-            texts.setDeleteMessageTooltipText("Für alle löschen");
-            texts.setCopyMessageText("Text kopieren");
-            texts.setDeleteMessageText("Löschen");
-            texts.setKeepMessageText("Abbrechen");
-            texts.setDeleteMessageTitleText("Nachricht löschen");
-            texts.setDeleteMessageQuestionText("Diese Nachricht für alle löschen?");
+        texts.setDeleteMessageTooltipText("Für alle löschen");
+        texts.setCopyMessageText("Text kopieren");
+        texts.setDeleteMessageText("Löschen");
+        texts.setKeepMessageText("Abbrechen");
+        texts.setDeleteMessageTitleText("Nachricht löschen");
+        texts.setDeleteMessageQuestionText("Diese Nachricht für alle löschen?");
 
-            assertEquals("Für alle löschen", trash.getTooltip().getText());
-            assertEquals("Für alle löschen", trash.getAccessibleText());
-            assertEquals(List.of("Text kopieren", "", "Löschen"), entries(rightClick(avatar(card(view, "Hi Anna")))));
-            trash.fire();
-            Scene dialog = confirmation(view);
-            assertEquals("Nachricht löschen", ((Stage) dialog.getWindow()).getTitle());
-            assertEquals("Diese Nachricht für alle löschen?",
-                    ((Label) dialog.getRoot().lookup(".custom-dialog-header-text")).getText());
-            assertEquals(List.of("Abbrechen", "Löschen"), buttonTexts(dialog));
-            assertTrue(button(dialog, "Abbrechen").isDefaultButton());
-        });
+        assertEquals("Für alle löschen", trash.getTooltip().getText());
+        assertEquals("Für alle löschen", trash.getAccessibleText());
+        assertEquals(List.of("Text kopieren", "", "Löschen"), entries(rightClick(avatar(card(view, "Hi Anna")))));
+        trash.fire();
+        Scene dialog = confirmation(view);
+        assertEquals("Nachricht löschen", ((Stage) dialog.getWindow()).getTitle());
+        assertEquals("Diese Nachricht für alle löschen?",
+                ((Label) dialog.getRoot().lookup(".custom-dialog-header-text")).getText());
+        assertEquals(List.of("Abbrechen", "Löschen"), buttonTexts(dialog));
+        assertTrue(button(dialog, "Abbrechen").isDefaultButton());
     }
 
     // --- Helpers -----------------------------------------------------------------------------------------------------
@@ -456,7 +438,6 @@ class ChatViewDeletingTest {
                 .findFirst()
                 .orElseThrow(() -> new AssertionError("no entry " + text + " in " + entries(menu)));
     }
-
 
     /**
      * The scene of the confirmation the view asks, styled and laid out as it would be when shown, which gives its
@@ -527,28 +508,5 @@ class ChatViewDeletingTest {
         double y = bounds.getCenterY();
         Event.fireEvent(node, new MouseEvent(type, x, y, x, y, MouseButton.NONE, 0, false, false, false, false,
                 false, false, false, false, false, false, null));
-    }
-
-    /**
-     * Runs an action on the JavaFX Application Thread, where a window has to be made even when it is never shown, and
-     * waits for it.
-     */
-    private static void onFxThread(Runnable action) throws InterruptedException {
-        CountDownLatch done = new CountDownLatch(1);
-        AtomicReference<Throwable> failure = new AtomicReference<>();
-        Platform.runLater(() -> {
-            try {
-                DELETED.clear();
-                action.run();
-            } catch (Throwable thrown) {
-                failure.set(thrown);
-            } finally {
-                done.countDown();
-            }
-        });
-        assertTrue(done.await(20, TimeUnit.SECONDS), "the toolkit's thread did not run the action");
-        if (failure.get() != null) {
-            throw new AssertionError(failure.get());
-        }
     }
 }

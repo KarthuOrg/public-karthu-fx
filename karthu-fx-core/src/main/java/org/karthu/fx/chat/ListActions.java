@@ -1,8 +1,6 @@
 package org.karthu.fx.chat;
 
-import javafx.beans.value.ObservableValue;
 import javafx.event.ActionEvent;
-import javafx.event.Event;
 import javafx.event.EventTarget;
 import javafx.geometry.Bounds;
 import javafx.geometry.Point2D;
@@ -12,22 +10,18 @@ import javafx.scene.control.ContextMenu;
 import javafx.scene.control.Menu;
 import javafx.scene.control.MenuItem;
 import javafx.scene.control.SeparatorMenuItem;
-import javafx.scene.control.Tooltip;
 import javafx.scene.control.TreeCell;
 import javafx.scene.control.TreeView;
 import javafx.scene.input.ContextMenuEvent;
-import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
 import javafx.scene.input.MouseButton;
 import javafx.scene.input.MouseEvent;
-import javafx.scene.input.PickResult;
 import javafx.stage.Stage;
 import javafx.stage.Window;
 import javafx.stage.WindowEvent;
 import org.karthu.fx.dialog.CustomDialog;
 import org.karthu.fx.dialog.CustomDialog.DialogType;
 import org.kordamp.ikonli.bootstrapicons.BootstrapIcons;
-import org.kordamp.ikonli.javafx.FontIcon;
 
 import java.util.List;
 import java.util.function.Consumer;
@@ -64,7 +58,9 @@ final class ListActions {
         this.list = list;
         this.model = list.getModel();
         ChatTexts texts = model.getTexts();
-        newFolderButton = iconButton("chat-new-folder", texts.newFolderTooltipTextProperty());
+        newFolderButton = new Button();
+        ChatFx.iconButton(newFolderButton, "chat-new-folder", BootstrapIcons.FOLDER_PLUS,
+                texts.newFolderTooltipTextProperty());
         newFolderButton.setOnAction(event -> askName(texts.getNewFolderTitleText(), "",
                 name -> list.change(() -> list.folders().newFolder(list.folders().top, name))));
         TreeView<Object> view = list.tree().getTreeView();
@@ -83,22 +79,6 @@ final class ListActions {
     /** The folder button of the list's header: it makes a folder at the top level. */
     Button newFolderButton() {
         return newFolderButton;
-    }
-
-    /**
-     * An icon button of the list's header, the folder icon with a plus, out of the tab order, whose tooltip and
-     * accessible text follow a text.
-     */
-    private static Button iconButton(String styleClass, ObservableValue<String> text) {
-        Button button = new Button();
-        button.getStyleClass().addAll("icon-button", styleClass);
-        button.setGraphic(FontIcon.of(BootstrapIcons.FOLDER_PLUS));
-        Tooltip tooltip = new Tooltip();
-        tooltip.textProperty().bind(text);
-        button.setTooltip(tooltip);
-        button.accessibleTextProperty().bind(text);
-        button.setFocusTraversable(false);
-        return button;
     }
 
     // --- Dragging ----------------------------------------------------------------------------------------------------
@@ -289,19 +269,10 @@ final class ListActions {
      * Windows; JavaFX on Linux turns neither into a request.
      */
     private void keyPressed(KeyEvent event) {
-        boolean menuKey = event.getCode() == KeyCode.CONTEXT_MENU
-                || (event.getCode() == KeyCode.F10 && event.isShiftDown() && !event.isShortcutDown()
-                && !event.isAltDown());
-        if (!menuKey) {
-            return;
+        if (ChatFx.isMenuKey(event)) {
+            event.consume();
+            ChatFx.requestMenu(list.tree().getTreeView());
         }
-        event.consume();
-        TreeView<Object> view = list.tree().getTreeView();
-        Bounds bounds = view.localToScene(view.getLayoutBounds());
-        double x = bounds.getMinX() + bounds.getWidth() / 4;
-        double y = bounds.getCenterY();
-        Event.fireEvent(view, new ContextMenuEvent(ContextMenuEvent.CONTEXT_MENU_REQUESTED, x, y, x, y, true,
-                new PickResult(view, x, y)));
     }
 
     /**
