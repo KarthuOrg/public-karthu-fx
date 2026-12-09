@@ -614,7 +614,9 @@ dependency.
   row shows the unread sum of what lies in it. Deleting a folder hands its content to the folder it
   lay in, so no room is lost. The model's `ChatLayout`, an immutable value of rooms by id and named
   folders, holds it all: the host sets the stored layout (`ChatLayout.EMPTY` the first time), and
-  the list writes a new one on every change the reader makes, for the host to store. A room the
+  the list writes a new one on every change the reader makes, once per change (*Expand all* too),
+  for the host to store; a folder that unfolds because the host opened a room in it is no such
+  change. A room the
   layout does not name shows at the top level; an id no room of the model has stays in the layout
   untouched.
 - **Search and the reader.** The search field above the rows narrows them by the rooms' titles and

@@ -1,5 +1,6 @@
 package org.karthu.fx.chat;
 
+import javafx.scene.control.Button;
 import javafx.beans.InvalidationListener;
 import javafx.beans.WeakInvalidationListener;
 import javafx.beans.property.IntegerProperty;
@@ -66,8 +67,9 @@ import java.util.function.Function;
  *
  * <p><b>Folders.</b> The reader orders the rooms into folders of their own, folders in folders at any depth, which
  * the model's {@linkplain ChatModel#layoutProperty() layout} holds: the host sets the saved {@link ChatLayout}, at the
- * start or later, and the list writes a new one into the model on every change the reader makes, which the host
- * stores. On every level the conversations come first, then the folders; a room the layout does not name shows at the
+ * start or later, and the list writes a new one into the model on every change the reader makes, once per change,
+ * which the host stores; a folder that unfolds as the host opens a room in it is no change of the reader's, and the
+ * layout keeps it unfolded with the reader's next change. On every level the conversations come first, then the folders; a room the layout does not name shows at the
  * top level after the conversations there, in the order of the model's rooms, and an id no room of the model has
  * stays in the layout untouched (see {@link ChatLayout}). A folder's row shows its name and, while the rooms in it and
  * in the folders inside it have unread messages, their sum as a badge; a screen reader names it by its name and that
@@ -120,7 +122,8 @@ import java.util.function.Function;
  * reader} is not known, when the avatar and the name do not show either.
  *
  * <p><b>Side bar content.</b> The {@linkplain #getHeaderButtons() header buttons} are the folder button, then the
- * tree's <i>Expand all</i> and <i>Collapse all</i>, which unfold and fold every folder, the layout keeping it.
+ * tree's <i>Expand all</i> and <i>Collapse all</i>, which unfold and fold every folder, the layout keeping it: one
+ * layout written for each.
  * {@link #focusContent()} puts the focus into the rows, on the open room's row, as when the side bar opens the list;
  * {@link #focusSearch()} into the search field. The list has no menu items of its own.
  *
@@ -171,6 +174,12 @@ public class ChatList extends VBox implements SideBarContent {
     private ChatLayout written;
     /** Whether the list arranges the tree: the folds it sets then are the layout's, no change of the reader's. */
     private boolean arranging;
+    /**
+     * Whether a change of the reader's is under way, or the tree unfolds the folders above the room the host opened:
+     * a folder's fold then goes into the layout the list edits, which writes it once at the change's end or with the
+     * reader's next change.
+     */
+    private boolean folding;
     /** Counts the arrangements, so that a folder's row follows what lies in its folder. */
     private final IntegerProperty arrangements = new SimpleIntegerProperty(this, "arrangements");
     /** Watches the model's rooms: a room added, removed or moved changes the rows. */
@@ -209,6 +218,9 @@ public class ChatList extends VBox implements SideBarContent {
         List<Node> buttons = new ArrayList<>();
         buttons.add(actions.newFolderButton());
         buttons.addAll(tree.getHeaderButtons());
+        // Expand all and Collapse all fold every folder in one change of the reader's: one layout written.
+        ((Button) buttons.get(1)).setOnAction(event -> change(tree::expandAll));
+        ((Button) buttons.get(2)).setOnAction(event -> change(tree::collapseAll));
         headerButtons = List.copyOf(buttons);
         VBox.setVgrow(tree, Priority.ALWAYS);
         getChildren().addAll(tree, new MeBar(model));
@@ -306,7 +318,13 @@ public class ChatList extends VBox implements SideBarContent {
     boolean change(Runnable edit) {
         List<String> placed = layout.place(unnamedIds());
         ChatLayout before = layout.toLayout();
-        edit.run();
+        boolean nested = folding;
+        folding = true;
+        try {
+            edit.run();
+        } finally {
+            folding = nested;
+        }
         ChatLayout after = layout.toLayout();
         if (after.equals(before)) {
             layout.unplace(placed);
@@ -442,7 +460,12 @@ public class ChatList extends VBox implements SideBarContent {
         TreeItem<Object> item = new TreeItem<>(folder);
         item.setExpanded(folder.unfolded);
         item.expandedProperty().addListener((observable, before, unfolded) -> {
-            if (!arranging && layout.holds(folder)) {
+            if (arranging || !layout.holds(folder)) {
+                return;
+            }
+            if (folding) {
+                folder.unfolded = unfolded;
+            } else {
                 change(() -> folder.unfolded = unfolded);
             }
         });
@@ -473,7 +496,14 @@ public class ChatList extends VBox implements SideBarContent {
      * selection that opens nothing.
      */
     private void selectOpenRoom() {
-        tree.select(model.getOpenRoom());
+        // The folders that unfold are no change of the reader's: the layout keeps them, and writes nothing now.
+        boolean nested = folding;
+        folding = true;
+        try {
+            tree.select(model.getOpenRoom());
+        } finally {
+            folding = nested;
+        }
     }
 
     /**

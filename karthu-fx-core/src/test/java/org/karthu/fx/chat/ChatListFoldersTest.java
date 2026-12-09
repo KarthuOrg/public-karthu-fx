@@ -334,23 +334,49 @@ class ChatListFoldersTest {
     }
 
     @Test
-    @DisplayName("Expand all and Collapse all unfold and fold every folder, and the list writes the layout")
+    @DisplayName("Expand all and Collapse all unfold and fold every folder, and the list writes the layout once for"
+            + " each")
     void expandAndCollapseAll() {
         ChatTestHost host = new ChatTestHost();
         ChatRoom anna = host.direct(host.anna);
         ChatRoom klasse = host.group("Class 4b", host.carl);
-        host.model.setLayout(layout(folder("Home", true, room(anna), folder("School", false, room(klasse)))));
+        host.model.setLayout(layout(folder("Home", false, room(anna), folder("School", false, room(klasse)))));
+        List<ChatLayout> written = written(host);
         ChatList list = laidOut(new ChatList(host.model));
 
         ((Button) list.getHeaderButtons().get(1)).fire();
         assertEquals(List.of("Home/", "  Anna", "  School/", "    Class 4b"), shownTree(list));
-        assertEquals(layout(folder("Home", true, room(anna), folder("School", true, room(klasse)))),
-                host.model.getLayout());
+        assertEquals(List.of(layout(folder("Home", true, room(anna), folder("School", true, room(klasse))))),
+                written);
 
         ((Button) list.getHeaderButtons().get(2)).fire();
         assertEquals(List.of("Home/"), shownTree(list));
         assertEquals(layout(folder("Home", false, room(anna), folder("School", false, room(klasse)))),
                 host.model.getLayout());
+        assertEquals(2, written.size(), "one layout per button");
+    }
+
+    @Test
+    @DisplayName("a room the host opens in a folded folder unfolds the folder without a layout written; the reader's"
+            + " next change writes the folder as it shows")
+    void hostOpensARoomInAFoldedFolder() {
+        ChatTestHost host = new ChatTestHost();
+        ChatRoom anna = host.direct(host.anna);
+        ChatRoom klasse = host.group("Class 4b", host.carl);
+        host.model.setLayout(layout(room(anna), folder("School", false, room(klasse))));
+        List<ChatLayout> written = written(host);
+        ChatList list = laidOut(new ChatList(host.model));
+
+        host.model.setOpenRoom(klasse);
+        relayOut(list);
+        assertEquals(List.of("Anna", "School/", "  Class 4b"), shownTree(list));
+        assertEquals(List.of("Class 4b"), selectedRows(list));
+        assertEquals(List.of(), written, "the host's opening is no change of the reader's");
+
+        newFolderButton(list).fire();
+        answer(list, "Work");
+        assertEquals(List.of(layout(room(anna), folder("School", true, room(klasse)), folder("Work", true))),
+                written);
     }
 
     // --- Dragging ----------------------------------------------------------------------------------------------------
