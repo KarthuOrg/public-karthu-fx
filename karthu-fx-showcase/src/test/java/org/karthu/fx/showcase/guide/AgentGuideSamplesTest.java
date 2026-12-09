@@ -802,7 +802,8 @@ class AgentGuideSamplesTest {
             assertEquals(1, chats.getBadge(), "the sum of the rooms' unread counts");
             ToggleButton chatsButton = (ToggleButton) sideBar.lookup(".side-bar-tab");
             assertEquals("Chats, 1 unread", chatsButton.getAccessibleText(), "the badge's count for a screen reader");
-            assertEquals(List.of("chat.search", "chat.show.chat", "chat.show.files"),
+            assertEquals(List.of("chat.search", "chat.show.chat", "chat.show.files", "chat.send", "chat.new.line",
+                    "chat.context.menu", "chat.search.older", "chat.search.newer", "chat.search.close"),
                     registry.getCommands().stream().map(Command::getId).toList());
             model.setOpenRoom(withAnna);
             assertTrue(backend.calls.contains("read room-17"), "the application marked the opened room read");

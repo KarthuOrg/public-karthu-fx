@@ -120,7 +120,8 @@ class ChatViewFilesTabTest {
         view.registerCommands(registry, group, "chat");
 
         assertEquals(List.of("chat.search", "chat.show.chat", "chat.show.files"),
-                registry.getCommands().stream().map(Command::getId).toList());
+                registry.getCommands().stream().filter(command -> !command.isFixed()).map(Command::getId).toList(),
+                "the commands that are not the view's fixed keys");
         Command showChat = command(registry, "chat.show.chat");
         Command showFiles = command(registry, "chat.show.files");
         assertEquals("Show Chat tab", showChat.getName());

@@ -846,8 +846,9 @@ view.registerCommands(registry, registry.addGroup("chat", "Chat"), "chat");
   application's own settings and the desktop.
 - The list and the view share the model: a click on a row opens its room in the view. The view's
   commands hold while the focus is in it: Ctrl+F searches the conversation, Ctrl+Shift+1 and
-  Ctrl+Shift+2 show the tabs *Chat* and *Files*. Register them once, before the registry gets the
-  user's keys back with `setChangedShortcuts`.
+  Ctrl+Shift+2 show the tabs *Chat* and *Files*. The keys it handles itself (Enter, Shift+Enter,
+  Escape, Shift+F10) it adds as fixed commands, so do not add them again. Register them once,
+  before the registry gets the user's keys back with `setChangedShortcuts`.
 - A room's `saveMode` and `saveFolder` are the reader's per device: store them when they change, as
   the layout, and set them again at start. Tell the model the reader's storage with
   `setStorageUsed` and `setStorageLimit` to show *9.8 GB of 50 GB used* under the files.

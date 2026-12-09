@@ -76,6 +76,16 @@ public final class ChatTexts {
             new SimpleStringProperty(this, "searchCommandText", "Search in conversation");
     private final StringProperty commandContextText =
             new SimpleStringProperty(this, "commandContextText", "Chat");
+    private final StringProperty newLineCommandText = new SimpleStringProperty(this, "newLineCommandText", "New line");
+    private final StringProperty contextMenuCommandText =
+            new SimpleStringProperty(this, "contextMenuCommandText", "Open context menu");
+    private final StringProperty olderMatchCommandText =
+            new SimpleStringProperty(this, "olderMatchCommandText", "Older match");
+    private final StringProperty newerMatchCommandText =
+            new SimpleStringProperty(this, "newerMatchCommandText", "Newer match");
+    private final StringProperty inputContextText = new SimpleStringProperty(this, "inputContextText", "Message input");
+    private final StringProperty searchBarContextText =
+            new SimpleStringProperty(this, "searchBarContextText", "Conversation search");
     private final StringProperty searchPromptText =
             new SimpleStringProperty(this, "searchPromptText", "Search in this conversation");
     private final StringProperty searchCountText =
@@ -1222,6 +1232,193 @@ public final class ChatTexts {
     }
 
     /**
+     * The name of the view's fixed command on Shift+Enter in the input, which makes a new line, <i>New line</i> by
+     * default, as the window's list of keys shows it (see {@link ChatView#registerCommands}).
+     *
+     * @return the property of the text
+     * @since 1.1.0-RC3
+     */
+    public StringProperty newLineCommandTextProperty() {
+        return newLineCommandText;
+    }
+
+    /**
+     * Returns the name of the fixed command on Shift+Enter in the input.
+     *
+     * @return the text
+     * @since 1.1.0-RC3
+     */
+    public String getNewLineCommandText() {
+        return newLineCommandText.get();
+    }
+
+    /**
+     * Sets the name of the fixed command on Shift+Enter in the input.
+     *
+     * @param text the text
+     * @since 1.1.0-RC3
+     */
+    public void setNewLineCommandText(String text) {
+        newLineCommandText.set(text);
+    }
+
+    /**
+     * The name of the view's fixed command on Shift+F10, which opens the context menu of the card with the keyboard
+     * focus, <i>Open context menu</i> by default, as the window's list of keys shows it (see {@link
+     * ChatView#registerCommands}).
+     *
+     * @return the property of the text
+     * @since 1.1.0-RC3
+     */
+    public StringProperty contextMenuCommandTextProperty() {
+        return contextMenuCommandText;
+    }
+
+    /**
+     * Returns the name of the fixed command on Shift+F10.
+     *
+     * @return the text
+     * @since 1.1.0-RC3
+     */
+    public String getContextMenuCommandText() {
+        return contextMenuCommandText.get();
+    }
+
+    /**
+     * Sets the name of the fixed command on Shift+F10.
+     *
+     * @param text the text
+     * @since 1.1.0-RC3
+     */
+    public void setContextMenuCommandText(String text) {
+        contextMenuCommandText.set(text);
+    }
+
+    /**
+     * The name of the view's fixed command on Enter in the search's bar, which goes to the next older hit, <i>Older
+     * match</i> by default, as the window's list of keys shows it (see {@link ChatView#registerCommands}).
+     *
+     * @return the property of the text
+     * @since 1.1.0-RC3
+     */
+    public StringProperty olderMatchCommandTextProperty() {
+        return olderMatchCommandText;
+    }
+
+    /**
+     * Returns the name of the fixed command on Enter in the search.
+     *
+     * @return the text
+     * @since 1.1.0-RC3
+     */
+    public String getOlderMatchCommandText() {
+        return olderMatchCommandText.get();
+    }
+
+    /**
+     * Sets the name of the fixed command on Enter in the search.
+     *
+     * @param text the text
+     * @since 1.1.0-RC3
+     */
+    public void setOlderMatchCommandText(String text) {
+        olderMatchCommandText.set(text);
+    }
+
+    /**
+     * The name of the view's fixed command on Shift+Enter in the search's bar, which goes to the next newer hit,
+     * <i>Newer match</i> by default, as the window's list of keys shows it (see {@link ChatView#registerCommands}).
+     *
+     * @return the property of the text
+     * @since 1.1.0-RC3
+     */
+    public StringProperty newerMatchCommandTextProperty() {
+        return newerMatchCommandText;
+    }
+
+    /**
+     * Returns the name of the fixed command on Shift+Enter in the search.
+     *
+     * @return the text
+     * @since 1.1.0-RC3
+     */
+    public String getNewerMatchCommandText() {
+        return newerMatchCommandText.get();
+    }
+
+    /**
+     * Sets the name of the fixed command on Shift+Enter in the search.
+     *
+     * @param text the text
+     * @since 1.1.0-RC3
+     */
+    public void setNewerMatchCommandText(String text) {
+        newerMatchCommandText.set(text);
+    }
+
+    /**
+     * The name of the context of the view's fixed commands in the input, <i>Message input</i> by default, as the
+     * window's list of keys shows it (see {@link ChatView#registerCommands}).
+     *
+     * @return the property of the text
+     * @since 1.1.0-RC3
+     */
+    public StringProperty inputContextTextProperty() {
+        return inputContextText;
+    }
+
+    /**
+     * Returns the name of the input's context of commands.
+     *
+     * @return the text
+     * @since 1.1.0-RC3
+     */
+    public String getInputContextText() {
+        return inputContextText.get();
+    }
+
+    /**
+     * Sets the name of the input's context of commands.
+     *
+     * @param text the text
+     * @since 1.1.0-RC3
+     */
+    public void setInputContextText(String text) {
+        inputContextText.set(text);
+    }
+
+    /**
+     * The name of the context of the view's fixed commands in the search's bar, <i>Conversation search</i> by default,
+     * as the window's list of keys shows it (see {@link ChatView#registerCommands}).
+     *
+     * @return the property of the text
+     * @since 1.1.0-RC3
+     */
+    public StringProperty searchBarContextTextProperty() {
+        return searchBarContextText;
+    }
+
+    /**
+     * Returns the name of the search bar's context of commands.
+     *
+     * @return the text
+     * @since 1.1.0-RC3
+     */
+    public String getSearchBarContextText() {
+        return searchBarContextText.get();
+    }
+
+    /**
+     * Sets the name of the search bar's context of commands.
+     *
+     * @param text the text
+     * @since 1.1.0-RC3
+     */
+    public void setSearchBarContextText(String text) {
+        searchBarContextText.set(text);
+    }
+
+    /**
      * The placeholder of the search field, <i>Search in this conversation</i> by default.
      *
      * @return the property of the text
@@ -1532,7 +1729,8 @@ public final class ChatTexts {
     }
 
     /**
-     * The tooltip and accessible text of the button that closes the search, <i>Close the search</i> by default.
+     * The tooltip and accessible text of the button that closes the search, and the name of the view's fixed command
+     * on Escape in the search's bar (see {@link ChatView#registerCommands}), <i>Close the search</i> by default.
      *
      * @return the property of the text
      * @since 1.1.0-RC3
@@ -2621,7 +2819,8 @@ public final class ChatTexts {
     // --- Sending -----------------------------------------------------------------------------------------------------
 
     /**
-     * The tooltip and the accessible text of the input's send button, <i>Send</i> by default.
+     * The tooltip and the accessible text of the input's send button, and the name of the view's fixed command on
+     * Enter in the input (see {@link ChatView#registerCommands}), <i>Send</i> by default.
      *
      * @return the property of the text
      * @since 1.1.0-RC3

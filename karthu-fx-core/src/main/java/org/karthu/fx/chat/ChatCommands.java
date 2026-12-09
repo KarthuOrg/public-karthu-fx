@@ -1,5 +1,7 @@
 package org.karthu.fx.chat;
 
+import javafx.beans.property.StringProperty;
+import javafx.scene.Node;
 import javafx.scene.input.KeyCode;
 import org.karthu.fx.command.Command;
 import org.karthu.fx.command.CommandContext;
@@ -14,7 +16,9 @@ import java.util.Objects;
  * The commands of a chat view in an application's registry, in a context of the view's own node, so that their keys
  * hold while the focus is in the view and a command of the whole window on the same key holds elsewhere: <i>Search in
  * conversation</i> on Ctrl+F, which searches the files on the tab <i>Files</i>, and the tabs <i>Chat</i> and
- * <i>Files</i> on Ctrl+Shift+1 and Ctrl+Shift+2. Their names and the context's follow the model's {@link ChatTexts}.
+ * <i>Files</i> on Ctrl+Shift+1 and Ctrl+Shift+2. The keys the view handles itself follow as fixed commands without an
+ * action, so that the window's list of keys shows them and finds a clash with them. Their names and the contexts'
+ * follow the model's {@link ChatTexts}.
  */
 final class ChatCommands {
 
@@ -41,27 +45,35 @@ final class ChatCommands {
         this.group = group;
         this.idPrefix = idPrefix;
         this.texts = view.getModel().getTexts();
-        checkFree(List.of(idPrefix + ".search", idPrefix + ".show.chat", idPrefix + ".show.files"));
+        checkFree(List.of(idPrefix, idPrefix + ".input", idPrefix + ".searchbar"),
+                List.of(view, view.input(), view.conversationSearch().bar()),
+                List.of(idPrefix + ".search", idPrefix + ".show.chat", idPrefix + ".show.files", idPrefix + ".send",
+                        idPrefix + ".new.line", idPrefix + ".context.menu", idPrefix + ".search.older",
+                        idPrefix + ".search.newer", idPrefix + ".search.close"));
         context = registry.addContext(idPrefix, texts.getCommandContextText(), view);
         context.nameProperty().bind(texts.commandContextTextProperty());
         addSearchCommand();
         addTabCommands();
+        addOwnKeys();
     }
 
     /**
-     * Refuses a registration whose group is not the registry's, whose context id or command ids the registry has
-     * already, or whose view is a context's node already, before anything is added.
+     * Refuses a registration whose group is not the registry's, whose context ids or command ids the registry has
+     * already, or one of whose nodes, the view's, its input's and its search bar's, is a context's node already, before
+     * anything is added.
      */
-    private void checkFree(List<String> commandIds) {
+    private void checkFree(List<String> contextIds, List<Node> nodes, List<String> commandIds) {
         if (!registry.getGroups().contains(group)) {
             throw new IllegalArgumentException("the group " + group.getId() + " is not one of the registry's");
         }
         for (CommandContext taken : registry.getContexts()) {
-            if (taken.getId().equals(idPrefix)) {
-                throw new IllegalArgumentException("the registry has a context with the id " + idPrefix + " already");
+            if (contextIds.contains(taken.getId())) {
+                throw new IllegalArgumentException("the registry has a context with the id " + taken.getId()
+                        + " already");
             }
-            if (taken.getNode() == view) {
-                throw new IllegalArgumentException("the chat view is the context " + taken.getId() + "'s node");
+            if (nodes.stream().anyMatch(node -> node == taken.getNode())) {
+                throw new IllegalArgumentException("a node of the chat view is the context " + taken.getId()
+                        + "'s node");
             }
         }
         for (Command command : registry.getCommands()) {
@@ -106,5 +118,34 @@ final class ChatCommands {
         files.nameProperty().bind(texts.showFilesCommandTextProperty());
         files.disabledProperty().bind(view.getModel().openRoomProperty().isNull());
         view.tabs().nameKeys(chat, files);
+    }
+
+    /**
+     * The keys the view handles itself, as fixed commands without an action: Enter, which sends, and Shift+Enter, which
+     * makes a new line, in a context of the input; Shift+F10, which opens the context menu of the card with the
+     * keyboard focus, in the view's; Enter, Shift+Enter and Escape, which go to the next older and the next newer hit
+     * and close the search, in a context of the search's bar. The view handles them before the registry hears them.
+     */
+    private void addOwnKeys() {
+        CommandContext input = registry.addContext(idPrefix + ".input", texts.getInputContextText(), view.input());
+        input.nameProperty().bind(texts.inputContextTextProperty());
+        addFixed(input, ".send", texts.sendTextProperty(), Shortcut.of(KeyCode.ENTER));
+        addFixed(input, ".new.line", texts.newLineCommandTextProperty(),
+                Shortcut.of(KeyCode.ENTER, Shortcut.Modifier.SHIFT));
+        addFixed(context, ".context.menu", texts.contextMenuCommandTextProperty(),
+                Shortcut.of(KeyCode.F10, Shortcut.Modifier.SHIFT));
+        CommandContext bar = registry.addContext(idPrefix + ".searchbar", texts.getSearchBarContextText(),
+                view.conversationSearch().bar());
+        bar.nameProperty().bind(texts.searchBarContextTextProperty());
+        addFixed(bar, ".search.older", texts.olderMatchCommandTextProperty(), Shortcut.of(KeyCode.ENTER));
+        addFixed(bar, ".search.newer", texts.newerMatchCommandTextProperty(),
+                Shortcut.of(KeyCode.ENTER, Shortcut.Modifier.SHIFT));
+        addFixed(bar, ".search.close", texts.closeSearchTextProperty(), Shortcut.of(KeyCode.ESCAPE));
+    }
+
+    /** Adds a fixed command without an action on its key in a context, its name following a text. */
+    private void addFixed(CommandContext in, String idEnd, StringProperty name, Shortcut key) {
+        Command command = registry.addFixedCommand(group, in, idPrefix + idEnd, name.get(), key, null);
+        command.nameProperty().bind(name);
     }
 }

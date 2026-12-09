@@ -6,6 +6,7 @@ import javafx.scene.Parent;
 import javafx.scene.Scene;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
+import javafx.scene.control.TextArea;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
 import javafx.scene.layout.Region;
@@ -24,6 +25,7 @@ import org.karthu.fx.markdown.MarkdownView;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
+import java.util.concurrent.CompletableFuture;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -126,6 +128,66 @@ class ChatViewSearchTest {
         view.registerCommands(registry, group, "chat");
 
         assertThrows(IllegalStateException.class, () -> view.registerCommands(registry, group, "again"));
+    }
+
+    @Test
+    @DisplayName("registering adds the keys the view handles itself as fixed commands, which the keys dialog shows:"
+            + " Enter and Shift+Enter in a context of the input, Enter, Shift+Enter and Escape in one of the search"
+            + " bar, Shift+F10 in the view's; their names follow the texts, and the view still handles the keys")
+    void ownKeysAsFixedCommands() {
+        ChatTestHost host = new ChatTestHost();
+        ChatRoom room = host.direct(host.anna);
+        host.model.setOpenRoom(room);
+        ChatView view = laidOut(host.view());
+        List<String> sent = new ArrayList<>();
+        view.setOnSend((to, text) -> {
+            sent.add(text);
+            return new CompletableFuture<>();
+        });
+        CommandRegistry registry = new CommandRegistry(view.getScene());
+
+        view.registerCommands(registry, registry.addGroup("chat", "Chat"), "chat");
+
+        assertEquals(List.of("chat.search", "chat.show.chat", "chat.show.files", "chat.send", "chat.new.line",
+                "chat.context.menu", "chat.search.older", "chat.search.newer", "chat.search.close"),
+                registry.getCommands().stream().map(Command::getId).toList());
+        Node inputRow = view.lookup(".chat-input");
+        Node bar = view.lookup(".chat-search");
+        assertFixed(command(registry, "chat.send"), "Send", Shortcut.of(KeyCode.ENTER), inputRow);
+        assertFixed(command(registry, "chat.new.line"), "New line",
+                Shortcut.of(KeyCode.ENTER, Shortcut.Modifier.SHIFT), inputRow);
+        assertFixed(command(registry, "chat.context.menu"), "Open context menu",
+                Shortcut.of(KeyCode.F10, Shortcut.Modifier.SHIFT), view);
+        assertFixed(command(registry, "chat.search.older"), "Older match", Shortcut.of(KeyCode.ENTER), bar);
+        assertFixed(command(registry, "chat.search.newer"), "Newer match",
+                Shortcut.of(KeyCode.ENTER, Shortcut.Modifier.SHIFT), bar);
+        assertFixed(command(registry, "chat.search.close"), "Close the search", Shortcut.of(KeyCode.ESCAPE), bar);
+        CommandContext inputContext = command(registry, "chat.send").getContext();
+        CommandContext barContext = command(registry, "chat.search.close").getContext();
+        assertEquals("chat.input", inputContext.getId());
+        assertEquals("Message input", inputContext.getName());
+        assertEquals("chat.searchbar", barContext.getId());
+        assertEquals("Conversation search", barContext.getName());
+
+        ChatTexts texts = host.model.getTexts();
+        texts.setNewLineCommandText("Neue Zeile");
+        texts.setContextMenuCommandText("Kontextmenü öffnen");
+        texts.setOlderMatchCommandText("Älterer Treffer");
+        texts.setNewerMatchCommandText("Neuerer Treffer");
+        texts.setSendText("Senden");
+        texts.setCloseSearchText("Suche schließen");
+        texts.setInputContextText("Eingabe");
+        texts.setSearchBarContextText("Suche im Gespräch");
+        assertEquals(List.of("Senden", "Neue Zeile", "Kontextmenü öffnen", "Älterer Treffer",
+                "Neuerer Treffer", "Suche schließen"), registry.getCommands().stream().skip(3)
+                .map(Command::getName).toList());
+        assertEquals("Eingabe", inputContext.getName());
+        assertEquals("Suche im Gespräch", barContext.getName());
+
+        input(view).requestFocus();
+        ((TextArea) input(view)).setText("Hi");
+        press(view.getScene(), KeyCode.ENTER);
+        assertEquals(List.of("Hi"), sent, "Enter did not send");
     }
 
     @Test
@@ -504,6 +566,14 @@ class ChatViewSearchTest {
         view.getProperties().put(REGISTRY, registry);
         settle(view);
         return view;
+    }
+
+    /** Asserts that a command is a fixed one on its key in a context of the node, under its name. */
+    private static void assertFixed(Command command, String name, Shortcut key, Node node) {
+        assertTrue(command.isFixed(), () -> command.getId() + " is not fixed");
+        assertEquals(name, command.getName());
+        assertEquals(key, command.getShortcut(), command.getId());
+        assertSame(node, command.getContext().getNode(), command.getId());
     }
 
     /** The command <i>Search in conversation</i> of a view {@linkplain #opened(ChatView) opened} by the test. */

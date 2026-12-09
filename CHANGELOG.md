@@ -26,7 +26,7 @@ someone who uses the library. The sections follow [Keep a Changelog](https://kee
   scrolls up, and deleting and copying a message.
 - `ChatView`: files sent and saved with their progress, and a tab of the room's files.
 - `ChatView`: a notice while the connection is lost, a search in the conversation, and keys for
-  the search and the tabs (`registerCommands`).
+  the search and the tabs (`registerCommands`), which also lists the view's own keys.
 - The showcase: a page for the chat.
 
 ### Fixed

@@ -693,7 +693,11 @@ dependency.
   into its placeholder.
 - **Search and the tabs.** `registerCommands(registry, group, idPrefix)` adds the view's commands to
   the application's `CommandRegistry`, in a context of the view's own: *Search in conversation* on
-  Ctrl+F, *Show Chat tab* on Ctrl+Shift+1 and *Show Files tab* on Ctrl+Shift+2. Ctrl+F opens a
+  Ctrl+F, *Show Chat tab* on Ctrl+Shift+1 and *Show Files tab* on Ctrl+Shift+2. The keys the view
+  handles itself follow as fixed commands, which the keys dialog shows: *Send* on Enter and *New
+  line* on Shift+Enter in a context of the input, *Open context menu* on Shift+F10, and *Older
+  match*, *Newer match* and *Close the search* on Enter, Shift+Enter and Escape in a context of the
+  search's bar. Ctrl+F opens a
   search above the messages that finds the loaded messages' texts as their cards show them and their
   files' names, as a Markdown view's search does: the search as one piece, case and accents ignored.
   The hits come newest first, with a counter (*3 of 12*): Enter goes to the next older hit,

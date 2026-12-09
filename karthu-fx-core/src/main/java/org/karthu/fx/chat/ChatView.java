@@ -547,10 +547,16 @@ public class ChatView extends StackPane {
      *   <li><i>Show Files tab</i>, {@code <prefix>.show.files}, on Ctrl+Shift+2: it selects the tab <i>Files</i> with
      *       the focus in its search field. It is disabled while no room is open.</li>
      * </ul>
-     * The tabs' tooltips name the keys of their commands, <i>Files (Ctrl+Shift+2)</i>. The names follow the model's
-     * texts {@linkplain ChatTexts#searchCommandTextProperty() Search in conversation},
-     * {@linkplain ChatTexts#showChatCommandTextProperty() Show Chat tab},
-     * {@linkplain ChatTexts#showFilesCommandTextProperty() Show Files tab} and
+     * The keys the view handles itself follow as fixed commands without an action
+     * ({@link CommandRegistry#addFixedCommand}), so that the window's list of keys shows them and finds a clash with
+     * them: <i>Send</i>, {@code <prefix>.send}, on Enter and <i>New line</i>, {@code <prefix>.new.line}, on
+     * Shift+Enter, in a context of the input, {@code <prefix>.input}; <i>Open context menu</i>,
+     * {@code <prefix>.context.menu}, on Shift+F10 in the view's context; and <i>Older match</i>,
+     * {@code <prefix>.search.older}, on Enter, <i>Newer match</i>, {@code <prefix>.search.newer}, on Shift+Enter and
+     * <i>Close the search</i>, {@code <prefix>.search.close}, on Escape, in a context of the search's bar,
+     * {@code <prefix>.searchbar}. The tabs' tooltips name the keys of their commands, <i>Files (Ctrl+Shift+2)</i>.
+     * The names follow the model's texts, such as {@linkplain ChatTexts#searchCommandTextProperty() Search in
+     * conversation}, {@linkplain ChatTexts#newLineCommandTextProperty() New line} and
      * {@linkplain ChatTexts#commandContextTextProperty() Chat}. The registry's rules hold as for any command: one
      * registry per window, and the keys the user changed come back through
      * {@link CommandRegistry#setChangedShortcuts(java.util.Map)}, after the view's commands are registered. Without a
@@ -562,7 +568,8 @@ public class ChatView extends StackPane {
      * @throws NullPointerException     when the registry, the group or the prefix is null
      * @throws IllegalArgumentException when the prefix is blank, the group is not one of the registry's, or the
      *                                  registry has a context or a command with one of the view's ids already, or a
-     *                                  context of the view's node; nothing is registered then
+     *                                  context of the view's node, its input's or its search bar's; nothing is
+     *                                  registered then
      * @throws IllegalStateException    when the view's commands are registered already
      * @since 1.1.0-RC3
      */
@@ -576,6 +583,11 @@ public class ChatView extends StackPane {
     /** The search in the conversation, which the cards ask what to mark. */
     ConversationSearch conversationSearch() {
         return search;
+    }
+
+    /** The input below the conversation. */
+    ChatInput input() {
+        return input;
     }
 
     /** Has every card the list holds mark the search's current hit, or take its mark off. */
