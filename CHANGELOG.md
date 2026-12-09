@@ -20,8 +20,8 @@ someone who uses the library. The sections follow [Keep a Changelog](https://kee
 - A chat, package `org.karthu.fx.chat`: `ChatList`, the reader's conversations for a side bar tab,
   and `ChatView`, one conversation, both on a `ChatModel` that the application fills; every text,
   unit and time pattern in `ChatTexts`.
-- `ChatList`: unread counts, presence, a search, the reader's own folders (`ChatLayout`) and the
-  switch *Show me online*.
+- `ChatList`: unread counts, presence, a search, the reader's own folders (`ChatLayout`), the
+  switch *Show me online*, and its own key in the window's list of keys (`registerCommands`).
 - `ChatView`: messages as Markdown cards, an input for text and code, older messages as the reader
   scrolls up, and deleting and copying a message.
 - `ChatView`: files sent and saved with their progress, and a tab of the room's files.

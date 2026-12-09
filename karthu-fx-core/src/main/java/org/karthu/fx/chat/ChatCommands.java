@@ -40,18 +40,13 @@ final class ChatCommands {
      * registry as it was.
      */
     ChatCommands(ChatView view, CommandRegistry registry, CommandGroup group, String idPrefix) {
-        Objects.requireNonNull(registry, "registry");
-        Objects.requireNonNull(group, "group");
-        Objects.requireNonNull(idPrefix, "idPrefix");
-        if (idPrefix.isBlank()) {
-            throw new IllegalArgumentException("the id prefix of a chat view's commands is blank");
-        }
+        checkArguments(registry, group, idPrefix);
         this.view = view;
         this.registry = registry;
         this.group = group;
         this.idPrefix = idPrefix;
         this.texts = view.texts();
-        checkFree(List.of(idPrefix, idPrefix + ".input", idPrefix + ".searchbar"),
+        checkFree(registry, group, List.of(idPrefix, idPrefix + ".input", idPrefix + ".searchbar"),
                 List.of(view, view.input(), view.conversationSearch().bar()),
                 Stream.concat(Stream.of(".search", ".show.chat", ".show.files"),
                         Arrays.stream(OwnKey.values()).map(OwnKey::idEnd)).map(idEnd -> idPrefix + idEnd).toList());
@@ -63,11 +58,25 @@ final class ChatCommands {
     }
 
     /**
-     * Refuses a registration whose group is not the registry's, whose context ids or command ids the registry has
-     * already, or one of whose nodes, the view's, its input's and its search bar's, is a context's node already, before
-     * anything is added.
+     * Refuses a registration of a chat component's commands without a registry, a group or an id prefix, or with a
+     * blank prefix.
      */
-    private void checkFree(List<String> contextIds, List<Node> nodes, List<String> commandIds) {
+    static void checkArguments(CommandRegistry registry, CommandGroup group, String idPrefix) {
+        Objects.requireNonNull(registry, "registry");
+        Objects.requireNonNull(group, "group");
+        Objects.requireNonNull(idPrefix, "idPrefix");
+        if (idPrefix.isBlank()) {
+            throw new IllegalArgumentException("the id prefix of a chat component's commands is blank");
+        }
+    }
+
+    /**
+     * Refuses a registration of a chat component's commands whose group is not the registry's, whose context ids or
+     * command ids the registry has already, or one of whose nodes, such as the view's, its input's and its search
+     * bar's, is a context's node already, before anything is added.
+     */
+    static void checkFree(CommandRegistry registry, CommandGroup group, List<String> contextIds, List<Node> nodes,
+                          List<String> commandIds) {
         if (!registry.getGroups().contains(group)) {
             throw new IllegalArgumentException("the group " + group.getId() + " is not one of the registry's");
         }

@@ -761,7 +761,8 @@ class AgentGuideSamplesTest {
                 room.unreadCountProperty().addListener(sumUnread);
             }
             sumUnread.invalidated(null);
-            SideBarTab chats = new SideBarTab("chats", "Chats", BootstrapIcons.CHAT_DOTS, new ChatList(model));
+            ChatList list = new ChatList(model);
+            SideBarTab chats = new SideBarTab("chats", "Chats", BootstrapIcons.CHAT_DOTS, list);
             chats.badgeProperty().bind(unread);
             chats.badgeTextFormatProperty().bind(model.getTexts().unreadTextProperty());
             SideBar sideBar = new SideBar();
@@ -795,7 +796,9 @@ class AgentGuideSamplesTest {
             Scene scene = new Scene(window, 1100, 700);
             ThemeManager.apply(scene);
             CommandRegistry registry = new CommandRegistry(scene);
-            view.registerCommands(registry, registry.addGroup("chat", "Chat"), "chat");
+            CommandGroup chat = registry.addGroup("chat", "Chat");
+            view.registerCommands(registry, chat, "chat");
+            list.registerCommands(registry, chat, "chats");
 
             window.applyCss();
             window.layout();
@@ -803,8 +806,8 @@ class AgentGuideSamplesTest {
             ToggleButton chatsButton = (ToggleButton) sideBar.lookup(".side-bar-tab");
             assertEquals("Chats, 1 unread", chatsButton.getAccessibleText(), "the badge's count for a screen reader");
             assertEquals(List.of("chat.search", "chat.show.chat", "chat.show.files", "chat.send", "chat.new.line",
-                    "chat.context.menu", "chat.search.older", "chat.search.newer", "chat.search.close"),
-                    registry.getCommands().stream().map(Command::getId).toList());
+                    "chat.context.menu", "chat.search.older", "chat.search.newer", "chat.search.close",
+                    "chats.context.menu"), registry.getCommands().stream().map(Command::getId).toList());
             model.setOpenRoom(withAnna);
             assertTrue(backend.calls.contains("read room-17"), "the application marked the opened room read");
             assertEquals(0, chats.getBadge());

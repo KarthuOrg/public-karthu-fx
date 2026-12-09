@@ -631,7 +631,9 @@ dependency.
   `SideBarTab`, binds the tab's `badge` to the sum of the rooms' unread counts, binds the tab's
   `badgeTextFormat` to `ChatTexts.unreadText`, so that the stripe button's tooltip and a screen
   reader say *Chats, 3 unread*, and hides the side bar's menu button (`menuButtonVisible` false),
-  since its menu would hold only *Hide*.
+  since its menu would hold only *Hide*. `registerCommands(registry, group, idPrefix)` adds the key
+  the list handles itself to the application's `CommandRegistry` as a fixed command, which the
+  keys dialog shows: *Open context menu* on Shift+F10, in a context of the list's own.
 - **The chat view.** `ChatView` shows the model's open room, or *Choose a conversation* while none
   is open. The header shows the room's avatar, its title and what the room's kind tells: the other
   person and whether they are online, a group's members with a presence dot each, or *Only you*;

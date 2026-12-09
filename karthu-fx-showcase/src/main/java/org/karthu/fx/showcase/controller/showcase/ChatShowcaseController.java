@@ -66,6 +66,7 @@ public class ChatShowcaseController {
 
     private final ChatShowcaseViewModel host = new ChatShowcaseViewModel(Instant.now());
     private final ChatView view = new ChatView(host.getModel());
+    private final ChatList list = new ChatList(host.getModel());
     private final Timeline clock = new Timeline(
             new KeyFrame(javafx.util.Duration.millis(TICK.toMillis()), event -> host.advance(TICK)));
 
@@ -104,7 +105,7 @@ public class ChatShowcaseController {
      * and no menu button, as the list's tab has no menu items.
      */
     private SideBar sideBar(ChatModel model) {
-        SideBarTab chats = new SideBarTab("chats", "Chats", BootstrapIcons.CHAT_DOTS, new ChatList(model));
+        SideBarTab chats = new SideBarTab("chats", "Chats", BootstrapIcons.CHAT_DOTS, list);
         chats.badgeProperty().bind(host.unreadSumProperty());
         chats.badgeTextFormatProperty().bind(model.getTexts().unreadTextProperty());
         SideBar sideBar = new SideBar();
@@ -129,13 +130,14 @@ public class ChatShowcaseController {
         view.setOnOpenLink(host::openLink);
     }
 
-    /** Registers the view's commands in the window's registry, the first time the page enters it. */
+    /** Registers the view's and the list's commands in the window's registry, the first time the page enters it. */
     private void registerCommands(Scene scene) {
         CommandRegistry registry = WindowRegistry.of(scene);
         boolean registered = registry.getGroups().stream().anyMatch(group -> group.getId().equals("chat"));
         if (!registered) {
             CommandGroup chat = registry.addGroup("chat", "Chat");
             view.registerCommands(registry, chat, "chat");
+            list.registerCommands(registry, chat, "chats");
         }
     }
 

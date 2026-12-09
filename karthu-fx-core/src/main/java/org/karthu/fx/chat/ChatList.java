@@ -9,6 +9,10 @@ import javafx.scene.control.Button;
 import javafx.scene.control.TreeItem;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.VBox;
+import org.karthu.fx.command.Command;
+import org.karthu.fx.command.CommandContext;
+import org.karthu.fx.command.CommandGroup;
+import org.karthu.fx.command.CommandRegistry;
 import org.karthu.fx.dialog.CustomDialog;
 import org.karthu.fx.sidebar.NavigationTree;
 import org.karthu.fx.sidebar.OpenMode;
@@ -86,7 +90,8 @@ import java.util.function.Function;
  *       nothing. While the pointer is over a place a drop may go, the row shows where the drop goes. The press
  *       that starts the drag of a room opens the room, as any press does.</li>
  *   <li><b>The context menu</b> of a row, by a right click, which neither selects the row nor opens its room, or by the
- *       menu key and Shift+F10 on the row with the keyboard focus. A room's: <i>Move to folder</i> with every folder by
+ *       menu key and Shift+F10 on the row with the keyboard focus; {@link #registerCommands} shows Shift+F10 in the
+ *       window's list of keys. A room's: <i>Move to folder</i> with every folder by
  *       its path, such as <i>Family / School</i>, the one the room lies in disabled; <i>New folder...</i>, which makes a
  *       folder at the top level and moves the room into it; <i>Remove from folder</i>, to the top level, while the room
  *       lies in a folder. A folder's: <i>Move folder to</i> with <i>Top level</i> while the folder lies in another, and
@@ -193,6 +198,8 @@ public class ChatList extends VBox implements SideBarContent {
     private final ListActions actions;
     /** The header buttons: the folder button, then the tree's Expand all and Collapse all. */
     private final List<Node> headerButtons;
+    /** Whether the list's command is in the window's registry. */
+    private boolean commandsRegistered;
 
     /**
      * Creates a list of the model's rooms, in the model's layout.
@@ -275,6 +282,43 @@ public class ChatList extends VBox implements SideBarContent {
     @Override
     public List<Node> getHeaderButtons() {
         return headerButtons;
+    }
+
+    /**
+     * Registers the key the list handles itself with the application's registry, so that the window's list of keys
+     * shows it and finds a clash with it: <i>Open context menu</i>, {@code <prefix>.context.menu}, on Shift+F10, which
+     * opens the context menu of the row with the keyboard focus, as a fixed command without an action
+     * ({@link CommandRegistry#addFixedCommand}), in a context of the list's own node with the id of the prefix, named
+     * <i>Conversation list</i>. The names follow the model's texts
+     * {@linkplain ChatTexts#contextMenuCommandTextProperty() Open context menu} and
+     * {@linkplain ChatTexts#listContextTextProperty() Conversation list}. The list handles its keys also without a
+     * registry. One registry per window, as for any command; a list registers its command once.
+     *
+     * @param registry the command registry of the list's window
+     * @param group    the group the command is shown in, one of the registry's, such as <i>Chat</i>
+     * @param idPrefix the start of the command's id and the id of its context, such as {@code chats}; another than
+     *                 the {@link ChatView}'s
+     * @throws NullPointerException     when the registry, the group or the prefix is null
+     * @throws IllegalArgumentException when the prefix is blank, the group is not one of the registry's, or the
+     *                                  registry has a context or a command with one of the list's ids already, or a
+     *                                  context of the list's node; nothing is registered then
+     * @throws IllegalStateException    when the list's command is registered already
+     * @since 1.1.0-RC3
+     */
+    public final void registerCommands(CommandRegistry registry, CommandGroup group, String idPrefix) {
+        if (commandsRegistered) {
+            throw new IllegalStateException("the chat list's command is registered already");
+        }
+        ChatCommands.checkArguments(registry, group, idPrefix);
+        OwnKey key = OwnKey.CONTEXT_MENU;
+        ChatCommands.checkFree(registry, group, List.of(idPrefix), List.of(this), List.of(idPrefix + key.idEnd()));
+        ChatTexts texts = model.getTexts();
+        CommandContext context = registry.addContext(idPrefix, texts.getListContextText(), this);
+        context.nameProperty().bind(texts.listContextTextProperty());
+        Command menu = registry.addFixedCommand(group, context, idPrefix + key.idEnd(),
+                texts.getContextMenuCommandText(), key.shortcut(), null);
+        menu.nameProperty().bind(texts.contextMenuCommandTextProperty());
+        commandsRegistered = true;
     }
 
     /** The folder dialog the list asks at the moment, null while none: the tests' seam, since they show no window. */

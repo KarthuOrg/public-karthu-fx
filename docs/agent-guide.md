@@ -800,7 +800,8 @@ for (ChatRoom room : model.getRooms()) {
     room.unreadCountProperty().addListener(sumUnread);
 }
 sumUnread.invalidated(null);
-SideBarTab chats = new SideBarTab("chats", "Chats", BootstrapIcons.CHAT_DOTS, new ChatList(model));
+ChatList list = new ChatList(model);
+SideBarTab chats = new SideBarTab("chats", "Chats", BootstrapIcons.CHAT_DOTS, list);
 chats.badgeProperty().bind(unread);
 chats.badgeTextFormatProperty().bind(model.getTexts().unreadTextProperty());
 SideBar sideBar = new SideBar();
@@ -834,7 +835,9 @@ window.setLeft(sideBar);
 Scene scene = new Scene(window, 1100, 700);
 ThemeManager.apply(scene);
 CommandRegistry registry = new CommandRegistry(scene);
-view.registerCommands(registry, registry.addGroup("chat", "Chat"), "chat");
+CommandGroup chat = registry.addGroup("chat", "Chat");
+view.registerCommands(registry, chat, "chat");
+list.registerCommands(registry, chat, "chats");
 ```
 
 - From 1.1.0-RC3 on. `backend` stands for the application's connection to its chat server. It
@@ -847,8 +850,9 @@ view.registerCommands(registry, registry.addGroup("chat", "Chat"), "chat");
 - The list and the view share the model: a click on a row opens its room in the view. The view's
   commands hold while the focus is in it: Ctrl+F searches the conversation, Ctrl+Shift+1 and
   Ctrl+Shift+2 show the tabs *Chat* and *Files*. The keys it handles itself (Enter, Shift+Enter,
-  Escape, Shift+F10) it adds as fixed commands, so do not add them again. Register them once,
-  before the registry gets the user's keys back with `setChangedShortcuts`.
+  Escape, Shift+F10) it adds as fixed commands, so do not add them again; the list adds its
+  Shift+F10 the same way, with a prefix of its own. Register them once, before the registry gets
+  the user's keys back with `setChangedShortcuts`.
 - A room's `saveMode` and `saveFolder` are the reader's per device: store them when they change, as
   the layout, and set them again at start. Tell the model the reader's storage with
   `setStorageUsed` and `setStorageLimit` to show *9.8 GB of 50 GB used* under the files.

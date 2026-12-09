@@ -129,15 +129,16 @@ class ChatShowcaseTest {
     }
 
     @Test
-    @DisplayName("the view's commands are in the window's registry once the page is in the window: Ctrl+Shift+2 shows "
-            + "the tab Files, Ctrl+Shift+1 the conversation")
+    @DisplayName("the view's and the list's commands are in the window's registry once the page is in the window:"
+            + " Ctrl+Shift+2 shows the tab Files, Ctrl+Shift+1 the conversation")
     void commandsInTheWindowsRegistry() throws IOException {
         Parent root = layOut(load());
         ChatView view = view(root);
         CommandRegistry registry = WindowRegistry.of(root.getScene());
 
         assertEquals(List.of("chat.search", "chat.show.chat", "chat.show.files", "chat.send", "chat.new.line",
-                "chat.context.menu", "chat.search.older", "chat.search.newer", "chat.search.close"), ids(registry));
+                "chat.context.menu", "chat.search.older", "chat.search.newer", "chat.search.close",
+                "chats.context.menu"), ids(registry));
         assertEquals("Chat", registry.getCommands().getFirst().getGroup().getName());
 
         view.lookup(".chat-input-text").requestFocus();
@@ -167,7 +168,7 @@ class ChatShowcaseTest {
 
             CommandRegistry registry = WindowRegistry.of(scene);
             assertSame(registry, ((ShortcutsShowcaseController) shortcutsLoader.getController()).registry(), order);
-            assertEquals(39, registry.getCommands().size(), order + ": Shortcuts' 30 and the chat's 9");
+            assertEquals(40, registry.getCommands().size(), order + ": Shortcuts' 30 and the chat's 10");
             Command search = command(registry, "chat.search");
             assertFalse(search.isDisabled(), order + ": the chat's search holds while a room is open");
             MenuBar menuBar = assertInstanceOf(MenuBar.class, shortcuts.lookup("#exampleMenuBar"));

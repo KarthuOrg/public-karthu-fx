@@ -24,6 +24,10 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
+import org.karthu.fx.command.Command;
+import org.karthu.fx.command.CommandGroup;
+import org.karthu.fx.command.CommandRegistry;
+import org.karthu.fx.command.Shortcut;
 import org.karthu.fx.components.ToggleSwitch;
 import org.karthu.fx.form.SearchInput;
 import org.karthu.fx.theme.Appearance;
@@ -38,6 +42,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.fail;
 import static org.karthu.fx.chat.ChatTestHost.click;
@@ -61,6 +66,53 @@ class ChatListTest {
     @BeforeAll
     static void initToolkit() throws InterruptedException {
         ChatTestHost.startToolkit();
+    }
+
+    // --- Commands ----------------------------------------------------------------------------------------------------
+
+    @Test
+    @DisplayName("registering adds Shift+F10, which opens a row's context menu, as a fixed command in a context of the"
+            + " list, both named by the model's texts, and refuses what a view's registration refuses")
+    void contextMenuKeyAsFixedCommand() {
+        ChatTestHost host = new ChatTestHost();
+        host.direct(host.anna);
+        ChatList list = laidOut(new ChatList(host.model));
+        CommandRegistry registry = new CommandRegistry(list.getScene());
+        CommandGroup group = registry.addGroup("chat", "Chat");
+        CommandGroup foreign = new CommandRegistry(new Scene(new Label())).addGroup("chat", "Chat");
+        registry.addContext("taken", "Taken", new Label());
+        registry.addCommand(group, "used.context.menu", "Menu", null, () -> { });
+        ChatList claimed = new ChatList(host.model);
+        registry.addContext("claimed", "Claimed", claimed);
+
+        assertThrows(NullPointerException.class, () -> list.registerCommands(null, group, "chats"));
+        assertThrows(NullPointerException.class, () -> list.registerCommands(registry, null, "chats"));
+        assertThrows(NullPointerException.class, () -> list.registerCommands(registry, group, null));
+        assertThrows(IllegalArgumentException.class, () -> list.registerCommands(registry, group, " "));
+        assertThrows(IllegalArgumentException.class, () -> list.registerCommands(registry, foreign, "chats"));
+        assertThrows(IllegalArgumentException.class, () -> list.registerCommands(registry, group, "taken"));
+        assertThrows(IllegalArgumentException.class, () -> list.registerCommands(registry, group, "used"));
+        assertThrows(IllegalArgumentException.class, () -> claimed.registerCommands(registry, group, "chats"));
+        assertEquals(List.of("used.context.menu"), registry.getCommands().stream().map(Command::getId).toList(),
+                "a refused registration added a command");
+
+        list.registerCommands(registry, group, "chats");
+
+        Command menu = registry.getCommands().get(1);
+        assertEquals("chats.context.menu", menu.getId());
+        assertTrue(menu.isFixed(), "the command is not fixed");
+        assertEquals("Open context menu", menu.getName());
+        assertEquals(Shortcut.of(KeyCode.F10, Shortcut.Modifier.SHIFT), menu.getShortcut());
+        assertEquals("chats", menu.getContext().getId());
+        assertEquals("Conversation list", menu.getContext().getName());
+        assertSame(list, menu.getContext().getNode());
+
+        host.model.getTexts().setContextMenuCommandText("Kontextmenü öffnen");
+        host.model.getTexts().setListContextText("Gesprächsliste");
+
+        assertEquals("Kontextmenü öffnen", menu.getName());
+        assertEquals("Gesprächsliste", menu.getContext().getName());
+        assertThrows(IllegalStateException.class, () -> list.registerCommands(registry, group, "again"));
     }
 
     // --- Rows --------------------------------------------------------------------------------------------------------

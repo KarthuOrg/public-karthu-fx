@@ -82,6 +82,8 @@ public final class ChatTexts {
     private final StringProperty inputContextText = new SimpleStringProperty(this, "inputContextText", "Message input");
     private final StringProperty searchBarContextText =
             new SimpleStringProperty(this, "searchBarContextText", "Conversation search");
+    private final StringProperty listContextText =
+            new SimpleStringProperty(this, "listContextText", "Conversation list");
     private final StringProperty searchPromptText =
             new SimpleStringProperty(this, "searchPromptText", "Search in this conversation");
     private final StringProperty searchCountText =
@@ -1259,9 +1261,9 @@ public final class ChatTexts {
     }
 
     /**
-     * The name of the view's fixed command on Shift+F10, which opens the context menu of the card with the keyboard
-     * focus, <i>Open context menu</i> by default, as the window's list of keys shows it (see {@link
-     * ChatView#registerCommands}).
+     * The name of the fixed command on Shift+F10 of the view and of the list, which opens the context menu of the card
+     * or the row with the keyboard focus, <i>Open context menu</i> by default, as the window's list of keys shows it
+     * (see {@link ChatView#registerCommands} and {@link ChatList#registerCommands}).
      *
      * @return the property of the text
      * @since 1.1.0-RC3
@@ -1350,6 +1352,37 @@ public final class ChatTexts {
      */
     public void setSearchBarContextText(String text) {
         searchBarContextText.set(text);
+    }
+
+    /**
+     * The name of the context of the chat list's fixed command, <i>Conversation list</i> by default, as the window's
+     * list of keys shows it (see {@link ChatList#registerCommands}).
+     *
+     * @return the property of the text
+     * @since 1.1.0-RC3
+     */
+    public StringProperty listContextTextProperty() {
+        return listContextText;
+    }
+
+    /**
+     * Returns the name of the context of the list's fixed command.
+     *
+     * @return the text
+     * @since 1.1.0-RC3
+     */
+    public String getListContextText() {
+        return listContextText.get();
+    }
+
+    /**
+     * Sets the name of the context of the list's fixed command.
+     *
+     * @param text the text
+     * @since 1.1.0-RC3
+     */
+    public void setListContextText(String text) {
+        listContextText.set(text);
     }
 
     /**
