@@ -159,6 +159,17 @@ import java.util.function.Function;
  * sizes, speeds and times itself. While the connection is not there, the paperclip is disabled, a drop is refused
  * and <i>Try again</i> is disabled; <i>Cancel</i> and the close button stay.
  *
+ * <p><b>Arriving files.</b> A file another device uploads into the open room, an
+ * {@linkplain ChatRoom#getArrivingFiles() arriving file} of the room, shows as a card in a row of the list after the
+ * messages and before the reader's uploads, on its {@linkplain ChatArrivingFile#getSender() sender's} side, the
+ * reader's when another device of the reader's own uploads it: the sender's avatar and display name, the time the
+ * upload was announced, and in the bubble <i>Sends a file of 3 MB</i> over the bar of the
+ * {@linkplain ChatArrivingFile#bytesArrivedProperty() bytes arrived} and <i>1.2 MB of 3 MB arrived</i>. The card has
+ * no action and no context menu: the reader can neither cancel nor save a file before its message is there. Like the
+ * uploads, the arriving files scroll with the messages and a message that arrives goes before them; a room without
+ * uploads opens at its last arriving file. The host takes the file out of the room once the upload ended, which takes
+ * its card away.
+ *
  * <p><b>Saving.</b> Once the host has set {@link #onSaveProperty() onSave}, the file of every message offers
  * <i>Save</i> while nothing moves, the reader's own files too. How it saves is the room's
  * {@linkplain ChatRoom#saveModeProperty() save mode}: {@link ChatSaveMode#ASK} asks with the platform's save dialog,
@@ -227,8 +238,8 @@ import java.util.function.Function;
  *   <li>{@code chat-tab} a tab, a toggle button, {@code :selected} while it is shown, also {@code chat-tab-chat} or
  *       {@code chat-tab-files};</li>
  *   <li>{@code chat-presence} a presence dot, {@code :online} while its person is online;</li>
- *   <li>{@code chat-messages} the list, {@code chat-message-cell} a row of it, a message's or an upload's, never
- *       {@code :selected};
+ *   <li>{@code chat-messages} the list, {@code chat-message-cell} a row of it, a message's, an arriving file's or an
+ *       upload's, never {@code :selected};
  *       {@code chat-message-menu} the cards' context menu, which is the list's;</li>
  *   <li>{@code chat-older} the row above the list's first row and in an empty list, {@code :loading},
  *       {@code :failed} or {@code :start} by what it says, holding the label {@code chat-older-text} and, while it is
@@ -263,6 +274,11 @@ import java.util.function.Function;
  *       name;</li>
  *   <li>{@code chat-upload} an upload's card in its row of the list after the messages, a {@code chat-card} that is
  *       always {@code :own} and {@code :not-sent} while its file was not sent;</li>
+ *   <li>{@code chat-arriving} an arriving file's card in its row of the list after the messages and before the
+ *       uploads, a {@code chat-card}, {@code :own} while its sender is the reader, holding in its bubble
+ *       {@code chat-arriving-file} with the icon {@code chat-arriving-icon} and {@code chat-arriving-lines} with the
+ *       label {@code chat-arriving-text}, the progress bar {@code chat-arriving-bar} and the label
+ *       {@code chat-arriving-info};</li>
  *   <li>{@code chat-drop-frame} the frame over the conversation while files are dragged onto it, holding
  *       {@code chat-drop-content} with the icon {@code chat-drop-icon} and the labels {@code chat-drop-title},
  *       {@code chat-drop-names} and {@code chat-drop-folders};</li>
@@ -892,7 +908,7 @@ public class ChatView extends StackPane {
 
     /**
      * The conversation under the header: the search's bar above the list of the messages and, after them, the cards of
-     * the files the reader sends.
+     * the files another device uploads and of those the reader sends.
      */
     private BorderPane conversation() {
         BorderPane conversation = new BorderPane(messages);

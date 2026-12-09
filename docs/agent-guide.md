@@ -157,6 +157,9 @@ Keep these; most mistakes come from breaking one of them.
     messages.** Fill it from the backend, also with the files of messages not loaded, add the file
     of a new message and take out a deleted one's; never put a copy there, so that a transfer and
     `savedTo` show alike in the conversation and in the tab *Files*.
+    A file another device uploads is no `ChatFile` yet: put a `ChatArrivingFile` of its sender, size
+    and announcement into the room's `arrivingFiles`, set its `bytesArrived` as they come in, and
+    take it out once the upload ended, whether its message arrived or the upload was dropped.
 25. **The application sums the rooms' unread counts for the chat list's tab.** Bind the tab's
     `badge` to the sum and its `badgeTextFormat` to `ChatTexts.unreadTextProperty()`, and leave the
     side bar's menu button out.
@@ -844,7 +847,8 @@ list.registerCommands(registry, chat, "chats");
   answers `send` and `loadOlder` with a stage that it completes on its own thread, and it changes
   the model on the JavaFX Application Thread (`Platform.runLater`): a new message into the room's
   `messages` and its file into `files`, a room's `unreadCount` while the room is not open, a file's
-  transfer and `savedTo`, a message's `deletedAt`, a person's `online`, the model's `connection`.
+  transfer and `savedTo`, a message's `deletedAt`, a person's `online`, the model's `connection`,
+  and a file another device uploads into the room's `arrivingFiles`.
   `storedChatLayout`, `storeChatLayout`, `openOnDesktop` and `openLink` stand for the
   application's own settings and the desktop.
 - The list and the view share the model: a click on a row opens its room in the view. The view's

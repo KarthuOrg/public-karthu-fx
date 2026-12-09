@@ -23,8 +23,9 @@ import java.util.Objects;
  * <p>A room has a fixed {@linkplain #getId() id} and {@linkplain #getKind() kind}, a {@linkplain #titleProperty()
  * title}, its {@linkplain #getMembers() members}, the {@linkplain #getMessages() messages} the host has loaded, oldest
  * first, whether {@linkplain #hasOlderProperty() older messages} exist that are not loaded, every
- * {@linkplain #getFiles() file} of the room, and how many messages the reader has {@linkplain #unreadCountProperty() not
- * read}.
+ * {@linkplain #getFiles() file} of the room, the files the reader {@linkplain #getUploads() sends} and those another
+ * device is {@linkplain #getArrivingFiles() uploading}, and how many messages the reader has
+ * {@linkplain #unreadCountProperty() not read}.
  *
  * <p>Two properties the chat view writes: the room's {@linkplain #saveModeProperty() save mode} and
  * {@linkplain #saveFolderProperty() save folder}, which the reader sets in the view's settings of the room and a save
@@ -42,6 +43,7 @@ public class ChatRoom {
     private final ObservableList<ChatPerson> members = FXCollections.observableArrayList();
     private final ObservableList<ChatMessage> messages = FXCollections.observableArrayList();
     private final ObservableList<ChatFile> uploads = FXCollections.observableArrayList();
+    private final ObservableList<ChatArrivingFile> arrivingFiles = FXCollections.observableArrayList();
     private final ObservableList<ChatFile> files = FXCollections.observableArrayList();
     private final BooleanProperty hasOlder = new SimpleBooleanProperty(this, "hasOlder", false);
     private final IntegerProperty unreadCount = new SimpleIntegerProperty(this, "unreadCount", 0);
@@ -163,6 +165,23 @@ public class ChatRoom {
      */
     public final ObservableList<ChatFile> getUploads() {
         return uploads;
+    }
+
+    /**
+     * Returns the files another device is uploading into the room, in the order their uploads were announced. They are
+     * not messages yet, and their name and type are not known before their message arrives: the chat view shows each
+     * as a card on its {@linkplain ChatArrivingFile#getSender() sender's} side after the messages and before the
+     * reader's {@linkplain #getUploads() uploads}, with the file's size, the time the upload was announced and the
+     * bytes arrived, without an action. The host puts a file in when its backend announces the upload, sets its
+     * {@linkplain ChatArrivingFile#bytesArrivedProperty() bytes arrived} as they come in, and takes it out when the
+     * upload ended, whether its message arrived in {@link #getMessages()} or the upload was dropped. A change of the
+     * list shows at once.
+     *
+     * @return the live list of the files another device is uploading
+     * @since 1.1.0-RC3
+     */
+    public final ObservableList<ChatArrivingFile> getArrivingFiles() {
+        return arrivingFiles;
     }
 
     /**

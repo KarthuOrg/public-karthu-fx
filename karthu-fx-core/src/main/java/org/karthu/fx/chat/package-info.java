@@ -7,7 +7,8 @@
  * {@linkplain org.karthu.fx.chat.ChatPerson persons}, {@linkplain org.karthu.fx.chat.ChatRoom rooms} of a
  * {@linkplain org.karthu.fx.chat.ChatRoomKind kind}, {@linkplain org.karthu.fx.chat.ChatMessage messages}, their
  * {@linkplain org.karthu.fx.chat.ChatFile files} with the {@linkplain org.karthu.fx.chat.ChatTransfer state} of a
- * transfer, the {@linkplain org.karthu.fx.chat.ChatConnection connection} to the host's backend, the
+ * transfer, the {@linkplain org.karthu.fx.chat.ChatArrivingFile files another device uploads}, the
+ * {@linkplain org.karthu.fx.chat.ChatConnection connection} to the host's backend, the
  * {@linkplain org.karthu.fx.chat.ChatLayout layout} of the list's folders, and
  * {@linkplain org.karthu.fx.chat.ChatTexts every text} the components show.
  *

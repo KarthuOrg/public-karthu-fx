@@ -9,7 +9,7 @@ import javafx.scene.control.skin.VirtualFlow;
 import java.util.function.Function;
 
 /**
- * Holds a row of the chat view's list in place, a message or an upload: the top of its part of the row, a message's
+ * Holds a row of the chat view's list in place, a message or a file: the top of its part of the row, a message's
  * line <i>New messages</i> or else its card, at a distance from the list's top, in every layout until the view lets go
  * of it. The list places its cards by an estimate of their heights, which grows better with every card it measures,
  * and moves them as it does; holding the row keeps it where the reader saw it while older messages of very different

@@ -15,9 +15,9 @@ import java.util.List;
 
 /**
  * What the chat view's list shows and where it stands. The list's rows are the open room's messages and after them its
- * uploads ({@link ConversationRows}). A room opens where the reader left off: at the line <i>New messages</i> above the
- * first of its unread messages by others, held at the top of the list, or else at the newest row, the last upload or
- * else the newest message, which every layout then shows at the bottom while the reader follows it, also after their
+ * arriving files and its uploads ({@link ConversationRows}). A room opens where the reader left off: at the line <i>New
+ * messages</i> above the first of its unread messages by others, held at the top of the list, or else at the newest
+ * row, the last upload, else the last arriving file, else the newest message, which every layout then shows at the bottom while the reader follows it, also after their
  * own send. When the room's rows change, the row the reader sees at the top stays in place ({@link MessagePlace}), or
  * the newest stays at the bottom when the reader saw it there. The search's current hit is brought into view and held.
  * The reader scrolling, pressing a key or a mouse button in the list lets go of all of this.
@@ -193,7 +193,7 @@ final class ConversationScroll {
     }
 
     /**
-     * The open room's rows change, its messages or its uploads, before the change reaches the list's cells: unless the
+     * The open room's rows change, its messages or its files, before the change reaches the list's cells: unless the
      * view follows the newest row or holds one already, it holds the row the reader sees at the top in place, or
      * follows the newest when the list shows it whole at its bottom.
      */
@@ -210,7 +210,7 @@ final class ConversationScroll {
     }
 
     /**
-     * Shows the newest row whole at the bottom of the list, the last upload or else the newest message. The list places
+     * Shows the newest row whole at the bottom of the list, the last upload, arriving file or message. The list places
      * its cards by an estimate of their heights, which grows better with every card it lays out, and moves them again
      * as it does; so the view lays out the list and scrolls it by the pixels the newest card's bottom lies off the
      * list's, until it lies there or the list cannot scroll further, and does so again in every layout while it

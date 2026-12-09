@@ -4967,6 +4967,34 @@ Text {
     -fx-border-radius: 8;
 }
 
+/* A file another device uploads (chat-arriving): a card on its sender's
+ * side whose bubble looks like a file's card without actions: the icon in
+ * the accent colour, what the sender sends in bold, the bar of the bytes
+ * arrived and their line in the secondary colour. */
+.chat-view .chat-arriving-file {
+    -fx-padding: 10 12 10 12;
+    -fx-spacing: 12;
+}
+
+.chat-view .chat-arriving-icon {
+    -fx-icon-color: -fx-accent-color;
+    -fx-icon-size: 28;
+}
+
+.chat-view .chat-arriving-lines {
+    -fx-spacing: 4;
+}
+
+.chat-view .chat-arriving-text .text {
+    -fx-font-weight: bold;
+    -fx-fill: -fx-text-color;
+}
+
+.chat-view .chat-arriving-info .text {
+    -fx-font-size: 11.5px;
+    -fx-fill: -fx-text-secondary-color;
+}
+
 .chat-view .chat-attach .chat-attach-icon {
     -fx-icon-size: 16;
     -fx-icon-color: -fx-text-secondary-color;

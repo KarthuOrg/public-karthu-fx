@@ -9,6 +9,7 @@ import javafx.beans.property.SimpleBooleanProperty;
 import javafx.beans.property.SimpleObjectProperty;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
+import org.karthu.fx.chat.ChatArrivingFile;
 import org.karthu.fx.chat.ChatConnection;
 import org.karthu.fx.chat.ChatFile;
 import org.karthu.fx.chat.ChatMessage;
@@ -82,6 +83,18 @@ public class ChatShowcaseViewModel {
 
     /** The files the reader sends and saves. */
     private final SimulatedTransfers transfers = new SimulatedTransfers(new TransferBackend());
+
+    /** The files other devices send into the rooms, while their bytes arrive. */
+    private final List<Arrival> arrivals = new ArrayList<>();
+
+    /** The files other devices send, in turn. */
+    private static final List<SampleFile> FROM_ANOTHER_DEVICE = List.of(
+            new SampleFile("scan-2026-12-09.pdf", 3_000_000, "application/pdf"),
+            new SampleFile("IMG_4711.jpg", 4_800_000, "image/jpeg"),
+            new SampleFile("route-wildspitze.gpx", 180_000, "application/gpx+xml"));
+
+    /** The next of {@link #FROM_ANOTHER_DEVICE}. */
+    private int nextFromAnotherDevice;
 
     /** How many bytes the reader's files take on the backend, shown while the storage is known. */
     private long storage = STORAGE_USED;
@@ -272,6 +285,76 @@ public class ChatShowcaseViewModel {
         }
         runDue();
         transfers.tick(elapsed);
+        moveArrivals(elapsed);
+    }
+
+    /**
+     * Another device sends a file into the open room: a device of one of the room's others, or in the personal room
+     * another device of the reader's own. The backend announces it at once, without its name and type, and its bytes
+     * arrive on the simulated clock at the transfers' speed while the connection is there; once all are there it
+     * becomes the sender's message with the file, and with {@link #breakOffProperty() breakOff} on the upload is
+     * dropped halfway. Either way the host takes the arriving file out of the room.
+     *
+     * @return the arriving file, null while no room is open
+     */
+    public ChatArrivingFile fileFromAnotherDevice() {
+        ChatRoom room = model.getOpenRoom();
+        if (room == null) {
+            return null;
+        }
+        ChatPerson sender = room.getKind() == ChatRoomKind.PERSONAL ? model.getMe() : writerOf(room);
+        SampleFile sample = FROM_ANOTHER_DEVICE.get(nextFromAnotherDevice++ % FROM_ANOTHER_DEVICE.size());
+        ChatArrivingFile file = new ChatArrivingFile(sender, sample.size(), now);
+        room.getArrivingFiles().add(file);
+        arrivals.add(new Arrival(file, room, sample));
+        log("A device of " + sender.getDisplayName() + " sends a file of " + size(sample.size()) + " to "
+                + room.getTitle());
+        return file;
+    }
+
+    /**
+     * The bytes of the files other devices send arrive, while the connection is there: a file all of whose bytes are
+     * there becomes its sender's message, one that breaks off is dropped.
+     */
+    private void moveArrivals(Duration elapsed) {
+        if (!model.getConnection().isConnected()) {
+            return;
+        }
+        double bytes = transferSpeed.get().bytesPerSecond() * elapsed.toNanos() / 1e9;
+        for (Arrival arrival : List.copyOf(arrivals)) {
+            ChatArrivingFile file = arrival.file();
+            long size = file.getSize();
+            long arrived = Math.min(size, file.getBytesArrived() + Math.round(bytes));
+            if (breakOff.get() && arrived >= size / 2) {
+                arrivals.remove(arrival);
+                arrival.room().getArrivingFiles().remove(file);
+                log("The upload of a file from a device of " + file.getSender().getDisplayName() + " broke off");
+            } else {
+                file.setBytesArrived(arrived);
+                if (arrived >= size) {
+                    arrivals.remove(arrival);
+                    attach(arrival);
+                }
+            }
+        }
+    }
+
+    /**
+     * All of a file another device sends is there: it arrives as its sender's message with the file, read in the open
+     * room, unread in another, and the host takes the arriving file out of the room.
+     */
+    private void attach(Arrival arrival) {
+        ChatRoom room = arrival.room();
+        ChatPerson sender = arrival.file().getSender();
+        SampleFile sample = arrival.sample();
+        ChatFile file = new ChatFile(sample.name(), sample.size(), sample.type(), sender, now);
+        room.getMessages().add(new ChatMessage(nextNumber(room), sender, now, null, file));
+        room.getFiles().add(file);
+        room.getArrivingFiles().remove(arrival.file());
+        if (room != model.getOpenRoom() && sender != model.getMe()) {
+            room.setUnreadCount(room.getUnreadCount() + 1);
+        }
+        log(sender.getDisplayName() + " sent " + sample.name() + " to " + room.getTitle());
     }
 
     // --- The view's handlers ---------------------------------------------------------------------------------------
@@ -774,5 +857,13 @@ public class ChatShowcaseViewModel {
 
     /** An action of the backend and when it is due; the order keeps actions due at once in their order. */
     private record Due(Instant at, long order, Runnable action) {
+    }
+
+    /** A file another device sends: its name, size and type, which the backend tells only with its message. */
+    private record SampleFile(String name, long size, String type) {
+    }
+
+    /** A file another device sends into a room, while its bytes arrive. */
+    private record Arrival(ChatArrivingFile file, ChatRoom room, SampleFile sample) {
     }
 }

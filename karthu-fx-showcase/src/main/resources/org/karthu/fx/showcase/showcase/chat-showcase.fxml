@@ -27,7 +27,7 @@
 
     <VBox styleClass="showcase-card" spacing="12">
         <Label text="A chat beside its list" styleClass="showcase-card-title"/>
-        <Label text="Click a conversation to open it; the badge of the tab Chats sums the unread messages of all conversations, and a conversation opened shows the line New messages above its unread ones. Enter sends what you write, Shift+Enter makes a new line, and the switch Code sends code in the language beside it. Scroll up in Release 1.1 for older messages. With the focus in the chat, Ctrl+F searches the conversation, Ctrl+Shift+1 and Ctrl+Shift+2 switch between the tabs Chat and Files. Send files with the paperclip or by dragging them onto the conversation, save one with Save on its card: the dialogs are the platform's, but nothing is read or written. A right click on a message of yours offers Delete; the folder button and a right click on a conversation make folders, and conversations drag into them."
+        <Label text="Click a conversation to open it; the badge of the tab Chats sums the unread messages of all conversations, and a conversation opened shows the line New messages above its unread ones. Enter sends what you write, Shift+Enter makes a new line, and the switch Code sends code in the language beside it. Scroll up in Release 1.1 for older messages. With the focus in the chat, Ctrl+F searches the conversation, Ctrl+Shift+1 and Ctrl+Shift+2 switch between the tabs Chat and Files. Send files with the paperclip or by dragging them onto the conversation, save one with Save on its card: the dialogs are the platform's, but nothing is read or written. A file from another device shows on its sender's side while its bytes arrive, and becomes the sender's message once they are all there. A right click on a message of yours offers Delete; the folder button and a right click on a conversation make folders, and conversations drag into them."
                styleClass="showcase-page-description" wrapText="true" minHeight="-Infinity"/>
         <HBox spacing="16" alignment="CENTER_LEFT">
             <Label text="Connection" minWidth="120"/>
@@ -56,6 +56,7 @@
             <Label text="Others write" minWidth="120"/>
             <Button fx:id="messageElsewhereButton" text="A message in another conversation"/>
             <Button fx:id="messageHereButton" text="A message in this conversation"/>
+            <Button fx:id="fileFromAnotherDeviceButton" text="A file from another device"/>
         </HBox>
         <BorderPane fx:id="exampleWindow" prefHeight="640" minHeight="-Infinity"
                     style="-fx-border-color: -fx-control-border; -fx-border-width: 1;"/>

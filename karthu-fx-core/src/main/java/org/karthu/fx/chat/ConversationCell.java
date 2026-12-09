@@ -10,8 +10,9 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * A row of the chat view's virtual list: it shows the row it is given, a message on a message's card or an upload on
- * an upload's card, and is given another as the reader scrolls. The cell makes each kind of card once, when it first
+ * A row of the chat view's virtual list: it shows the row it is given, a message on a message's card, a file another
+ * device uploads on an arriving file's card, or an upload on an upload's card, and is given another as the reader
+ * scrolls. The cell makes each kind of card once, when it first
  * shows a row of that kind, and keeps it for its whole life, so the list builds only as many cards as rows fit into
  * the visible area. A message's card has the keyboard focus while the cell is the list's focused row and the list has
  * the focus. Above the card, the list's first row holds the row that tells about older messages (loading, failed, or
@@ -21,6 +22,7 @@ final class ConversationCell extends ListCell<ConversationRow> {
 
     private final ChatView view;
     private MessageCard messageCard;
+    private ArrivingCard arrivingCard;
     private UploadCard uploadCard;
     /** The card the cell shows, null while it shows no row. */
     private BubbleCard shown;
@@ -47,12 +49,12 @@ final class ConversationCell extends ListCell<ConversationRow> {
         view.listFocused().addListener(new WeakInvalidationListener(focusListener));
     }
 
-    /** The message the cell shows, null while it shows an upload or no row. */
+    /** The message the cell shows, null while it shows a file that is no message yet or no row. */
     ChatMessage message() {
         return !isEmpty() && getItem() instanceof ConversationRow.Message row ? row.message() : null;
     }
 
-    /** The card of the message the cell shows, null while it shows an upload or no row. */
+    /** The card of the message the cell shows, null while it shows a file that is no message yet or no row. */
     MessageCard card() {
         return message() == null ? null : messageCard;
     }
@@ -62,9 +64,14 @@ final class ConversationCell extends ListCell<ConversationRow> {
         super.updateItem(row, empty);
         ChatMessage message = !empty && row instanceof ConversationRow.Message shownMessage ? shownMessage.message()
                 : null;
+        ChatArrivingFile arriving = !empty && row instanceof ConversationRow.Arriving shownArriving
+                ? shownArriving.file() : null;
         ChatFile upload = !empty && row instanceof ConversationRow.Upload shownUpload ? shownUpload.file() : null;
         if (message != null && messageCard == null) {
             messageCard = new MessageCard(view);
+        }
+        if (arriving != null && arrivingCard == null) {
+            arrivingCard = new ArrivingCard(view);
         }
         if (upload != null && uploadCard == null) {
             uploadCard = new UploadCard(view);
@@ -72,10 +79,13 @@ final class ConversationCell extends ListCell<ConversationRow> {
         if (messageCard != null) {
             messageCard.show(message);
         }
+        if (arrivingCard != null) {
+            arrivingCard.show(arriving);
+        }
         if (uploadCard != null) {
             uploadCard.show(upload);
         }
-        shown = message != null ? messageCard : upload != null ? uploadCard : null;
+        shown = message != null ? messageCard : arriving != null ? arrivingCard : upload != null ? uploadCard : null;
         showKeyboardFocus();
         showParts();
         setGraphic(shown == null ? null : box);

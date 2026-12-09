@@ -186,6 +186,10 @@ public final class ChatTexts {
             new SimpleStringProperty(this, "retryTransferText", "Try again");
     private final StringProperty dismissUploadText =
             new SimpleStringProperty(this, "dismissUploadText", "Close");
+    private final StringProperty arrivingFileText =
+            new SimpleStringProperty(this, "arrivingFileText", "Sends a file of {0}");
+    private final StringProperty arrivingProgressText =
+            new SimpleStringProperty(this, "arrivingProgressText", "{0} of {1} arrived");
     // Saving files and the chat settings
     private final StringProperty saveFileText =
             new SimpleStringProperty(this, "saveFileText", "Save");
@@ -3421,6 +3425,69 @@ public final class ChatTexts {
      */
     public void setDismissUploadText(String text) {
         dismissUploadText.set(text);
+    }
+
+    /**
+     * The line on the card of a file another device uploads into the room, in place of the name it does not tell yet,
+     * <i>Sends a file of {0}</i> by default: {@code {0}} the file's size, such as <i>3 MB</i>.
+     *
+     * @return the property of the text
+     * @since 1.1.0-RC3
+     */
+    public StringProperty arrivingFileTextProperty() {
+        return arrivingFileText;
+    }
+
+    /**
+     * Returns the line on the card of a file another device uploads into the room.
+     *
+     * @return the text, {@code {0}} the file's size, such as <i>3 MB</i>
+     * @since 1.1.0-RC3
+     */
+    public String getArrivingFileText() {
+        return arrivingFileText.get();
+    }
+
+    /**
+     * Sets the line on the card of a file another device uploads into the room.
+     *
+     * @param text the text, {@code {0}} the file's size, such as <i>3 MB</i>
+     * @since 1.1.0-RC3
+     */
+    public void setArrivingFileText(String text) {
+        arrivingFileText.set(text);
+    }
+
+    /**
+     * The line under the bar of a file another device uploads into the room, <i>{0} of {1} arrived</i> by default:
+     * {@code {0}} the size arrived so far, such as <i>1.2 MB</i>, and {@code {1}} the whole size, such as <i>3 MB</i>.
+     *
+     * @return the property of the text
+     * @since 1.1.0-RC3
+     */
+    public StringProperty arrivingProgressTextProperty() {
+        return arrivingProgressText;
+    }
+
+    /**
+     * Returns the line under the bar of a file another device uploads into the room.
+     *
+     * @return the text, {@code {0}} the size arrived so far and {@code {1}} the whole size
+     * @since 1.1.0-RC3
+     */
+    public String getArrivingProgressText() {
+        return arrivingProgressText.get();
+    }
+
+    /**
+     * Sets the line under the bar of a file another device uploads into the room.
+     *
+     * @param text the text, {@code {0}} the size arrived so far, such as <i>1.2 MB</i>, and {@code {1}} the whole size,
+     *     such as <i>3 MB</i>
+     * @since 1.1.0-RC3
+     */
+    public void setArrivingProgressText(String text) {
+        arrivingProgressText.set(text);
     }
 
     // --- Saving files ------------------------------------------------------------------------------------------------

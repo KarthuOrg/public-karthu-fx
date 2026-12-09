@@ -3,6 +3,7 @@ package org.karthu.fx.showcase.viewmodel;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import org.karthu.fx.chat.ChatArrivingFile;
 import org.karthu.fx.chat.ChatConnection;
 import org.karthu.fx.chat.ChatFile;
 import org.karthu.fx.chat.ChatLayout;
@@ -287,6 +288,56 @@ class ChatShowcaseViewModelTest {
         assertEquals(storage + 5_000_000, host.getModel().getStorageUsed());
         assertEquals(new ChatTransfer.Moving(0, 2_500_000, 2_500_000, Duration.ofSeconds(1)), second.getTransfer());
         assertTrue(host.getLog().stream().anyMatch(line -> line.endsWith("Sent minutes.pdf to Dora")), host.getLog()::toString);
+    }
+
+    @Test
+    @DisplayName("another device sends a file into the open room: one of the room's others announces it, its bytes "
+            + "arrive on the simulated clock while connected, and once all are there it turns into the sender's "
+            + "message with the file; in the personal room it comes from the reader's own device; with Transfers "
+            + "break off it is dropped halfway")
+    void fileFromAnotherDevice() {
+        ChatShowcaseViewModel host = new ChatShowcaseViewModel(START);
+        ChatModel model = host.getModel();
+        ChatRoom anna = room(host, "anna");
+        model.setOpenRoom(anna);
+
+        ChatArrivingFile file = host.fileFromAnotherDevice();
+        assertEquals(List.of(file), anna.getArrivingFiles());
+        assertEquals("anna", file.getSender().getId());
+        assertEquals(3_000_000, file.getSize());
+        assertEquals(START, file.getAnnouncedAt());
+        assertEquals(0, file.getBytesArrived());
+        host.advance(Duration.ofMillis(400));
+        assertEquals(1_000_000, file.getBytesArrived(), "2.5 MB/s");
+        host.connectionStateProperty().set(ChatConnection.State.NOT_CONNECTED);
+        host.advance(Duration.ofSeconds(1));
+        assertEquals(1_000_000, file.getBytesArrived(), "nothing arrives without the connection");
+        host.connectionStateProperty().set(ChatConnection.State.CONNECTED);
+
+        int messages = anna.getMessages().size();
+        host.advance(Duration.ofMillis(800));
+        assertEquals(List.of(), anna.getArrivingFiles(), "the host takes it away once its message is there");
+        assertEquals(messages + 1, anna.getMessages().size());
+        ChatMessage sent = anna.getMessages().get(messages);
+        assertSame(file.getSender(), sent.getAuthor());
+        assertEquals("scan-2026-12-09.pdf", sent.getFile().getName());
+        assertEquals(3_000_000, sent.getFile().getSize());
+        assertTrue(anna.getFiles().contains(sent.getFile()));
+        assertEquals(0, anna.getUnreadCount(), "read in the open room");
+        assertTrue(host.getLog().get(0).endsWith("Anna sent scan-2026-12-09.pdf to Anna"), host.getLog().get(0));
+
+        model.setOpenRoom(room(host, "notes"));
+        assertSame(model.getMe(), host.fileFromAnotherDevice().getSender(), "another device of the reader's own");
+
+        model.setOpenRoom(anna);
+        host.breakOffProperty().set(true);
+        ChatArrivingFile dropped = host.fileFromAnotherDevice();
+        host.advance(Duration.ofSeconds(2));
+        assertFalse(anna.getArrivingFiles().contains(dropped), "the host takes a dropped upload away");
+        assertEquals(messages + 1, anna.getMessages().size(), "no message for a dropped upload");
+        assertTrue(host.getLog().stream().anyMatch(line -> line.endsWith("broke off")), host.getLog()::toString);
+        model.setOpenRoom(null);
+        assertNull(host.fileFromAnotherDevice(), "no file while no room is open");
     }
 
     @Test

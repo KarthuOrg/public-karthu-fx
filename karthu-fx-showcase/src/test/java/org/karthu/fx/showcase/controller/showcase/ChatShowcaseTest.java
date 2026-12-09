@@ -218,7 +218,7 @@ class ChatShowcaseTest {
         for (String text : List.of("Uploads refused", "Transfers break off", "Sending fails", "Loading older fails")) {
             assertFalse(checkBox(root, text).isSelected(), text);
         }
-        for (String id : List.of("#messageHereButton", "#sampleFilesButton")) {
+        for (String id : List.of("#messageHereButton", "#sampleFilesButton", "#fileFromAnotherDeviceButton")) {
             button(root, id);
         }
     }

@@ -889,7 +889,7 @@ The messages and the search:
 | Style class | On | Look |
 |---|---|---|
 | `chat-messages` | the list of the messages, a `ListView` (keeps `list-view`) | `-fx-surface-color`, no frame, no padding, also focused; its cells transparent, without padding, also under the pointer and focused |
-| `chat-message-cell` | a row of the list, a `ListCell`, a message's or after them an upload's: the older row on the first, the unread line where it applies, the card; never `:selected` | no look of its own; in the focused list the card of the focused row in a 1px `-fx-accent-color` frame, radius 6 |
+| `chat-message-cell` | a row of the list, a `ListCell`, a message's or after them an arriving file's or an upload's: the older row on the first, the unread line where it applies, the card; never `:selected` | no look of its own; in the focused list the card of the focused row in a 1px `-fx-accent-color` frame, radius 6 |
 | `chat-message-menu` | the cards' context menu, the list's `ContextMenu`: *Copy text*, *Delete* | the theme's context menu |
 | `chat-older` | the row above the list's first row, the oldest loaded message or, without messages, the first upload, and in an empty list, an `HBox`, centred: *Loading older messages ...*, *Could not load older messages* with *Try again*, or *This is the start of the conversation* | padding `10 16 6 16`, spacing 10 |
 | `chat-older-text` | the row's text, a `Label` | 11.5px `-fx-text-secondary-color`; italic while `:loading`, `-fx-status-error` while `:failed`, bold at `:start` |
@@ -921,7 +921,7 @@ The cards:
 | `chat-placeholder-icon` | its icon, Bootstrap `TRASH` for a deleted message, `LOCK` for an unreadable one | 13px `-fx-text-secondary-color` |
 | `chat-delete-button` | the trash beside the reader's bubble, a `Button` beside `icon-button`, Bootstrap `TRASH`, tooltip *Delete for everyone*, not focus traversable; shown while the pointer is on the card or the card has the keyboard focus, and the view has `onDelete` | icon 14px `-fx-text-secondary-color`, `-fx-danger-text-hover-color` under the pointer |
 
-Files: a file's card, the uploads after the list, and the frame of a drop:
+Files: a file's card, the arriving files and the uploads after the list, and the frame of a drop:
 
 | Style class | On | Look |
 |---|---|---|
@@ -936,6 +936,13 @@ Files: a file's card, the uploads after the list, and the frame of a drop:
 | `chat-file-cancel`, `chat-file-retry`, `chat-file-open`, `chat-file-show`, `chat-file-save` | *Cancel*, *Try again*, *Open*, *Show in folder* and *Save*, each a `chat-file-action`, shown while the state offers it and the view has its handler | no look of their own |
 | `chat-file-dismiss` | the close button of an upload that was not sent, a `Button` beside `icon-button`, Bootstrap `X`, not focus traversable | icon 16px `-fx-text-secondary-color`, `-fx-text-color` under the pointer |
 | `chat-upload` | an upload's card in its row of the list after the messages, a `chat-card` that is always `:own`, the sender's avatar on the right; `:not-sent` while its file was not sent | the card's; `:not-sent` its bubble without fill in a dashed `-fx-danger-border` frame, radius 8 |
+| `chat-arriving` | the card of a file another device uploads, in its row of the list after the messages and before the uploads, a `chat-card` on the sender's side, `:own` while the sender is the reader; no action, no context menu | the card's, its bubble a message's |
+| `chat-arriving-file` | the bubble's content, an `HBox`: the icon, the lines | padding `10 12`, spacing 12 |
+| `chat-arriving-icon` | its icon, Bootstrap `FILE_EARMARK_ARROW_DOWN` | 28px `-fx-accent-color` |
+| `chat-arriving-lines` | what the sender sends, the bar and the bytes arrived, a `VBox` | spacing 4 |
+| `chat-arriving-text` | *Sends a file of 3 MB*, a `Label` | bold `-fx-text-color` |
+| `chat-arriving-bar` | the bar of the bytes arrived, a `ProgressBar` | the theme's progress bar |
+| `chat-arriving-info` | *1.2 MB of 3 MB arrived*, a `Label` | 11.5px `-fx-text-secondary-color` |
 | `chat-drop-frame` | the frame over the conversation while files are dragged onto it, a `StackPane` | `-fx-surface-color` at opacity 0.95, a dashed 2px `-fx-accent-color` frame (segments 10, 6), radius 10, 10 in from the edges |
 | `chat-drop-content` | its content, a `VBox`, centred | spacing 6, padding 24 |
 | `chat-drop-icon` | the icon, Bootstrap `UPLOAD` | 40px `-fx-accent-color` |
@@ -988,7 +995,7 @@ The room's settings, the connection's notice and the input:
 |---|---|---|
 | `:online` | `chat-presence`, while its person is online | filled in `-fx-status-normal`; on an avatar inside the ring of what it lies on, before a member's name without ring |
 | `:selected` | `chat-tab`, while it is shown; never on `chat-message-cell` | bold `-fx-text-color` on a 3px `-fx-accent-color` bar |
-| `:own` | `chat-card`, the reader's own, its avatar on the right (set in code); always on `chat-upload` | the bubble `-fx-accent-tint-color` without frame, radius 8 |
+| `:own` | `chat-card`, the reader's own, its avatar on the right (set in code); always on `chat-upload`, on `chat-arriving` while its sender is the reader | the bubble `-fx-accent-tint-color` without frame, radius 8 |
 | `:placeholder` | `chat-bubble`, while it shows the placeholder of a deleted or unreadable message | transparent, a dashed 1px `-fx-control-border` frame (segments 5, 4), radius 8, padding `6 12` |
 | `:loading`, `:failed`, `:start` | `chat-older`, by what it says | its text: `:loading` in italics, `:failed` in `-fx-status-error`, `:start` bold |
 | `:no-match` | `chat-search-count`, while the search has no hits | the search input's: `-fx-status-paused` |

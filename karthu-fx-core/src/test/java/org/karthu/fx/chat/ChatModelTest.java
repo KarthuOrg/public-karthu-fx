@@ -290,6 +290,33 @@ class ChatModelTest {
     }
 
     @Test
+    @DisplayName("a file another device uploads keeps its sender, size and time, starts with nothing arrived and takes"
+            + " the bytes the host sets; a room starts without such files")
+    void arrivingFile() {
+        ChatPerson anna = new ChatPerson("anna", "Anna", "Anna Keller");
+        ChatArrivingFile file = new ChatArrivingFile(anna, 3_000_000, NOON);
+
+        assertSame(anna, file.getSender());
+        assertEquals(3_000_000, file.getSize());
+        assertEquals(NOON, file.getAnnouncedAt());
+        assertEquals(0, file.getBytesArrived());
+        file.setBytesArrived(1_200_000);
+        assertEquals(1_200_000, file.bytesArrivedProperty().get());
+        assertEquals("ChatArrivingFile[3000000 bytes, anna]", file.toString());
+        assertTrue(new ChatRoom("anna", ChatRoomKind.DIRECT, "Anna").getArrivingFiles().isEmpty());
+    }
+
+    @Test
+    @DisplayName("a file another device uploads without sender or time, or with a negative size, is rejected")
+    void arrivingFileNeedsSenderAndTime() {
+        ChatPerson anna = new ChatPerson("anna", "Anna", "Anna Keller");
+
+        assertThrows(NullPointerException.class, () -> new ChatArrivingFile(null, 1, NOON));
+        assertThrows(NullPointerException.class, () -> new ChatArrivingFile(anna, 1, null));
+        assertThrows(IllegalArgumentException.class, () -> new ChatArrivingFile(anna, -1, NOON));
+    }
+
+    @Test
     @DisplayName("a message with a file keeps it and is readable without a text; a room starts without uploads")
     void messageWithAFile() {
         ChatPerson anna = new ChatPerson("anna", "Anna", "Anna Keller");

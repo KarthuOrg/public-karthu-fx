@@ -25,6 +25,8 @@ someone who uses the library. The sections follow [Keep a Changelog](https://kee
 - `ChatView`: messages as Markdown cards, an input for text and code, older messages as the reader
   scrolls up, and deleting and copying a message.
 - `ChatView`: files sent and saved with their progress, and a tab of the room's files.
+- `ChatView`: files another device uploads, each as a card with its progress on the sender's side
+  (`ChatRoom.arrivingFiles`, `ChatArrivingFile`).
 - `ChatView`: a notice while the connection is lost, a search in the conversation, and keys for
   the search and the tabs (`registerCommands`), which also lists the view's own keys.
 - The showcase: a page for the chat.

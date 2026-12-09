@@ -581,10 +581,12 @@ dependency.
   `PERSONAL`), the open room, the connection (`ChatConnection`), the reader's switch `showMeOnline`,
   the layout of the list's folders (`ChatLayout`), the reader's storage use and limit, and the texts
   (`ChatTexts`). A room holds its members, the messages the host has loaded (`ChatMessage`, oldest
-  first, and `hasOlder` while there are more), the files the reader sends (`uploads`), every file of
-  the room (`files`) and the unread count. A file (`ChatFile`) carries the state of its transfer
-  (`ChatTransfer`: waiting, moving, waiting for the connection, done, cancelled or failed) and where
-  this device saved it (`savedTo`).
+  first, and `hasOlder` while there are more), the files the reader sends (`uploads`), the files
+  another device uploads (`arrivingFiles`), every file of the room (`files`) and the unread count. A
+  file (`ChatFile`) carries the state of its transfer (`ChatTransfer`: waiting, moving, waiting for
+  the connection, done, cancelled or failed) and where this device saved it (`savedTo`); an
+  arriving file (`ChatArrivingFile`) its sender, its size, when its upload was announced and the
+  bytes arrived so far (`bytesArrived`), but no name and no type.
 - **Who writes what.** The host creates the model objects, one per person, room, message and file,
   and sets their properties from its backend, on the JavaFX Application Thread only. The components
   write three properties of the model and two of a room: the list the open room (`openRoom`), which
@@ -677,6 +679,14 @@ dependency.
   speed and the time left, the next try while it waits for the connection, or why it was not sent,
   with *Cancel*, *Try again* and a close button. Sending files brings the list back to its newest
   row. The view formats the sizes, speeds and times itself.
+- **Arriving files.** A file another device uploads into the room, before its message exists, is a
+  `ChatArrivingFile` in the room's `arrivingFiles`: the host puts it in when its backend announces
+  the upload, sets `bytesArrived` as the bytes come in, and takes it out when the upload ended,
+  whether its message arrived or the upload was dropped. The view shows each as a card on its
+  sender's side, after the messages and before the reader's uploads: the sender's avatar and name,
+  the time the upload was announced, *Sends a file of 3 MB*, and a bar with *1.2 MB of 3 MB
+  arrived*. The card has no action: the reader neither cancels nor saves a file before its message
+  is there. It has no name and no type, since a sender's device tells them only with the message.
 - **Saving.** With `onSave` set, every message's file offers *Save* while nothing moves. The room's
   `saveMode` says how: `ASK` asks with the platform's save dialog, which starts in the room's
   `saveFolder` or the reader's *Downloads* folder, and makes the chosen folder the room's; `FOLDER`
@@ -759,8 +769,9 @@ dependency.
   byte, and logs what an application would do, opening a file or a link included, which it does not
   run. Switches set the connection's state, who of the others is online, the transfers' speed,
   uploads the backend refuses, transfers that break off, sending that fails, how long older messages
-  take and whether they fail, and whether the storage use is known; buttons send sample files and
-  have others write in the open conversation or in another. The view's commands are in the window's
+  take and whether they fail, and whether the storage use is known; buttons send sample files, have
+  others write in the open conversation or in another, and have another device send a file into
+  the open conversation, which arrives on the simulated clock. The view's commands are in the window's
   command registry, which the *Shortcuts* page shares.
 
 ## Icons

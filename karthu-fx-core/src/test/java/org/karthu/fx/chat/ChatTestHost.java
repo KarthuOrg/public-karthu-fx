@@ -231,6 +231,17 @@ final class ChatTestHost {
         return file;
     }
 
+    /**
+     * A file a device of the sender uploads into the room, announced today at 10:05, with the bytes arrived so far: an
+     * arriving file of the room.
+     */
+    ChatArrivingFile arriving(ChatRoom room, ChatPerson sender, long size, long arrived) {
+        ChatArrivingFile file = new ChatArrivingFile(sender, size, today(10, 5));
+        file.setBytesArrived(arrived);
+        room.getArrivingFiles().add(file);
+        return file;
+    }
+
     // --- Saving files ------------------------------------------------------------------------------------------------
 
     /** A file and the path the view handed to {@code onSave}. */
@@ -350,7 +361,10 @@ final class ChatTestHost {
         return texts;
     }
 
-    /** A card's Markdown text, or the text of its placeholder, or for a file without a text the file's name. */
+    /**
+     * A card's Markdown text, or the text of its placeholder, or for a file without a text the file's name, or for an
+     * arriving file what it says the sender sends.
+     */
     static String cardText(Region card) {
         MarkdownView text = markdown(card);
         if (text != null) {
@@ -359,6 +373,9 @@ final class ChatTestHost {
         Node placeholder = shownNode(card, ".chat-placeholder");
         if (placeholder == null && shownNode(card, ".chat-file-name") instanceof Label name) {
             return name.getText();
+        }
+        if (placeholder == null && shownNode(card, ".chat-arriving-text") instanceof Label sends) {
+            return sends.getText();
         }
         return ((Label) card.lookup(".chat-placeholder")).getText();
     }

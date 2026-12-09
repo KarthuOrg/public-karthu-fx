@@ -62,6 +62,7 @@ public class ChatShowcaseController {
     @FXML private Button sampleFilesButton;
     @FXML private Button messageElsewhereButton;
     @FXML private Button messageHereButton;
+    @FXML private Button fileFromAnotherDeviceButton;
     @FXML private ListView<String> logList;
 
     private final ChatShowcaseViewModel host = new ChatShowcaseViewModel(Instant.now());
@@ -179,5 +180,6 @@ public class ChatShowcaseController {
         sampleFilesButton.setOnAction(event -> host.sendSampleFiles());
         messageElsewhereButton.setOnAction(event -> host.messageInAnotherRoom());
         messageHereButton.setOnAction(event -> host.messageInOpenRoom());
+        fileFromAnotherDeviceButton.setOnAction(event -> host.fileFromAnotherDevice());
     }
 }
