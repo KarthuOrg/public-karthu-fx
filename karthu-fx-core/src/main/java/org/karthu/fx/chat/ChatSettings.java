@@ -71,8 +71,7 @@ final class ChatSettings {
             return;
         }
         ChatTexts texts = view.getModel().getTexts();
-        Scene viewScene = view.getScene();
-        Window owner = viewScene == null ? null : viewScene.getWindow();
+        Window owner = ChatFx.showingWindow(view);
         Stage dialog = new Stage();
         dialog.initStyle(StageStyle.DECORATED);
         dialog.initModality(Modality.APPLICATION_MODAL);
@@ -145,7 +144,7 @@ final class ChatSettings {
             });
         }
         stage = dialog;
-        if (owner != null && owner.isShowing()) {
+        if (owner != null) {
             dialog.show();
         }
     }

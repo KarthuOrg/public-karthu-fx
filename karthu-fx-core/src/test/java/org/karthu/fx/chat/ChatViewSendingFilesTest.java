@@ -2,6 +2,8 @@ package org.karthu.fx.chat;
 
 import javafx.scene.control.Button;
 import javafx.scene.layout.Region;
+import javafx.stage.Stage;
+import javafx.stage.Window;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -14,6 +16,7 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.stream.Stream;
 
@@ -61,7 +64,7 @@ class ChatViewSendingFilesTest {
         Path plan = Files.createFile(folder.resolve("Plan.pdf"));
         Path photo = Files.createFile(folder.resolve("Photo.jpg"));
         List<String> titles = new ArrayList<>();
-        view.fileSending().setChooser(title -> {
+        view.fileSending().setChooser((title, owner) -> {
             titles.add(title);
             return List.of(plan, photo);
         });
@@ -81,9 +84,9 @@ class ChatViewSendingFilesTest {
         host.model.setOpenRoom(host.direct(host.anna));
         ChatView view = laidOut(host.viewSendingFiles());
 
-        view.fileSending().setChooser(title -> null);
+        view.fileSending().setChooser((title, owner) -> null);
         paperclip(view).fire();
-        view.fileSending().setChooser(title -> List.of());
+        view.fileSending().setChooser((title, owner) -> List.of());
         paperclip(view).fire();
 
         assertEquals(List.of(), host.sentFiles);
@@ -121,7 +124,7 @@ class ChatViewSendingFilesTest {
         host.model.setOpenRoom(room);
         ChatView view = laidOut(host.viewSendingFiles());
         Path plan = Files.createFile(folder.resolve("Plan.pdf"));
-        view.fileSending().setChooser(title -> List.of(plan));
+        view.fileSending().setChooser((title, owner) -> List.of(plan));
 
         host.model.setConnection(connection);
         relayOut(view);
@@ -324,13 +327,34 @@ class ChatViewSendingFilesTest {
     }
 
     @Test
+    @DisplayName("the paperclip asks for the files with the view's window as owner only while it shows, as the chat's"
+            + " dialogs: in a window that does not show, or in none, without an owner, and the platform's dialog then"
+            + " opens nothing")
+    void chooserOnlyOverAShowingWindow() {
+        ChatTestHost host = new ChatTestHost();
+        host.model.setOpenRoom(host.direct(host.anna));
+        ChatView view = laidOut(host.viewSendingFiles());
+        List<Window> owners = new ArrayList<>();
+        view.fileSending().setChooser((title, owner) -> {
+            owners.add(owner);
+            return null;
+        });
+
+        paperclip(view).fire();
+        new Stage().setScene(view.getScene());
+        paperclip(view).fire();
+
+        assertEquals(Arrays.asList(null, null), owners);
+    }
+
+    @Test
     @DisplayName("the chooser's title comes from ChatTexts with the room's title")
     void chooserTitleReplaced() {
         ChatTestHost host = new ChatTestHost();
         host.model.setOpenRoom(host.group("Family", host.anna));
         ChatView view = laidOut(host.viewSendingFiles());
         List<String> titles = new ArrayList<>();
-        view.fileSending().setChooser(title -> {
+        view.fileSending().setChooser((title, owner) -> {
             titles.add(title);
             return null;
         });

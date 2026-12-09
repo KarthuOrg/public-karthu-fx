@@ -1,7 +1,7 @@
 package org.karthu.fx.chat;
 
-import javafx.scene.input.KeyCode;
 import javafx.scene.Node;
+import javafx.scene.input.KeyCode;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;

@@ -7,7 +7,6 @@ import javafx.event.EventTarget;
 import javafx.geometry.Bounds;
 import javafx.geometry.Point2D;
 import javafx.scene.Node;
-import javafx.scene.Scene;
 import javafx.scene.control.ContextMenu;
 import javafx.scene.control.ListView;
 import javafx.scene.control.MenuItem;
@@ -121,9 +120,7 @@ final class MessageActions {
      * shown window.
      */
     private void showAt(MessageCell cell, ContextMenuEvent request) {
-        Scene scene = list.getScene();
-        Window window = scene == null ? null : scene.getWindow();
-        if (window == null || !window.isShowing()) {
+        if (ChatFx.showingWindow(list) == null) {
             return;
         }
         Point2D point = cell == null ? null : cell.card().menuPoint();
@@ -218,8 +215,7 @@ final class MessageActions {
             return;
         }
         ChatTexts texts = view.getModel().getTexts();
-        Scene scene = view.getScene();
-        Window window = scene == null ? null : scene.getWindow();
+        Window window = ChatFx.showingWindow(view);
         CustomDialog dialog = new CustomDialog.Builder(DialogType.CONFIRMATION)
                 .owner(window)
                 .title(texts.getDeleteMessageTitleText())
@@ -234,7 +230,7 @@ final class MessageActions {
         stage.addEventHandler(ActionEvent.ACTION, event -> answered(dialog, message));
         stage.addEventHandler(WindowEvent.WINDOW_HIDDEN, event -> forget(dialog));
         confirmation = dialog;
-        if (window != null && window.isShowing()) {
+        if (window != null) {
             dialog.show();
         }
     }

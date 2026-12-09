@@ -1,7 +1,5 @@
 package org.karthu.fx.chat;
 
-import javafx.scene.Scene;
-import javafx.stage.Window;
 import org.karthu.fx.form.PathChooser;
 import org.karthu.fx.form.PathMode;
 
@@ -30,9 +28,10 @@ import java.util.function.BiConsumer;
  * person who shared it: the view saves it under a name that stays in the folder, every character no file name may
  * hold, the separators of folders among them, made an underscore.
  *
- * <p>The save dialog is asked through a {@link PathChooser}, the platform's dialog by default; {@link
- * #setChooser(PathChooser)} replaces it. It is package-private: the tests' seam, since a test cannot answer a file
- * dialog.
+ * <p>The save dialog is asked through a {@link PathChooser}, the platform's dialog by default, which opens only over the
+ * view's window while it shows, as the chat's dialogs do: the request names it as owner then, else none. {@link
+ * #setChooser(PathChooser)} replaces the dialog. It is package-private: the tests' seam, since a test cannot answer a
+ * file dialog.
  */
 final class FileSaving {
 
@@ -43,7 +42,7 @@ final class FileSaving {
     /** The paths handed to the host, with the file saved to each, until the save under way there has ended. */
     private final Map<Path, ChatFile> underWay = new HashMap<>();
     /** Asks the reader where to save a file. */
-    private PathChooser chooser = PathChooser.standard();
+    private PathChooser chooser = FileSaving::platformDialog;
 
     FileSaving(ChatView view) {
         this.view = view;
@@ -76,14 +75,20 @@ final class FileSaving {
         handler.accept(file, target);
     }
 
-    /** Asks the reader where to save the file, in the save dialog over the view's window; null when they chose none. */
+    /**
+     * Asks the reader where to save the file, in the save dialog over the view's window while it shows; null when they
+     * chose none.
+     */
     private Path ask(ChatRoom room, ChatFile file) {
         String title = ChatFormat.fill(view.getModel().getTexts().getSaveFileTitleText(), file.getName());
-        Scene scene = view.getScene();
-        Window window = scene == null ? null : scene.getWindow();
         Optional<Path> chosen = chooser.choose(new PathChooser.Request(PathMode.SAVE, title,
-                startFolder(room.getSaveFolder()), safeName(file.getName()), List.of(), window));
+                startFolder(room.getSaveFolder()), safeName(file.getName()), List.of(), ChatFx.showingWindow(view)));
         return chosen == null ? null : chosen.orElse(null);
+    }
+
+    /** The platform's save dialog, modal to the request's owner; none without an owner, a window that shows. */
+    private static Optional<Path> platformDialog(PathChooser.Request request) {
+        return request.owner() == null ? Optional.empty() : PathChooser.standard().choose(request);
     }
 
     /** Where the save dialog starts: the room's folder while it is one, else the reader's Downloads, else their home. */

@@ -730,7 +730,7 @@ dependency.
   `CustomDialog`s, the room's settings a dialog in their look. All three open with `show()`, so
   nothing waits for the answer, and only while the component lies in a window that is showing. The
   save dialog and the choice of files to send are the platform's dialogs, modal to the view's
-  window.
+  window, and open only while it shows too.
 - **Texts and styling.** Every text the components show is a property of the model's `ChatTexts`
   with an English default, so a host translates the chat in one place
   (`model.getTexts().setChooseConversationText(...)`). A text with a value holds `{0}`, and `{1}`

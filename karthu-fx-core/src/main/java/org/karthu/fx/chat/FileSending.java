@@ -1,7 +1,6 @@
 package org.karthu.fx.chat;
 
 import javafx.geometry.Pos;
-import javafx.scene.Scene;
 import javafx.scene.control.Label;
 import javafx.scene.input.DragEvent;
 import javafx.scene.input.Dragboard;
@@ -21,7 +20,7 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.BiConsumer;
-import java.util.function.Function;
+import java.util.function.BiFunction;
 import java.util.stream.Collectors;
 
 /**
@@ -33,7 +32,7 @@ import java.util.stream.Collectors;
  *
  * <p>The drag event handlers on the view only unpack the dragged files and call {@link #dragOver(List)},
  * {@link #dragExited()} and {@link #drop(List)}, which hold the drop's behaviour; the paperclip calls
- * {@link #choose()}, which asks the chooser of {@link #setChooser(Function)}. They are package-private: the tests'
+ * {@link #choose()}, which asks the chooser of {@link #setChooser(BiFunction)}. They are package-private: the tests'
  * seam, since a test can neither make a drag gesture nor answer a file dialog.
  */
 final class FileSending {
@@ -47,8 +46,11 @@ final class FileSending {
     private final Label title = new Label();
     private final Label names = new Label();
     private final Label folders = new Label();
-    /** Asks the reader for the files to send, given the dialog's title; null or empty when they chose none. */
-    private Function<String, List<Path>> chooser = this::showChooser;
+    /**
+     * Asks the reader for the files to send, given the dialog's title and the showing window it is modal to, null for
+     * none; null or empty when they chose none.
+     */
+    private BiFunction<String, Window, List<Path>> chooser = FileSending::showChooser;
 
     FileSending(ChatView view) {
         this.view = view;
@@ -93,23 +95,28 @@ final class FileSending {
             return;
         }
         ChatRoom room = view.getModel().getOpenRoom();
-        List<Path> chosen = chooser.apply(ChatFormat.fill(texts.getSendFilesTitleText(), room.getTitle()));
+        List<Path> chosen = chooser.apply(ChatFormat.fill(texts.getSendFilesTitleText(), room.getTitle()),
+                ChatFx.showingWindow(view));
         if (chosen != null && !chosen.isEmpty()) {
             send(chosen);
         }
     }
 
     /** Replaces the dialog that asks for the files: the tests' seam, since a test cannot answer a file dialog. */
-    void setChooser(Function<String, List<Path>> chooser) {
+    void setChooser(BiFunction<String, Window, List<Path>> chooser) {
         this.chooser = chooser;
     }
 
-    /** The platform's dialog for several files, over the view's window. */
-    private List<Path> showChooser(String dialogTitle) {
+    /**
+     * The platform's dialog for several files, modal to the window; none without a window, as the chat's dialogs open
+     * only over a showing one.
+     */
+    private static List<Path> showChooser(String dialogTitle, Window window) {
+        if (window == null) {
+            return null;
+        }
         FileChooser dialog = new FileChooser();
         dialog.setTitle(dialogTitle);
-        Scene scene = view.getScene();
-        Window window = scene == null ? null : scene.getWindow();
         List<File> files = dialog.showOpenMultipleDialog(window);
         return files == null ? null : files.stream().map(File::toPath).toList();
     }

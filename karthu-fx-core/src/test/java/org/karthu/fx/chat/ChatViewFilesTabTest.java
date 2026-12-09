@@ -340,7 +340,7 @@ class ChatViewFilesTabTest {
         List<String> titles = new ArrayList<>();
         Path plan = Path.of("/home/lena/Plan.pdf");
         Path notes = Path.of("/home/lena/Notes.txt");
-        view.fileSending().setChooser(title -> {
+        view.fileSending().setChooser((title, owner) -> {
             titles.add(title);
             return List.of(plan, notes);
         });

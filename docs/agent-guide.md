@@ -163,7 +163,7 @@ Keep these; most mistakes come from breaking one of them.
 26. **The chat's dialogs open only in a window that shows.** The delete confirmation, a folder's
     name and the room's settings open with `show()` over the components' window, and not while the
     components lie in no showing window; the save dialog and the choice of files are the
-    platform's, modal to that window.
+    platform's, modal to that window, and open only while it shows too.
 
 ## 3. Which component for what
 

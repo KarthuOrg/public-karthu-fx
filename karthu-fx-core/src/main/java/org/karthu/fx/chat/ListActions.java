@@ -7,7 +7,6 @@ import javafx.event.EventTarget;
 import javafx.geometry.Bounds;
 import javafx.geometry.Point2D;
 import javafx.scene.Node;
-import javafx.scene.Scene;
 import javafx.scene.control.Button;
 import javafx.scene.control.ContextMenu;
 import javafx.scene.control.Menu;
@@ -274,9 +273,7 @@ final class ListActions {
         }
         menu.getItems().setAll(value instanceof ChatFolder folder ? folderEntries(folder)
                 : roomEntries(((ChatRoom) value).getId()));
-        Scene scene = list.getScene();
-        Window window = scene == null ? null : scene.getWindow();
-        if (window == null || !window.isShowing()) {
+        if (ChatFx.showingWindow(list) == null) {
             return;
         }
         if (event.isKeyboardTrigger()) {
@@ -419,8 +416,7 @@ final class ListActions {
      */
     void askName(String title, String name, Consumer<String> then) {
         ChatTexts texts = model.getTexts();
-        Scene scene = list.getScene();
-        Window window = scene == null ? null : scene.getWindow();
+        Window window = ChatFx.showingWindow(list);
         CustomDialog asked = new CustomDialog.Builder(DialogType.INPUT)
                 .owner(window)
                 .title(title)
@@ -435,7 +431,7 @@ final class ListActions {
         stage.addEventHandler(ActionEvent.ACTION, event -> answered(asked, then));
         stage.addEventHandler(WindowEvent.WINDOW_HIDDEN, event -> forget(asked));
         dialog = asked;
-        if (window != null && window.isShowing()) {
+        if (window != null) {
             asked.show();
         }
     }

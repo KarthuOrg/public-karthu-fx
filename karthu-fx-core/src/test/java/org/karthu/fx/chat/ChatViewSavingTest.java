@@ -3,6 +3,7 @@ package org.karthu.fx.chat;
 import javafx.css.PseudoClass;
 import javafx.scene.control.Button;
 import javafx.scene.layout.Region;
+import javafx.stage.Stage;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -16,6 +17,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
 
@@ -168,6 +170,26 @@ class ChatViewSavingTest {
         assertEquals("Plan.pdf", request.initialFileName());
         assertEquals(List.of(new Saved(plan, chosen)), host.saved);
         assertEquals(chosen.getParent(), room.getSaveFolder());
+    }
+
+    @Test
+    @DisplayName("the save dialog is asked with the view's window as owner only while it shows, as the chat's dialogs:"
+            + " in a window that does not show, or in none, without an owner, and the platform's dialog then opens"
+            + " nothing")
+    void saveDialogOnlyOverAShowingWindow() {
+        ChatTestHost host = new ChatTestHost();
+        ChatRoom room = host.direct(host.anna);
+        room.setSaveFolder(temp);
+        host.share(room, file("Plan.pdf", 1_000, "application/pdf", host.anna));
+        host.model.setOpenRoom(room);
+        ChatView view = laidOut(host.viewSavingFiles());
+        List<PathChooser.Request> asked = answering(view, Optional.empty());
+
+        save(card(view, "Plan.pdf")).fire();
+        new Stage().setScene(view.getScene());
+        save(card(view, "Plan.pdf")).fire();
+
+        assertEquals(Arrays.asList(null, null), asked.stream().map(PathChooser.Request::owner).toList());
     }
 
     @Test
