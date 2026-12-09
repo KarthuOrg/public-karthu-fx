@@ -286,11 +286,13 @@ class ChatViewSearchTest {
         texts.setCloseSearchText("Suche schließen");
         texts.setOlderMatchText("Älterer Treffer (Enter)");
         texts.setNewerMatchText("Neuerer Treffer (Umschalt+Enter)");
+        texts.setClearSearchText("Leeren");
 
         assertEquals("Im Gespräch suchen", search.getName());
         assertEquals("Gespräch", search.getContext().getName());
         search(view, "nothing");
         assertEquals("In diesem Gespräch suchen", field(view).getPromptText());
+        assertEquals("Leeren", field(view).getClearText());
         assertEquals("Keine Treffer", counter(view));
         assertEquals("Ältere Nachrichten durchsuchen", searchOlderButton(view).getText());
         assertEquals("Suche schließen", button(view, ".chat-search-close").getAccessibleText());

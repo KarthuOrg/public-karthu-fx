@@ -11,6 +11,7 @@ import org.kordamp.ikonli.bootstrapicons.BootstrapIcons;
 import org.kordamp.ikonli.javafx.FontIcon;
 
 import java.util.List;
+import java.util.Objects;
 
 /**
  * What a folder's row of the chat list shows: the folder's icon, open while the row's item is unfolded, its name,
@@ -76,7 +77,7 @@ final class FolderRow extends HBox {
         for (ChatRoom room : rooms) {
             countWatch.values(room.unreadCountProperty());
         }
-        countWatch.values(model.getTexts().unreadTextProperty());
+        countWatch.values(model.getTexts().unreadTextProperty(), model.getTexts().accessibleSeparatorTextProperty());
         fill();
     }
 
@@ -97,7 +98,9 @@ final class FolderRow extends HBox {
         }
         unread.setText(String.valueOf(sum));
         unread.setVisible(sum > 0);
-        setAccessibleText(sum > 0 ? name + ", " + ChatFormat.fill(model.getTexts().getUnreadText(), sum) : name);
+        ChatTexts texts = model.getTexts();
+        setAccessibleText(sum > 0 ? String.join(Objects.toString(texts.getAccessibleSeparatorText(), ""), name,
+                ChatFormat.fill(texts.getUnreadText(), sum)) : name);
     }
 
     /**

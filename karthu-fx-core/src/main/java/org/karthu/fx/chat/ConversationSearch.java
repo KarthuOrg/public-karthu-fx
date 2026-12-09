@@ -108,6 +108,7 @@ final class ConversationSearch {
         this.texts = view.getModel().getTexts();
         field = new Field();
         field.promptTextProperty().bind(texts.searchPromptTextProperty());
+        field.clearTextProperty().bind(texts.clearSearchTextProperty());
         field.setMaxWidth(FIELD_WIDTH);
         field.textProperty().addListener((observable, before, now) -> searchAgain());
         HBox.setHgrow(field, Priority.ALWAYS);

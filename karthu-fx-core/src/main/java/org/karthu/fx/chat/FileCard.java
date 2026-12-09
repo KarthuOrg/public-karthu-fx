@@ -182,6 +182,7 @@ final class FileCard extends HBox {
                 texts.transferMovingTextProperty(), texts.transferMovingWithoutTimeTextProperty(),
                 texts.transferWaitingForConnectionTextProperty(), texts.uploadCancelledTextProperty(),
                 texts.uploadFailedTextProperty());
+        watch.values(ChatFormat.formatTexts(texts));
         if (!upload) {
             watch.values(file.savedToProperty(), view.onSaveProperty(), view.onOpenFileProperty(),
                     view.onShowInFolderProperty(), texts.savedToTextProperty(), texts.saveFailedTextProperty());
@@ -207,17 +208,18 @@ final class FileCard extends HBox {
             case ChatTransfer.Moving moving -> {
                 progress = fraction(moving.done(), moving.total());
                 line = moving.timeLeft() == null
-                        ? ChatFormat.fill(texts.getTransferMovingWithoutTimeText(), ChatFormat.size(moving.done()),
-                        ChatFormat.size(moving.total()), ChatFormat.speed(moving.bytesPerSecond()))
-                        : ChatFormat.fill(texts.getTransferMovingText(), ChatFormat.size(moving.done()),
-                        ChatFormat.size(moving.total()), ChatFormat.speed(moving.bytesPerSecond()),
-                        ChatFormat.duration(moving.timeLeft()));
+                        ? ChatFormat.fill(texts.getTransferMovingWithoutTimeText(),
+                        ChatFormat.size(texts, moving.done()), ChatFormat.size(texts, moving.total()),
+                        ChatFormat.speed(texts, moving.bytesPerSecond()))
+                        : ChatFormat.fill(texts.getTransferMovingText(), ChatFormat.size(texts, moving.done()),
+                        ChatFormat.size(texts, moving.total()), ChatFormat.speed(texts, moving.bytesPerSecond()),
+                        ChatFormat.duration(texts, moving.timeLeft()));
                 canCancel = true;
             }
             case ChatTransfer.WaitingForConnection waiting -> {
                 progress = fraction(waiting.done(), waiting.total());
                 line = ChatFormat.fill(texts.getTransferWaitingForConnectionText(),
-                        ChatFormat.time(waiting.nextTry()));
+                        ChatFormat.time(texts, waiting.nextTry()));
                 why = waiting.reason();
                 canCancel = true;
             }
@@ -302,7 +304,7 @@ final class FileCard extends HBox {
 
     /** The file's size and type, or its size alone for a file without a type. */
     static String details(ChatFile file, ChatTexts texts) {
-        String size = ChatFormat.size(file.getSize());
+        String size = ChatFormat.size(texts, file.getSize());
         String type = file.getType();
         return type == null || type.isBlank() ? size : ChatFormat.fill(texts.getFileDetailsText(), size, type);
     }

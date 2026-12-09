@@ -197,6 +197,9 @@ class ChatListTest {
         anna.setUnreadCount(1);
         host.model.getTexts().setUnreadText("{0} ungelesen");
         assertEquals("Anna, Online, 1 ungelesen", row(list, "Anna").getAccessibleText());
+
+        host.model.getTexts().setAccessibleSeparatorText(" - ");
+        assertEquals("Anna - Online - 1 ungelesen", row(list, "Anna").getAccessibleText());
     }
 
     @Test
@@ -393,12 +396,18 @@ class ChatListTest {
         search(list, "xyz");
         assertEquals(List.of(), rows(list));
         assertEquals("No conversations found", shownText(list, ".navigation-tree-no-matches"));
+        assertEquals("Clear", searchInput(list).getClearText());
+        assertEquals("{0} of {1}", searchInput(list).getMatchCountFormat());
 
         host.model.getTexts().setSearchConversationsText("Unterhaltungen suchen");
         host.model.getTexts().setNoConversationsFoundText("Keine Unterhaltung gefunden");
+        host.model.getTexts().setClearSearchText("Leeren");
+        host.model.getTexts().setSearchCountText("{0} von {1}");
         relayOut(list);
         assertEquals("Unterhaltungen suchen", searchInput(list).getPromptText());
         assertEquals("Keine Unterhaltung gefunden", shownText(list, ".navigation-tree-no-matches"));
+        assertEquals("Leeren", searchInput(list).getClearText());
+        assertEquals("{0} von {1}", searchInput(list).getMatchCountFormat());
     }
 
     // --- The reader and the online switch -----------------------------------------------------------------------------

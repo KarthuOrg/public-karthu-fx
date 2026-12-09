@@ -735,8 +735,11 @@ dependency.
 - **Texts and styling.** Every text the components show is a property of the model's `ChatTexts`
   with an English default, so a host translates the chat in one place
   (`model.getTexts().setChooseConversationText(...)`). A text with a value holds `{0}`, and `{1}`
-  where there is a second, which the component fills; it formats the values itself, times in the
-  time zone of the reader's computer. Colours come from the theme's tokens, in both schemes; the
+  where there is a second, which the component fills; it formats the values itself, in the units
+  and patterns `ChatTexts` holds (`megabytesText`, `speedText`, `minutesSecondsText`,
+  `timeFormatText` and the others), times in the time zone of the reader's computer. The texts of
+  the Markdown view in a card (its menu, a code block's copy button, tasks and images) and the
+  search fields' *Clear* and counter are there too. Colours come from the theme's tokens, in both schemes; the
   avatars' eight colours and the initials' white are tokens of their own (`-fx-chat-avatar-1-color`
   to `-fx-chat-avatar-8-color`, `-fx-chat-avatar-text-color`), the same in both schemes, so that a
   person keeps their colour. The style classes (`chat-list`, `chat-view` and their parts) are listed

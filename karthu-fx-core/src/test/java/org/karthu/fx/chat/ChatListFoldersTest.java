@@ -181,6 +181,9 @@ class ChatListFoldersTest {
 
         host.model.getTexts().setUnreadText("{0} ungelesen");
         assertEquals("Home, 6 ungelesen", row(list, "Home").getAccessibleText());
+
+        host.model.getTexts().setAccessibleSeparatorText(": ");
+        assertEquals("Home: 6 ungelesen", row(list, "Home").getAccessibleText());
     }
 
     @Test

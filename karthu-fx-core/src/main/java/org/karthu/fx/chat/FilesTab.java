@@ -75,6 +75,8 @@ final class FilesTab extends VBox {
             new WeakListChangeListener<>(roomFilesListener);
     /** The files of the room shown, the host's list; null while no room is open. */
     private ObservableList<ChatFile> roomFiles;
+    /** Writes the table's sizes and times anew when their units or patterns change. */
+    private final Watch formatsWatch = new Watch(table::refresh);
 
     FilesTab(ChatView view) {
         this.view = view;
@@ -85,6 +87,7 @@ final class FilesTab extends VBox {
         toolbar.setAlignment(Pos.CENTER_LEFT);
         VBox.setVgrow(table, Priority.ALWAYS);
         getChildren().addAll(toolbar, table(), storageLine());
+        formatsWatch.values(ChatFormat.formatTexts(texts));
     }
 
     /** Shows the files of another room, or none, with the search emptied. */
@@ -130,6 +133,8 @@ final class FilesTab extends VBox {
     private SearchInput searchField() {
         search.getStyleClass().add("chat-files-search");
         search.promptTextProperty().bind(texts.searchFilesTextProperty());
+        search.clearTextProperty().bind(texts.clearSearchTextProperty());
+        search.matchCountFormatProperty().bind(texts.searchCountTextProperty());
         search.filter(found, ChatFile::getName);
         HBox.setHgrow(search, Priority.ALWAYS);
         return search;
@@ -171,10 +176,10 @@ final class FilesTab extends VBox {
                 SenderCell::new);
         TableColumn<ChatFile, ChatFile> date = column("chat-files-date", texts.fileDateColumnTextProperty(),
                 DATE_WIDTH, Comparator.comparing(ChatFile::getSharedAt),
-                () -> new TextCell(file -> ChatFormat.time(file.getSharedAt())));
+                () -> new TextCell(file -> ChatFormat.time(texts, file.getSharedAt())));
         TableColumn<ChatFile, ChatFile> size = column("chat-files-size", texts.fileSizeColumnTextProperty(),
                 SIZE_WIDTH, Comparator.comparingLong(ChatFile::getSize),
-                () -> new TextCell(file -> ChatFormat.size(file.getSize())));
+                () -> new TextCell(file -> ChatFormat.size(texts, file.getSize())));
         TableColumn<ChatFile, ChatFile> state = column("chat-files-state", texts.fileStateColumnTextProperty(),
                 STATE_WIDTH, Comparator.comparingInt(FilesTab::stateRank), StateCell::new);
         table.getColumns().setAll(List.of(name, sender, date, size, state));
@@ -238,9 +243,11 @@ final class FilesTab extends VBox {
         Label storage = new Label();
         storage.getStyleClass().add("chat-storage");
         storage.textProperty().bind(Bindings.createStringBinding(
-                () -> ChatFormat.fill(texts.getStorageText(), ChatFormat.size(Math.max(0, model.getStorageUsed())),
-                        ChatFormat.size(Math.max(0, model.getStorageLimit()))),
-                model.storageUsedProperty(), model.storageLimitProperty(), texts.storageTextProperty()));
+                () -> ChatFormat.fill(texts.getStorageText(),
+                        ChatFormat.size(texts, Math.max(0, model.getStorageUsed())),
+                        ChatFormat.size(texts, Math.max(0, model.getStorageLimit()))),
+                ChatFormat.formatTextsAnd(texts, model.storageUsedProperty(), model.storageLimitProperty(),
+                        texts.storageTextProperty())));
         storage.visibleProperty().bind(model.storageUsedProperty().greaterThanOrEqualTo(0)
                 .and(model.storageLimitProperty().greaterThanOrEqualTo(0)));
         storage.managedProperty().bind(storage.visibleProperty());

@@ -434,6 +434,38 @@ class ChatViewFilesTabTest {
         assertEquals(null, storage(view), "the line belongs to the tab Files");
     }
 
+    @Test
+    @DisplayName("the table's sizes and times, the storage line and the search take the units, the patterns and the"
+            + " search's texts of the model's texts, and follow their changes")
+    void unitsAndSearchTexts() {
+        ChatTestHost host = new ChatTestHost();
+        ChatRoom room = host.direct(host.anna);
+        room.getFiles().add(fileAt("Plan.pdf", 18_000_000, host.anna, today(9, 5)));
+        host.model.setOpenRoom(room);
+        host.model.setStorageUsed(12_000_000L);
+        host.model.setStorageLimit(50_000_000_000L);
+        ChatView view = laidOut(host.view());
+        showFiles(view);
+        ChatTexts texts = host.model.getTexts();
+        SearchInput search = search(view);
+        assertEquals("18 MB", text(row(view, "Plan.pdf"), ".chat-files-size"));
+        assertEquals("Clear", search.getClearText());
+        assertEquals("{0} of {1}", search.getMatchCountFormat());
+
+        texts.setMegabytesText("{0} Mo");
+        texts.setGigabytesText("{0} Go");
+        texts.setTimeFormatText("H.mm");
+        texts.setClearSearchText("Effacer");
+        texts.setSearchCountText("{0} sur {1}");
+        relayOut(view);
+
+        assertEquals("18 Mo", text(row(view, "Plan.pdf"), ".chat-files-size"));
+        assertEquals("9.05", text(row(view, "Plan.pdf"), ".chat-files-date"));
+        assertEquals("12 Mo of 50 Go used", storage(view));
+        assertEquals("Effacer", search.getClearText());
+        assertEquals("{0} sur {1}", search.getMatchCountFormat());
+    }
+
     // --- The host's side ---------------------------------------------------------------------------------------------
 
     /**

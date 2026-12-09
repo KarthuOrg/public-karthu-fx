@@ -1,32 +1,42 @@
 package org.karthu.fx.chat;
 
+import javafx.beans.Observable;
+import javafx.beans.value.ObservableValue;
+
 import java.math.RoundingMode;
 import java.text.NumberFormat;
+import java.time.DateTimeException;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.time.ZonedDateTime;
 import java.time.format.DateTimeFormatter;
+import java.util.Arrays;
 import java.util.Locale;
 import java.util.regex.Pattern;
 
 /**
  * How the chat writes what it shows: the texts of {@link ChatTexts} filled with their values, times, initials, the
  * colour of a person, whether a message holds a code block, and the sizes, speeds and durations of files and their
- * transfers. Every part of the chat that shows a size, a speed or a time formats it here.
+ * transfers. Every part of the chat that shows a size, a speed or a time formats it here, in the units and the patterns
+ * of the model's {@link ChatTexts}, and follows the {@linkplain #formatTexts(ChatTexts) texts} it reads.
  */
 final class ChatFormat {
 
     /** The number of avatar colours of the theme, {@code -fx-chat-avatar-1-color} and onward. */
     static final int AVATAR_COLOURS = 8;
 
+    /** The pattern of a time of today when the host's is none the formatter takes. */
     private static final DateTimeFormatter TIME = DateTimeFormatter.ofPattern("HH:mm");
+    /** The pattern of a time of another day when the host's is none the formatter takes. */
     private static final DateTimeFormatter DATE_TIME = DateTimeFormatter.ofPattern("d MMM yyyy, HH:mm");
     /** The opening line of a fenced code block: up to three spaces, then three backticks or tildes. */
     private static final Pattern FENCE = Pattern.compile("(?m)^ {0,3}(```|~~~)");
-    /** The units of a size, each a thousand of the one before. */
-    private static final String[] SIZE_UNITS = {"B", "KB", "MB", "GB", "TB", "PB"};
+    /** The number of units of a size, bytes to petabytes, each a thousand of the one before. */
+    private static final int SIZE_UNITS = 6;
+    private static final int SECONDS_PER_MINUTE = 60;
+    private static final int SECONDS_PER_HOUR = 3600;
     /** Below this value of its unit a size shows one decimal. */
     private static final double ONE_DECIMAL_BELOW = 9.95;
 
@@ -49,12 +59,47 @@ final class ChatFormat {
     }
 
     /**
-     * A time in the computer's time zone: the hour and minute for one of today, such as <i>14:32</i>, otherwise with
-     * its date, such as <i>4 Mar 2025, 18:30</i>.
+     * The texts of {@link ChatTexts} that the sizes, speeds, durations and times below are written in: the units and
+     * the patterns, for a binding or a watch that follows them.
      */
-    static String time(Instant instant) {
+    static ObservableValue<?>[] formatTexts(ChatTexts texts) {
+        return new ObservableValue<?>[] {texts.bytesTextProperty(), texts.kilobytesTextProperty(),
+                texts.megabytesTextProperty(), texts.gigabytesTextProperty(), texts.terabytesTextProperty(),
+                texts.petabytesTextProperty(), texts.speedTextProperty(), texts.secondsTextProperty(),
+                texts.minutesTextProperty(), texts.minutesSecondsTextProperty(), texts.hoursTextProperty(),
+                texts.hoursMinutesTextProperty(), texts.timeFormatTextProperty(), texts.dateTimeFormatTextProperty()};
+    }
+
+    /** The {@linkplain #formatTexts(ChatTexts) format texts} and the other values a binding follows. */
+    static Observable[] formatTextsAnd(ChatTexts texts, Observable... more) {
+        ObservableValue<?>[] formats = formatTexts(texts);
+        Observable[] all = Arrays.copyOf(formats, formats.length + more.length, Observable[].class);
+        System.arraycopy(more, 0, all, formats.length, more.length);
+        return all;
+    }
+
+    /**
+     * A time in the computer's time zone, in the patterns of the texts: the hour and minute for one of today, such as
+     * <i>14:32</i>, otherwise with its date, such as <i>4 Mar 2025, 18:30</i>. A pattern the formatter does not take
+     * writes the time in the default one.
+     */
+    static String time(ChatTexts texts, Instant instant) {
         ZonedDateTime time = instant.atZone(ZoneId.systemDefault());
-        return time.toLocalDate().equals(LocalDate.now()) ? TIME.format(time) : DATE_TIME.format(time);
+        return time.toLocalDate().equals(LocalDate.now())
+                ? format(time, texts.getTimeFormatText(), TIME)
+                : format(time, texts.getDateTimeFormatText(), DATE_TIME);
+    }
+
+    /** A time in the pattern, or in the default one when the formatter does not take the pattern or the time. */
+    private static String format(ZonedDateTime time, String pattern, DateTimeFormatter fallback) {
+        if (pattern != null) {
+            try {
+                return DateTimeFormatter.ofPattern(pattern).format(time);
+            } catch (IllegalArgumentException | DateTimeException refused) {
+                // The host's pattern is none the formatter takes: the default stands in.
+            }
+        }
+        return fallback.format(time);
     }
 
     /**
@@ -93,18 +138,18 @@ final class ChatFormat {
     // --- Sizes, speeds and durations ---------------------------------------------------------------------------------
 
     /**
-     * A size in bytes as a reader reads it, in steps of a thousand: <i>512 B</i>, <i>18 KB</i>, <i>4.8 MB</i>,
-     * <i>50 GB</i>. Below 10 of its unit with one decimal, which a whole number leaves out (<i>1 MB</i>), from 10 on
-     * whole; a size that would round to 1000 of its unit takes the next one. The decimal sign is the one of the
-     * computer's format locale.
+     * A size in bytes as a reader reads it, in steps of a thousand, in the units of the texts: <i>512 B</i>,
+     * <i>18 KB</i>, <i>4.8 MB</i>, <i>50 GB</i>. Below 10 of its unit with one decimal, which a whole number leaves out
+     * (<i>1 MB</i>), from 10 on whole; a size that would round to 1000 of its unit takes the next one. The decimal sign
+     * is the one of the computer's format locale.
      */
-    static String size(long bytes) {
+    static String size(ChatTexts texts, long bytes) {
         if (bytes < 1000) {
-            return bytes + " " + SIZE_UNITS[0];
+            return fill(texts.getBytesText(), bytes);
         }
         double value = bytes;
         int unit = 0;
-        while (unit < SIZE_UNITS.length - 1 && rounded(value) >= 1000) {
+        while (unit < SIZE_UNITS - 1 && rounded(value) >= 1000) {
             value /= 1000;
             unit++;
         }
@@ -112,7 +157,19 @@ final class ChatFormat {
         format.setGroupingUsed(false);
         format.setRoundingMode(RoundingMode.HALF_UP);
         format.setMaximumFractionDigits(value < ONE_DECIMAL_BELOW ? 1 : 0);
-        return format.format(value) + " " + SIZE_UNITS[unit];
+        return fill(unit(texts, unit), format.format(value));
+    }
+
+    /** The text of a size's unit, 0 bytes to 5 petabytes. */
+    private static String unit(ChatTexts texts, int unit) {
+        return switch (unit) {
+            case 0 -> texts.getBytesText();
+            case 1 -> texts.getKilobytesText();
+            case 2 -> texts.getMegabytesText();
+            case 3 -> texts.getGigabytesText();
+            case 4 -> texts.getTerabytesText();
+            default -> texts.getPetabytesText();
+        };
     }
 
     /** A value as {@link #size(long)} shows it, rounded to one decimal below 10, else whole. */
@@ -120,29 +177,33 @@ final class ChatFormat {
         return value < ONE_DECIMAL_BELOW ? Math.round(value * 10) / 10.0 : Math.round(value);
     }
 
-    /** A speed in bytes per second, as {@link #size(long)} shows a size, per second: <i>2.5 MB/s</i>. */
-    static String speed(double bytesPerSecond) {
-        return size(Math.round(bytesPerSecond)) + "/s";
+    /**
+     * A speed in bytes per second, as {@link #size(ChatTexts, long)} shows a size, per second in the text of a speed:
+     * <i>2.5 MB/s</i>.
+     */
+    static String speed(ChatTexts texts, double bytesPerSecond) {
+        return fill(texts.getSpeedText(), size(texts, Math.round(bytesPerSecond)));
     }
 
     /**
-     * A duration as a reader reads it, in whole seconds rounded up: <i>6 s</i> below a minute, <i>2 min 5 s</i> below an
-     * hour, else <i>1 h 4 min</i>; a part of none is left out, as in <i>2 min</i> and <i>1 h</i>. Nothing left or less
-     * is <i>0 s</i>.
+     * A duration as a reader reads it, in whole seconds rounded up, in the texts of a duration: <i>6 s</i> below a
+     * minute, <i>2 min 5 s</i> below an hour, else <i>1 h 4 min</i>; a part of none is left out, as in <i>2 min</i>
+     * and <i>1 h</i>. Nothing left or less is <i>0 s</i>.
      */
-    static String duration(Duration duration) {
+    static String duration(ChatTexts texts, Duration duration) {
         long millis = duration.isNegative() ? 0 : duration.toMillis();
         long seconds = (millis + 999) / 1000;
-        if (seconds < 60) {
-            return seconds + " s";
+        if (seconds < SECONDS_PER_MINUTE) {
+            return fill(texts.getSecondsText(), seconds);
         }
-        if (seconds < 3600) {
-            long minutes = seconds / 60;
-            long rest = seconds % 60;
-            return minutes + " min" + (rest == 0 ? "" : " " + rest + " s");
+        if (seconds < SECONDS_PER_HOUR) {
+            long minutes = seconds / SECONDS_PER_MINUTE;
+            long rest = seconds % SECONDS_PER_MINUTE;
+            return rest == 0 ? fill(texts.getMinutesText(), minutes)
+                    : fill(texts.getMinutesSecondsText(), minutes, rest);
         }
-        long hours = seconds / 3600;
-        long minutes = seconds % 3600 / 60;
-        return hours + " h" + (minutes == 0 ? "" : " " + minutes + " min");
+        long hours = seconds / SECONDS_PER_HOUR;
+        long minutes = seconds % SECONDS_PER_HOUR / SECONDS_PER_MINUTE;
+        return minutes == 0 ? fill(texts.getHoursText(), hours) : fill(texts.getHoursMinutesText(), hours, minutes);
     }
 }

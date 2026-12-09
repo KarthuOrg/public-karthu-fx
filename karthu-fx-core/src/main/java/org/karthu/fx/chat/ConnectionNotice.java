@@ -24,8 +24,9 @@ final class ConnectionNotice extends Label {
                 model.connectionProperty()));
         setGraphic(icon);
         textProperty().bind(Bindings.createStringBinding(() -> text(model.getConnection(), texts),
-                model.connectionProperty(), texts.reconnectingTextProperty(), texts.notConnectedTextProperty(),
-                texts.waitingForConfirmationTextProperty(), texts.stoppedTextProperty()));
+                ChatFormat.formatTextsAnd(texts, model.connectionProperty(), texts.reconnectingTextProperty(),
+                        texts.notConnectedTextProperty(), texts.waitingForConfirmationTextProperty(),
+                        texts.stoppedTextProperty())));
         visibleProperty().bind(Bindings.createBooleanBinding(() -> !model.getConnection().isConnected(),
                 model.connectionProperty()));
         managedProperty().bind(visibleProperty());
@@ -35,7 +36,8 @@ final class ConnectionNotice extends Label {
     private static String text(ChatConnection connection, ChatTexts texts) {
         return switch (connection.getState()) {
             case CONNECTED -> "";
-            case RECONNECTING -> ChatFormat.fill(texts.getReconnectingText(), ChatFormat.time(connection.getNextTry()),
+            case RECONNECTING -> ChatFormat.fill(texts.getReconnectingText(),
+                    ChatFormat.time(texts, connection.getNextTry()),
                     connection.getReason()).strip();
             case NOT_CONNECTED -> texts.getNotConnectedText();
             case WAITING_FOR_CONFIRMATION -> texts.getWaitingForConfirmationText();

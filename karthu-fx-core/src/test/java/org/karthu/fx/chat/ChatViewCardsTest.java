@@ -10,7 +10,10 @@ import javafx.scene.shape.Shape;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.karthu.fx.markdown.MarkdownView;
 
+import java.time.ZoneId;
+import java.time.ZonedDateTime;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
@@ -342,6 +345,78 @@ class ChatViewCardsTest {
         assertEquals("Unchecked", shownText(card(view, "Doubtful"), ".chat-not-verified"));
         assertEquals("anna: Anna Keller",
                 ((Label) shownNode(card(view, "Doubtful"), ".chat-name")).getTooltip().getText());
+    }
+
+    @Test
+    @DisplayName("a card's text, a Markdown view, takes its texts from the model's texts and follows their changes:"
+            + " the menu entries, a code block's copy button, the tasks and the images")
+    void markdownTexts() {
+        ChatTestHost host = new ChatTestHost();
+        ChatRoom room = host.direct(host.anna);
+        host.write(room, host.anna, CODE);
+        host.model.setOpenRoom(room);
+        ChatView view = laidOut(host.view());
+        ChatTexts texts = host.model.getTexts();
+        MarkdownView text = (MarkdownView) shownNode(card(view, cardTexts(view).getFirst()), ".chat-text");
+
+        assertEquals(List.of("Copy", "Copy with header", "Select column", "Copy code", "Open", "Done",
+                "Image not found", "Image format not supported", "Image too large", "Open image", "Fit", "100%",
+                "Copy image", "Save as..."), markdownTexts(text));
+
+        texts.setCopyText("Kopieren");
+        texts.setCopyWithHeaderText("Mit Kopfzeile kopieren");
+        texts.setSelectColumnText("Spalte auswählen");
+        texts.setCopyCodeText("Code kopieren");
+        texts.setTaskOpenText("Offen");
+        texts.setTaskDoneText("Erledigt");
+        texts.setImageMissingText("Bild nicht gefunden");
+        texts.setImageUnsupportedText("Bildformat nicht unterstützt");
+        texts.setImageTooLargeText("Bild zu groß");
+        texts.setOpenImageText("Bild öffnen");
+        texts.setFitImageText("Einpassen");
+        texts.setActualImageSizeText("Originalgröße");
+        texts.setCopyImageText("Bild kopieren");
+        texts.setSaveImageText("Speichern unter ...");
+
+        assertEquals(List.of("Kopieren", "Mit Kopfzeile kopieren", "Spalte auswählen", "Code kopieren", "Offen",
+                "Erledigt", "Bild nicht gefunden", "Bildformat nicht unterstützt", "Bild zu groß", "Bild öffnen",
+                "Einpassen", "Originalgröße", "Bild kopieren", "Speichern unter ..."), markdownTexts(text));
+    }
+
+    /** The texts a card's Markdown view shows, in the order of ChatTexts' section <i>A message's text</i>. */
+    private static List<String> markdownTexts(MarkdownView text) {
+        return List.of(text.getCopyText(), text.getCopyWithHeaderText(), text.getSelectColumnText(),
+                text.getCopyCodeText(), text.getTaskOpenText(), text.getTaskDoneText(), text.getImageMissingText(),
+                text.getImageUnsupportedText(), text.getImageTooLargeText(), text.getOpenImageText(),
+                text.getFitImageText(), text.getActualImageSizeText(), text.getCopyImageText(),
+                text.getSaveImageText());
+    }
+
+    @Test
+    @DisplayName("a card's time follows the patterns of the model's texts: a time of today and one of another day")
+    void timePatterns() {
+        ChatTestHost host = new ChatTestHost();
+        ChatRoom room = host.direct(host.anna);
+        host.write(room, host.anna, "Long ago", ZonedDateTime.of(2025, 3, 4, 18, 30, 0, 0,
+                ZoneId.systemDefault()).toInstant());
+        host.write(room, host.anna, "Today", ChatTestHost.today(9, 5));
+        host.model.setOpenRoom(room);
+        ChatView view = laidOut(host.view());
+        ChatTexts texts = host.model.getTexts();
+
+        assertEquals("09:05", shownText(card(view, "Today"), ".chat-time"));
+
+        texts.setTimeFormatText("H.mm 'Uhr'");
+        texts.setDateTimeFormatText("dd.MM.yyyy, H.mm");
+        relayOut(view);
+
+        assertEquals("9.05 Uhr", shownText(card(view, "Today"), ".chat-time"));
+        assertEquals("04.03.2025, 18.30", shownText(card(view, "Long ago"), ".chat-time"));
+
+        texts.setTimeFormatText("not a pattern {");
+        relayOut(view);
+
+        assertEquals("09:05", shownText(card(view, "Today"), ".chat-time"), "a pattern the formatter refuses");
     }
 
     @Test

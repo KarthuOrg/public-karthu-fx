@@ -1,5 +1,6 @@
 package org.karthu.fx.chat;
 
+import javafx.beans.binding.Bindings;
 import javafx.css.PseudoClass;
 import javafx.geometry.Orientation;
 import javafx.geometry.Pos;
@@ -46,7 +47,9 @@ final class UploadCard extends Region {
         name.textProperty().bind(file.getSender().displayNameProperty());
         time.getStyleClass().add("chat-time");
         time.setMinWidth(USE_PREF_SIZE);
-        time.setText(ChatFormat.time(file.getSharedAt()));
+        ChatTexts texts = view.getModel().getTexts();
+        time.textProperty().bind(Bindings.createStringBinding(() -> ChatFormat.time(texts, file.getSharedAt()),
+                ChatFormat.formatTexts(texts)));
         header.getStyleClass().add("chat-card-header");
         header.setAlignment(Pos.BASELINE_RIGHT);
         header.getChildren().addAll(time, name);

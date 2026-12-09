@@ -9,8 +9,10 @@ import javafx.beans.property.StringProperty;
  * one, shared by its components; a change shows at once.
  *
  * <p>A text with a value holds {@code {0}}, and {@code {1}} where there is a second, which the component replaces
- * with the value, as the side bar does with its badge's text. The component formats the values itself, times in the
- * time zone of the reader's computer.
+ * with the value, as the side bar does with its badge's text. The component formats the values itself, in the units
+ * and patterns of these texts (sizes, speeds, durations, times), times in the time zone of the reader's computer. The
+ * texts of the Markdown view in a message's card, its menu entries, the copy button of a code block, the tasks and
+ * the images, are here too, and so are the clear button and the counter of the chat's search fields.
  *
  * @since 1.1.0-RC3
  */
@@ -246,6 +248,43 @@ public final class ChatTexts {
                     "This device waits for the admin's confirmation.");
     private final StringProperty stoppedText =
             new SimpleStringProperty(this, "stoppedText", "The messages stopped coming: {0}");
+    private final StringProperty accessibleSeparatorText =
+            new SimpleStringProperty(this, "accessibleSeparatorText", ", ");
+    private final StringProperty clearSearchText = new SimpleStringProperty(this, "clearSearchText", "Clear");
+    private final StringProperty copyText = new SimpleStringProperty(this, "copyText", "Copy");
+    private final StringProperty copyWithHeaderText =
+            new SimpleStringProperty(this, "copyWithHeaderText", "Copy with header");
+    private final StringProperty selectColumnText = new SimpleStringProperty(this, "selectColumnText", "Select column");
+    private final StringProperty copyCodeText = new SimpleStringProperty(this, "copyCodeText", "Copy code");
+    private final StringProperty taskOpenText = new SimpleStringProperty(this, "taskOpenText", "Open");
+    private final StringProperty taskDoneText = new SimpleStringProperty(this, "taskDoneText", "Done");
+    private final StringProperty imageMissingText =
+            new SimpleStringProperty(this, "imageMissingText", "Image not found");
+    private final StringProperty imageUnsupportedText =
+            new SimpleStringProperty(this, "imageUnsupportedText", "Image format not supported");
+    private final StringProperty imageTooLargeText =
+            new SimpleStringProperty(this, "imageTooLargeText", "Image too large");
+    private final StringProperty openImageText = new SimpleStringProperty(this, "openImageText", "Open image");
+    private final StringProperty fitImageText = new SimpleStringProperty(this, "fitImageText", "Fit");
+    private final StringProperty actualImageSizeText = new SimpleStringProperty(this, "actualImageSizeText", "100%");
+    private final StringProperty copyImageText = new SimpleStringProperty(this, "copyImageText", "Copy image");
+    private final StringProperty saveImageText = new SimpleStringProperty(this, "saveImageText", "Save as...");
+    private final StringProperty bytesText = new SimpleStringProperty(this, "bytesText", "{0} B");
+    private final StringProperty kilobytesText = new SimpleStringProperty(this, "kilobytesText", "{0} KB");
+    private final StringProperty megabytesText = new SimpleStringProperty(this, "megabytesText", "{0} MB");
+    private final StringProperty gigabytesText = new SimpleStringProperty(this, "gigabytesText", "{0} GB");
+    private final StringProperty terabytesText = new SimpleStringProperty(this, "terabytesText", "{0} TB");
+    private final StringProperty petabytesText = new SimpleStringProperty(this, "petabytesText", "{0} PB");
+    private final StringProperty speedText = new SimpleStringProperty(this, "speedText", "{0}/s");
+    private final StringProperty secondsText = new SimpleStringProperty(this, "secondsText", "{0} s");
+    private final StringProperty minutesText = new SimpleStringProperty(this, "minutesText", "{0} min");
+    private final StringProperty minutesSecondsText =
+            new SimpleStringProperty(this, "minutesSecondsText", "{0} min {1} s");
+    private final StringProperty hoursText = new SimpleStringProperty(this, "hoursText", "{0} h");
+    private final StringProperty hoursMinutesText = new SimpleStringProperty(this, "hoursMinutesText", "{0} h {1} min");
+    private final StringProperty timeFormatText = new SimpleStringProperty(this, "timeFormatText", "HH:mm");
+    private final StringProperty dateTimeFormatText =
+            new SimpleStringProperty(this, "dateTimeFormatText", "d MMM yyyy, HH:mm");
 
     /**
      * Created by the {@link ChatModel}, which holds the texts of its components.
@@ -376,6 +415,37 @@ public final class ChatTexts {
      */
     public void setUnreadText(String text) {
         unreadText.set(text);
+    }
+
+    /**
+     * What a screen reader hears between the parts of a row of the list, such as a room's title, <i>Online</i> and <i>3
+     * unread</i>, or a folder's name and its unread sum: a comma and a space by default.
+     *
+     * @return the property of the text
+     * @since 1.1.0-RC3
+     */
+    public StringProperty accessibleSeparatorTextProperty() {
+        return accessibleSeparatorText;
+    }
+
+    /**
+     * Returns what a screen reader hears between the parts of a row.
+     *
+     * @return the text
+     * @since 1.1.0-RC3
+     */
+    public String getAccessibleSeparatorText() {
+        return accessibleSeparatorText.get();
+    }
+
+    /**
+     * Sets what a screen reader hears between the parts of a row.
+     *
+     * @param text the text
+     * @since 1.1.0-RC3
+     */
+    public void setAccessibleSeparatorText(String text) {
+        accessibleSeparatorText.set(text);
     }
 
     // --- The list's folders ------------------------------------------------------------------------------------------
@@ -1182,8 +1252,9 @@ public final class ChatTexts {
     }
 
     /**
-     * The counter of the search, <i>{0} of {1}</i> by default: {@code {0}} the number of the current match, counted
-     * from the newest, {@code {1}} the number of matches in the loaded messages.
+     * The counter of the searches, <i>{0} of {1}</i> by default: in the conversation's search {@code {0}} the number
+     * of the current match, counted from the newest, {@code {1}} the number of matches in the loaded messages; in the
+     * list's search and the search of the tab <i>Files</i> {@code {0}} the rows that match, {@code {1}} all rows.
      *
      * @return the property of the text
      * @since 1.1.0-RC3
@@ -1193,9 +1264,10 @@ public final class ChatTexts {
     }
 
     /**
-     * Returns the counter of the search.
+     * Returns the counter of the searches.
      *
-     * @return the text
+     * @return the text, {@code {0}} the current match or the matching rows, {@code {1}} the number of matches or all
+     *         rows
      * @since 1.1.0-RC3
      */
     public String getSearchCountText() {
@@ -1203,13 +1275,45 @@ public final class ChatTexts {
     }
 
     /**
-     * Sets the counter of the search.
+     * Sets the counter of the searches.
      *
-     * @param text the text, {@code {0}} the current match, {@code {1}} the number of matches
+     * @param text the text, {@code {0}} the current match or the matching rows, {@code {1}} the number of matches or
+     *             all rows
      * @since 1.1.0-RC3
      */
     public void setSearchCountText(String text) {
         searchCountText.set(text);
+    }
+
+    /**
+     * The tooltip and accessible text of the clear button in the list's search, the conversation's search and the
+     * search of the tab <i>Files</i>, <i>Clear</i> by default.
+     *
+     * @return the property of the text
+     * @since 1.1.0-RC3
+     */
+    public StringProperty clearSearchTextProperty() {
+        return clearSearchText;
+    }
+
+    /**
+     * Returns the tooltip of a search field's clear button.
+     *
+     * @return the text
+     * @since 1.1.0-RC3
+     */
+    public String getClearSearchText() {
+        return clearSearchText.get();
+    }
+
+    /**
+     * Sets the tooltip of a search field's clear button.
+     *
+     * @param text the text
+     * @since 1.1.0-RC3
+     */
+    public void setClearSearchText(String text) {
+        clearSearchText.set(text);
     }
 
     /**
@@ -1582,6 +1686,441 @@ public final class ChatTexts {
      */
     public void setNotVerifiedText(String text) {
         notVerifiedText.set(text);
+    }
+
+    // --- A message's text --------------------------------------------------------------------------------------------
+
+    /**
+     * The entry of a message's context menu that copies the selected part of its text, or of a table in it the selected
+     * cells, <i>Copy</i> by default.
+     *
+     * @return the property of the text
+     * @since 1.1.0-RC3
+     */
+    public StringProperty copyTextProperty() {
+        return copyText;
+    }
+
+    /**
+     * Returns the entry <i>Copy</i> of a message's context menu.
+     *
+     * @return the text
+     * @since 1.1.0-RC3
+     */
+    public String getCopyText() {
+        return copyText.get();
+    }
+
+    /**
+     * Sets the entry <i>Copy</i> of a message's context menu.
+     *
+     * @param text the text
+     * @since 1.1.0-RC3
+     */
+    public void setCopyText(String text) {
+        copyText.set(text);
+    }
+
+    /**
+     * The entry of the context menu of a table in a message's text that copies the selected cells with a first line of
+     * the columns' titles, <i>Copy with header</i> by default.
+     *
+     * @return the property of the text
+     * @since 1.1.0-RC3
+     */
+    public StringProperty copyWithHeaderTextProperty() {
+        return copyWithHeaderText;
+    }
+
+    /**
+     * Returns the entry <i>Copy with header</i> of a table's context menu.
+     *
+     * @return the text
+     * @since 1.1.0-RC3
+     */
+    public String getCopyWithHeaderText() {
+        return copyWithHeaderText.get();
+    }
+
+    /**
+     * Sets the entry <i>Copy with header</i> of a table's context menu.
+     *
+     * @param text the text
+     * @since 1.1.0-RC3
+     */
+    public void setCopyWithHeaderText(String text) {
+        copyWithHeaderText.set(text);
+    }
+
+    /**
+     * The entry of the context menu of a table in a message's text that selects the column the menu was opened on,
+     * <i>Select column</i> by default.
+     *
+     * @return the property of the text
+     * @since 1.1.0-RC3
+     */
+    public StringProperty selectColumnTextProperty() {
+        return selectColumnText;
+    }
+
+    /**
+     * Returns the entry <i>Select column</i> of a table's context menu.
+     *
+     * @return the text
+     * @since 1.1.0-RC3
+     */
+    public String getSelectColumnText() {
+        return selectColumnText.get();
+    }
+
+    /**
+     * Sets the entry <i>Select column</i> of a table's context menu.
+     *
+     * @param text the text
+     * @since 1.1.0-RC3
+     */
+    public void setSelectColumnText(String text) {
+        selectColumnText.set(text);
+    }
+
+    /**
+     * The tooltip and accessible text of the copy button of a code block in a message's text, <i>Copy code</i> by
+     * default.
+     *
+     * @return the property of the text
+     * @since 1.1.0-RC3
+     */
+    public StringProperty copyCodeTextProperty() {
+        return copyCodeText;
+    }
+
+    /**
+     * Returns the tooltip of a code block's copy button.
+     *
+     * @return the text
+     * @since 1.1.0-RC3
+     */
+    public String getCopyCodeText() {
+        return copyCodeText.get();
+    }
+
+    /**
+     * Sets the tooltip of a code block's copy button.
+     *
+     * @param text the text
+     * @since 1.1.0-RC3
+     */
+    public void setCopyCodeText(String text) {
+        copyCodeText.set(text);
+    }
+
+    /**
+     * How the check box of an open task in a message's text names its state, as its tooltip and accessible text,
+     * <i>Open</i> by default.
+     *
+     * @return the property of the text
+     * @since 1.1.0-RC3
+     */
+    public StringProperty taskOpenTextProperty() {
+        return taskOpenText;
+    }
+
+    /**
+     * Returns how an open task names its state.
+     *
+     * @return the text
+     * @since 1.1.0-RC3
+     */
+    public String getTaskOpenText() {
+        return taskOpenText.get();
+    }
+
+    /**
+     * Sets how an open task names its state.
+     *
+     * @param text the text
+     * @since 1.1.0-RC3
+     */
+    public void setTaskOpenText(String text) {
+        taskOpenText.set(text);
+    }
+
+    /**
+     * How the check box of a done task in a message's text names its state, as its tooltip and accessible text,
+     * <i>Done</i> by default.
+     *
+     * @return the property of the text
+     * @since 1.1.0-RC3
+     */
+    public StringProperty taskDoneTextProperty() {
+        return taskDoneText;
+    }
+
+    /**
+     * Returns how a done task names its state.
+     *
+     * @return the text
+     * @since 1.1.0-RC3
+     */
+    public String getTaskDoneText() {
+        return taskDoneText.get();
+    }
+
+    /**
+     * Sets how a done task names its state.
+     *
+     * @param text the text
+     * @since 1.1.0-RC3
+     */
+    public void setTaskDoneText(String text) {
+        taskDoneText.set(text);
+    }
+
+    /**
+     * The note of the box of an image in a message's text that is not found, and of its window, <i>Image not found</i>
+     * by default.
+     *
+     * @return the property of the text
+     * @since 1.1.0-RC3
+     */
+    public StringProperty imageMissingTextProperty() {
+        return imageMissingText;
+    }
+
+    /**
+     * Returns the note of an image that is not found.
+     *
+     * @return the text
+     * @since 1.1.0-RC3
+     */
+    public String getImageMissingText() {
+        return imageMissingText.get();
+    }
+
+    /**
+     * Sets the note of an image that is not found.
+     *
+     * @param text the text
+     * @since 1.1.0-RC3
+     */
+    public void setImageMissingText(String text) {
+        imageMissingText.set(text);
+    }
+
+    /**
+     * The note of the box of an image in a message's text that the view cannot decode, and of its window, <i>Image
+     * format not supported</i> by default.
+     *
+     * @return the property of the text
+     * @since 1.1.0-RC3
+     */
+    public StringProperty imageUnsupportedTextProperty() {
+        return imageUnsupportedText;
+    }
+
+    /**
+     * Returns the note of an image the view cannot decode.
+     *
+     * @return the text
+     * @since 1.1.0-RC3
+     */
+    public String getImageUnsupportedText() {
+        return imageUnsupportedText.get();
+    }
+
+    /**
+     * Sets the note of an image the view cannot decode.
+     *
+     * @param text the text
+     * @since 1.1.0-RC3
+     */
+    public void setImageUnsupportedText(String text) {
+        imageUnsupportedText.set(text);
+    }
+
+    /**
+     * The note of the box of an image in a message's text above the size limit, and of its window, <i>Image too
+     * large</i> by default.
+     *
+     * @return the property of the text
+     * @since 1.1.0-RC3
+     */
+    public StringProperty imageTooLargeTextProperty() {
+        return imageTooLargeText;
+    }
+
+    /**
+     * Returns the note of an image above the size limit.
+     *
+     * @return the text
+     * @since 1.1.0-RC3
+     */
+    public String getImageTooLargeText() {
+        return imageTooLargeText.get();
+    }
+
+    /**
+     * Sets the note of an image above the size limit.
+     *
+     * @param text the text
+     * @since 1.1.0-RC3
+     */
+    public void setImageTooLargeText(String text) {
+        imageTooLargeText.set(text);
+    }
+
+    /**
+     * The tooltip and accessible text of the open button of an image in a message's text and the entry of its context
+     * menu, which open the image at full size in a window, <i>Open image</i> by default.
+     *
+     * @return the property of the text
+     * @since 1.1.0-RC3
+     */
+    public StringProperty openImageTextProperty() {
+        return openImageText;
+    }
+
+    /**
+     * Returns the text that opens an image in its window.
+     *
+     * @return the text
+     * @since 1.1.0-RC3
+     */
+    public String getOpenImageText() {
+        return openImageText.get();
+    }
+
+    /**
+     * Sets the text that opens an image in its window.
+     *
+     * @param text the text
+     * @since 1.1.0-RC3
+     */
+    public void setOpenImageText(String text) {
+        openImageText.set(text);
+    }
+
+    /**
+     * The button of the window of an image in a message's text that fits the image into the window, <i>Fit</i> by
+     * default.
+     *
+     * @return the property of the text
+     * @since 1.1.0-RC3
+     */
+    public StringProperty fitImageTextProperty() {
+        return fitImageText;
+    }
+
+    /**
+     * Returns the button of the image window that fits the image.
+     *
+     * @return the text
+     * @since 1.1.0-RC3
+     */
+    public String getFitImageText() {
+        return fitImageText.get();
+    }
+
+    /**
+     * Sets the button of the image window that fits the image.
+     *
+     * @param text the text
+     * @since 1.1.0-RC3
+     */
+    public void setFitImageText(String text) {
+        fitImageText.set(text);
+    }
+
+    /**
+     * The button of the window of an image in a message's text that shows the image at its actual size, <i>100%</i> by
+     * default.
+     *
+     * @return the property of the text
+     * @since 1.1.0-RC3
+     */
+    public StringProperty actualImageSizeTextProperty() {
+        return actualImageSizeText;
+    }
+
+    /**
+     * Returns the button of the image window that shows the actual size.
+     *
+     * @return the text
+     * @since 1.1.0-RC3
+     */
+    public String getActualImageSizeText() {
+        return actualImageSizeText.get();
+    }
+
+    /**
+     * Sets the button of the image window that shows the actual size.
+     *
+     * @param text the text
+     * @since 1.1.0-RC3
+     */
+    public void setActualImageSizeText(String text) {
+        actualImageSizeText.set(text);
+    }
+
+    /**
+     * The button of the window of an image in a message's text that copies the image, <i>Copy image</i> by default.
+     *
+     * @return the property of the text
+     * @since 1.1.0-RC3
+     */
+    public StringProperty copyImageTextProperty() {
+        return copyImageText;
+    }
+
+    /**
+     * Returns the button of the image window that copies the image.
+     *
+     * @return the text
+     * @since 1.1.0-RC3
+     */
+    public String getCopyImageText() {
+        return copyImageText.get();
+    }
+
+    /**
+     * Sets the button of the image window that copies the image.
+     *
+     * @param text the text
+     * @since 1.1.0-RC3
+     */
+    public void setCopyImageText(String text) {
+        copyImageText.set(text);
+    }
+
+    /**
+     * The button of the window of an image in a message's text that saves the image to a file, also the title of the
+     * file chooser and of the dialog of an error, <i>Save as...</i> by default.
+     *
+     * @return the property of the text
+     * @since 1.1.0-RC3
+     */
+    public StringProperty saveImageTextProperty() {
+        return saveImageText;
+    }
+
+    /**
+     * Returns the button of the image window that saves the image.
+     *
+     * @return the text
+     * @since 1.1.0-RC3
+     */
+    public String getSaveImageText() {
+        return saveImageText.get();
+    }
+
+    /**
+     * Sets the button of the image window that saves the image.
+     *
+     * @param text the text
+     * @since 1.1.0-RC3
+     */
+    public void setSaveImageText(String text) {
+        saveImageText.set(text);
     }
 
     // --- Deleting and copying a message ------------------------------------------------------------------------------
@@ -3635,6 +4174,439 @@ public final class ChatTexts {
      */
     public void setCancelSettingsText(String text) {
         cancelSettingsText.set(text);
+    }
+
+    // --- Sizes, speeds, durations and times --------------------------------------------------------------------------
+
+    /**
+     * A size below a kilobyte, <i>{0} B</i> by default: {@code {0}} the number of bytes, such as <i>512</i>.
+     *
+     * @return the property of the text
+     * @since 1.1.0-RC3
+     */
+    public StringProperty bytesTextProperty() {
+        return bytesText;
+    }
+
+    /**
+     * Returns a size below a kilobyte.
+     *
+     * @return the text, {@code {0}} the number of bytes
+     * @since 1.1.0-RC3
+     */
+    public String getBytesText() {
+        return bytesText.get();
+    }
+
+    /**
+     * Sets a size below a kilobyte.
+     *
+     * @param text the text, {@code {0}} the number of bytes
+     * @since 1.1.0-RC3
+     */
+    public void setBytesText(String text) {
+        bytesText.set(text);
+    }
+
+    /**
+     * A size in kilobytes, a thousand bytes each, <i>{0} KB</i> by default: {@code {0}} the number, with one decimal
+     * below 10, such as <i>4.8</i> or <i>18</i>.
+     *
+     * @return the property of the text
+     * @since 1.1.0-RC3
+     */
+    public StringProperty kilobytesTextProperty() {
+        return kilobytesText;
+    }
+
+    /**
+     * Returns a size in kilobytes.
+     *
+     * @return the text, {@code {0}} the number of kilobytes
+     * @since 1.1.0-RC3
+     */
+    public String getKilobytesText() {
+        return kilobytesText.get();
+    }
+
+    /**
+     * Sets a size in kilobytes.
+     *
+     * @param text the text, {@code {0}} the number of kilobytes
+     * @since 1.1.0-RC3
+     */
+    public void setKilobytesText(String text) {
+        kilobytesText.set(text);
+    }
+
+    /**
+     * A size in megabytes, a thousand kilobytes each, <i>{0} MB</i> by default: {@code {0}} the number, with one
+     * decimal below 10.
+     *
+     * @return the property of the text
+     * @since 1.1.0-RC3
+     */
+    public StringProperty megabytesTextProperty() {
+        return megabytesText;
+    }
+
+    /**
+     * Returns a size in megabytes.
+     *
+     * @return the text, {@code {0}} the number of megabytes
+     * @since 1.1.0-RC3
+     */
+    public String getMegabytesText() {
+        return megabytesText.get();
+    }
+
+    /**
+     * Sets a size in megabytes.
+     *
+     * @param text the text, {@code {0}} the number of megabytes
+     * @since 1.1.0-RC3
+     */
+    public void setMegabytesText(String text) {
+        megabytesText.set(text);
+    }
+
+    /**
+     * A size in gigabytes, a thousand megabytes each, <i>{0} GB</i> by default: {@code {0}} the number, with one
+     * decimal below 10.
+     *
+     * @return the property of the text
+     * @since 1.1.0-RC3
+     */
+    public StringProperty gigabytesTextProperty() {
+        return gigabytesText;
+    }
+
+    /**
+     * Returns a size in gigabytes.
+     *
+     * @return the text, {@code {0}} the number of gigabytes
+     * @since 1.1.0-RC3
+     */
+    public String getGigabytesText() {
+        return gigabytesText.get();
+    }
+
+    /**
+     * Sets a size in gigabytes.
+     *
+     * @param text the text, {@code {0}} the number of gigabytes
+     * @since 1.1.0-RC3
+     */
+    public void setGigabytesText(String text) {
+        gigabytesText.set(text);
+    }
+
+    /**
+     * A size in terabytes, a thousand gigabytes each, <i>{0} TB</i> by default: {@code {0}} the number, with one
+     * decimal below 10.
+     *
+     * @return the property of the text
+     * @since 1.1.0-RC3
+     */
+    public StringProperty terabytesTextProperty() {
+        return terabytesText;
+    }
+
+    /**
+     * Returns a size in terabytes.
+     *
+     * @return the text, {@code {0}} the number of terabytes
+     * @since 1.1.0-RC3
+     */
+    public String getTerabytesText() {
+        return terabytesText.get();
+    }
+
+    /**
+     * Sets a size in terabytes.
+     *
+     * @param text the text, {@code {0}} the number of terabytes
+     * @since 1.1.0-RC3
+     */
+    public void setTerabytesText(String text) {
+        terabytesText.set(text);
+    }
+
+    /**
+     * A size in petabytes, a thousand terabytes each, <i>{0} PB</i> by default: {@code {0}} the number, with one
+     * decimal below 10.
+     *
+     * @return the property of the text
+     * @since 1.1.0-RC3
+     */
+    public StringProperty petabytesTextProperty() {
+        return petabytesText;
+    }
+
+    /**
+     * Returns a size in petabytes.
+     *
+     * @return the text, {@code {0}} the number of petabytes
+     * @since 1.1.0-RC3
+     */
+    public String getPetabytesText() {
+        return petabytesText.get();
+    }
+
+    /**
+     * Sets a size in petabytes.
+     *
+     * @param text the text, {@code {0}} the number of petabytes
+     * @since 1.1.0-RC3
+     */
+    public void setPetabytesText(String text) {
+        petabytesText.set(text);
+    }
+
+    /**
+     * A transfer's speed, <i>{0}/s</i> by default: {@code {0}} the size moved in a second, written as a size, such as
+     * <i>2.5 MB</i>.
+     *
+     * @return the property of the text
+     * @since 1.1.0-RC3
+     */
+    public StringProperty speedTextProperty() {
+        return speedText;
+    }
+
+    /**
+     * Returns a transfer's speed.
+     *
+     * @return the text, {@code {0}} the size moved in a second
+     * @since 1.1.0-RC3
+     */
+    public String getSpeedText() {
+        return speedText.get();
+    }
+
+    /**
+     * Sets a transfer's speed.
+     *
+     * @param text the text, {@code {0}} the size moved in a second
+     * @since 1.1.0-RC3
+     */
+    public void setSpeedText(String text) {
+        speedText.set(text);
+    }
+
+    /**
+     * A duration below a minute, <i>{0} s</i> by default: {@code {0}} the seconds, rounded up.
+     *
+     * @return the property of the text
+     * @since 1.1.0-RC3
+     */
+    public StringProperty secondsTextProperty() {
+        return secondsText;
+    }
+
+    /**
+     * Returns a duration below a minute.
+     *
+     * @return the text, {@code {0}} the seconds
+     * @since 1.1.0-RC3
+     */
+    public String getSecondsText() {
+        return secondsText.get();
+    }
+
+    /**
+     * Sets a duration below a minute.
+     *
+     * @param text the text, {@code {0}} the seconds
+     * @since 1.1.0-RC3
+     */
+    public void setSecondsText(String text) {
+        secondsText.set(text);
+    }
+
+    /**
+     * A duration of whole minutes below an hour, <i>{0} min</i> by default: {@code {0}} the minutes.
+     *
+     * @return the property of the text
+     * @since 1.1.0-RC3
+     */
+    public StringProperty minutesTextProperty() {
+        return minutesText;
+    }
+
+    /**
+     * Returns a duration of whole minutes below an hour.
+     *
+     * @return the text, {@code {0}} the minutes
+     * @since 1.1.0-RC3
+     */
+    public String getMinutesText() {
+        return minutesText.get();
+    }
+
+    /**
+     * Sets a duration of whole minutes below an hour.
+     *
+     * @param text the text, {@code {0}} the minutes
+     * @since 1.1.0-RC3
+     */
+    public void setMinutesText(String text) {
+        minutesText.set(text);
+    }
+
+    /**
+     * A duration of minutes and seconds below an hour, <i>{0} min {1} s</i> by default: {@code {0}} the minutes, {@code
+     * {1}} the seconds.
+     *
+     * @return the property of the text
+     * @since 1.1.0-RC3
+     */
+    public StringProperty minutesSecondsTextProperty() {
+        return minutesSecondsText;
+    }
+
+    /**
+     * Returns a duration of minutes and seconds below an hour.
+     *
+     * @return the text, {@code {0}} the minutes, {@code {1}} the seconds
+     * @since 1.1.0-RC3
+     */
+    public String getMinutesSecondsText() {
+        return minutesSecondsText.get();
+    }
+
+    /**
+     * Sets a duration of minutes and seconds below an hour.
+     *
+     * @param text the text, {@code {0}} the minutes, {@code {1}} the seconds
+     * @since 1.1.0-RC3
+     */
+    public void setMinutesSecondsText(String text) {
+        minutesSecondsText.set(text);
+    }
+
+    /**
+     * A duration of whole hours, <i>{0} h</i> by default: {@code {0}} the hours.
+     *
+     * @return the property of the text
+     * @since 1.1.0-RC3
+     */
+    public StringProperty hoursTextProperty() {
+        return hoursText;
+    }
+
+    /**
+     * Returns a duration of whole hours.
+     *
+     * @return the text, {@code {0}} the hours
+     * @since 1.1.0-RC3
+     */
+    public String getHoursText() {
+        return hoursText.get();
+    }
+
+    /**
+     * Sets a duration of whole hours.
+     *
+     * @param text the text, {@code {0}} the hours
+     * @since 1.1.0-RC3
+     */
+    public void setHoursText(String text) {
+        hoursText.set(text);
+    }
+
+    /**
+     * A duration of hours and minutes, <i>{0} h {1} min</i> by default: {@code {0}} the hours, {@code {1}} the minutes.
+     *
+     * @return the property of the text
+     * @since 1.1.0-RC3
+     */
+    public StringProperty hoursMinutesTextProperty() {
+        return hoursMinutesText;
+    }
+
+    /**
+     * Returns a duration of hours and minutes.
+     *
+     * @return the text, {@code {0}} the hours, {@code {1}} the minutes
+     * @since 1.1.0-RC3
+     */
+    public String getHoursMinutesText() {
+        return hoursMinutesText.get();
+    }
+
+    /**
+     * Sets a duration of hours and minutes.
+     *
+     * @param text the text, {@code {0}} the hours, {@code {1}} the minutes
+     * @since 1.1.0-RC3
+     */
+    public void setHoursMinutesText(String text) {
+        hoursMinutesText.set(text);
+    }
+
+    /**
+     * The pattern of a time of today, <i>HH:mm</i> by default, such as <i>14:32</i>: a pattern of {@link
+     * java.time.format.DateTimeFormatter#ofPattern(String)}, in the computer's format locale. A pattern it does not
+     * take shows the default.
+     *
+     * @return the property of the text
+     * @since 1.1.0-RC3
+     */
+    public StringProperty timeFormatTextProperty() {
+        return timeFormatText;
+    }
+
+    /**
+     * Returns the pattern of a time of today.
+     *
+     * @return the text
+     * @since 1.1.0-RC3
+     */
+    public String getTimeFormatText() {
+        return timeFormatText.get();
+    }
+
+    /**
+     * Sets the pattern of a time of today.
+     *
+     * @param text the text
+     * @since 1.1.0-RC3
+     */
+    public void setTimeFormatText(String text) {
+        timeFormatText.set(text);
+    }
+
+    /**
+     * The pattern of a time of another day than today, <i>d MMM yyyy, HH:mm</i> by default, such as <i>4 Mar 2025,
+     * 18:30</i>: a pattern of {@link java.time.format.DateTimeFormatter#ofPattern(String)}, in the computer's format
+     * locale. A pattern it does not take shows the default.
+     *
+     * @return the property of the text
+     * @since 1.1.0-RC3
+     */
+    public StringProperty dateTimeFormatTextProperty() {
+        return dateTimeFormatText;
+    }
+
+    /**
+     * Returns the pattern of a time of another day.
+     *
+     * @return the text
+     * @since 1.1.0-RC3
+     */
+    public String getDateTimeFormatText() {
+        return dateTimeFormatText.get();
+    }
+
+    /**
+     * Sets the pattern of a time of another day.
+     *
+     * @param text the text
+     * @since 1.1.0-RC3
+     */
+    public void setDateTimeFormatText(String text) {
+        dateTimeFormatText.set(text);
     }
 
     // --- The notices -------------------------------------------------------------------------------------------------

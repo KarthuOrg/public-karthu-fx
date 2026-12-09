@@ -379,6 +379,50 @@ class ChatViewUploadsTest {
         assertEquals("18 MB (application/pdf)", text(upload, ".chat-file-info"));
     }
 
+    @Test
+    @DisplayName("sizes, speeds and durations are written in the units of the model's texts and follow their changes"
+            + " at once")
+    void units() {
+        ChatTestHost host = new ChatTestHost();
+        ChatRoom room = host.direct(host.anna);
+        ChatFile file = host.upload(room, "Plan.pdf", 18_000_000,
+                new ChatTransfer.Moving(4_200_000, 18_000_000, 2_500_000, Duration.ofSeconds(125)));
+        host.model.setOpenRoom(room);
+        ChatView view = laidOut(host.viewSendingFiles());
+        ChatTexts texts = host.model.getTexts();
+        Region upload = upload(view, "Plan.pdf");
+
+        texts.setMegabytesText("{0} Mo");
+        texts.setSpeedText("{0} par seconde");
+        texts.setMinutesSecondsText("{0} min et {1} s");
+
+        assertEquals("4.2 Mo of 18 Mo, 2.5 Mo par seconde, 2 min et 5 s left",
+                decimalPoint(text(upload, ".chat-file-info")));
+
+        texts.setBytesText("{0} octets");
+        texts.setKilobytesText("{0} Ko");
+        texts.setGigabytesText("{0} Go");
+        texts.setSecondsText("{0} sec");
+        file.setTransfer(new ChatTransfer.Moving(512, 18_000, 1_200_000_000, Duration.ofSeconds(6)));
+
+        assertEquals("512 octets of 18 Ko, 1.2 Go par seconde, 6 sec left",
+                decimalPoint(text(upload, ".chat-file-info")));
+
+        texts.setTerabytesText("{0} To");
+        texts.setPetabytesText("{0} Po");
+        texts.setMinutesText("{0} mn");
+        file.setTransfer(new ChatTransfer.Moving(0, 2_000_000_000_000L, 3e15, Duration.ofMinutes(2)));
+
+        assertEquals("0 octets of 2 To, 3 Po par seconde, 2 mn left", text(upload, ".chat-file-info"));
+
+        texts.setHoursText("{0} hr");
+        file.setTransfer(new ChatTransfer.Moving(0, 1_000, 1, Duration.ofHours(1)));
+        assertEquals("0 octets of 1 Ko, 1 octets par seconde, 1 hr left", text(upload, ".chat-file-info"));
+        texts.setHoursMinutesText("{0} hr {1} mn");
+        file.setTransfer(new ChatTransfer.Moving(0, 1_000, 1, Duration.ofMinutes(64)));
+        assertEquals("0 octets of 1 Ko, 1 octets par seconde, 1 hr 4 mn left", text(upload, ".chat-file-info"));
+    }
+
     // --- What the view shows -----------------------------------------------------------------------------------------
 
     /** The names of the uploads the view shows, from top to bottom. */

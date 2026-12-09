@@ -104,6 +104,7 @@ final class MessageCard extends Region {
         text.setFitToContent(true);
         text.setZoomBarVisible(false);
         text.getStyleClass().add("chat-text");
+        bindTexts();
         text.setContextMenuCallback((items, place) -> view.actions().textMenuRequested(text, message, items));
         text.setOnLinkAction(address -> {
             Consumer<String> handler = view.getOnOpenLink();
@@ -117,6 +118,27 @@ final class MessageCard extends Region {
         bubble.getStyleClass().add("chat-bubble");
         getChildren().addAll(avatar, header, bubble);
         setUpTrash();
+    }
+
+    /**
+     * Binds the texts the text's Markdown view shows to the model's: its menu entries, a code block's copy button, the
+     * tasks and the images.
+     */
+    private void bindTexts() {
+        text.copyTextProperty().bind(texts.copyTextProperty());
+        text.copyWithHeaderTextProperty().bind(texts.copyWithHeaderTextProperty());
+        text.selectColumnTextProperty().bind(texts.selectColumnTextProperty());
+        text.copyCodeTextProperty().bind(texts.copyCodeTextProperty());
+        text.taskOpenTextProperty().bind(texts.taskOpenTextProperty());
+        text.taskDoneTextProperty().bind(texts.taskDoneTextProperty());
+        text.imageMissingTextProperty().bind(texts.imageMissingTextProperty());
+        text.imageUnsupportedTextProperty().bind(texts.imageUnsupportedTextProperty());
+        text.imageTooLargeTextProperty().bind(texts.imageTooLargeTextProperty());
+        text.openImageTextProperty().bind(texts.openImageTextProperty());
+        text.fitImageTextProperty().bind(texts.fitImageTextProperty());
+        text.actualImageSizeTextProperty().bind(texts.actualImageSizeTextProperty());
+        text.copyImageTextProperty().bind(texts.copyImageTextProperty());
+        text.saveImageTextProperty().bind(texts.saveImageTextProperty());
     }
 
     /** Shows another message, or none. */
@@ -147,7 +169,9 @@ final class MessageCard extends Region {
         nameTooltip.textProperty().bind(Bindings.createStringBinding(
                 () -> ChatFormat.fill(texts.getPersonTooltipText(), author.getFullName(), author.getId()),
                 texts.personTooltipTextProperty(), author.fullNameProperty()));
-        time.setText(ChatFormat.time(message.getSentAt()));
+        Instant sentAt = message.getSentAt();
+        time.textProperty().bind(Bindings.createStringBinding(() -> ChatFormat.time(texts, sentAt),
+                ChatFormat.formatTexts(texts)));
         notVerified.visibleProperty().bind(message.verifiedProperty().not());
         noteTooltip.textProperty().bind(message.verificationNoteProperty());
         notVerified.tooltipProperty().bind(Bindings.createObjectBinding(() -> {
@@ -158,6 +182,7 @@ final class MessageCard extends Region {
         text.markdownProperty().bind(message.textProperty());
         watch.values(message.deletedAtProperty(), message.readableProperty(), texts.deletedTextProperty(),
                 texts.unreadableTextProperty(), view.onDeleteProperty());
+        watch.values(ChatFormat.formatTexts(texts));
         if (message.getFile() != null) {
             // Whether the file has a text under it.
             watch.values(message.textProperty());
@@ -174,7 +199,7 @@ final class MessageCard extends Region {
         Instant deletedAt = message.getDeletedAt();
         boolean shown = deletedAt == null && message.isReadable();
         if (deletedAt != null) {
-            placeholder.setText(ChatFormat.fill(texts.getDeletedText(), ChatFormat.time(deletedAt)));
+            placeholder.setText(ChatFormat.fill(texts.getDeletedText(), ChatFormat.time(texts, deletedAt)));
             placeholderIcon.setIconCode(BootstrapIcons.TRASH);
         } else if (!shown) {
             placeholder.setText(texts.getUnreadableText());

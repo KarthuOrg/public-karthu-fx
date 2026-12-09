@@ -11,6 +11,7 @@ import javafx.scene.text.TextFlow;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 
 /**
  * What a room's row of the chat list shows: the room's avatar, for a direct conversation with the other person's
@@ -82,7 +83,8 @@ final class RoomRow extends HBox {
                 watch.values(model.getMe().displayNameProperty());
             }
             ChatTexts texts = model.getTexts();
-            watch.values(texts.onlineTextProperty(), texts.offlineTextProperty(), texts.unreadTextProperty());
+            watch.values(texts.onlineTextProperty(), texts.offlineTextProperty(), texts.unreadTextProperty(),
+                    texts.accessibleSeparatorTextProperty());
         }
         fill();
     }
@@ -149,7 +151,7 @@ final class RoomRow extends HBox {
         if (room.getUnreadCount() > 0) {
             parts.add(ChatFormat.fill(texts.getUnreadText(), room.getUnreadCount()));
         }
-        return String.join(", ", parts);
+        return String.join(Objects.toString(texts.getAccessibleSeparatorText(), ""), parts);
     }
 
     /**

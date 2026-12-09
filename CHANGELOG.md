@@ -18,7 +18,8 @@ someone who uses the library. The sections follow [Keep a Changelog](https://kee
 - `MarkdownView.fitToContent`: the view sizes itself to its text, without scroll bars; a code
   block's copy button covers no code.
 - A chat, package `org.karthu.fx.chat`: `ChatList`, the reader's conversations for a side bar tab,
-  and `ChatView`, one conversation, both on a `ChatModel` that the application fills.
+  and `ChatView`, one conversation, both on a `ChatModel` that the application fills; every text,
+  unit and time pattern in `ChatTexts`.
 - `ChatList`: unread counts, presence, a search, the reader's own folders (`ChatLayout`) and the
   switch *Show me online*.
 - `ChatView`: messages as Markdown cards, an input for text and code, older messages as the reader

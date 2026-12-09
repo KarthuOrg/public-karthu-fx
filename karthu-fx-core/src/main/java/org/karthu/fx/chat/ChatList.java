@@ -210,6 +210,8 @@ public class ChatList extends VBox implements SideBarContent {
         tree.setTextFunction(ChatList::textOf);
         tree.setOnOpen(this::open);
         tree.getSearchInput().promptTextProperty().bind(model.getTexts().searchConversationsTextProperty());
+        tree.getSearchInput().clearTextProperty().bind(model.getTexts().clearSearchTextProperty());
+        tree.getSearchInput().matchCountFormatProperty().bind(model.getTexts().searchCountTextProperty());
         tree.noMatchesTextProperty().bind(model.getTexts().noConversationsFoundTextProperty());
         tree.expandAllTextProperty().bind(model.getTexts().expandAllTextProperty());
         tree.collapseAllTextProperty().bind(model.getTexts().collapseAllTextProperty());
