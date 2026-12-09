@@ -3,6 +3,8 @@ package org.karthu.fx.chat;
 import javafx.geometry.Bounds;
 import javafx.scene.Node;
 import javafx.scene.control.Button;
+import javafx.scene.control.Label;
+import javafx.scene.layout.Pane;
 import javafx.scene.layout.Region;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.DisplayName;
@@ -11,10 +13,12 @@ import org.junit.jupiter.api.extension.ExtendWith;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.concurrent.CompletableFuture;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.karthu.fx.chat.ChatTestHost.card;
@@ -313,6 +317,48 @@ class ChatViewOlderTest {
         assertEquals(List.of("Hello", "Hi"), inSight(view).subList(inSight(view).size() - 2, inSight(view).size()));
         assertEquals(2, host.olderAsked.size());
         assertNull(shownNode(view, ".chat-older"), "a row left after the load");
+    }
+
+    @Test
+    @DisplayName("the row's text reads by its state: in italics while loading, in the error colour after a failure,"
+            + " in bold at the start of the conversation")
+    void rowLooks() {
+        ChatTestHost host = new ChatTestHost();
+        ChatRoom room = host.direct(host.anna);
+        host.write(room, host.anna, "Hello");
+        room.setHasOlder(true);
+        host.model.setOpenRoom(room);
+        ChatView view = laidOut(host.viewLoadingOlder());
+        Region error = new Region();
+        error.setStyle("-fx-background-color: -fx-status-error;");
+        ((Pane) view.getScene().getRoot()).getChildren().add(error);
+        settle(view);
+
+        Label text = (Label) shownNode(view, ".chat-older-text");
+        String loading = fontStyle(text);
+        assertTrue(loading.contains("italic") || loading.contains("oblique"), loading);
+        assertFalse(fontStyle(text).contains("bold"), loading);
+
+        host.olderLoads.get(0).completeExceptionally(new IllegalStateException("offline"));
+        settle(view);
+
+        text = (Label) shownNode(view, ".chat-older-text");
+        assertEquals(error.getBackground().getFills().get(0).getFill(), text.getTextFill(), "not in the error colour");
+        assertFalse(fontStyle(text).contains("italic"), fontStyle(text));
+
+        room.setHasOlder(false);
+        host.model.setOpenRoom(host.direct(host.ben));
+        settle(view);
+
+        text = (Label) shownNode(view, ".chat-older-text");
+        assertEquals("This is the start of the conversation", text.getText());
+        assertTrue(fontStyle(text).contains("bold"), fontStyle(text));
+        assertNotEquals(error.getBackground().getFills().get(0).getFill(), text.getTextFill());
+    }
+
+    /** The style of a label's font, such as <i>bold italic</i>, in lower case. */
+    private static String fontStyle(Label label) {
+        return label.getFont().getStyle().toLowerCase(Locale.ROOT);
     }
 
     @Test

@@ -892,7 +892,7 @@ The messages and the search:
 | `chat-message-cell` | a row of the list, a `ListCell`: the older row on the first, the unread line where it applies, the card; never `:selected` | no look of its own; in the focused list the card of the focused row in a 1px `-fx-accent-color` frame, radius 6 |
 | `chat-message-menu` | the cards' context menu, the list's `ContextMenu`: *Copy text*, *Delete* | the theme's context menu |
 | `chat-older` | the row above the oldest loaded message and in an empty room's list, an `HBox`, centred: *Loading older messages ...*, *Could not load older messages* with *Try again*, or *This is the start of the conversation* | padding `10 16 6 16`, spacing 10 |
-| `chat-older-text` | the row's text, a `Label` | 11.5px `-fx-text-secondary-color` |
+| `chat-older-text` | the row's text, a `Label` | 11.5px `-fx-text-secondary-color`; italic while `:loading`, `-fx-status-error` while `:failed`, bold at `:start` |
 | `chat-older-retry` | *Try again*, a `Button`, shown while the row is `:failed` | the theme's button |
 | `chat-unread-line` | the line *New messages* above the first unread message, an `HBox` | padding `8 16 2 16`, spacing 10 |
 | `chat-unread-text` | *New messages*, a `Label` between the rules | 11px bold `-fx-link-color` |
@@ -974,7 +974,7 @@ The room's settings, the connection's notice and the input:
 | `chat-notice` | the notice of the connection above the input, a `Label` with the state's icon and text, across the view; shown while the connection is not there | `-fx-warning-text` on `-fx-warning-bg`, padding `6 16`, 8px between icon and text |
 | `chat-notice-icon` | its icon: Bootstrap `WIFI_OFF`, `CLOUD_SLASH`, `HOURGLASS_SPLIT` or `SLASH_CIRCLE` by the state | 15px `-fx-warning-text` |
 | `chat-input` | the input below the list, a `VBox`: the text area, the status line, the tools; `:code` while its switch is on *Code* | padding `8 16 12 16`, spacing 6, `-fx-surface-color` |
-| `chat-input-text` | the text area, a `TextArea` that wraps, in the font of code while `:code` (set in code) | 76 high, three lines in either font |
+| `chat-input-text` | the text area, a `TextArea` that wraps, in the font of code while `:code` (set in code) | 76 high, three lines in either font; on `-fx-code-background-color` while `:code` |
 | `chat-input-status` | the line under the text, a `Label`: *Sending ...*, or why a text was not sent while `:failed` | 12px `-fx-text-secondary-color`, padding `0 4` |
 | `chat-input-tools` | the row under it, an `HBox`: the switch, the language, the hint, the paperclip, the send button at the end | spacing 8 |
 | `chat-mode` | the switch *Text* / *Code*, an `HBox` of two joined `ToggleButton`s, always one of them chosen | one 1px `-fx-control-border` frame, radius 4 at the ends; a side 12px `-fx-text-secondary-color` on `-fx-surface-color`, padding `3 10`, `-fx-hover-color` under the pointer; the chosen side bold `-fx-text-color` on `-fx-button-color`; icons 13px in the side's text colour |
@@ -992,14 +992,14 @@ The room's settings, the connection's notice and the input:
 | `:selected` | `chat-tab`, while it is shown; never on `chat-message-cell` | bold `-fx-text-color` on a 3px `-fx-accent-color` bar |
 | `:own` | `chat-card`, the reader's own, its avatar on the right (set in code); always on `chat-upload` | the bubble `-fx-accent-tint-color` without frame, radius 8 |
 | `:placeholder` | `chat-bubble`, while it shows the placeholder of a deleted or unreadable message | transparent, a dashed 1px `-fx-control-border` frame (segments 5, 4), radius 8, padding `6 12` |
-| `:loading`, `:failed`, `:start` | `chat-older`, by what it says | no look of their own |
+| `:loading`, `:failed`, `:start` | `chat-older`, by what it says | its text: `:loading` in italics, `:failed` in `-fx-status-error`, `:start` bold |
 | `:no-match` | `chat-search-count`, while the search has no hits | the search input's: `-fx-status-paused` |
 | `:search-current` | `chat-file-name`, while it holds the search's current hit | `-fx-markdown-search-current-text-color` on `-fx-markdown-search-current-color`, radius 3, padding `0 2` |
 | `:waiting` | `chat-file`, while its file waits for the connection | the bar and the line in `-fx-status-paused` |
 | `:not-sent` | `chat-file`, an upload that was not sent | the line in `-fx-status-error` |
 | `:not-sent` | `chat-upload`, while its file was not sent | the bubble without fill in a dashed 1px `-fx-danger-border` frame (segments 5, 4), radius 8 |
 | `:not-saved` | `chat-file`, a file whose save failed | the line in `-fx-status-error` |
-| `:code` | `chat-input`, while its switch is on *Code* | no look of its own: the text area takes the font of code in code |
+| `:code` | `chat-input`, while its switch is on *Code* | the text area's content on `-fx-code-background-color`; the text area takes the font of code in code |
 | `:failed` | `chat-input-status`, while it says why a text was not sent | `-fx-status-error` |
 
 **Form fields** (package `org.karthu.fx.form`) — a collection of standardized form inputs that

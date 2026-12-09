@@ -2962,8 +2962,10 @@ Text {
  * field is neither disabled nor read-only. Before the clear button, the
  * counter (form-search-count, a Label), an own control shown while a
  * list is connected and there is text, or a view and there is text
- * other than whitespace only: muted, the text's size, 4px on either
- * side; with no match (:no-match) in the warning colour. Disabled, it
+ * other than whitespace only (the conversation search of ChatView shows
+ * its own counter with these rules): muted, the text's size, 4px on
+ * either side; with no match (:no-match) in -fx-status-paused, the
+ * warning text's colour. Disabled, it
  * keeps full opacity: the frame is dimmed once, not twice. Between the
  * counter and the clear button, while a view is connected and there is
  * text other than whitespace only, the arrows (form-search-up and
@@ -4457,8 +4459,9 @@ Text {
 }
 
 /* A presence dot: filled in the status colour while its person is online,
- * a hollow ring while not; a ring of the surface keeps it apart from the
- * avatar it sits on. */
+ * a hollow ring in the secondary colour while not. On the header's avatar
+ * an outer ring of the header's raised colour keeps it apart from the
+ * avatar; before a member's name the dot has no such ring. */
 .chat-view .chat-presence {
     -fx-background-color: -fx-raised-color, -fx-text-secondary-color, -fx-raised-color;
     -fx-background-insets: 0, 2, 4;
@@ -4542,9 +4545,11 @@ Text {
 /* The row above the oldest loaded message, and in the list of an empty
  * room: a small secondary text in the middle (Loading older messages ...,
  * Could not load older messages with the button Try again, or This is the
- * start of the conversation). The line New messages above the first
- * unread message: its text bold in the link colour (5.5:1 on the surface)
- * between two rules in the accent colour. */
+ * start of the conversation): while loading (:loading) in italics, after
+ * a failure (:failed) in the error colour, at the start (:start) in bold,
+ * as a mark of where the conversation begins. The line New messages above
+ * the first unread message: its text bold in the link colour (5.5:1 on the
+ * surface) between two rules in the accent colour. */
 .chat-view .chat-older {
     -fx-padding: 10 16 6 16;
     -fx-spacing: 10;
@@ -4557,6 +4562,22 @@ Text {
 
 .chat-view .chat-older-text .text {
     -fx-fill: -fx-text-secondary-color;
+}
+
+.chat-view .chat-older:loading .chat-older-text {
+    -fx-font-style: italic;
+}
+
+.chat-view .chat-older:failed .chat-older-text {
+    -fx-text-fill: -fx-status-error;
+}
+
+.chat-view .chat-older:failed .chat-older-text .text {
+    -fx-fill: -fx-status-error;
+}
+
+.chat-view .chat-older:start .chat-older-text {
+    -fx-font-weight: bold;
 }
 
 .chat-view .chat-unread-line {
@@ -4777,9 +4798,15 @@ Text {
 }
 
 /* Three lines of text, in the font of text and of code alike, so that the
- * input keeps its height when the switch changes. */
+ * input keeps its height when the switch changes. While the switch is on
+ * Code (:code) the text lies on the code blocks' background, in the font
+ * of code, which the input sets inline (the family installed). */
 .chat-view .chat-input-text {
     -fx-pref-height: 76;
+}
+
+.chat-view .chat-input:code .chat-input-text .content {
+    -fx-background-color: -fx-code-background-color;
 }
 
 .chat-view .chat-input-status {

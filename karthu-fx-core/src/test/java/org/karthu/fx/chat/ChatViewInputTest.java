@@ -9,7 +9,9 @@ import javafx.scene.control.TextArea;
 import javafx.scene.control.ToggleButton;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
+import javafx.scene.layout.Pane;
 import javafx.scene.layout.Region;
+import javafx.scene.paint.Paint;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -264,6 +266,34 @@ class ChatViewInputTest {
 
         assertEquals("", input(view).getText(), "Ben's sent text stayed");
         assertNull(status(view));
+    }
+
+    @Test
+    @DisplayName("on Code the text lies on the code blocks' background, on Text on the field's")
+    void codeBackground() {
+        ChatTestHost host = new ChatTestHost();
+        host.model.setOpenRoom(host.direct(host.anna));
+        ChatView view = laidOut(host.view());
+        Region code = new Region();
+        code.setStyle("-fx-background-color: -fx-code-background-color;");
+        Region field = new Region();
+        field.setStyle("-fx-background-color: -fx-field-color;");
+        ((Pane) view.getScene().getRoot()).getChildren().addAll(code, field);
+
+        codeMode(view).fire();
+        relayOut(view);
+
+        assertEquals(fill(code), fill((Region) input(view).lookup(".content")), "not on the code background");
+
+        textMode(view).fire();
+        relayOut(view);
+
+        assertEquals(fill(field), fill((Region) input(view).lookup(".content")), "not on the field's background");
+    }
+
+    /** The colour of a region's first background layer. */
+    private static Paint fill(Region region) {
+        return region.getBackground().getFills().getFirst().getFill();
     }
 
     @Test
