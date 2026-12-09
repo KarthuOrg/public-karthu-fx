@@ -84,7 +84,7 @@ final class MessageCard extends Region {
 
     MessageCard(ChatView view) {
         this.view = view;
-        this.texts = view.getModel().getTexts();
+        this.texts = view.texts();
         getStyleClass().add("chat-card");
         name.getStyleClass().add("chat-name");
         name.setTooltip(nameTooltip);

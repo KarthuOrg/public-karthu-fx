@@ -93,7 +93,7 @@ final class FileCard extends HBox {
 
     private FileCard(ChatView view, boolean upload, boolean inRow) {
         this.view = view;
-        this.texts = view.getModel().getTexts();
+        this.texts = view.texts();
         this.upload = upload;
         this.inRow = inRow;
         getStyleClass().add("chat-file");

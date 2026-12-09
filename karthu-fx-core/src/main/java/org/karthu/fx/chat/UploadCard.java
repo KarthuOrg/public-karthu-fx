@@ -47,7 +47,7 @@ final class UploadCard extends Region {
         name.textProperty().bind(file.getSender().displayNameProperty());
         time.getStyleClass().add("chat-time");
         time.setMinWidth(USE_PREF_SIZE);
-        ChatTexts texts = view.getModel().getTexts();
+        ChatTexts texts = view.texts();
         time.textProperty().bind(Bindings.createStringBinding(() -> ChatFormat.time(texts, file.getSharedAt()),
                 ChatFormat.formatTexts(texts)));
         header.getStyleClass().add("chat-card-header");

@@ -80,7 +80,7 @@ final class FilesTab extends VBox {
 
     FilesTab(ChatView view) {
         this.view = view;
-        this.texts = view.getModel().getTexts();
+        this.texts = view.texts();
         getStyleClass().add("chat-files");
         HBox toolbar = new HBox(searchField(), spacer(), shareButton());
         toolbar.getStyleClass().add("chat-files-toolbar");

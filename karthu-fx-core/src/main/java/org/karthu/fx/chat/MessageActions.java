@@ -147,7 +147,7 @@ final class MessageActions {
      * separator. Made anew for every opening, with the texts of the moment.
      */
     private List<MenuItem> entries(ChatMessage message) {
-        ChatTexts texts = view.getModel().getTexts();
+        ChatTexts texts = view.texts();
         List<MenuItem> entries = new ArrayList<>();
         MenuItem copy = new MenuItem(texts.getCopyMessageText());
         copy.setDisable(!hasText(message));
@@ -200,7 +200,7 @@ final class MessageActions {
         if (!view.canDelete(message)) {
             return;
         }
-        ChatTexts texts = view.getModel().getTexts();
+        ChatTexts texts = view.texts();
         Window window = ChatFx.showingWindow(view);
         CustomDialog dialog = new CustomDialog.Builder(DialogType.CONFIRMATION)
                 .owner(window)

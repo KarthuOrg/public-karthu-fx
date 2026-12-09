@@ -100,7 +100,7 @@ final class ChatInput extends VBox {
 
     ChatInput(ChatView view) {
         this.view = view;
-        this.texts = view.getModel().getTexts();
+        this.texts = view.texts();
         off = sending.or(view.getModel().connectedProperty().not());
         getStyleClass().add("chat-input");
         text.getStyleClass().add("chat-input-text");

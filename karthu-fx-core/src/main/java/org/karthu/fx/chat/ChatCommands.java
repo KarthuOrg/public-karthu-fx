@@ -44,7 +44,7 @@ final class ChatCommands {
         this.registry = registry;
         this.group = group;
         this.idPrefix = idPrefix;
-        this.texts = view.getModel().getTexts();
+        this.texts = view.texts();
         checkFree(List.of(idPrefix, idPrefix + ".input", idPrefix + ".searchbar"),
                 List.of(view, view.input(), view.conversationSearch().bar()),
                 List.of(idPrefix + ".search", idPrefix + ".show.chat", idPrefix + ".show.files", idPrefix + ".send",

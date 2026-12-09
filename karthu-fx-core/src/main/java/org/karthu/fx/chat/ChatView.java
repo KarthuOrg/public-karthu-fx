@@ -404,6 +404,11 @@ public class ChatView extends StackPane {
         return model;
     }
 
+    /** The model's texts, which every part of the view shows: the one way for the parts to reach them. */
+    ChatTexts texts() {
+        return model.getTexts();
+    }
+
     /**
      * The handler of a link the reader clicks in a message, given the address as written. Null, the default, leaves
      * links without action: the view opens nothing by itself.

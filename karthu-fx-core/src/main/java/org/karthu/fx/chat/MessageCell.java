@@ -80,7 +80,7 @@ final class MessageCell extends ListCell<ChatMessage> {
     private void showLine() {
         boolean shown = !isEmpty() && getItem() != null && getItem() == view.unreadLineProperty().get();
         if (shown && line == null) {
-            line = new UnreadLine(view.getModel().getTexts());
+            line = new UnreadLine(view.texts());
         }
         if (line != null) {
             if (shown && !box.getChildren().contains(line)) {

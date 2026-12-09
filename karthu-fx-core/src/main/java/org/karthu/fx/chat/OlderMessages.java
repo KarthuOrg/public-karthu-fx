@@ -58,7 +58,7 @@ final class OlderMessages {
 
     OlderMessages(ChatView view) {
         this.view = view;
-        this.texts = view.getModel().getTexts();
+        this.texts = view.texts();
     }
 
     /** Starts over with another room, or none: nothing loads, nothing failed. */

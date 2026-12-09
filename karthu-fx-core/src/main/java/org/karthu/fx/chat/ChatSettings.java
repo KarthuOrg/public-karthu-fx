@@ -70,7 +70,7 @@ final class ChatSettings {
         if (room == null) {
             return;
         }
-        ChatTexts texts = view.getModel().getTexts();
+        ChatTexts texts = view.texts();
         Window owner = ChatFx.showingWindow(view);
         Stage dialog = new Stage();
         dialog.initStyle(StageStyle.DECORATED);

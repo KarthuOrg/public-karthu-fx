@@ -103,7 +103,7 @@ final class ConversationSearch {
 
     ConversationSearch(ChatView view) {
         this.view = view;
-        this.texts = view.getModel().getTexts();
+        this.texts = view.texts();
         field = new Field();
         field.promptTextProperty().bind(texts.searchPromptTextProperty());
         field.clearTextProperty().bind(texts.clearSearchTextProperty());

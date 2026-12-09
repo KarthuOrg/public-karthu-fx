@@ -80,7 +80,7 @@ final class FileSaving {
      * chose none.
      */
     private Path ask(ChatRoom room, ChatFile file) {
-        String title = ChatFormat.fill(view.getModel().getTexts().getSaveFileTitleText(), file.getName());
+        String title = ChatFormat.fill(view.texts().getSaveFileTitleText(), file.getName());
         Optional<Path> chosen = chooser.choose(new PathChooser.Request(PathMode.SAVE, title,
                 startFolder(room.getSaveFolder()), safeName(file.getName()), List.of(), ChatFx.showingWindow(view)));
         return chosen == null ? null : chosen.orElse(null);

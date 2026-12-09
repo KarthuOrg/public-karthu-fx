@@ -54,7 +54,7 @@ final class FileSending {
 
     FileSending(ChatView view) {
         this.view = view;
-        this.texts = view.getModel().getTexts();
+        this.texts = view.texts();
         FontIcon icon = FontIcon.of(BootstrapIcons.UPLOAD);
         icon.getStyleClass().add("chat-drop-icon");
         title.getStyleClass().add("chat-drop-title");
