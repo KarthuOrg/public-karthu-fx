@@ -737,7 +737,8 @@ class AgentGuideSamplesTest {
 
     @Test
     @DisplayName("Chat: the list in a side bar tab with the sum of the unread counts, the view with every handler on "
-            + "the application's backend, the open room marked read, the view's commands")
+            + "the application's backend, the open room marked read, also when the window comes back, the view's "
+            + "commands")
     void chat() throws Exception {
         onFxThread(() -> {
             ChatModel model = new ChatModel();
@@ -799,6 +800,14 @@ class AgentGuideSamplesTest {
             CommandGroup chat = registry.addGroup("chat", "Chat");
             view.registerCommands(registry, chat, "chat");
             list.registerCommands(registry, chat, "chats");
+            scene.windowProperty().flatMap(Window::focusedProperty).addListener((observable, was, focused) -> {
+                ChatRoom room = model.getOpenRoom();
+                if (Boolean.TRUE.equals(focused) && room != null && room.getUnreadCount() > 0) {
+                    model.readerReturns();
+                    backend.markRead(room);
+                    room.setUnreadCount(0);
+                }
+            });
 
             window.applyCss();
             window.layout();

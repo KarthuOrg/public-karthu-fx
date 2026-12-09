@@ -183,7 +183,7 @@ class ChatShowcaseTest {
 
     @Test
     @DisplayName("the switches drive the host: the connection's state, who of the others is online, a message in "
-            + "another room raising the badge, the storage line known or not")
+            + "another room raising the badge, the storage line known or not, the window in the background")
     void switchesDriveTheHost() throws IOException {
         Parent root = layOut(load());
         ChatModel model = view(root).getModel();
@@ -211,6 +211,12 @@ class ChatShowcaseTest {
         checkBox(root, "Storage use known").setSelected(false);
         assertEquals(-1, model.getStorageUsed());
         assertEquals(-1, model.getStorageLimit());
+
+        CheckBox background = checkBox(root, "In the background");
+        assertFalse(background.isSelected(), "the window starts in the front");
+        background.setSelected(true);
+        assertTrue(log(root).getItems().getFirst().endsWith("The window went to the background"),
+                () -> "the log: " + log(root).getItems());
 
         for (String id : List.of("#speedChoice", "#olderDelayChoice")) {
             assertNotNull(comboBox(root, id).getValue(), id);

@@ -181,6 +181,44 @@ class ChatShowcaseViewModelTest {
     }
 
     @Test
+    @DisplayName("with the window in the background, what others write in the open room stays unread; when it comes "
+            + "back, the host tells the model that the reader returns and then marks the room read")
+    void windowInTheBackground() {
+        ChatShowcaseViewModel host = new ChatShowcaseViewModel(START);
+        ChatModel model = host.getModel();
+        ChatRoom family = room(host, "family");
+        model.setOpenRoom(family);
+        int sum = host.unreadSumProperty().get();
+
+        host.inBackgroundProperty().set(true);
+        assertTrue(host.getLog().get(0).endsWith("The window went to the background"), host.getLog().get(0));
+        host.messageInOpenRoom();
+        host.messageInOpenRoom();
+        assertEquals(2, family.getUnreadCount(), "nobody reads the open room in the background");
+        assertEquals(sum + 2, host.unreadSumProperty().get());
+        host.fileFromAnotherDevice();
+        host.advance(Duration.ofSeconds(2));
+        assertEquals(3, family.getUnreadCount(), "a file another device sent stays unread too");
+
+        host.inBackgroundProperty().set(false);
+        assertEquals(0, family.getUnreadCount(), "the host marks the room read after the return");
+        assertEquals(sum, host.unreadSumProperty().get());
+        assertTrue(host.getLog().get(0).endsWith("Marked Family read"), host.getLog().get(0));
+        assertTrue(host.getLog().get(1).endsWith("returns to Family: 3 new"), host.getLog().get(1));
+
+        host.inBackgroundProperty().set(true);
+        host.inBackgroundProperty().set(false);
+        assertTrue(host.getLog().get(0).endsWith("returns to Family: 0 new"), host.getLog().get(0));
+        host.messageInOpenRoom();
+        assertEquals(0, family.getUnreadCount(), "the reader reads the open room again");
+
+        model.setOpenRoom(null);
+        host.inBackgroundProperty().set(true);
+        host.inBackgroundProperty().set(false);
+        assertTrue(host.getLog().get(0).endsWith("The window came back"), host.getLog().get(0));
+    }
+
+    @Test
     @DisplayName("older messages arrive a page at a time after the chosen delay, in front of the loaded ones; with the "
             + "switch on the load fails with the reason; at the start of the conversation nothing older is left")
     void loadingOlder() {

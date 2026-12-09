@@ -135,7 +135,8 @@ Keep these; most mistakes come from breaking one of them.
     application's objects and hand the same objects to the handlers.
 22. **The chat components write only what the reader chose, for the application to send or
     store:** the model's `openRoom` (mark the room read in the backend, then set its `unreadCount`
-    to 0), `showMeOnline` (send it), `layout` (store it for the account and set it again at start,
+    to 0; when the window comes back with a room open, call `readerReturns()` first),
+    `showMeOnline` (send it), `layout` (store it for the account and set it again at start,
     `ChatLayout.EMPTY` the first time), and a room's `saveMode` and `saveFolder` (store them for
     the device and set them again at start).
 23. **Each handler of the `ChatView` is an action the application does in its backend, and the
@@ -841,6 +842,14 @@ CommandRegistry registry = new CommandRegistry(scene);
 CommandGroup chat = registry.addGroup("chat", "Chat");
 view.registerCommands(registry, chat, "chat");
 list.registerCommands(registry, chat, "chats");
+scene.windowProperty().flatMap(Window::focusedProperty).addListener((observable, was, focused) -> {
+    ChatRoom room = model.getOpenRoom();
+    if (Boolean.TRUE.equals(focused) && room != null && room.getUnreadCount() > 0) {
+        model.readerReturns();
+        backend.markRead(room);
+        room.setUnreadCount(0);
+    }
+});
 ```
 
 - From 1.1.0-RC3 on. `backend` stands for the application's connection to its chat server. It
@@ -851,6 +860,10 @@ list.registerCommands(registry, chat, "chats");
   and a file another device uploads into the room's `arrivingFiles`.
   `storedChatLayout`, `storeChatLayout`, `openOnDesktop` and `openLink` stand for the
   application's own settings and the desktop.
+- While the window is in the background, the backend leaves what arrives in the open room unread.
+  When the window comes back, the last listener calls `model.readerReturns()` and only then marks
+  the room read: the model reads the count first, and the view draws *New messages* above what
+  arrived meanwhile.
 - The list and the view share the model: a click on a row opens its room in the view. The view's
   commands hold while the focus is in it: Ctrl+F searches the conversation, Ctrl+Shift+1 and
   Ctrl+Shift+2 show the tabs *Chat* and *Files*. The keys it handles itself (Enter, Shift+Enter,
@@ -983,5 +996,6 @@ new SettingsDialog.Builder()
   collapsed.
 - A chat's `ChatModel` is filled and changed by the application on the JavaFX Application Thread,
   every handler of the `ChatView` is set, the room the reader opens is marked read in the backend,
+  `readerReturns()` is called when the window comes back with a room open, before marking it read,
   the layout and the rooms' save settings are stored and set again at start, and the chat list's
   tab shows the sum of the rooms' unread counts.

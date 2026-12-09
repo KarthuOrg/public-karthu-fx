@@ -88,6 +88,14 @@ import java.util.function.Function;
  * when the host marks the room read and new messages arrive, until another room opens. A room without unread messages
  * opens at its newest message, whole at the bottom of the list.
  *
+ * <p><b>When the reader returns.</b> A host whose window was in the background, while the room stayed open and its
+ * messages arrived unread, tells the model that the reader returns ({@link ChatModel#readerReturns()}), and the view
+ * reads the room's unread count anew, as at the opening. With <i>N</i> unread messages the line <i>New messages</i>
+ * moves above the first of the last <i>N</i> messages written by others. When the list showed its newest row, the view
+ * brings it to the line as at the opening: the line at the top, or the newest message at the bottom when the new
+ * messages fit below the line. When the reader had scrolled up, the list stays where it was, and the line waits above
+ * what arrived. A return with nothing unread leaves the line and the list as they were.
+ *
  * <p><b>The place in the list.</b> The view keeps where the room opened, also as the list measures its cards and while
  * the view's size changes, until the reader scrolls, presses a key or a mouse button in the list. When the room's
  * messages change, it keeps the message the reader sees at the top of the list in place, so older messages the host
@@ -367,6 +375,7 @@ public class ChatView extends StackPane {
     // --- What the view watches ---------------------------------------------------------------------------------------
 
     private final InvalidationListener openRoomListener = observable -> showOpenRoom();
+    private final InvalidationListener returnListener = observable -> readerReturns();
     private final InvalidationListener meListener = observable -> messages.refresh();
     private final ObservableValue<Boolean> listFocused = messages.sceneProperty()
             .flatMap(Scene::focusOwnerProperty)
@@ -404,6 +413,7 @@ public class ChatView extends StackPane {
         frame.setBottom(new VBox(new ConnectionNotice(model), input));
         getChildren().add(frame);
         model.openRoomProperty().addListener(new WeakInvalidationListener(openRoomListener));
+        model.returnsProperty().addListener(new WeakInvalidationListener(returnListener));
         model.meProperty().addListener(new WeakInvalidationListener(meListener));
         showOpenRoom();
     }
@@ -1048,6 +1058,11 @@ public class ChatView extends StackPane {
      */
     void followNewestAgain() {
         scroll.followNewestAgain();
+    }
+
+    /** The reader returns to the open room: the line <i>New messages</i> goes above what arrived meanwhile. */
+    private void readerReturns() {
+        scroll.readerReturns();
     }
 
     /** Shows the model's open room, or the text that asks for one. */

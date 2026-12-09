@@ -655,6 +655,12 @@ dependency.
   within a screen of the oldest loaded message, while the room `hasOlder`, the view calls
   `onLoadOlder` once and shows *Loading older messages ...* until the host's stage completes; a
   failed stage shows *Try again*.
+- **When the reader returns.** A window in the background leaves the open room's new messages
+  unread. When it comes back, the host calls `ChatModel.readerReturns()` and then marks the room
+  read: the model reads the room's unread count anew, as at the opening, and the view moves the
+  line *New messages* above that many messages by others. It brings the list to the line only when
+  the list showed its newest row, so a reader who scrolled up keeps the place; a return with
+  nothing unread changes nothing. Without an open room the call does nothing.
 - **The input.** Enter sends, Shift+Enter makes a new line. The switch *Text* / *Code* chooses what
   the text is: Markdown as written, or one fenced block in the language chosen beside the switch,
   from `getCodeLanguages()` (every language the Markdown view colours, Java first; the host may
@@ -769,10 +775,11 @@ dependency.
   byte, and logs what an application would do, opening a file or a link included, which it does not
   run. Switches set the connection's state, who of the others is online, the transfers' speed,
   uploads the backend refuses, transfers that break off, sending that fails, how long older messages
-  take and whether they fail, and whether the storage use is known; buttons send sample files, have
-  others write in the open conversation or in another, and have another device send a file into
-  the open conversation, which arrives on the simulated clock. The view's commands are in the window's
-  command registry, which the *Shortcuts* page shares.
+  take and whether they fail, whether the storage use is known, and whether the window is in the
+  background, which leaves what others write in the open conversation unread until it comes back;
+  buttons send sample files, have others write in the open conversation or in another, and have
+  another device send a file into the open conversation, which arrives on the simulated clock. The
+  view's commands are in the window's command registry, which the *Shortcuts* page shares.
 
 ## Icons
 

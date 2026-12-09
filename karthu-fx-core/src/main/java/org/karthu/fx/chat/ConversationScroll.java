@@ -38,8 +38,17 @@ final class ConversationScroll {
     private List<ChatMessage> roomMessages;
     /** The message with the line <i>New messages</i> above it, from the opening of its room on; null for none. */
     private final ReadOnlyObjectWrapper<ChatMessage> unreadLine;
-    /** The unread count the open room had when it opened, while its line waits to be placed; 0 once placed. */
+    /**
+     * The unread count the open room had when it opened or the reader returned to it, while its line waits to be
+     * placed; 0 once placed.
+     */
     private int unreadToPlace;
+
+    /**
+     * Whether the line waits to be placed after a return of a reader who had scrolled up: it then goes above what
+     * arrived without moving the list.
+     */
+    private boolean lineWithoutMove;
 
     /**
      * Whether every layout shows the newest row at the bottom, until the reader scrolls, presses a key or a mouse
@@ -95,6 +104,29 @@ final class ConversationScroll {
         unreadToPlace = room == null ? 0 : view.getModel().unreadAtOpen();
         followNewest = room != null && unreadToPlace <= 0;
         sentSinceOpen = false;
+        lineWithoutMove = false;
+    }
+
+    /**
+     * The reader returns to the open room: with the unread count the model read at the return, the line <i>New
+     * messages</i> goes above the first of what others wrote meanwhile in the next layout. When the list showed its
+     * newest row, it goes to the line as at the opening; else it holds the row the reader sees at its top. Nothing
+     * unread leaves the line and the list as they were.
+     */
+    void readerReturns() {
+        int unread = view.getModel().unreadAtOpen();
+        if (rows == null || unread <= 0) {
+            return;
+        }
+        VirtualFlow<?> flow = messages.lookup(".virtual-flow") instanceof VirtualFlow<?> shown ? shown : null;
+        boolean atTheEnd = followNewest || flow == null || MessagePlace.showsNewest(flow);
+        unreadToPlace = unread;
+        sentSinceOpen = false;
+        lineWithoutMove = !atTheEnd;
+        if (!atTheEnd && !place.holding()) {
+            place.holdTop(flow);
+        }
+        view.requestLayout();
     }
 
     /**
@@ -136,7 +168,8 @@ final class ConversationScroll {
      * Places the line <i>New messages</i> above the first of the open room's last unread messages written by others,
      * once the room has messages, and holds it at the top of the list. It does so in a layout, after the host put
      * all the messages it had at hand into the room. Without a message by others the room opens at the newest, and
-     * after the reader's own send it stays there.
+     * after the reader's own send it stays there. After the return of a reader who had scrolled up, the line goes in
+     * without moving the list; without a message by others there it stays where it was.
      */
     private void placeTheLine() {
         if (unreadToPlace <= 0 || roomMessages == null || roomMessages.isEmpty()) {
@@ -144,7 +177,14 @@ final class ConversationScroll {
         }
         ChatMessage first = firstUnread(roomMessages, unreadToPlace);
         unreadToPlace = 0;
-        unreadLine.set(first);
+        boolean withoutMove = lineWithoutMove;
+        lineWithoutMove = false;
+        if (first != null) {
+            unreadLine.set(first);
+        }
+        if (withoutMove) {
+            return;
+        }
         if (first == null || sentSinceOpen) {
             followNewest = true;
         } else {

@@ -27,6 +27,9 @@ someone who uses the library. The sections follow [Keep a Changelog](https://kee
 - `ChatView`: files sent and saved with their progress, and a tab of the room's files.
 - `ChatView`: files another device uploads, each as a card with its progress on the sender's side
   (`ChatRoom.arrivingFiles`, `ChatArrivingFile`).
+- `ChatModel.readerReturns`: a window that comes back from the background tells the chat, and the
+  view draws *New messages* above what arrived meanwhile, moving the list there only for a reader
+  who was at the end.
 - `ChatView`: a notice while the connection is lost, a search in the conversation, and keys for
   the search and the tabs (`registerCommands`), which also lists the view's own keys.
 - The showcase: a page for the chat.

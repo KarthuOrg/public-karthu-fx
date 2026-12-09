@@ -6,6 +6,8 @@ import javafx.beans.property.LongProperty;
 import javafx.beans.property.ObjectProperty;
 import javafx.beans.property.ReadOnlyBooleanProperty;
 import javafx.beans.property.ReadOnlyBooleanWrapper;
+import javafx.beans.property.ReadOnlyIntegerProperty;
+import javafx.beans.property.ReadOnlyIntegerWrapper;
 import javafx.beans.property.SimpleBooleanProperty;
 import javafx.beans.property.SimpleLongProperty;
 import javafx.beans.property.SimpleObjectProperty;
@@ -52,8 +54,10 @@ public class ChatModel {
             unreadAtOpen = room == null ? 0 : room.getUnreadCount();
         }
     };
-    /** The open room's unread count at the moment it opened. */
+    /** The open room's unread count at the moment it opened, or the reader last returned to it. */
     private int unreadAtOpen;
+    /** How often the reader returned to the open room, which the chat view follows. */
+    private final ReadOnlyIntegerWrapper returns = new ReadOnlyIntegerWrapper(this, "returns");
     private final ObjectProperty<ChatConnection> connection =
             new SimpleObjectProperty<>(this, "connection", ChatConnection.connected()) {
                 @Override
@@ -170,11 +174,48 @@ public class ChatModel {
     }
 
     /**
-     * The open room's unread count at the moment it opened, read before any listener of the open room ran, such as the
-     * host's that marks the room read; 0 while no room is open.
+     * Tells the chat that the reader returns to the open room, as when the host's window comes back to the front after
+     * the reader had it in the background while the room stayed open. Meanwhile the host left what arrived in the room
+     * unread, as its backend counts it. The model reads the open room's {@linkplain ChatRoom#unreadCountProperty()
+     * unread count} anew at once, as when the room opens, so the host calls this method before it marks the room read.
+     * The chat view then draws the line <i>New messages</i> above that many messages by others, and brings the list to
+     * the line only when it showed the newest row, so that a reader who scrolled up keeps the place; with nothing
+     * unread it stays as it was:
+     * <pre>{@code
+     * stage.focusedProperty().addListener((observable, was, focused) -> {
+     *     if (focused && model.getOpenRoom() != null) {
+     *         model.readerReturns();
+     *         backend.markRead(model.getOpenRoom());
+     *     }
+     * });
+     * }</pre>
+     * It does nothing while no room is open.
+     *
+     * @since 1.1.0-RC3
+     */
+    public final void readerReturns() {
+        ChatRoom room = getOpenRoom();
+        if (room == null) {
+            return;
+        }
+        unreadAtOpen = room.getUnreadCount();
+        returns.set(returns.get() + 1);
+    }
+
+    /**
+     * The open room's unread count at the moment it opened or the reader last returned to it, read before any listener
+     * ran, such as the host's that marks the room read; 0 while no room is open.
      */
     int unreadAtOpen() {
         return unreadAtOpen;
+    }
+
+    /**
+     * Counts the reader's returns to the open room: a listener of it learns of each return, after the model read the
+     * room's unread count anew. The model holds a chat view's listener weakly.
+     */
+    ReadOnlyIntegerProperty returnsProperty() {
+        return returns.getReadOnlyProperty();
     }
 
     /**

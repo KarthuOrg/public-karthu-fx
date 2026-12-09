@@ -52,6 +52,7 @@ public class ChatShowcaseController {
     @FXML private BorderPane exampleWindow;
     @FXML private ComboBox<ChatConnection.State> connectionChoice;
     @FXML private CheckBox storageSwitch;
+    @FXML private CheckBox backgroundSwitch;
     @FXML private HBox presenceBox;
     @FXML private CheckBox failSendingSwitch;
     @FXML private ComboBox<LoadDelay> olderDelayChoice;
@@ -164,6 +165,7 @@ public class ChatShowcaseController {
         });
         connectionChoice.valueProperty().bindBidirectional(host.connectionStateProperty());
         storageSwitch.selectedProperty().bindBidirectional(host.storageKnownProperty());
+        backgroundSwitch.selectedProperty().bindBidirectional(host.inBackgroundProperty());
         for (ChatPerson person : host.getOthers()) {
             CheckBox online = new CheckBox(person.getFullName());
             online.selectedProperty().bindBidirectional(person.onlineProperty());

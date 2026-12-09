@@ -80,6 +80,7 @@ public class ChatShowcaseViewModel {
     private final BooleanProperty refuseUploads = new SimpleBooleanProperty(this, "refuseUploads");
     private final BooleanProperty breakOff = new SimpleBooleanProperty(this, "breakOff");
     private final BooleanProperty storageKnown = new SimpleBooleanProperty(this, "storageKnown", true);
+    private final BooleanProperty inBackground = new SimpleBooleanProperty(this, "inBackground");
 
     /** The files the reader sends and saves. */
     private final SimulatedTransfers transfers = new SimulatedTransfers(new TransferBackend());
@@ -160,6 +161,13 @@ public class ChatShowcaseViewModel {
             log("Show me online: " + (show ? "on" : "off"));
         });
         connectionState.addListener((observable, before, state) -> connect(state));
+        inBackground.addListener((observable, before, behind) -> {
+            if (behind) {
+                log("The window went to the background");
+            } else {
+                readerReturns();
+            }
+        });
         // The backend marks the room the reader opens read; the view has taken its unread count before.
         model.openRoomProperty().addListener((observable, before, room) -> {
             if (room != null && room.getUnreadCount() > 0) {
@@ -179,8 +187,9 @@ public class ChatShowcaseViewModel {
     }
 
     /**
-     * Someone else writes in the open room, which the reader reads there: its unread count stays. Nothing happens
-     * while no room is open, or the personal one, where nobody else writes.
+     * Someone else writes in the open room, which the reader reads there: its unread count stays, unless the window is
+     * {@linkplain #inBackgroundProperty() in the background}, where nobody reads it. Nothing happens while no room is
+     * open, or the personal one, where nobody else writes.
      */
     public void messageInOpenRoom() {
         ChatRoom room = model.getOpenRoom();
@@ -189,7 +198,31 @@ public class ChatShowcaseViewModel {
         }
         ChatPerson writer = writerOf(room);
         arrive(room, writer, nextArriving());
-        log(writer.getDisplayName() + " wrote in " + room.getTitle());
+        if (inBackground.get()) {
+            room.setUnreadCount(room.getUnreadCount() + 1);
+            log(writer.getDisplayName() + " wrote in " + room.getTitle() + ", " + room.getUnreadCount() + " unread");
+        } else {
+            log(writer.getDisplayName() + " wrote in " + room.getTitle());
+        }
+    }
+
+    /**
+     * The window comes back to the front: the host tells the model that the reader returns to the open room, which
+     * reads its unread count anew for the line <i>New messages</i>, and then marks the room read.
+     */
+    private void readerReturns() {
+        ChatRoom room = model.getOpenRoom();
+        if (room == null) {
+            log("The window came back");
+            return;
+        }
+        int unread = room.getUnreadCount();
+        model.readerReturns();
+        log(model.getMe().getDisplayName() + " returns to " + room.getTitle() + ": " + unread + " new");
+        if (unread > 0) {
+            room.setUnreadCount(0);
+            log("Marked " + room.getTitle() + " read");
+        }
     }
 
     /**
@@ -351,7 +384,7 @@ public class ChatShowcaseViewModel {
         room.getMessages().add(new ChatMessage(nextNumber(room), sender, now, null, file));
         room.getFiles().add(file);
         room.getArrivingFiles().remove(arrival.file());
-        if (room != model.getOpenRoom() && sender != model.getMe()) {
+        if ((room != model.getOpenRoom() || inBackground.get()) && sender != model.getMe()) {
             room.setUnreadCount(room.getUnreadCount() + 1);
         }
         log(sender.getDisplayName() + " sent " + sample.name() + " to " + room.getTitle());
@@ -546,6 +579,16 @@ public class ChatShowcaseViewModel {
     }
 
     // --- The page's switches ---------------------------------------------------------------------------------------
+
+    /**
+     * Whether the window is in the background, where the reader reads nothing: what others write in the open room
+     * stays unread until the window comes back, when the host tells the model that the reader returns.
+     *
+     * @return the switch
+     */
+    public BooleanProperty inBackgroundProperty() {
+        return inBackground;
+    }
 
     /**
      * Whether the host knows the reader's storage use and limit, which the tab <i>Files</i> shows.
