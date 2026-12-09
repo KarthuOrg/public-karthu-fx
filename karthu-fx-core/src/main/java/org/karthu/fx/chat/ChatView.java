@@ -369,6 +369,12 @@ public class ChatView extends StackPane {
     private boolean followNewest;
 
     /**
+     * Whether the reader sent a text in the open room since it opened: the line <i>New messages</i> then goes in
+     * without pulling the view away from the newest message, also when the room's messages arrive after the send.
+     */
+    private boolean sentSinceOpen;
+
+    /**
      * Creates a view of the model's open room.
      *
      * @param model the chat's model, shared with the chat's other components
@@ -1030,6 +1036,7 @@ public class ChatView extends StackPane {
      */
     void followNewestAgain() {
         followNewest = model.getOpenRoom() != null;
+        sentSinceOpen = followNewest;
         requestLayout();
     }
 
@@ -1079,12 +1086,14 @@ public class ChatView extends StackPane {
         unreadLine.set(null);
         unreadToPlace = room == null ? 0 : model.unreadAtOpen();
         followNewest = room != null && unreadToPlace <= 0;
+        sentSinceOpen = false;
     }
 
     /**
      * Places the line <i>New messages</i> above the first of the open room's last unread messages written by others,
      * once the room has messages, and holds it at the top of the list. It does so in a layout, after the host put
-     * all the messages it had at hand into the room. Without a message by others the room opens at the newest.
+     * all the messages it had at hand into the room. Without a message by others the room opens at the newest, and
+     * after the reader's own send it stays there.
      */
     private void placeTheLine() {
         if (unreadToPlace <= 0 || watched == null || watched.isEmpty()) {
@@ -1093,7 +1102,7 @@ public class ChatView extends StackPane {
         ChatMessage first = firstUnread(watched, unreadToPlace);
         unreadToPlace = 0;
         unreadLine.set(first);
-        if (first == null) {
+        if (first == null || sentSinceOpen) {
             followNewest = true;
         } else {
             followNewest = false;

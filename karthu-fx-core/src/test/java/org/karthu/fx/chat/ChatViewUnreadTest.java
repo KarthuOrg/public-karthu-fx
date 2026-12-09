@@ -1,5 +1,6 @@
 package org.karthu.fx.chat;
 
+import javafx.scene.input.KeyCode;
 import javafx.scene.Node;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.DisplayName;
@@ -205,6 +206,41 @@ class ChatViewUnreadTest {
         // The list scrolls by its own estimate of the rows entering at the top, a few pixels off the wheel's distance.
         assertEquals(lineTop + 200, scrolled, 5.0, "not scrolled from the line");
         assertEquals(scrolled, top(shownNode(view, ".chat-unread-line")), 1.0, "went back after the reader scrolled");
+    }
+
+    @Test
+    @DisplayName("a send while the room's messages are still on their way: the messages arrive, the line goes above the"
+            + " unread ones, and the view stays at the newest, the reader's own message at the bottom")
+    void sendBeforeTheMessagesArrive() {
+        ChatTestHost host = new ChatTestHost();
+        ChatRoom room = host.direct(host.anna);
+        room.setUnreadCount(4);
+        host.model.setOpenRoom(room);
+        ChatView view = laidOut(host.view());
+        ChatViewInputTest.Sends sends = new ChatViewInputTest.Sends(view);
+        settle(view);
+
+        ChatViewInputTest.type(view, "Mine");
+        ChatViewInputTest.press(view, KeyCode.ENTER);
+        sends.last().stage().complete(null);
+        settle(view);
+        for (int i = 0; i < 30; i++) {
+            host.write(room, i % 2 == 0 ? host.anna : host.me, "Message " + i);
+        }
+        for (int i = 0; i < 3; i++) {
+            host.write(room, host.anna, "Unread " + i);
+        }
+        host.write(room, host.anna, "Unread 3. " + LONG);
+        host.write(room, host.me, "Mine");
+        settle(view);
+
+        assertEquals(listBottom(view), sceneBounds(card(view, "Mine")).getMaxY(), 1.0, "pulled from the newest");
+        for (int step = 0; step < 40 && !ChatTestHost.cardTexts(view).contains("Unread 0"); step++) {
+            wheel(cards(view).getFirst(), 300);
+            settle(view);
+        }
+        assertEquals(top(card(view, "Unread 0")), sceneBounds(shownNode(view, ".chat-unread-line")).getMaxY(), 0.5,
+                "no line above the unread messages");
     }
 
     @Test

@@ -643,7 +643,8 @@ dependency.
 - **Where a room opens.** The view reads the room's unread count as it was when the room opened,
   before the host marked it read. With unread messages it draws the line *New messages* above the
   first of them and opens the room with the line at the top, or at the newest message when the
-  unread ones fit below the line; without, at the newest message. Older messages the host puts in
+  unread ones fit below the line; without, at the newest message. After the reader's own send the
+  view stays at the newest, also when the room's messages arrive later. Older messages the host puts in
   front and new ones after never move the message the reader looks at, and while the reader sees the
   newest message, a new one shows at the bottom. Older messages load as the reader scrolls up:
   within a screen of the oldest loaded message, while the room `hasOlder`, the view calls
