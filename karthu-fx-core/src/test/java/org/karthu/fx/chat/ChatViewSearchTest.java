@@ -172,8 +172,8 @@ class ChatViewSearchTest {
         ChatTexts texts = host.model.getTexts();
         texts.setNewLineCommandText("Neue Zeile");
         texts.setContextMenuCommandText("Kontextmenü öffnen");
-        texts.setOlderMatchCommandText("Älterer Treffer");
-        texts.setNewerMatchCommandText("Neuerer Treffer");
+        texts.setOlderMatchText("Älterer Treffer");
+        texts.setNewerMatchText("Neuerer Treffer");
         texts.setSendText("Senden");
         texts.setCloseSearchText("Suche schließen");
         texts.setInputContextText("Eingabe");
@@ -183,6 +183,13 @@ class ChatViewSearchTest {
                 .map(Command::getName).toList());
         assertEquals("Eingabe", inputContext.getName());
         assertEquals("Suche im Gespräch", barContext.getName());
+
+        // The texts that name these keys take them from the commands.
+        assertEquals("Älterer Treffer (" + command(registry, "chat.search.older").getShortcutDisplayText() + ")",
+                ((Button) view.lookup(".chat-search-older-match")).getTooltip().getText());
+        assertEquals(command(registry, "chat.send").getShortcutDisplayText() + " sends, "
+                + command(registry, "chat.new.line").getShortcutDisplayText() + " makes a new line",
+                ((Label) view.lookup(".chat-input-hint")).getText());
 
         input(view).requestFocus();
         ((TextArea) input(view)).setText("Hi");
@@ -348,8 +355,8 @@ class ChatViewSearchTest {
         texts.setStopSearchText("Anhalten");
         texts.setSearchingOlderText("Ältere Nachrichten werden durchsucht ...");
         texts.setCloseSearchText("Suche schließen");
-        texts.setOlderMatchText("Älterer Treffer (Enter)");
-        texts.setNewerMatchText("Neuerer Treffer (Umschalt+Enter)");
+        texts.setOlderMatchText("Älterer Treffer");
+        texts.setNewerMatchText("Neuerer Treffer");
         texts.setClearSearchText("Leeren");
 
         assertEquals("Im Gespräch suchen", search.getName());
@@ -360,9 +367,8 @@ class ChatViewSearchTest {
         assertEquals("Keine Treffer", counter(view));
         assertEquals("Ältere Nachrichten durchsuchen", searchOlderButton(view).getText());
         assertEquals("Suche schließen", button(view, ".chat-search-close").getAccessibleText());
-        assertEquals("Älterer Treffer (Enter)", button(view, ".chat-search-older-match").getAccessibleText());
-        assertEquals("Neuerer Treffer (Umschalt+Enter)",
-                button(view, ".chat-search-newer-match").getTooltip().getText());
+        assertEquals("Älterer Treffer (\u21B5)", button(view, ".chat-search-older-match").getAccessibleText());
+        assertEquals("Neuerer Treffer (Shift+\u21B5)", button(view, ".chat-search-newer-match").getTooltip().getText());
 
         searchOlderButton(view).fire();
         settle(view);

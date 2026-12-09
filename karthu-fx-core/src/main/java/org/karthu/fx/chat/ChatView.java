@@ -346,7 +346,7 @@ public class ChatView extends StackPane {
     /** The dialog of the open room's settings, which the header's settings button opens. */
     private final ChatSettings settings = new ChatSettings(this);
     /** The view's commands in the window's registry; null until they are registered. */
-    private ChatCommands commands;
+    private final ObjectProperty<ChatCommands> commands = new SimpleObjectProperty<>(this, "commands");
 
     // --- What the view watches ---------------------------------------------------------------------------------------
 
@@ -557,7 +557,8 @@ public class ChatView extends StackPane {
      * {@code <prefix>.context.menu}, on Shift+F10 in the view's context; and <i>Older match</i>,
      * {@code <prefix>.search.older}, on Enter, <i>Newer match</i>, {@code <prefix>.search.newer}, on Shift+Enter and
      * <i>Close the search</i>, {@code <prefix>.search.close}, on Escape, in a context of the search's bar,
-     * {@code <prefix>.searchbar}. The tabs' tooltips name the keys of their commands, <i>Files (Ctrl+Shift+2)</i>.
+     * {@code <prefix>.searchbar}. The tabs' tooltips name the keys of their commands, <i>Files (Ctrl+Shift+2)</i>, and
+     * the search's arrows and the input's hint the keys of the fixed commands, <i>Older match (&crarr;)</i>.
      * The names follow the model's texts, such as {@linkplain ChatTexts#searchCommandTextProperty() Search in
      * conversation}, {@linkplain ChatTexts#newLineCommandTextProperty() New line} and
      * {@linkplain ChatTexts#commandContextTextProperty() Chat}. The registry's rules hold as for any command: one
@@ -577,10 +578,19 @@ public class ChatView extends StackPane {
      * @since 1.1.0-RC3
      */
     public final void registerCommands(CommandRegistry registry, CommandGroup group, String idPrefix) {
-        if (commands != null) {
+        if (commands.get() != null) {
             throw new IllegalStateException("the chat view's commands are registered already");
         }
-        commands = new ChatCommands(this, registry, group, idPrefix);
+        commands.set(new ChatCommands(this, registry, group, idPrefix));
+    }
+
+    /**
+     * The text of a key the view handles itself, for a text that names it: as the window's list of keys shows it, its
+     * fixed command's, once the view's commands are registered, else the key's own.
+     */
+    ObservableValue<String> keyText(OwnKey key) {
+        return commands.flatMap(registered -> registered.command(key).shortcutDisplayTextProperty())
+                .orElse(key.shortcut().getDisplayText());
     }
 
     /** The search in the conversation, which the cards ask what to mark. */

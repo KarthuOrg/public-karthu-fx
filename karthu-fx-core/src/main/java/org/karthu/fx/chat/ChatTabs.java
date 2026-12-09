@@ -1,6 +1,5 @@
 package org.karthu.fx.chat;
 
-import javafx.beans.binding.Bindings;
 import javafx.beans.property.ReadOnlyBooleanProperty;
 import javafx.beans.property.ReadOnlyBooleanWrapper;
 import javafx.beans.value.ObservableValue;
@@ -79,10 +78,7 @@ final class ChatTabs extends HBox {
     /** A tooltip of the tab's text and its command's key, <i>Files (Ctrl+Shift+2)</i>, the text alone without key. */
     private static void nameKey(ToggleButton tab, Command command) {
         Tooltip tooltip = new Tooltip();
-        tooltip.textProperty().bind(Bindings.createStringBinding(() -> {
-            String key = command.getShortcutDisplayText();
-            return key == null || key.isEmpty() ? tab.getText() : tab.getText() + " (" + key + ")";
-        }, tab.textProperty(), command.shortcutDisplayTextProperty()));
+        tooltip.textProperty().bind(ChatFx.withKey(tab.textProperty(), command.shortcutDisplayTextProperty()));
         tab.setTooltip(tooltip);
     }
 }

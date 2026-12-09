@@ -79,10 +79,6 @@ public final class ChatTexts {
     private final StringProperty newLineCommandText = new SimpleStringProperty(this, "newLineCommandText", "New line");
     private final StringProperty contextMenuCommandText =
             new SimpleStringProperty(this, "contextMenuCommandText", "Open context menu");
-    private final StringProperty olderMatchCommandText =
-            new SimpleStringProperty(this, "olderMatchCommandText", "Older match");
-    private final StringProperty newerMatchCommandText =
-            new SimpleStringProperty(this, "newerMatchCommandText", "Newer match");
     private final StringProperty inputContextText = new SimpleStringProperty(this, "inputContextText", "Message input");
     private final StringProperty searchBarContextText =
             new SimpleStringProperty(this, "searchBarContextText", "Conversation search");
@@ -93,9 +89,9 @@ public final class ChatTexts {
     private final StringProperty noMatchesText =
             new SimpleStringProperty(this, "noMatchesText", "No matches");
     private final StringProperty olderMatchText =
-            new SimpleStringProperty(this, "olderMatchText", "Older match (Enter)");
+            new SimpleStringProperty(this, "olderMatchText", "Older match");
     private final StringProperty newerMatchText =
-            new SimpleStringProperty(this, "newerMatchText", "Newer match (Shift+Enter)");
+            new SimpleStringProperty(this, "newerMatchText", "Newer match");
     private final StringProperty searchOlderText =
             new SimpleStringProperty(this, "searchOlderText", "Search older messages");
     private final StringProperty searchingOlderText =
@@ -145,7 +141,7 @@ public final class ChatTexts {
     private final StringProperty codePromptText =
             new SimpleStringProperty(this, "codePromptText", "Write {1} code for {0}");
     private final StringProperty sendHintText =
-            new SimpleStringProperty(this, "sendHintText", "Enter sends, Shift+Enter makes a new line");
+            new SimpleStringProperty(this, "sendHintText", "{0} sends, {1} makes a new line");
     private final StringProperty sendText =
             new SimpleStringProperty(this, "sendText", "Send");
     private final StringProperty sendingText =
@@ -1295,68 +1291,6 @@ public final class ChatTexts {
     }
 
     /**
-     * The name of the view's fixed command on Enter in the search's bar, which goes to the next older hit, <i>Older
-     * match</i> by default, as the window's list of keys shows it (see {@link ChatView#registerCommands}).
-     *
-     * @return the property of the text
-     * @since 1.1.0-RC3
-     */
-    public StringProperty olderMatchCommandTextProperty() {
-        return olderMatchCommandText;
-    }
-
-    /**
-     * Returns the name of the fixed command on Enter in the search.
-     *
-     * @return the text
-     * @since 1.1.0-RC3
-     */
-    public String getOlderMatchCommandText() {
-        return olderMatchCommandText.get();
-    }
-
-    /**
-     * Sets the name of the fixed command on Enter in the search.
-     *
-     * @param text the text
-     * @since 1.1.0-RC3
-     */
-    public void setOlderMatchCommandText(String text) {
-        olderMatchCommandText.set(text);
-    }
-
-    /**
-     * The name of the view's fixed command on Shift+Enter in the search's bar, which goes to the next newer hit,
-     * <i>Newer match</i> by default, as the window's list of keys shows it (see {@link ChatView#registerCommands}).
-     *
-     * @return the property of the text
-     * @since 1.1.0-RC3
-     */
-    public StringProperty newerMatchCommandTextProperty() {
-        return newerMatchCommandText;
-    }
-
-    /**
-     * Returns the name of the fixed command on Shift+Enter in the search.
-     *
-     * @return the text
-     * @since 1.1.0-RC3
-     */
-    public String getNewerMatchCommandText() {
-        return newerMatchCommandText.get();
-    }
-
-    /**
-     * Sets the name of the fixed command on Shift+Enter in the search.
-     *
-     * @param text the text
-     * @since 1.1.0-RC3
-     */
-    public void setNewerMatchCommandText(String text) {
-        newerMatchCommandText.set(text);
-    }
-
-    /**
      * The name of the context of the view's fixed commands in the input, <i>Message input</i> by default, as the
      * window's list of keys shows it (see {@link ChatView#registerCommands}).
      *
@@ -1544,8 +1478,11 @@ public final class ChatTexts {
     }
 
     /**
-     * The tooltip and accessible text of the search's arrow to the next older match, <i>Older match (Enter)</i> by
-     * default.
+     * What goes to the next older match in the search, <i>Older match</i> by default: the name of the view's fixed
+     * command on Enter in the search's bar, as the window's list of keys shows it (see
+     * {@link ChatView#registerCommands}), and the tooltip and accessible text of the search's arrow, with the key
+     * added as that list shows it, <i>Older match (&crarr;)</i>. The view adds the key itself, so the text names
+     * none.
      *
      * @return the property of the text
      * @since 1.1.0-RC3
@@ -1555,7 +1492,7 @@ public final class ChatTexts {
     }
 
     /**
-     * Returns the tooltip of the arrow to the next older match.
+     * Returns what goes to the next older match in the search.
      *
      * @return the text
      * @since 1.1.0-RC3
@@ -1565,7 +1502,7 @@ public final class ChatTexts {
     }
 
     /**
-     * Sets the tooltip of the arrow to the next older match.
+     * Sets what goes to the next older match in the search.
      *
      * @param text the text
      * @since 1.1.0-RC3
@@ -1575,8 +1512,11 @@ public final class ChatTexts {
     }
 
     /**
-     * The tooltip and accessible text of the search's arrow to the next newer match, <i>Newer match
-     * (Shift+Enter)</i> by default.
+     * What goes to the next newer match in the search, <i>Newer match</i> by default: the name of the view's fixed
+     * command on Shift+Enter in the search's bar, as the window's list of keys shows it (see
+     * {@link ChatView#registerCommands}), and the tooltip and accessible text of the search's arrow, with the key
+     * added as that list shows it, <i>Newer match (Shift+&crarr;)</i>. The view adds the key itself, so the text
+     * names none.
      *
      * @return the property of the text
      * @since 1.1.0-RC3
@@ -1586,7 +1526,7 @@ public final class ChatTexts {
     }
 
     /**
-     * Returns the tooltip of the arrow to the next newer match.
+     * Returns what goes to the next newer match in the search.
      *
      * @return the text
      * @since 1.1.0-RC3
@@ -1596,7 +1536,7 @@ public final class ChatTexts {
     }
 
     /**
-     * Sets the tooltip of the arrow to the next newer match.
+     * Sets what goes to the next newer match in the search.
      *
      * @param text the text
      * @since 1.1.0-RC3
@@ -2786,8 +2726,10 @@ public final class ChatTexts {
     }
 
     /**
-     * The hint beside the input's switch that tells its keys, <i>Enter sends, Shift+Enter makes a new line</i> by
-     * default.
+     * The hint beside the input's switch that tells its keys, <i>{0} sends, {1} makes a new line</i> by default, which
+     * shows as <i>&crarr; sends, Shift+&crarr; makes a new line</i>: {0} stands for the key that sends, Enter, {1} for
+     * the one that makes a new line, Shift+Enter, as the window's list of keys shows them (see
+     * {@link ChatView#registerCommands}). The view puts the keys in, so the text writes none out.
      *
      * @return the property of the text
      * @since 1.1.0-RC3

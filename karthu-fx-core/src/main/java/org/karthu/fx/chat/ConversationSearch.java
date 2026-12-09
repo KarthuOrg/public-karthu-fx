@@ -482,11 +482,11 @@ final class ConversationSearch {
             counter.getStyleClass().addAll("form-search-count", "chat-search-count");
             // The arrows: the chat's icon buttons, styled as the field's trailing icons.
             ChatFx.iconButton(olderArrow, "chat-search-older-match", BootstrapIcons.CHEVRON_UP,
-                    texts.olderMatchTextProperty());
+                    ChatFx.withKey(texts.olderMatchTextProperty(), view.keyText(OwnKey.SEARCH_OLDER)));
             styleAsIcon(olderArrow);
             olderArrow.setOnAction(event -> older());
             ChatFx.iconButton(newerArrow, "chat-search-newer-match", BootstrapIcons.CHEVRON_DOWN,
-                    texts.newerMatchTextProperty());
+                    ChatFx.withKey(texts.newerMatchTextProperty(), view.keyText(OwnKey.SEARCH_NEWER)));
             styleAsIcon(newerArrow);
             newerArrow.setOnAction(event -> newer());
             getOwnControls().addAll(getOwnControls().size() - 1, List.of(counter, olderArrow, newerArrow));

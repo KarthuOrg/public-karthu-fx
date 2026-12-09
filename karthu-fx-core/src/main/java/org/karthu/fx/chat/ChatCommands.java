@@ -9,8 +9,12 @@ import org.karthu.fx.command.CommandGroup;
 import org.karthu.fx.command.CommandRegistry;
 import org.karthu.fx.command.Shortcut;
 
+import java.util.Arrays;
+import java.util.EnumMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
+import java.util.stream.Stream;
 
 /**
  * The commands of a chat view in an application's registry, in a context of the view's own node, so that their keys
@@ -28,6 +32,8 @@ final class ChatCommands {
     private final String idPrefix;
     private final ChatTexts texts;
     private final CommandContext context;
+    /** The fixed commands of the keys the view handles itself. */
+    private final Map<OwnKey, Command> ownKeys = new EnumMap<>(OwnKey.class);
 
     /**
      * Registers a view's commands. Every id is checked before the first is added, so a refused registration leaves the
@@ -47,9 +53,8 @@ final class ChatCommands {
         this.texts = view.texts();
         checkFree(List.of(idPrefix, idPrefix + ".input", idPrefix + ".searchbar"),
                 List.of(view, view.input(), view.conversationSearch().bar()),
-                List.of(idPrefix + ".search", idPrefix + ".show.chat", idPrefix + ".show.files", idPrefix + ".send",
-                        idPrefix + ".new.line", idPrefix + ".context.menu", idPrefix + ".search.older",
-                        idPrefix + ".search.newer", idPrefix + ".search.close"));
+                Stream.concat(Stream.of(".search", ".show.chat", ".show.files"),
+                        Arrays.stream(OwnKey.values()).map(OwnKey::idEnd)).map(idEnd -> idPrefix + idEnd).toList());
         context = registry.addContext(idPrefix, texts.getCommandContextText(), view);
         context.nameProperty().bind(texts.commandContextTextProperty());
         addSearchCommand();
@@ -129,23 +134,27 @@ final class ChatCommands {
     private void addOwnKeys() {
         CommandContext input = registry.addContext(idPrefix + ".input", texts.getInputContextText(), view.input());
         input.nameProperty().bind(texts.inputContextTextProperty());
-        addFixed(input, ".send", texts.sendTextProperty(), Shortcut.of(KeyCode.ENTER));
-        addFixed(input, ".new.line", texts.newLineCommandTextProperty(),
-                Shortcut.of(KeyCode.ENTER, Shortcut.Modifier.SHIFT));
-        addFixed(context, ".context.menu", texts.contextMenuCommandTextProperty(),
-                Shortcut.of(KeyCode.F10, Shortcut.Modifier.SHIFT));
+        addFixed(input, OwnKey.SEND, texts.sendTextProperty());
+        addFixed(input, OwnKey.NEW_LINE, texts.newLineCommandTextProperty());
+        addFixed(context, OwnKey.CONTEXT_MENU, texts.contextMenuCommandTextProperty());
         CommandContext bar = registry.addContext(idPrefix + ".searchbar", texts.getSearchBarContextText(),
                 view.conversationSearch().bar());
         bar.nameProperty().bind(texts.searchBarContextTextProperty());
-        addFixed(bar, ".search.older", texts.olderMatchCommandTextProperty(), Shortcut.of(KeyCode.ENTER));
-        addFixed(bar, ".search.newer", texts.newerMatchCommandTextProperty(),
-                Shortcut.of(KeyCode.ENTER, Shortcut.Modifier.SHIFT));
-        addFixed(bar, ".search.close", texts.closeSearchTextProperty(), Shortcut.of(KeyCode.ESCAPE));
+        addFixed(bar, OwnKey.SEARCH_OLDER, texts.olderMatchTextProperty());
+        addFixed(bar, OwnKey.SEARCH_NEWER, texts.newerMatchTextProperty());
+        addFixed(bar, OwnKey.SEARCH_CLOSE, texts.closeSearchTextProperty());
     }
 
-    /** Adds a fixed command without an action on its key in a context, its name following a text. */
-    private void addFixed(CommandContext in, String idEnd, StringProperty name, Shortcut key) {
-        Command command = registry.addFixedCommand(group, in, idPrefix + idEnd, name.get(), key, null);
+    /** Adds the fixed command without an action of a key the view handles itself, its name following a text. */
+    private void addFixed(CommandContext in, OwnKey key, StringProperty name) {
+        Command command = registry.addFixedCommand(group, in, idPrefix + key.idEnd(), name.get(), key.shortcut(),
+                null);
         command.nameProperty().bind(name);
+        ownKeys.put(key, command);
+    }
+
+    /** The fixed command of a key the view handles itself. */
+    Command command(OwnKey key) {
+        return ownKeys.get(key);
     }
 }

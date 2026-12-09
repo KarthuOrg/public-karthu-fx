@@ -978,7 +978,7 @@ The room's settings, the connection's notice and the input:
 | `chat-mode` | the switch *Text* / *Code*, an `HBox` of two joined `ToggleButton`s, always one of them chosen | one 1px `-fx-control-border` frame, radius 4 at the ends; a side 12px `-fx-text-secondary-color` on `-fx-surface-color`, padding `3 10`, `-fx-hover-color` under the pointer; the chosen side bold `-fx-text-color` on `-fx-button-color`; icons 13px in the side's text colour |
 | `chat-mode-text`, `chat-mode-code` | the sides *Text*, Bootstrap `FONTS`, and *Code*, Bootstrap `CODE_SLASH` | radius 4 on their outer corners; *Code* closes the frame on the right |
 | `chat-language` | the choice of the code's language, a `ComboBox`, shown while the switch is on *Code* | 12px |
-| `chat-input-hint` | *Enter sends, Shift+Enter makes a new line*, a `Label` | 11px `-fx-text-secondary-color` |
+| `chat-input-hint` | the input's keys as the window's list of keys shows them, *↵ sends, Shift+↵ makes a new line*, a `Label` | 11px `-fx-text-secondary-color` |
 | `chat-attach` | the paperclip, a `Button` beside `icon-button`, not focus traversable; disabled without `onSendFiles` | the theme's icon button |
 | `chat-attach-icon` | its icon, Bootstrap `PAPERCLIP` | 16px `-fx-text-secondary-color`, `-fx-accent-color` under the pointer |
 | `chat-send` | the send button, a `Button` beside `icon-button`, not focus traversable; disabled without `onSend` or a text | `-fx-accent-color`, `-fx-accent-hover-color` under the pointer, radius 6, padding `5 12` |

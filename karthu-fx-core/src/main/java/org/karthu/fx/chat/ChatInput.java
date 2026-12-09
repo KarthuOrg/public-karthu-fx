@@ -6,6 +6,7 @@ import javafx.beans.property.BooleanProperty;
 import javafx.beans.property.SimpleBooleanProperty;
 import javafx.beans.property.SimpleStringProperty;
 import javafx.beans.property.StringProperty;
+import javafx.beans.value.ObservableValue;
 import javafx.collections.ListChangeListener;
 import javafx.collections.ObservableList;
 import javafx.collections.WeakListChangeListener;
@@ -190,7 +191,13 @@ final class ChatInput extends VBox {
         language.accessibleTextProperty().bind(texts.codeLanguageTextProperty());
         language.valueProperty().addListener((observable, before, now) -> text.requestFocus());
         hint.getStyleClass().add("chat-input-hint");
-        hint.textProperty().bind(texts.sendHintTextProperty());
+        ObservableValue<String> sendKey = view.keyText(OwnKey.SEND);
+        ObservableValue<String> newLineKey = view.keyText(OwnKey.NEW_LINE);
+        // The keys put in; no hint while one of them has no text.
+        hint.textProperty().bind(Bindings.createStringBinding(() -> sendKey.getValue().isEmpty()
+                        || newLineKey.getValue().isEmpty() ? ""
+                        : ChatFormat.fill(texts.getSendHintText(), sendKey.getValue(), newLineKey.getValue()),
+                texts.sendHintTextProperty(), sendKey, newLineKey));
         hint.setMinWidth(0);
         Region grow = new Region();
         HBox.setHgrow(grow, Priority.ALWAYS);

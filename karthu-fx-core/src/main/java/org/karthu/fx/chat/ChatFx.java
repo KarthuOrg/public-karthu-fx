@@ -1,6 +1,7 @@
 package org.karthu.fx.chat;
 
 import javafx.application.Platform;
+import javafx.beans.binding.Bindings;
 import javafx.beans.value.ObservableValue;
 import javafx.event.Event;
 import javafx.geometry.Bounds;
@@ -59,6 +60,17 @@ final class ChatFx {
         button.setTooltip(tooltip);
         button.accessibleTextProperty().bind(text);
         return graphic;
+    }
+
+    /**
+     * A text with a key's text after it in brackets, <i>Files (Ctrl+Shift+2)</i>, or the text alone while the key's
+     * text is empty: how a tooltip names the key of what it does. It follows both.
+     */
+    static ObservableValue<String> withKey(ObservableValue<String> text, ObservableValue<String> key) {
+        return Bindings.createStringBinding(() -> {
+            String keyText = key.getValue();
+            return keyText == null || keyText.isEmpty() ? text.getValue() : text.getValue() + " (" + keyText + ")";
+        }, text, key);
     }
 
     /**

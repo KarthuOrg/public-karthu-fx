@@ -538,7 +538,7 @@ class ChatViewInputTest {
         assertEquals("Text", textMode(view).getText());
         assertEquals("Code", codeMode(view).getText());
         assertEquals("Write to Anna", input(view).getPromptText());
-        assertEquals("Enter sends, Shift+Enter makes a new line", hint(view));
+        assertEquals("\u21B5 sends, Shift+\u21B5 makes a new line", hint(view));
         assertEquals("Send", sendButton(view).getTooltip().getText());
         assertEquals("Send", sendButton(view).getAccessibleText());
         assertFalse(sendButton(view).isFocusTraversable(), "the send button is in the tab order");
@@ -559,14 +559,14 @@ class ChatViewInputTest {
         texts.setCodeModeText("Kode");
         texts.setCodePromptText("{1} für {0}");
         texts.setTextPromptText("An {0}");
-        texts.setSendHintText("Eingabe sendet");
+        texts.setSendHintText("{0} sendet, {1} macht eine neue Zeile");
         texts.setSendText("Senden");
         texts.setCodeLanguageText("Sprache");
 
         assertEquals("Texte", textMode(view).getText());
         assertEquals("Kode", codeMode(view).getText());
         assertEquals("SQL für Anna K.", input(view).getPromptText());
-        assertEquals("Eingabe sendet", hint(view));
+        assertEquals("\u21B5 sendet, Shift+\u21B5 macht eine neue Zeile", hint(view), "the keys not filled in");
         assertEquals("Senden", sendButton(view).getTooltip().getText());
         assertEquals("Senden", sendButton(view).getAccessibleText());
         assertEquals("Sprache", language(view).getTooltip().getText());
