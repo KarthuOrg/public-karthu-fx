@@ -35,7 +35,8 @@ import java.util.function.Consumer;
  * fills it for that card's message before the list shows it at the pointer; a request from the keyboard fills it for
  * the card with the keyboard focus and shows it at that card. The menu key and Shift+F10 make such a request, since
  * not every platform turns them into one (JavaFX on Linux does not). A right click on a card's text opens the text's own
- * menu instead, with its <i>Copy</i> for the selection, into which the card puts its entries.
+ * menu instead, with its <i>Copy</i> for the selection, into which the card puts its entries. An upload's card, which
+ * is no message, has no menu.
  *
  * <p>The confirmation is a {@link CustomDialog} with <i>Delete</i> and <i>Cancel</i>, <i>Cancel</i> the default, which
  * the view opens with {@link CustomDialog#show()}, so nothing waits for the answer, and only while the view lies in a
@@ -44,7 +45,7 @@ import java.util.function.Consumer;
 final class MessageActions {
 
     private final ChatView view;
-    private final ListView<ChatMessage> list;
+    private final ListView<ConversationRow> list;
     private final ContextMenu menu = new ContextMenu();
     /** Where a copied text goes: the system clipboard, a recorder in the tests. */
     private Consumer<String> clipboard = MessageActions::putOnSystemClipboard;
@@ -52,7 +53,7 @@ final class MessageActions {
     private CustomDialog confirmation;
 
     /** Gives the view's list of messages the cards' context menu. */
-    MessageActions(ChatView view, ListView<ChatMessage> list) {
+    MessageActions(ChatView view, ListView<ConversationRow> list) {
         this.view = view;
         this.list = list;
         menu.getStyleClass().add("chat-message-menu");
@@ -65,20 +66,23 @@ final class MessageActions {
     // --- The context menu --------------------------------------------------------------------------------------------
 
     /**
-     * Fills the cards' context menu for a request from a card, which the list then shows at the pointer, or for a
-     * request from the keyboard at the list, for the card with the keyboard focus, and shows it at that card. A request
-     * from no card, as from below the last one, opens no menu.
+     * Fills the cards' context menu for a request from a message's card, which the list then shows at the pointer, or
+     * for a request from the keyboard at the list, for the card with the keyboard focus, and shows it at that card. A
+     * request from an upload's card or from no card, as from below the last one, opens no menu.
      */
     private void menuRequested(ContextMenuEvent event) {
-        MessageCell cell = cellAround(event.getTarget());
+        ConversationCell cell = cellAround(event.getTarget());
         ChatMessage message;
         if (cell != null) {
-            message = cell.isEmpty() ? null : cell.getItem();
+            message = cell.message();
         } else {
-            message = event.isKeyboardTrigger() ? list.getFocusModel().getFocusedItem() : null;
+            message = event.isKeyboardTrigger()
+                    && list.getFocusModel().getFocusedItem() instanceof ConversationRow.Message row ? row.message()
+                    : null;
             cell = focusedCell();
         }
         if (message == null) {
+            menu.getItems().clear();
             event.consume();
             return;
         }
@@ -105,11 +109,11 @@ final class MessageActions {
      * Shows the menu at a card, below the top of its bubble, or where the request places it without a card; only in a
      * shown window.
      */
-    private void showAt(MessageCell cell, ContextMenuEvent request) {
+    private void showAt(ConversationCell cell, ContextMenuEvent request) {
         if (ChatFx.showingWindow(list) == null) {
             return;
         }
-        Point2D point = cell == null ? null : cell.card().menuPoint();
+        Point2D point = cell == null || cell.card() == null ? null : cell.card().menuPoint();
         if (point == null) {
             menu.show(list, request.getScreenX(), request.getScreenY());
         } else {
@@ -118,10 +122,11 @@ final class MessageActions {
     }
 
     /** The cell of the list's focused row while it is in sight, else null. */
-    private MessageCell focusedCell() {
+    private ConversationCell focusedCell() {
         int index = list.getFocusModel().getFocusedIndex();
         for (Node node : list.lookupAll(".chat-message-cell")) {
-            if (node instanceof MessageCell cell && cell.getIndex() == index && cell.isVisible() && !cell.isEmpty()) {
+            if (node instanceof ConversationCell cell && cell.getIndex() == index && cell.isVisible()
+                    && !cell.isEmpty()) {
                 return cell;
             }
         }
@@ -181,9 +186,9 @@ final class MessageActions {
     }
 
     /** The cell of the list around a node, null for none. */
-    private static MessageCell cellAround(EventTarget target) {
+    private static ConversationCell cellAround(EventTarget target) {
         for (Node node = target instanceof Node start ? start : null; node != null; node = node.getParent()) {
-            if (node instanceof MessageCell cell) {
+            if (node instanceof ConversationCell cell) {
                 return cell;
             }
         }

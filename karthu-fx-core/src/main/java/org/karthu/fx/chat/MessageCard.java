@@ -2,7 +2,6 @@ package org.karthu.fx.chat;
 
 import javafx.beans.binding.Bindings;
 import javafx.css.PseudoClass;
-import javafx.geometry.Orientation;
 import javafx.geometry.Point2D;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
@@ -10,9 +9,7 @@ import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.control.Tooltip;
 import javafx.scene.input.MouseEvent;
-import javafx.scene.layout.HBox;
 import javafx.scene.layout.Region;
-import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import org.karthu.fx.markdown.MarkdownView;
 import org.karthu.fx.markdown.SearchDirection;
@@ -32,19 +29,12 @@ import java.util.function.Consumer;
  *
  * <p>A card is reused for another message as the list scrolls: {@link #show(ChatMessage)} takes the new one and lets
  * go of the old one. It follows every change of its message, its author and the texts, through bindings and weak
- * listeners, so the model never holds on to it. It lays itself out: the bubble is as wide as its text, at most a share
- * of the list's width, and the card as high as its column or its avatar.
+ * listeners, so the model never holds on to it. It lays itself out as every card of the conversation does
+ * ({@link BubbleCard}): the bubble is as wide as its text, at most a share of the list's width, larger for a code
+ * block, and the card as high as its column or its avatar; the trash lies beside the bubble.
  */
-final class MessageCard extends Region {
+final class MessageCard extends BubbleCard {
 
-    /** The diameter of a card's avatar. */
-    static final double AVATAR_SIZE = 32;
-    /** The space between the avatar and the column. */
-    static final double AVATAR_GAP = 10;
-    /** The space between the header line and the bubble. */
-    static final double LINE_GAP = 3;
-    /** The largest share of the list's width a bubble of text takes. */
-    static final double TEXT_SHARE = 0.72;
     /** The largest share of the list's width a bubble that holds a code block takes. */
     private static final double CODE_SHARE = 0.94;
     /** How far into the bubble the context menu opens from the keyboard. */
@@ -53,19 +43,15 @@ final class MessageCard extends Region {
     private static final double TRASH_GAP = 6;
     /** The widest a tooltip of a sentence or two gets before it wraps. */
     private static final double TOOLTIP_WIDTH = 380;
-    private static final PseudoClass OWN = PseudoClass.getPseudoClass("own");
     private static final PseudoClass PLACEHOLDER = PseudoClass.getPseudoClass("placeholder");
 
     private final ChatView view;
     private final ChatTexts texts;
-    private final Avatar avatar = new Avatar(AVATAR_SIZE);
     private final Label name = new Label();
     private final Tooltip nameTooltip = new Tooltip();
     private final Label time = new Label();
     private final Label notVerified = new Label();
     private final Tooltip noteTooltip = new Tooltip();
-    private final HBox header = new HBox();
-    private final StackPane bubble = new StackPane();
     private final MarkdownView text = new MarkdownView();
     private final FontIcon placeholderIcon = new FontIcon();
     private final Label placeholder = new Label(null, placeholderIcon);
@@ -76,7 +62,6 @@ final class MessageCard extends Region {
     /** The file's card above the text, for a message with a file and a text. */
     private final VBox fileAndText = new VBox();
     private ChatMessage message;
-    private boolean own;
     /** Whether the pointer is on the card, which shows the trash. */
     private boolean pointerOn;
     /** Whether the card has the keyboard focus, which shows the trash too. */
@@ -85,7 +70,6 @@ final class MessageCard extends Region {
     MessageCard(ChatView view) {
         this.view = view;
         this.texts = view.texts();
-        getStyleClass().add("chat-card");
         name.getStyleClass().add("chat-name");
         name.setTooltip(nameTooltip);
         time.getStyleClass().add("chat-time");
@@ -99,7 +83,6 @@ final class MessageCard extends Region {
         notVerified.managedProperty().bind(notVerified.visibleProperty());
         noteTooltip.setWrapText(true);
         noteTooltip.setMaxWidth(TOOLTIP_WIDTH);
-        header.getStyleClass().add("chat-card-header");
         header.setAlignment(Pos.BASELINE_LEFT);
         text.setFitToContent(true);
         text.setZoomBarVisible(false);
@@ -115,8 +98,6 @@ final class MessageCard extends Region {
         placeholderIcon.getStyleClass().add("chat-placeholder-icon");
         placeholder.getStyleClass().add("chat-placeholder");
         placeholder.setWrapText(true);
-        bubble.getStyleClass().add("chat-bubble");
-        getChildren().addAll(avatar, header, bubble);
         setUpTrash();
     }
 
@@ -162,8 +143,7 @@ final class MessageCard extends Region {
             return;
         }
         ChatPerson author = message.getAuthor();
-        own = view.getModel().isReader(author);
-        pseudoClassStateChanged(OWN, own);
+        setOwn(view.getModel().isReader(author));
         avatar.showPerson(author);
         name.textProperty().bind(author.displayNameProperty());
         nameTooltip.textProperty().bind(Bindings.createStringBinding(
@@ -178,7 +158,7 @@ final class MessageCard extends Region {
             String note = message.getVerificationNote();
             return note == null || note.isBlank() ? null : noteTooltip;
         }, message.verificationNoteProperty()));
-        header.getChildren().setAll(own ? List.of(notVerified, time, name) : List.of(name, time, notVerified));
+        header.getChildren().setAll(isOwn() ? List.of(notVerified, time, name) : List.of(name, time, notVerified));
         text.markdownProperty().bind(message.textProperty());
         watch.values(message.deletedAtProperty(), message.readableProperty(), texts.deletedTextProperty(),
                 texts.unreadableTextProperty(), view.onDeleteProperty());
@@ -340,71 +320,29 @@ final class MessageCard extends Region {
         return bubble.localToScreen(MENU_OFFSET, Math.min(bubble.getHeight(), AVATAR_SIZE));
     }
 
+    /** The bubble of a message that holds a code block, whose lines do not wrap, takes a larger share. */
+    @Override
+    double bubbleShare() {
+        return showsText() && ChatFormat.holdsCodeBlock(message.getText()) ? CODE_SHARE : TEXT_SHARE;
+    }
+
     /** The room the trash takes beside the bubble, with its gap; none while the card has no trash. */
-    private double trashRoom() {
+    @Override
+    double besideRoom() {
         return hasTrash() ? snapSizeX(trash.prefWidth(-1)) + TRASH_GAP : 0;
     }
 
+    /**
+     * The trash beside the bubble towards the middle, which is its left for the reader's own cards, the only ones with
+     * a trash; centred on the bubble's first line, so it stays in sight beside a long text.
+     */
     @Override
-    public Orientation getContentBias() {
-        return Orientation.HORIZONTAL;
-    }
-
-    /** Small: the card takes the width the list gives it and never makes the list scroll sideways. */
-    @Override
-    protected double computePrefWidth(double height) {
-        return snappedLeftInset() + AVATAR_SIZE + AVATAR_GAP + snappedRightInset();
-    }
-
-    @Override
-    protected double computePrefHeight(double width) {
-        double cardWidth = width < 0 ? computePrefWidth(-1) : width;
-        double bubbleWidth = bubbleWidth(cardWidth);
-        double column = snapSizeY(header.prefHeight(-1)) + LINE_GAP + snapSizeY(bubble.prefHeight(bubbleWidth));
-        return snappedTopInset() + Math.max(AVATAR_SIZE, column) + snappedBottomInset();
-    }
-
-    @Override
-    protected void layoutChildren() {
-        double left = snappedLeftInset();
-        double top = snappedTopInset();
-        double room = room(getWidth());
-        double bubbleWidth = bubbleWidth(getWidth());
-        double bubbleHeight = snapSizeY(bubble.prefHeight(bubbleWidth));
-        double headerWidth = snapSizeX(Math.min(header.prefWidth(-1), room));
-        double headerHeight = snapSizeY(header.prefHeight(-1));
-        double avatarX = own ? getWidth() - snappedRightInset() - AVATAR_SIZE : left;
-        double columnRight = avatarX - AVATAR_GAP;
-        double columnLeft = left + AVATAR_SIZE + AVATAR_GAP;
-        avatar.resizeRelocate(avatarX, top, AVATAR_SIZE, AVATAR_SIZE);
-        header.resizeRelocate(own ? columnRight - headerWidth : columnLeft, top, headerWidth, headerHeight);
-        double bubbleX = own ? columnRight - bubbleWidth : columnLeft;
-        double bubbleY = top + headerHeight + LINE_GAP;
-        bubble.resizeRelocate(bubbleX, bubbleY, bubbleWidth, bubbleHeight);
+    void layoutBeside(double bubbleX, double bubbleY, double bubbleHeight) {
         if (hasTrash()) {
-            // Beside the bubble towards the middle, which is its left for the reader's own cards, the only ones with a
-            // trash; centred on the bubble's first line, so it stays in sight beside a long text.
             double trashWidth = snapSizeX(trash.prefWidth(-1));
             double trashHeight = snapSizeY(trash.prefHeight(-1));
             double trashY = bubbleY + Math.max(0, (Math.min(bubbleHeight, AVATAR_SIZE) - trashHeight) / 2);
             trash.resizeRelocate(bubbleX - TRASH_GAP - trashWidth, trashY, trashWidth, trashHeight);
         }
-    }
-
-    /** The room beside the avatar at a width of the card. */
-    private double room(double width) {
-        return Math.max(0, width - snappedLeftInset() - snappedRightInset() - AVATAR_SIZE - AVATAR_GAP);
-    }
-
-    /**
-     * The bubble's width in a card of the given width, which is the list's: as wide as its text, at most its share of
-     * the card's width, larger for a message that holds a code block, whose lines do not wrap, and never wider than
-     * the room beside the avatar and the trash.
-     */
-    private double bubbleWidth(double cardWidth) {
-        boolean code = showsText() && ChatFormat.holdsCodeBlock(message.getText());
-        double share = cardWidth * (code ? CODE_SHARE : TEXT_SHARE);
-        double most = Math.max(0, Math.min(room(cardWidth) - trashRoom(), share));
-        return snapSizeX(Math.min(bubble.prefWidth(-1), most));
     }
 }

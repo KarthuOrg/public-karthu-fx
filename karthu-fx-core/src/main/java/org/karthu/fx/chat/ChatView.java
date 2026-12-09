@@ -148,14 +148,16 @@ import java.util.function.Function;
  * view.setOnDismiss(file -> model.getOpenRoom().getUploads().remove(file));
  * }</pre>
  * Every file the reader sends, an {@linkplain ChatRoom#getUploads() upload} of the room, shows as the reader's own
- * card after the messages, with the state of its {@linkplain ChatFile#transferProperty() transfer}: its place in the
- * host's queue, its progress with the size done, the speed and the time left, the next try while it waits for the
- * connection, or why it was not sent; with <i>Cancel</i> ({@link #onCancelProperty() onCancel}) while it waits or
- * moves, <i>Try again</i> ({@link #onRetryProperty() onRetry}) after a failure, and a close button
- * ({@link #onDismissProperty() onDismiss}) on a file that was not sent (see {@link ChatTransfer}). The cards of the
- * uploads take at most half of the conversation's height and scroll beyond it. The view formats the sizes, speeds
- * and times itself. While the connection is not there, the paperclip is disabled, a drop is refused and <i>Try
- * again</i> is disabled; <i>Cancel</i> and the close button stay.
+ * card in a row of the list after the messages, with the state of its {@linkplain ChatFile#transferProperty()
+ * transfer}: its place in the host's queue, its progress with the size done, the speed and the time left, the next try
+ * while it waits for the connection, or why it was not sent; with <i>Cancel</i> ({@link #onCancelProperty()
+ * onCancel}) while it waits or moves, <i>Try again</i> ({@link #onRetryProperty() onRetry}) after a failure, and a
+ * close button ({@link #onDismissProperty() onDismiss}) on a file that was not sent (see {@link ChatTransfer}). The
+ * uploads scroll with the messages, and a message that arrives goes before them: the newest row of the list is the
+ * last upload, at which a room opens without unread messages, and to which sending files brings the list back, so
+ * that the reader sees the cards of the files they send. An upload's card has no context menu. The view formats the
+ * sizes, speeds and times itself. While the connection is not there, the paperclip is disabled, a drop is refused
+ * and <i>Try again</i> is disabled; <i>Cancel</i> and the close button stay.
  *
  * <p><b>Saving.</b> Once the host has set {@link #onSaveProperty() onSave}, the file of every message offers
  * <i>Save</i> while nothing moves, the reader's own files too. How it saves is the room's
@@ -215,7 +217,7 @@ import java.util.function.Function;
  * <p>The theme styles it, and an application may restyle it, through these style classes and pseudo-classes:
  * <ul>
  *   <li>{@code chat-view} the view; {@code chat-no-room} the text while no room is open; {@code chat-room} the open
- *       room, header, list and uploads;</li>
+ *       room, header and list;</li>
  *   <li>{@code chat-header} the header, holding {@code chat-header-picture} (the avatar and, for a direct
  *       conversation, its presence dot), {@code chat-header-names} with {@code chat-title}, {@code chat-subtitle}
  *       (online or offline, or <i>Only you</i>) and {@code chat-members} (a group's members, whose graphic
@@ -225,9 +227,10 @@ import java.util.function.Function;
  *   <li>{@code chat-tab} a tab, a toggle button, {@code :selected} while it is shown, also {@code chat-tab-chat} or
  *       {@code chat-tab-files};</li>
  *   <li>{@code chat-presence} a presence dot, {@code :online} while its person is online;</li>
- *   <li>{@code chat-messages} the list, {@code chat-message-cell} a row of it, never {@code :selected};
+ *   <li>{@code chat-messages} the list, {@code chat-message-cell} a row of it, a message's or an upload's, never
+ *       {@code :selected};
  *       {@code chat-message-menu} the cards' context menu, which is the list's;</li>
- *   <li>{@code chat-older} the row above the oldest loaded message and in an empty room's list, {@code :loading},
+ *   <li>{@code chat-older} the row above the list's first row and in an empty list, {@code :loading},
  *       {@code :failed} or {@code :start} by what it says, holding the label {@code chat-older-text} and, while it is
  *       {@code :failed}, the button {@code chat-older-retry};</li>
  *   <li>{@code chat-unread-line} the line <i>New messages</i> above the first unread message, holding the label
@@ -258,9 +261,8 @@ import java.util.function.Function;
  *       label {@code chat-storage}; a name cell holds {@code chat-files-name-box} with the icon
  *       {@code chat-files-icon}, a state cell a {@code chat-file} that is also {@code chat-file-row}, without icon and
  *       name;</li>
- *   <li>{@code chat-uploads} the scroll pane of the uploads after the list, holding {@code chat-upload-cards}, a
- *       {@code chat-upload} per upload, a {@code chat-card} that is always {@code :own} and {@code :not-sent} while
- *       its file was not sent;</li>
+ *   <li>{@code chat-upload} an upload's card in its row of the list after the messages, a {@code chat-card} that is
+ *       always {@code :own} and {@code :not-sent} while its file was not sent;</li>
  *   <li>{@code chat-drop-frame} the frame over the conversation while files are dragged onto it, holding
  *       {@code chat-drop-content} with the icon {@code chat-drop-icon} and the labels {@code chat-drop-title},
  *       {@code chat-drop-names} and {@code chat-drop-folders};</li>
@@ -294,8 +296,6 @@ public class ChatView extends StackPane {
      */
     private static final List<String> CODE_LANGUAGES =
             List.of("Java", "JSON", "YAML", "SQL", "XML", "HTML", "Bash", "PowerShell", "Markdown");
-    /** The largest share of the conversation's height the cards of the files the reader sends take. */
-    private static final double UPLOADS_SHARE = 0.5;
 
     private final ChatModel model;
 
@@ -327,7 +327,7 @@ public class ChatView extends StackPane {
     /** The tabs <i>Chat</i> and <i>Files</i> in the header. */
     private final ChatTabs tabs;
     private final ChatHeader header;
-    private final ListView<ChatMessage> messages = new ListView<>();
+    private final ListView<ConversationRow> messages = new ListView<>();
     /** The row above the oldest loaded message, which asks the host for older ones. */
     private final OlderMessages older;
     /** Where the list stands: the line <i>New messages</i>, the newest message, the message held in place. */
@@ -336,8 +336,6 @@ public class ChatView extends StackPane {
     private final MessageActions actions = new MessageActions(this, messages);
     /** The search in the conversation, its bar above the list. */
     private final ConversationSearch search;
-    /** The cards of the files the reader sends, after the messages. */
-    private final UploadList uploads = new UploadList(this);
     private final ChatInput input;
     /** The page of the tab <i>Files</i>. */
     private final FilesTab files;
@@ -373,7 +371,7 @@ public class ChatView extends StackPane {
         noRoom.getStyleClass().add("chat-no-room");
         noRoom.textProperty().bind(model.getTexts().chooseConversationTextProperty());
         messages.getStyleClass().add("chat-messages");
-        messages.setCellFactory(list -> new MessageCell(this));
+        messages.setCellFactory(list -> new ConversationCell(this));
         messages.setPlaceholder(older.row());
         scroll = new ConversationScroll(this, messages, older);
         tabs = new ChatTabs(model.getTexts());
@@ -883,14 +881,12 @@ public class ChatView extends StackPane {
     }
 
     /**
-     * The conversation under the header: the list of the messages, and after them the cards of the files the reader
-     * sends, which take at most half of its height.
+     * The conversation under the header: the search's bar above the list of the messages and, after them, the cards of
+     * the files the reader sends.
      */
     private BorderPane conversation() {
         BorderPane conversation = new BorderPane(messages);
         conversation.setTop(search.bar());
-        conversation.setBottom(uploads);
-        uploads.maxHeightProperty().bind(conversation.heightProperty().multiply(UPLOADS_SHARE));
         return conversation;
     }
 
@@ -1020,9 +1016,9 @@ public class ChatView extends StackPane {
     }
 
     /**
-     * Shows the newest message at the bottom of the list again and keeps it there, as after opening a room, until the
+     * Shows the newest row at the bottom of the list again and keeps it there, as after opening a room, until the
      * reader scrolls, presses a key or a mouse button in the list: when the reader sends a text and when it is sent,
-     * so that they see their message arrive.
+     * and when they send files, so that they see their message or their files arrive.
      */
     void followNewestAgain() {
         scroll.followNewestAgain();
@@ -1035,10 +1031,8 @@ public class ChatView extends StackPane {
         noRoom.setVisible(room == null);
         header.show(room);
         input.show(room);
-        uploads.show(room);
         search.show(room);
         showRoomsFiles(room);
-        messages.setItems(room == null ? FXCollections.emptyObservableList() : room.getMessages());
         older.open(room);
         scroll.open(room);
         requestLayout();

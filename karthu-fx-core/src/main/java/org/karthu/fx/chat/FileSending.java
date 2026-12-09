@@ -172,10 +172,14 @@ final class FileSending {
         return true;
     }
 
-    /** Hands the open room and the files to the view's handler. */
+    /**
+     * Hands the open room and the files to the view's handler, and has the list show its newest row again, so that the
+     * reader sees the cards of the files they send at its bottom.
+     */
     private void send(List<Path> files) {
         BiConsumer<ChatRoom, List<Path>> handler = view.getOnSendFiles();
         handler.accept(view.getModel().getOpenRoom(), List.copyOf(files));
+        view.followNewestAgain();
     }
 
     /** The entries that are no folders, in their order. */

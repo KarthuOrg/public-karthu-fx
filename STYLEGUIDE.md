@@ -889,9 +889,9 @@ The messages and the search:
 | Style class | On | Look |
 |---|---|---|
 | `chat-messages` | the list of the messages, a `ListView` (keeps `list-view`) | `-fx-surface-color`, no frame, no padding, also focused; its cells transparent, without padding, also under the pointer and focused |
-| `chat-message-cell` | a row of the list, a `ListCell`: the older row on the first, the unread line where it applies, the card; never `:selected` | no look of its own; in the focused list the card of the focused row in a 1px `-fx-accent-color` frame, radius 6 |
+| `chat-message-cell` | a row of the list, a `ListCell`, a message's or after them an upload's: the older row on the first, the unread line where it applies, the card; never `:selected` | no look of its own; in the focused list the card of the focused row in a 1px `-fx-accent-color` frame, radius 6 |
 | `chat-message-menu` | the cards' context menu, the list's `ContextMenu`: *Copy text*, *Delete* | the theme's context menu |
-| `chat-older` | the row above the oldest loaded message and in an empty room's list, an `HBox`, centred: *Loading older messages ...*, *Could not load older messages* with *Try again*, or *This is the start of the conversation* | padding `10 16 6 16`, spacing 10 |
+| `chat-older` | the row above the list's first row, the oldest loaded message or, without messages, the first upload, and in an empty list, an `HBox`, centred: *Loading older messages ...*, *Could not load older messages* with *Try again*, or *This is the start of the conversation* | padding `10 16 6 16`, spacing 10 |
 | `chat-older-text` | the row's text, a `Label` | 11.5px `-fx-text-secondary-color`; italic while `:loading`, `-fx-status-error` while `:failed`, bold at `:start` |
 | `chat-older-retry` | *Try again*, a `Button`, shown while the row is `:failed` | the theme's button |
 | `chat-unread-line` | the line *New messages* above the first unread message, an `HBox` | padding `8 16 2 16`, spacing 10 |
@@ -935,9 +935,7 @@ Files: a file's card, the uploads after the list, and the frame of a drop:
 | `chat-file-action` | every action with a text, a `Button` | padding `3 10`, 12px |
 | `chat-file-cancel`, `chat-file-retry`, `chat-file-open`, `chat-file-show`, `chat-file-save` | *Cancel*, *Try again*, *Open*, *Show in folder* and *Save*, each a `chat-file-action`, shown while the state offers it and the view has its handler | no look of their own |
 | `chat-file-dismiss` | the close button of an upload that was not sent, a `Button` beside `icon-button`, Bootstrap `X`, not focus traversable | icon 16px `-fx-text-secondary-color`, `-fx-text-color` under the pointer |
-| `chat-uploads` | the uploads after the list, a `ScrollPane` of at most half the conversation's height (set in code), shown while the room has uploads | transparent, no frame, no padding, also focused, its viewport too |
-| `chat-upload-cards` | the uploads' cards, a `VBox` | no look of its own |
-| `chat-upload` | an upload's card, a `chat-card` that is always `:own`, the sender's avatar on the right; `:not-sent` while its file was not sent | the card's; `:not-sent` its bubble without fill in a dashed `-fx-danger-border` frame, radius 8 |
+| `chat-upload` | an upload's card in its row of the list after the messages, a `chat-card` that is always `:own`, the sender's avatar on the right; `:not-sent` while its file was not sent | the card's; `:not-sent` its bubble without fill in a dashed `-fx-danger-border` frame, radius 8 |
 | `chat-drop-frame` | the frame over the conversation while files are dragged onto it, a `StackPane` | `-fx-surface-color` at opacity 0.95, a dashed 2px `-fx-accent-color` frame (segments 10, 6), radius 10, 10 in from the edges |
 | `chat-drop-content` | its content, a `VBox`, centred | spacing 6, padding 24 |
 | `chat-drop-icon` | the icon, Bootstrap `UPLOAD` | 40px `-fx-accent-color` |

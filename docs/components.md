@@ -670,10 +670,11 @@ dependency.
   the conversation, which shows a frame that says what a drop does, or with *Share a file* in the
   tab *Files*; each hands the open room and the files' paths to `onSendFiles` in one call, folders
   left out. The host sends each file as a message of its own and puts it into the room's `uploads`
-  meanwhile, which show as the reader's own cards after the messages with the state of the transfer:
-  the place in the host's queue, the progress with the speed and the time left, the next try while
-  it waits for the connection, or why it was not sent, with *Cancel*, *Try again* and a close
-  button. The view formats the sizes, speeds and times itself.
+  meanwhile, which show as the reader's own cards in rows of the list after the messages, scrolling
+  with them, with the state of the transfer: the place in the host's queue, the progress with the
+  speed and the time left, the next try while it waits for the connection, or why it was not sent,
+  with *Cancel*, *Try again* and a close button. Sending files brings the list back to its newest
+  row. The view formats the sizes, speeds and times itself.
 - **Saving.** With `onSave` set, every message's file offers *Save* while nothing moves. The room's
   `saveMode` says how: `ASK` asks with the platform's save dialog, which starts in the room's
   `saveFolder` or the reader's *Downloads* folder, and makes the chosen folder the room's; `FOLDER`

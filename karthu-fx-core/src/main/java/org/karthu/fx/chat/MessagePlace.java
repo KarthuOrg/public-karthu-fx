@@ -9,47 +9,48 @@ import javafx.scene.control.skin.VirtualFlow;
 import java.util.function.Function;
 
 /**
- * Holds a message of the chat view's list in place: the top of its part of the row, its line <i>New messages</i> or
- * else its card, at a distance from the list's top, in every layout until the view lets go of it. The list places its
- * cards by an estimate of their heights, which grows better with every card it measures, and moves them as it does;
- * holding the message keeps it where the reader saw it while older messages of very different heights arrive above it.
+ * Holds a row of the chat view's list in place, a message or an upload: the top of its part of the row, a message's
+ * line <i>New messages</i> or else its card, at a distance from the list's top, in every layout until the view lets go
+ * of it. The list places its cards by an estimate of their heights, which grows better with every card it measures,
+ * and moves them as it does; holding the row keeps it where the reader saw it while older messages of very different
+ * heights arrive above it.
  *
- * <p>The view holds the message the reader sees at the top of the list when the room's messages change, before the
- * change reaches the list's cards, and the line <i>New messages</i> at the list's top when a room opens with unread
- * messages. It lets go when the reader scrolls, presses a key or a mouse button in the list.
+ * <p>The view holds the row the reader sees at the top of the list when the room's rows change, before the change
+ * reaches the list's cards, and the line <i>New messages</i> at the list's top when a room opens with unread messages.
+ * It lets go when the reader scrolls, presses a key or a mouse button in the list.
  */
 final class MessagePlace {
 
-    /** How often the list is laid out and scrolled at most in one layout to bring the message to its place. */
+    /** How often the list is laid out and scrolled at most in one layout to bring the row to its place. */
     private static final int ROUNDS = 4;
 
-    private final ListView<ChatMessage> list;
-    private ChatMessage message;
+    private final ListView<ConversationRow> list;
+    private ConversationRow row;
     private double offset;
 
-    MessagePlace(ListView<ChatMessage> list) {
+    MessagePlace(ListView<ConversationRow> list) {
         this.list = list;
     }
 
-    /** Whether a message is held in place. */
+    /** Whether a row is held in place. */
     boolean holding() {
-        return message != null;
+        return row != null;
     }
 
-    /** Holds the message with the top of its part of the row at the distance from the list's top. */
-    void hold(ChatMessage message, double offset) {
-        this.message = message;
+    /** Holds the row with the top of its part at the distance from the list's top. */
+    void hold(ConversationRow row, double offset) {
+        this.row = row;
         this.offset = offset;
     }
 
-    /** Lets go of the message held, if any. */
+    /** Lets go of the row held, if any. */
     void release() {
-        message = null;
+        row = null;
     }
 
     /**
-     * Whether the list, as its cells lie now, shows its newest message whole at its bottom, or every message with room
-     * to spare. It answers for the list before a change of its messages reaches the cells.
+     * Whether the list, as its cells lie now, shows its last row whole at its bottom, or every row with room to spare.
+     * It answers for the list before a change of its rows reaches the cells.
      */
     static boolean showsNewest(VirtualFlow<?> flow) {
         IndexedCell<?> last = flow.getLastVisibleCell();
@@ -58,9 +59,9 @@ final class MessagePlace {
     }
 
     /**
-     * Holds the message the reader sees at the top of the list, the first whose row reaches into the list, where its
-     * part of the row lies now. It reads the cells as they lie, so the view calls it when the room's messages change,
-     * before the change reaches the cells.
+     * Holds the row the reader sees at the top of the list, the first that reaches into the list, where its part lies
+     * now. It reads the cells as they lie, so the view calls it when the room's rows change, before the change reaches
+     * the cells.
      */
     void holdTop(VirtualFlow<?> flow) {
         IndexedCell<?> first = flow.getFirstVisibleCell();
@@ -69,24 +70,24 @@ final class MessagePlace {
         }
         for (int index = first.getIndex(); flow.getVisibleCell(index) != null; index++) {
             IndexedCell<?> cell = flow.getVisibleCell(index);
-            if (top(flow, cell) + cell.getHeight() > 0.5 && cell.getItem() instanceof ChatMessage shown) {
-                hold(shown, messageTop(flow, cell));
+            if (top(flow, cell) + cell.getHeight() > 0.5 && cell.getItem() instanceof ConversationRow shown) {
+                hold(shown, partTop(flow, cell));
                 return;
             }
         }
     }
 
     /**
-     * Brings the message held to its place: lays the list out and scrolls it by the pixels the message lies off,
-     * until it lies there or the list cannot scroll further. Lets go of a message the list no longer holds.
+     * Brings the row held to its place: lays the list out and scrolls it by the pixels the row lies off, until it lies
+     * there or the list cannot scroll further. Lets go of a row the list no longer holds.
      */
     void keep(VirtualFlow<?> flow) {
-        if (message == null) {
+        if (row == null) {
             return;
         }
-        int index = list.getItems().indexOf(message);
+        int index = list.getItems().indexOf(row);
         if (index < 0) {
-            message = null;
+            row = null;
             return;
         }
         for (int round = 0; round < ROUNDS; round++) {
@@ -96,7 +97,7 @@ final class MessagePlace {
                 flow.scrollToTop(index);
                 continue;
             }
-            double off = messageTop(flow, cell) - offset;
+            double off = partTop(flow, cell) - offset;
             if (Math.abs(off) < 0.5 || flow.scrollPixels(off) == 0) {
                 return;
             }
@@ -110,23 +111,24 @@ final class MessagePlace {
      *
      * @param spot the node of the row to show, such as the mark of a hit; null, or a node not in the row, for its card
      */
-    void reveal(VirtualFlow<?> flow, ChatMessage message, Function<MessageCell, Node> spot) {
-        int index = list.getItems().indexOf(message);
+    void reveal(VirtualFlow<?> flow, ChatMessage message, Function<ConversationCell, Node> spot) {
+        ConversationRow shownRow = new ConversationRow.Message(message);
+        int index = list.getItems().indexOf(shownRow);
         if (index < 0) {
             return;
         }
         list.layout();
-        boolean wasShown = flow.getVisibleCell(index) instanceof MessageCell;
+        boolean wasShown = flow.getVisibleCell(index) instanceof ConversationCell;
         if (!wasShown) {
             flow.scrollToTop(index);
             list.layout();
         }
-        if (!(flow.getVisibleCell(index) instanceof MessageCell cell)) {
-            hold(message, 0);
+        if (!(flow.getVisibleCell(index) instanceof ConversationCell cell) || cell.card() == null) {
+            hold(shownRow, 0);
             return;
         }
         double height = flow.getHeight();
-        double partTop = messageTop(flow, cell);
+        double partTop = partTop(flow, cell);
         double partHeight = top(flow, cell) + cell.getHeight() - partTop;
         Node shown = spot.apply(cell);
         if (shown == null || shown.getScene() == null) {
@@ -142,13 +144,13 @@ final class MessagePlace {
             offset = partHeight <= height ? Math.clamp(offset, 0, height - partHeight)
                     : Math.clamp(offset, height - partHeight, 0);
         }
-        hold(message, offset);
+        hold(shownRow, offset);
         keep(flow);
     }
 
-    /** The top of a row's part of its message, below the row about older messages, in the flow's coordinates. */
-    private static double messageTop(VirtualFlow<?> flow, IndexedCell<?> cell) {
-        Node part = cell instanceof MessageCell messageCell ? messageCell.messagePart() : null;
+    /** The top of a row's own part, below the row about older messages, in the flow's coordinates. */
+    private static double partTop(VirtualFlow<?> flow, IndexedCell<?> cell) {
+        Node part = cell instanceof ConversationCell conversationCell ? conversationCell.rowPart() : null;
         return part == null ? top(flow, cell) : flow.sceneToLocal(part.localToScene(0, 0)).getY();
     }
 

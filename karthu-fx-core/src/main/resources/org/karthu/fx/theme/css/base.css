@@ -4960,16 +4960,6 @@ Text {
     -fx-icon-color: -fx-text-color;
 }
 
-.chat-view .chat-uploads,
-.chat-view .chat-uploads:focused,
-.chat-view .chat-uploads > .viewport {
-    -fx-background-color: transparent;
-    -fx-background-insets: 0;
-    -fx-border-color: transparent;
-    -fx-border-width: 0;
-    -fx-padding: 0;
-}
-
 .chat-view .chat-upload:not-sent .chat-bubble {
     -fx-background-color: transparent;
     -fx-border-color: -fx-danger-border;

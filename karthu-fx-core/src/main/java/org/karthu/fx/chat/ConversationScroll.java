@@ -2,9 +2,8 @@ package org.karthu.fx.chat;
 
 import javafx.beans.property.ReadOnlyObjectProperty;
 import javafx.beans.property.ReadOnlyObjectWrapper;
+import javafx.collections.FXCollections;
 import javafx.collections.ListChangeListener;
-import javafx.collections.ObservableList;
-import javafx.collections.WeakListChangeListener;
 import javafx.scene.control.IndexedCell;
 import javafx.scene.control.ListView;
 import javafx.scene.control.skin.VirtualFlow;
@@ -15,36 +14,37 @@ import javafx.scene.input.ScrollEvent;
 import java.util.List;
 
 /**
- * Where the chat view's list of messages stands. A room opens where the reader left off: at the line <i>New
- * messages</i> above the first of its unread messages by others, held at the top of the list, or else at the newest
- * message, which every layout then shows at the bottom while the reader follows it, also after their own send. When the
- * room's messages change, the message the reader sees at the top stays in place ({@link MessagePlace}), or the newest
- * stays at the bottom when the reader saw it there. The search's current hit is brought into view and held. The reader
- * scrolling, pressing a key or a mouse button in the list lets go of all of this.
+ * What the chat view's list shows and where it stands. The list's rows are the open room's messages and after them its
+ * uploads ({@link ConversationRows}). A room opens where the reader left off: at the line <i>New messages</i> above the
+ * first of its unread messages by others, held at the top of the list, or else at the newest row, the last upload or
+ * else the newest message, which every layout then shows at the bottom while the reader follows it, also after their
+ * own send. When the room's rows change, the row the reader sees at the top stays in place ({@link MessagePlace}), or
+ * the newest stays at the bottom when the reader saw it there. The search's current hit is brought into view and held.
+ * The reader scrolling, pressing a key or a mouse button in the list lets go of all of this.
  */
 final class ConversationScroll {
 
-    /** How often the list is laid out and scrolled at most in one layout to show the newest message at its bottom. */
+    /** How often the list is laid out and scrolled at most in one layout to show the newest row at its bottom. */
     private static final int NEWEST_ROUNDS = 4;
 
     private final ChatView view;
-    private final ListView<ChatMessage> messages;
+    private final ListView<ConversationRow> messages;
     private final OlderMessages older;
     private final MessagePlace place;
-    private final ListChangeListener<ChatMessage> messagesListener = change -> messagesChange();
-    private final WeakListChangeListener<ChatMessage> weakMessagesListener =
-            new WeakListChangeListener<>(messagesListener);
-    /** The messages of the room shown, which the view watches; null while no room is open. */
-    private ObservableList<ChatMessage> watched;
+    private final ListChangeListener<ConversationRow> rowsListener = change -> rowsChange();
+    /** The rows of the room shown; null while no room is open. */
+    private ConversationRows rows;
+    /** The messages of the room shown; null while no room is open. */
+    private List<ChatMessage> roomMessages;
     /** The message with the line <i>New messages</i> above it, from the opening of its room on; null for none. */
     private final ReadOnlyObjectWrapper<ChatMessage> unreadLine;
     /** The unread count the open room had when it opened, while its line waits to be placed; 0 once placed. */
     private int unreadToPlace;
 
     /**
-     * Whether every layout shows the newest message at the bottom, until the reader scrolls, presses a key or a mouse
-     * button in the list: from the opening of a room without unread messages, from a change of the room's messages
-     * while the reader saw the newest whole at the bottom, and after the reader's own send.
+     * Whether every layout shows the newest row at the bottom, until the reader scrolls, presses a key or a mouse
+     * button in the list: from the opening of a room without unread messages, from a change of the room's rows while
+     * the reader saw the newest whole at the bottom, and after the reader's own send.
      */
     private boolean followNewest;
 
@@ -54,8 +54,11 @@ final class ConversationScroll {
      */
     private boolean sentSinceOpen;
 
-    /** Watches the view's list, whose moves by the reader let go of where it stands, and asks older messages for it. */
-    ConversationScroll(ChatView view, ListView<ChatMessage> messages, OlderMessages older) {
+    /**
+     * Fills the view's list with the rows of the room the view opens, watches it, whose moves by the reader let go of
+     * where it stands, and asks older messages for it.
+     */
+    ConversationScroll(ChatView view, ListView<ConversationRow> messages, OlderMessages older) {
         this.view = view;
         this.messages = messages;
         this.older = older;
@@ -73,17 +76,20 @@ final class ConversationScroll {
 
     /**
      * Opens a room where the reader left off: with the unread count the room had when it opened, at the line <i>New
-     * messages</i>, which the next layout places once the room has messages; without, at the newest message. Watches
-     * the room's messages, and no longer those of the room shown before.
+     * messages</i>, which the next layout places once the room has messages; without, at the newest row. Shows the
+     * room's rows in the list and watches them, and no longer those of the room shown before.
      */
     void open(ChatRoom room) {
-        if (watched != null) {
-            watched.removeListener(weakMessagesListener);
+        if (rows != null) {
+            rows.close();
         }
-        watched = room == null ? null : room.getMessages();
-        if (watched != null) {
-            watched.addListener(weakMessagesListener);
+        rows = room == null ? null : new ConversationRows(room);
+        roomMessages = room == null ? null : room.getMessages();
+        if (rows != null) {
+            // Before the list's own listener, so that the view reads the cells as the reader saw them.
+            rows.rows().addListener(rowsListener);
         }
+        messages.setItems(rows == null ? FXCollections.emptyObservableList() : rows.rows());
         place.release();
         unreadLine.set(null);
         unreadToPlace = room == null ? 0 : view.getModel().unreadAtOpen();
@@ -93,8 +99,8 @@ final class ConversationScroll {
 
     /**
      * In the view's layout: places the line <i>New messages</i> of a room that opened with unread messages and, once
-     * the list has its skin, shows the newest message at the bottom while the view follows it or else the message it
-     * holds in place, and asks for older messages when the list shows a part near its top.
+     * the list has its skin, shows the newest row at the bottom while the view follows it or else the row it holds in
+     * place, and asks for older messages when the list shows a part near its top.
      */
     void layout() {
         placeTheLine();
@@ -105,7 +111,7 @@ final class ConversationScroll {
     }
 
     /**
-     * Shows the newest message at the bottom of the list again and keeps it there, as after opening a room, until the
+     * Shows the newest row at the bottom of the list again and keeps it there, as after opening a room, until the
      * reader scrolls, presses a key or a mouse button in the list.
      */
     void followNewestAgain() {
@@ -133,17 +139,17 @@ final class ConversationScroll {
      * after the reader's own send it stays there.
      */
     private void placeTheLine() {
-        if (unreadToPlace <= 0 || watched == null || watched.isEmpty()) {
+        if (unreadToPlace <= 0 || roomMessages == null || roomMessages.isEmpty()) {
             return;
         }
-        ChatMessage first = firstUnread(watched, unreadToPlace);
+        ChatMessage first = firstUnread(roomMessages, unreadToPlace);
         unreadToPlace = 0;
         unreadLine.set(first);
         if (first == null || sentSinceOpen) {
             followNewest = true;
         } else {
             followNewest = false;
-            place.hold(first, 0);
+            place.hold(new ConversationRow.Message(first), 0);
         }
     }
 
@@ -163,7 +169,7 @@ final class ConversationScroll {
         return first;
     }
 
-    /** Shows the newest message at the bottom while the view follows it, else the message it holds in place. */
+    /** Shows the newest row at the bottom while the view follows it, else the row it holds in place. */
     private void place(VirtualFlow<?> flow) {
         if (followNewest) {
             place.release();
@@ -187,11 +193,11 @@ final class ConversationScroll {
     }
 
     /**
-     * The open room's messages change, before the change reaches the list's cells: unless the view follows the newest
-     * message or holds one already, it holds the message the reader sees at the top in place, or follows the newest
-     * when the list shows it whole at its bottom.
+     * The open room's rows change, its messages or its uploads, before the change reaches the list's cells: unless the
+     * view follows the newest row or holds one already, it holds the row the reader sees at the top in place, or
+     * follows the newest when the list shows it whole at its bottom.
      */
-    private void messagesChange() {
+    private void rowsChange() {
         older.arm();
         if (!followNewest && !place.holding() && messages.lookup(".virtual-flow") instanceof VirtualFlow<?> flow) {
             if (MessagePlace.showsNewest(flow)) {
@@ -204,10 +210,11 @@ final class ConversationScroll {
     }
 
     /**
-     * Shows the newest message whole at the bottom of the list. The list places its cards by an estimate of their
-     * heights, which grows better with every card it lays out, and moves them again as it does; so the view lays out
-     * the list and scrolls it by the pixels the newest card's bottom lies off the list's, until it lies there or the
-     * list cannot scroll further, and does so again in every layout while it follows the newest message.
+     * Shows the newest row whole at the bottom of the list, the last upload or else the newest message. The list places
+     * its cards by an estimate of their heights, which grows better with every card it lays out, and moves them again
+     * as it does; so the view lays out the list and scrolls it by the pixels the newest card's bottom lies off the
+     * list's, until it lies there or the list cannot scroll further, and does so again in every layout while it
+     * follows the newest row.
      */
     private void showNewest(VirtualFlow<?> flow) {
         int newest = messages.getItems().size() - 1;

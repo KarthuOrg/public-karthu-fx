@@ -175,7 +175,7 @@ final class OlderMessages {
             return false;
         }
         double above = -flow.sceneToLocal(first.localToScene(0, 0)).getY();
-        if (above + first.getIndex() * MessageCard.AVATAR_SIZE >= screen) {
+        if (above + first.getIndex() * BubbleCard.AVATAR_SIZE >= screen) {
             return false;
         }
         for (int index = first.getIndex() - 1; index >= 0 && above < screen; index--) {

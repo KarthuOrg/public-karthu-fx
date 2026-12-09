@@ -1,17 +1,26 @@
 package org.karthu.fx.chat;
 
 import javafx.css.PseudoClass;
+import javafx.event.Event;
+import javafx.geometry.Bounds;
 import javafx.scene.Node;
 import javafx.scene.control.Button;
+import javafx.scene.control.ContextMenu;
+import javafx.scene.control.Control;
 import javafx.scene.control.Label;
 import javafx.scene.control.ProgressBar;
-import javafx.scene.control.ScrollPane;
+import javafx.scene.control.SeparatorMenuItem;
+import javafx.scene.input.ContextMenuEvent;
+import javafx.scene.input.KeyCode;
+import javafx.scene.input.KeyEvent;
+import javafx.scene.input.PickResult;
 import javafx.scene.layout.Region;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 
+import java.nio.file.Path;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
@@ -24,12 +33,16 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.fail;
 import static org.karthu.fx.chat.ChatTestHost.card;
+import static org.karthu.fx.chat.ChatTestHost.cardTexts;
+import static org.karthu.fx.chat.ChatTestHost.cards;
 import static org.karthu.fx.chat.ChatTestHost.laidOut;
 import static org.karthu.fx.chat.ChatTestHost.relayOut;
 import static org.karthu.fx.chat.ChatTestHost.sceneBounds;
+import static org.karthu.fx.chat.ChatTestHost.settle;
 import static org.karthu.fx.chat.ChatTestHost.shown;
 import static org.karthu.fx.chat.ChatTestHost.shownNode;
 import static org.karthu.fx.chat.ChatTestHost.today;
+import static org.karthu.fx.chat.ChatTestHost.wheel;
 import static org.karthu.fx.chat.ChatViewFilesTest.text;
 
 /**
@@ -278,13 +291,11 @@ class ChatViewUploadsTest {
         host.upload(other, "For Ben.pdf", 1_000, new ChatTransfer.Waiting(1));
         host.model.setOpenRoom(room);
         ChatView view = laidOut(host.viewSendingFiles());
-        Region before = upload(view, "First.pdf");
 
         ChatFile second = host.upload(room, "Second.pdf", 2_000, new ChatTransfer.Waiting(1));
         host.upload(room, "Third.pdf", 3_000, new ChatTransfer.Waiting(2));
         relayOut(view);
         assertEquals(List.of("First.pdf", "Second.pdf", "Third.pdf"), names(view));
-        assertSame(before, upload(view, "First.pdf"), "the card of an upload that stays is made anew");
 
         room.getUploads().remove(first);
         second.setTransfer(new ChatTransfer.Moving(500, 2_000, 1_000, Duration.ofSeconds(2)));
@@ -302,23 +313,136 @@ class ChatViewUploadsTest {
     }
 
     @Test
-    @DisplayName("many uploads take at most half of the conversation and scroll; the messages keep the rest")
-    void manyUploadsScroll() {
+    @DisplayName("the uploads are rows of the conversation's list after the messages and scroll with them: the room"
+            + " opens with the last upload at the bottom, and scrolled up the first one follows the last message")
+    void uploadsScrollWithTheMessages() {
         ChatTestHost host = new ChatTestHost();
         ChatRoom room = host.direct(host.anna);
+        host.write(room, host.anna, "Hello");
         host.write(room, host.anna, "Send me all the photos");
         for (int i = 1; i <= 20; i++) {
             host.upload(room, "Photo-" + i + ".jpg", 4_800_000, new ChatTransfer.Waiting(i));
         }
         host.model.setOpenRoom(room);
         ChatView view = laidOut(host.viewSendingFiles());
-
         Region list = (Region) shownNode(view, ".chat-messages");
-        Region uploads = (Region) shownNode(view, ".chat-uploads");
-        assertEquals(list.getHeight() + uploads.getHeight(), list.getHeight() * 2, 1, "not half and half");
-        assertEquals(sceneBounds(list).getMaxY(), sceneBounds(uploads).getMinY(), 0.5, "not right after the list");
-        Node cards = ((ScrollPane) uploads).getContent();
-        assertTrue(cards.getLayoutBounds().getHeight() > uploads.getHeight() * 2, "the uploads do not scroll");
+
+        assertNull(view.lookup(".chat-uploads"), "the uploads have a box of their own");
+        Region last = upload(view, "Photo-20.jpg");
+        assertTrue(inList(last), "the last upload not in the list");
+        assertEquals(sceneBounds(list).getMaxY(), sceneBounds(last).getMaxY(), 16, "the last upload not at the bottom");
+        assertFalse(cardTexts(view).contains("Send me all the photos"), "the messages in sight below the uploads");
+
+        for (int step = 0; step < 40 && !cardTexts(view).contains("Send me all the photos"); step++) {
+            wheel(cards(view).getFirst(), 400);
+            settle(view);
+        }
+
+        Region message = card(view, "Send me all the photos");
+        Region first = upload(view, "Photo-1.jpg");
+        assertTrue(inList(first), "the first upload not in the list");
+        double gap = sceneBounds(first).getMinY() - sceneBounds(message).getMaxY();
+        assertTrue(gap >= -0.5 && gap < 24, "the first upload does not follow the last message: " + gap);
+    }
+
+    @Test
+    @DisplayName("a room without messages shows its uploads in the list, below the row that tells it is the start of"
+            + " the conversation")
+    void uploadsOfAnEmptyRoom() {
+        ChatTestHost host = new ChatTestHost();
+        ChatRoom room = host.direct(host.anna);
+        host.upload(room, "Plan.pdf", 1_000, new ChatTransfer.Waiting(1));
+        host.model.setOpenRoom(room);
+        ChatView view = laidOut(host.viewSendingFiles());
+
+        Region upload = upload(view, "Plan.pdf");
+        assertTrue(inList(upload), "the upload not in the list");
+        Node start = shownNode(view, ".chat-older");
+        assertNotNull(start, "no row about the start");
+        assertEquals("This is the start of the conversation", text((Region) start, ".chat-older-text"));
+        assertTrue(sceneBounds(upload).getMinY() >= sceneBounds(start).getMaxY() - 0.5, "the upload above the row");
+    }
+
+    @Test
+    @DisplayName("an upload has no context menu: a right click on it and the menu key on its row offer no entry of a"
+            + " message, neither Copy text nor Delete")
+    void noMessageMenuOnAnUpload() {
+        ChatTestHost host = new ChatTestHost();
+        ChatRoom room = host.direct(host.anna);
+        host.write(room, host.me, "Hi Anna");
+        host.upload(room, "Plan.pdf", 1_000, new ChatTransfer.Failed("Refused"));
+        host.model.setOpenRoom(room);
+        ChatView view = host.viewSendingFiles();
+        view.setOnDelete(message -> { });
+        laidOut(view);
+        Region upload = upload(view, "Plan.pdf");
+        assertTrue(inList(upload), "the upload not in the list");
+        ContextMenu menu = rightClick(card(view, "Hi Anna"));
+        assertEquals(List.of("Copy text", "", "Delete"), entries(menu), "the message's menu");
+
+        assertEquals(List.of(), entries(rightClick(upload)), "a message's entries on the upload");
+
+        rightClick(card(view, "Hi Anna"));
+        Node list = view.lookup(".chat-messages");
+        list.requestFocus();
+        press(list, KeyCode.END);
+        press(list, KeyCode.CONTEXT_MENU);
+        assertEquals(List.of(), entries(menu), "a message's entries on the upload's row");
+    }
+
+    @Test
+    @DisplayName("a message that arrives goes before the uploads, which stay the last rows, at the bottom while the"
+            + " reader saw them there")
+    void arrivingMessageGoesBeforeTheUploads() {
+        ChatTestHost host = new ChatTestHost();
+        ChatRoom room = host.direct(host.anna);
+        for (int i = 1; i <= 12; i++) {
+            host.write(room, host.anna, "Message " + i);
+        }
+        host.upload(room, "Plan.pdf", 1_000, new ChatTransfer.Waiting(1));
+        host.upload(room, "Budget.pdf", 1_000, new ChatTransfer.Waiting(2));
+        host.model.setOpenRoom(room);
+        ChatView view = laidOut(host.viewSendingFiles());
+        Region list = (Region) shownNode(view, ".chat-messages");
+
+        host.write(room, host.anna, "Got it?");
+        settle(view);
+
+        double arrived = sceneBounds(card(view, "Got it?")).getMaxY();
+        Region plan = upload(view, "Plan.pdf");
+        assertTrue(sceneBounds(plan).getMinY() >= arrived - 0.5, "the message below the uploads");
+        assertEquals(List.of("Plan.pdf", "Budget.pdf"), names(view));
+        assertEquals(sceneBounds(list).getMaxY(), sceneBounds(upload(view, "Budget.pdf")).getMaxY(), 16,
+                "the last upload not at the bottom");
+    }
+
+    @Test
+    @DisplayName("after the reader sends files the list shows the newest row again, the new uploads at its bottom,"
+            + " also when the reader had scrolled up")
+    void sendingFilesShowsTheUploads() {
+        ChatTestHost host = new ChatTestHost();
+        ChatRoom room = host.direct(host.anna);
+        for (int i = 1; i <= 30; i++) {
+            host.write(room, host.anna, "Message " + i);
+        }
+        host.model.setOpenRoom(room);
+        ChatView view = host.view();
+        view.setOnSendFiles((to, paths) -> paths.forEach(path -> host.upload(to, path.getFileName().toString(),
+                1_000, new ChatTransfer.Waiting(1))));
+        view.fileSending().setChooser((title, owner) -> List.of(Path.of("Plan.pdf")));
+        laidOut(view);
+        Region list = (Region) shownNode(view, ".chat-messages");
+        for (int step = 0; step < 10; step++) {
+            wheel(cards(view).getFirst(), 400);
+            settle(view);
+        }
+        assertFalse(cardTexts(view).contains("Message 30"), "the newest message still in sight");
+
+        ((Button) view.lookup(".chat-attach")).fire();
+        settle(view);
+
+        Region upload = upload(view, "Plan.pdf");
+        assertEquals(sceneBounds(list).getMaxY(), sceneBounds(upload).getMaxY(), 16, "the upload not at the bottom");
     }
 
     @Test
@@ -477,6 +601,43 @@ class ChatViewUploadsTest {
             }
         }
         return fail("no upload shows " + name);
+    }
+
+    /** A key pressed and released at a node that has the focus, and the scene laid out after it. */
+    private static void press(Node node, KeyCode code) {
+        Event.fireEvent(node, new KeyEvent(KeyEvent.KEY_PRESSED, "", "", code, false, false, false, false));
+        Event.fireEvent(node, new KeyEvent(KeyEvent.KEY_RELEASED, "", "", code, false, false, false, false));
+        relayOut(node);
+    }
+
+    /** Whether a node lies in the conversation's list. */
+    private static boolean inList(Node node) {
+        for (Node parent = node; parent != null; parent = parent.getParent()) {
+            if (parent.getStyleClass().contains("chat-messages")) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** The context menu JavaFX shows for a right click on a node: the nearest control's around it that has one. */
+    private static ContextMenu rightClick(Node target) {
+        Bounds bounds = sceneBounds(target);
+        double x = bounds.getCenterX();
+        double y = bounds.getCenterY();
+        Event.fireEvent(target, new ContextMenuEvent(ContextMenuEvent.CONTEXT_MENU_REQUESTED, x, y, x, y, false,
+                new PickResult(target, x, y)));
+        for (Node node = target; node != null; node = node.getParent()) {
+            if (node instanceof Control control && control.getContextMenu() != null) {
+                return control.getContextMenu();
+            }
+        }
+        return fail("no context menu around " + target);
+    }
+
+    /** The texts of a menu's entries, an empty one for a separator. */
+    private static List<String> entries(ContextMenu menu) {
+        return menu.getItems().stream().map(item -> item instanceof SeparatorMenuItem ? "" : item.getText()).toList();
     }
 
     /** The shown button of a style class on an upload's card, null while none shows. */
