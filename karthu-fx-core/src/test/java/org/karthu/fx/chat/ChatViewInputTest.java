@@ -178,6 +178,95 @@ class ChatViewInputTest {
     }
 
     @Test
+    @DisplayName("each room keeps its own draft, in Text or Code: another room opens with what the reader wrote there,"
+            + " and Enter sends a room's draft to that room only")
+    void draftPerRoom() {
+        ChatTestHost host = new ChatTestHost();
+        ChatRoom anna = host.direct(host.anna);
+        ChatRoom ben = host.direct(host.ben);
+        host.model.setOpenRoom(anna);
+        ChatView view = laidOut(host.view());
+        Sends sends = new Sends(view);
+
+        type(view, "For Anna");
+        host.model.setOpenRoom(ben);
+        relayOut(view);
+
+        assertEquals("", input(view).getText(), "Anna's draft in Ben's room");
+
+        codeMode(view).fire();
+        type(view, "int ben;");
+        host.model.setOpenRoom(anna);
+        relayOut(view);
+
+        assertEquals("For Anna", input(view).getText());
+        assertFalse(codeMode(view).isSelected(), "Ben's Code in Anna's room");
+
+        press(view, KeyCode.ENTER);
+        sends.last().stage().complete(null);
+        settle(view);
+        host.model.setOpenRoom(ben);
+        relayOut(view);
+
+        assertEquals("int ben;", input(view).getText());
+        assertTrue(codeMode(view).isSelected(), "Ben's draft lost its Code");
+        assertEquals(1, sends.size());
+        assertSame(anna, sends.get(0).room());
+        assertEquals("For Anna", sends.get(0).markdown());
+    }
+
+    @Test
+    @DisplayName("a text sent in one room stays with it: another room opens while it is sent, with its own input on;"
+            + " a failure or a success comes back to the room it was sent in, never to the room open then")
+    void sendingStaysInItsRoom() {
+        ChatTestHost host = new ChatTestHost();
+        ChatRoom anna = host.direct(host.anna);
+        ChatRoom ben = host.direct(host.ben);
+        host.model.setOpenRoom(anna);
+        ChatView view = laidOut(host.view());
+        Sends sends = new Sends(view);
+
+        type(view, "Failing");
+        press(view, KeyCode.ENTER);
+        host.model.setOpenRoom(ben);
+        relayOut(view);
+
+        assertFalse(input(view).isDisabled(), "Ben's input off while Anna's text is sent");
+        assertNull(status(view), "Anna's Sending in Ben's room");
+
+        type(view, "Ben's draft");
+        sends.last().stage().completeExceptionally(new IllegalStateException("too large"));
+        settle(view);
+
+        assertEquals("Ben's draft", input(view).getText());
+        assertNull(status(view), "Anna's failure in Ben's room");
+
+        press(view, KeyCode.ENTER);
+
+        assertSame(ben, sends.last().room());
+        assertEquals("Ben's draft", sends.last().markdown());
+
+        host.model.setOpenRoom(anna);
+        relayOut(view);
+
+        assertEquals("Failing", input(view).getText());
+        assertEquals("Not sent: too large", status(view));
+        assertFalse(input(view).isDisabled(), "Ben's Sending in Anna's room");
+
+        sends.last().stage().complete(null);
+        settle(view);
+
+        assertEquals("Failing", input(view).getText(), "Ben's success cleared Anna's text");
+        assertEquals("Not sent: too large", status(view));
+
+        host.model.setOpenRoom(ben);
+        relayOut(view);
+
+        assertEquals("", input(view).getText(), "Ben's sent text stayed");
+        assertNull(status(view));
+    }
+
+    @Test
     @DisplayName("the reason of a stage that failed through another stage is the first cause's message, else the name"
             + " of its exception; a handler that throws counts as a failed stage")
     void reasons() {

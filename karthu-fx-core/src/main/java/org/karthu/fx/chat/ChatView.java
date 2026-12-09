@@ -132,7 +132,9 @@ import java.util.function.Function;
  * <i>Not sent:</i> and the reason, the message of the stage's exception, until the reader changes the text. The view
  * makes no size check: the host's backend knows its limits and fails the stage with the reason. Sending also brings
  * the list back to the newest message and keeps it there, as in a room opened without unread messages, so that the
- * reader sees their message arrive. Without {@code onSend} the input sends nothing and its send button is off.
+ * reader sees their message arrive. Without {@code onSend} the input sends nothing and its send button is off. The
+ * text belongs to the open room: every room keeps its draft, with the switch, a stage that runs and a reason, and
+ * another room opens with its own; a stage's outcome goes to the room the text was sent in.
  *
  * <p><b>The connection.</b> While the model's {@linkplain ChatModel#connectionProperty() connection} is not
  * {@linkplain ChatConnection#isConnected() there}, a notice lies above the input, also while no room is open, with

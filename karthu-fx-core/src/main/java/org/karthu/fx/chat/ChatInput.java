@@ -1,5 +1,7 @@
 package org.karthu.fx.chat;
 
+import java.util.WeakHashMap;
+import java.util.Map;
 import javafx.application.Platform;
 import javafx.beans.binding.Bindings;
 import javafx.beans.binding.BooleanBinding;
@@ -50,6 +52,10 @@ import java.util.regex.Pattern;
  * stage completes the input clears and the switch goes back to <i>Text</i>, the language staying chosen; when it fails
  * the text stays and the line says why until the reader changes the text. The stage may complete on any thread: the
  * input takes its outcome onto the JavaFX application thread.
+ *
+ * <p>The text belongs to the open room: every room keeps its draft, the text, the switch, a stage that runs and why a
+ * text was not sent, and another room opens with its own. A stage's outcome goes to the draft of the room the text was
+ * sent in, so a text never moves to another room. The language is the view's, for every room.
  */
 final class ChatInput extends VBox {
 
@@ -86,6 +92,12 @@ final class ChatInput extends VBox {
     private final StringProperty failure = new SimpleStringProperty(this, "failure");
     /** Whether the input is off, keeping its text: while the stage of a sent text runs, and without the connection. */
     private final BooleanBinding off;
+    /** The drafts of the rooms the input showed, but for the shown room's, which the input's controls hold. */
+    private final Map<ChatRoom, Draft> drafts = new WeakHashMap<>();
+    /** The room whose draft the input shows; null while no room is open. */
+    private ChatRoom shown;
+    /** Whether the input puts a room's draft into its controls, which then take no focus. */
+    private boolean restoring;
 
     ChatInput(ChatView view) {
         this.view = view;
@@ -105,8 +117,26 @@ final class ChatInput extends VBox {
         codeMode.selectedProperty().addListener((observable, before, now) -> modeChanged());
     }
 
-    /** Shows the input for another room, or none, which hides it: the prompt names the room. */
+    /**
+     * Shows the input for another room, or none, which hides it: the prompt names the room, and the input keeps the
+     * draft of the room shown before and shows the room's own.
+     */
     void show(ChatRoom room) {
+        if (shown != null) {
+            drafts.put(shown, new Draft(text.getText(), codeMode.isSelected(), sending.get(), failure.get()));
+        }
+        shown = room;
+        Draft draft = room == null ? null : drafts.remove(room);
+        restoring = true;
+        try {
+            Draft restored = draft != null ? draft : Draft.EMPTY;
+            text.setText(restored.text());
+            (restored.code() ? codeMode : textMode).setSelected(true);
+            sending.set(restored.sending());
+            failure.set(restored.failure());
+        } finally {
+            restoring = false;
+        }
         setVisible(room != null);
         setManaged(room != null);
         roomTitle.unbind();
@@ -241,13 +271,18 @@ final class ChatInput extends VBox {
                 : ChatFormat.fill(texts.getTextPromptText(), roomTitle.get());
     }
 
-    /** Writes code in the font of code, a text in the input's own, and gives the text area the focus again. */
+    /**
+     * Writes code in the font of code, a text in the input's own, and gives the text area the focus again unless the
+     * switch follows a room's draft.
+     */
     private void modeChanged() {
         boolean code = codeMode.isSelected();
         pseudoClassStateChanged(CODE, code);
         // The family only: the text keeps the size the theme gives it.
         text.setStyle(code ? MonospaceFont.style() : "");
-        text.requestFocus();
+        if (!restoring) {
+            text.requestFocus();
+        }
     }
 
     /** Keeps a language chosen: the first of the view's languages when the chosen one is not among them, or none. */
@@ -277,7 +312,7 @@ final class ChatInput extends VBox {
      */
     private void send() {
         BiFunction<ChatRoom, String, CompletionStage<?>> handler = view.getOnSend();
-        ChatRoom room = view.getModel().getOpenRoom();
+        ChatRoom room = shown;
         String written = trimmed(text.getText());
         if (off.get() || handler == null || room == null || written.isEmpty()) {
             return;
@@ -290,17 +325,26 @@ final class ChatInput extends VBox {
         try {
             stage = Objects.requireNonNull(handler.apply(room, markdown), "onSend returned no stage");
         } catch (RuntimeException thrown) {
-            done(thrown);
+            done(room, thrown);
             return;
         }
-        stage.whenComplete((result, thrown) -> onFxThread(() -> done(thrown)));
+        stage.whenComplete((result, thrown) -> onFxThread(() -> done(room, thrown)));
     }
 
     /**
-     * Takes the outcome of the host's stage: an empty input on <i>Text</i> and the newest message in sight after a
-     * success, the text and the reason after a failure.
+     * Takes the outcome of the host's stage for the room the text was sent in: an empty input on <i>Text</i> and the
+     * newest message in sight after a success, the text and the reason after a failure; in the room's draft while
+     * another room is shown.
      */
-    private void done(Throwable thrown) {
+    private void done(ChatRoom room, Throwable thrown) {
+        if (room != shown) {
+            Draft draft = drafts.get(room);
+            if (draft != null) {
+                drafts.put(room, thrown == null ? Draft.EMPTY
+                        : new Draft(draft.text(), draft.code(), false, reason(thrown)));
+            }
+            return;
+        }
         sending.set(false);
         if (thrown == null) {
             text.clear();
@@ -333,6 +377,16 @@ final class ChatInput extends VBox {
         } else {
             Platform.runLater(action);
         }
+    }
+
+    /**
+     * A room's draft while another room is shown: the text, whether the switch is on <i>Code</i>, whether the stage of
+     * the text sent runs, and why the text was not sent, null for no reason.
+     */
+    private record Draft(String text, boolean code, boolean sending, String failure) {
+
+        /** The draft of a room the reader has not written in. */
+        static final Draft EMPTY = new Draft("", false, false, null);
     }
 
     /**

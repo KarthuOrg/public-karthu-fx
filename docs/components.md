@@ -657,7 +657,9 @@ dependency.
   stage: while it runs, the input keeps the text, is disabled and says *Sending ...*; when it
   completes, the input clears; when it fails, the text stays and the input says *Not sent:* and the
   message of the stage's exception. The view makes no size check: the host's backend fails the stage
-  with the reason. Sending brings the list back to the newest message.
+  with the reason. Sending brings the list back to the newest message. Every room keeps its own
+  draft: another room opens with what the reader wrote there, and a stage's outcome goes to the
+  room the text was sent in.
 - **The connection.** While the model's `connection` is not `CONNECTED` (reconnecting with the next
   try, not connected, waiting for the admin's confirmation, or stopped), a notice above the input
   says so with the reason, and the input is disabled, keeping what the reader typed. Sending files
