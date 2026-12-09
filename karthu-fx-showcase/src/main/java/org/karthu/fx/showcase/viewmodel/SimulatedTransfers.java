@@ -14,7 +14,7 @@ import java.util.Map;
 
 /**
  * The simulated backend's transfers: the files the reader sends and saves, moved by the simulated time, nothing read
- * or written. They follow a backend with queues, as secureshare's: files are sent one at a time in the order they were
+ * or written. They follow a backend with queues: files are sent one at a time in the order they were
  * sent, saves run two at once, the others wait with their place. Without a connection a moving file keeps its
  * progress and waits for the next try, after pauses that double from 2 up to 30 seconds; once the connection is back
  * it goes on at once. Each change of a transfer goes into its file's {@link ChatFile#transferProperty() transfer}.
