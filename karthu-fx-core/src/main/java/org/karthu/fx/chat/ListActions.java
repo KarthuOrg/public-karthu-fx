@@ -20,6 +20,7 @@ import javafx.stage.Stage;
 import javafx.stage.Window;
 import javafx.stage.WindowEvent;
 import org.karthu.fx.dialog.CustomDialog;
+import org.karthu.fx.dialog.CustomDialog.DialogResult;
 import org.karthu.fx.dialog.CustomDialog.DialogType;
 import org.kordamp.ikonli.bootstrapicons.BootstrapIcons;
 
@@ -397,31 +398,29 @@ final class ListActions {
                 .cancelButtonText(texts.getFolderCancelText())
                 .build();
         Stage stage = asked.getStage();
-        // A button's action, and Enter's in the field, reach the dialog's window after the dialog has set the answer.
-        // The window's close button answers nothing, and the window's hiding ends the question.
+        // The dialog sets its answer and then closes its window, by a button and by Enter in the field. A showing
+        // window hides at once, before the action reaches it, and a window that never showed only hears the action:
+        // whichever comes first answers the question, once. The window's close button answers Cancel.
         stage.addEventHandler(ActionEvent.ACTION, event -> answered(asked, then));
-        stage.addEventHandler(WindowEvent.WINDOW_HIDDEN, event -> forget(asked));
+        stage.addEventHandler(WindowEvent.WINDOW_HIDDEN, event -> answered(asked, then));
         dialog = asked;
         if (window != null) {
             asked.show();
         }
     }
 
-    /** The reader answered a folder dialog: what follows gets the name, if they confirmed one. */
+    /**
+     * The reader answered a folder dialog: what follows gets the name, if they confirmed one. A dialog answers once,
+     * the question it asked ends with it.
+     */
     private void answered(CustomDialog asked, Consumer<String> then) {
         if (dialog != asked) {
             return;
         }
-        forget(asked);
+        dialog = null;
         String name = asked.getInputValue();
-        if (name != null && !name.isBlank()) {
+        if (asked.getResult() == DialogResult.OK && name != null && !name.isBlank()) {
             then.accept(name.strip());
-        }
-    }
-
-    private void forget(CustomDialog asked) {
-        if (dialog == asked) {
-            dialog = null;
         }
     }
 

@@ -1,5 +1,6 @@
 package org.karthu.fx.chat;
 
+import javafx.event.ActionEvent;
 import javafx.event.Event;
 import javafx.event.EventType;
 import javafx.geometry.Bounds;
@@ -22,6 +23,8 @@ import javafx.scene.input.KeyEvent;
 import javafx.scene.input.MouseButton;
 import javafx.scene.input.MouseEvent;
 import javafx.scene.input.PickResult;
+import javafx.stage.Stage;
+import javafx.stage.WindowEvent;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -680,6 +683,43 @@ class ChatListFoldersTest {
                 shownTree(sample.list));
         assertEquals(layout(room(sample.anna), folder("Home", true, room(sample.ben), folder("Music", true,
                 folder("School", true, room(sample.klasse)))), folder("Work", true)), sample.host.model.getLayout());
+    }
+
+    @Test
+    @DisplayName("a folder dialog whose window hides before its answer reaches the window, as a showing one's does,"
+            + " still makes and renames the folder by OK and by Enter, and Cancel still changes nothing")
+    void folderDialogOfAShowingWindow() {
+        Sample sample = new Sample();
+
+        newFolderButton(sample.list).fire();
+        hidesAsShowing(sample.list);
+        answer(sample.list, "Hobbies");
+        choose(rightClick(sample.list, "School"), "Rename...");
+        hidesAsShowing(sample.list);
+        nameField(sample.list).setText("Kids");
+        nameField(sample.list).fireEvent(new ActionEvent());
+        relayOut(sample.list);
+        newFolderButton(sample.list).fire();
+        hidesAsShowing(sample.list);
+        nameField(sample.list).setText("Never");
+        button(dialogScene(sample.list), "Cancel").fire();
+        relayOut(sample.list);
+
+        assertEquals(layout(room(sample.anna), folder("Home", true, room(sample.ben),
+                folder("Kids", true, room(sample.klasse)), folder("Music", false)), folder("Work", true),
+                folder("Hobbies", true)), sample.host.model.getLayout());
+        assertNull(sample.list.folderDialog(), "answered");
+    }
+
+    /**
+     * Has the folder dialog's window hide as a showing window does when the dialog closes it: within the action of the
+     * button or the field, so that the hiding reaches the window before the action does. The tests show no window, and
+     * a window that never showed does not hide.
+     */
+    static void hidesAsShowing(ChatList list) {
+        Stage stage = list.folderDialog().getStage();
+        dialogScene(list).addEventHandler(ActionEvent.ACTION,
+                event -> stage.fireEvent(new WindowEvent(stage, WindowEvent.WINDOW_HIDDEN)));
     }
 
     @Test
