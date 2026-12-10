@@ -845,6 +845,8 @@ The list, beside the navigation tree's own classes:
 | `chat-drop-end` | on the tree view while a dragged row would go to the end of the top level | a 1px `-fx-accent-color` frame around the rows |
 | `chat-new-folder` | the folder button, the first header button, a `Button` beside `icon-button`, Bootstrap `FOLDER_PLUS`, not focus traversable | icon 14px in `-fx-text-secondary-color`, `-fx-text-color` under the pointer, as the tree's *Expand all* and *Collapse all*, also outside a side bar's header |
 | `chat-list-menu` | the rows' context menu, a `ContextMenu` | the theme's context menu |
+| `chat-new-room` | the button *New room*, the last header button, a `Button` beside `icon-button`, Bootstrap `PENCIL_SQUARE`, not focus traversable; shown while the list has `onNewRoom` | as `chat-new-folder` |
+| `chat-new-room-dialog` | the dialog of a new room, a `chat-persons-dialog`: the name field and the persons to invite, *Cancel* and *Create* | the persons dialog's |
 | `chat-me` | the reader at the bottom, an `HBox`: the picture, the names, the switch | padding `10 12`, spacing 10, a 1px `-fx-row-divider-color` line above; the initials 12px |
 | `chat-me-names` | the reader's name over the switch's label, a `VBox` | spacing 1 |
 | `chat-me-name` | the reader's display name, a `Label` | 13px bold `-fx-text-color` |
@@ -980,6 +982,21 @@ The room's settings, the connection's notice and the input:
 | `chat-settings-ask`, `chat-settings-folder` | *Ask each time* and *Into this folder*, `RadioButton`s | the theme's radio button |
 | `chat-settings-path` | the folder field, a `PathInput` (keeps its own classes), enabled only for *Into this folder* | the path input's |
 | `chat-settings-cancel`, `chat-settings-ok` | *Cancel* and *OK*, `Button`s, also `custom-dialog-button`; *OK* the default button, also `primary-button` | the custom dialog's buttons; *OK* the primary button |
+| `chat-settings-members` | the members section, a `VBox` after the save setting; shown while the room has member lines or room actions | spacing 8; 10 above it after the save setting |
+| `chat-settings-members-label` | *Members*, a `Label`, also `custom-dialog-header-text` | the custom dialog's header text |
+| `chat-settings-member-list` | the rows of the members, a `VBox`; shown while there are member lines | spacing 4, padding `2 0` |
+| `chat-settings-member` | a person's row, an `HBox`: the name, the state, the actions at its end | padding `3 0`, at least 30 high, spacing 8 |
+| `chat-settings-member-name` | the person's display name, a `Label` | 13px bold `-fx-text-color` |
+| `chat-settings-member-state` | the host's state of the person, such as *Invited until 17 Dec*, a `Label` | 12px `-fx-text-secondary-color` |
+| `chat-settings-member-action` | a button of an action the host offers for the person; disabled while the connection is not there | the theme's button, padding `3 10`, 12px |
+| `chat-settings-room-actions` | the room's actions under the members, a `FlowPane`; shown while there are any | gaps 8, padding `6 0 0 0` |
+| `chat-settings-room-action` | a button of an action the host offers for the room; disabled while the connection is not there | the theme's button, padding `3 10`, 12px |
+| `chat-persons-dialog` | a dialog of persons to choose, a `VBox` with the classes of a `CustomDialog`, 400 wide (set in code), in a window of its own: an action's that asks for persons, also `chat-ask-persons`, and the chat list's *New room*, also `chat-new-room-dialog` | the custom dialog's |
+| `chat-persons-label` | a label over the name field or the persons, a `Label` | 13px bold `-fx-text-color` |
+| `chat-persons-name` | the name field of *New room*, a `TextField` | the theme's text field |
+| `chat-persons-scroll`, `chat-persons-list` | the persons, a `VBox` in a `ScrollPane` that scrolls beyond 240 high | transparent; the list spacing 6, padding 2 |
+| `chat-persons-choice` | a person to choose, a `CheckBox` with the display name | the theme's check box |
+| `chat-persons-cancel`, `chat-persons-ok` | *Cancel* and the confirming button (*Create*, or the action's text), `Button`s, also `custom-dialog-button`; the confirming one the default button, also `primary-button`, enabled once there is a name, or for persons alone a person | the custom dialog's buttons |
 | `chat-notice` | the notice of the connection above the input, a `Label` with the state's icon and text, across the view; shown while the connection is not there | `-fx-warning-text` on `-fx-warning-bg`, padding `6 16`, 8px between icon and text |
 | `chat-notice-icon` | its icon: Bootstrap `WIFI_OFF`, `CLOUD_SLASH`, `HOURGLASS_SPLIT` or `SLASH_CIRCLE` by the state | 15px `-fx-warning-text` |
 | `chat-room-notice` | the open room's notice in the input's place, a `VBox`; shown on the tab *Chat* while the room has a notice, which hides the input | padding `12 16 14 16`, spacing 10, `-fx-surface-color` under a 1px `-fx-control-border` line |

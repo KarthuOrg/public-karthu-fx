@@ -117,7 +117,10 @@ public class ChatShowcaseController {
         return sideBar;
     }
 
-    /** Every handler of the view, each the host's answer to what the reader does. */
+    /**
+     * Every handler of the view and of the list, each the host's answer to what the reader does; the list offers the
+     * others as the persons of a new room.
+     */
     private void setHandlers() {
         view.setOnSend(host::send);
         view.setOnLoadOlder(host::loadOlder);
@@ -130,6 +133,9 @@ public class ChatShowcaseController {
         view.setOnShowInFolder(host::showInFolder);
         view.setOnDelete(host::delete);
         view.setOnOpenLink(host::openLink);
+        list.getNewRoomPersons().setAll(host.getOthers());
+        list.setOnNewRoom(host::createRoom);
+        list.setOnRemoveFromList(host::removeFromList);
     }
 
     /** Registers the view's and the list's commands in the window's registry, the first time the page enters it. */

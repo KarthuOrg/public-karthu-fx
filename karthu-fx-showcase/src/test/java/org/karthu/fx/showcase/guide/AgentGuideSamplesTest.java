@@ -12,6 +12,7 @@ import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 import javafx.collections.transformation.FilteredList;
 import javafx.scene.AccessibleAttribute;
+import javafx.scene.Node;
 import javafx.scene.Scene;
 import javafx.scene.canvas.Canvas;
 import javafx.scene.canvas.GraphicsContext;
@@ -43,6 +44,7 @@ import org.karthu.fx.chat.ChatFile;
 import org.karthu.fx.chat.ChatLayout;
 import org.karthu.fx.chat.ChatLine;
 import org.karthu.fx.chat.ChatList;
+import org.karthu.fx.chat.ChatMemberLine;
 import org.karthu.fx.chat.ChatMessage;
 import org.karthu.fx.chat.ChatModel;
 import org.karthu.fx.chat.ChatNotice;
@@ -822,7 +824,8 @@ class AgentGuideSamplesTest {
             assertEquals("Chats, 1 unread", chatsButton.getAccessibleText(), "the badge's count for a screen reader");
             assertEquals(List.of("chat.search", "chat.show.chat", "chat.show.files", "chat.send", "chat.new.line",
                     "chat.context.menu", "chat.search.older", "chat.search.newer", "chat.search.close",
-                    "chats.context.menu"), registry.getCommands().stream().map(Command::getId).toList());
+                    "chats.context.menu", "chats.new.room"),
+                    registry.getCommands().stream().map(Command::getId).toList());
             model.setOpenRoom(withAnna);
             assertTrue(backend.calls.contains("read room-17"), "the application marked the opened room read");
             assertEquals(0, chats.getBadge());
@@ -839,13 +842,16 @@ class AgentGuideSamplesTest {
 
     @Test
     @DisplayName("Chat room's state: the mark on the room's row, the notice with the application's actions in the"
-            + " input's place, a line between the messages")
+            + " input's place, a line between the messages, a group's members and actions behind the settings button,"
+            + " New room and Remove from list in the chat list")
     void chatRoomState() throws Exception {
         onFxThread(() -> {
             ChatModel model = new ChatModel();
             ChatPerson lena = new ChatPerson("lena", "Lena", "Lena Brandt");
             ChatPerson anna = new ChatPerson("anna", "Anna", "Anna Keller");
             model.setMe(lena);
+            ChatList list = new ChatList(model);
+            ChatView view = new ChatView(model);
 
             ChatRoom birthday = new ChatRoom("room-23", ChatRoomKind.GROUP, "Birthday");
             birthday.getMembers().addAll(lena, anna);
@@ -856,8 +862,26 @@ class AgentGuideSamplesTest {
             birthday.getLines().add(new ChatLine(Instant.parse("2026-12-08T09:00:00Z"), "Anna made the room"));
             model.getRooms().add(birthday);
 
-            ChatList list = new ChatList(model);
-            ChatView view = new ChatView(model);
+            ChatPerson ben = new ChatPerson("ben", "Ben", "Ben Okafor");
+            ChatRoom family = new ChatRoom("room-31", ChatRoomKind.GROUP, "Family");
+            family.getMembers().addAll(lena, anna);
+            family.getMemberLines().setAll(
+                    new ChatMemberLine(lena, "Creator", List.of()),
+                    new ChatMemberLine(anna, "Member", List.of(
+                            new ChatAction.Confirm("Remove", "Remove Anna?", () -> backend.remove(family, anna)))));
+            family.getRoomActions().setAll(
+                    new ChatAction.AskPersons("Invite", List.of(ben), persons -> backend.invite(family, persons)),
+                    new ChatAction.AskName("Rename", family.getTitle(), name -> backend.rename(family, name)),
+                    new ChatAction.Confirm("Delete room", "Delete Family for everyone?",
+                            () -> backend.deleteRoom(family)));
+            model.getRooms().add(family);
+            list.getNewRoomPersons().setAll(anna, ben);
+            list.setOnNewRoom((name, persons) -> backend.createRoom(name, persons));
+            list.setOnRemoveFromList(room -> {
+                backend.forget(room);
+                model.getRooms().remove(room);
+            });
+
             BorderPane window = new BorderPane(view);
             window.setLeft(list);
             Scene scene = new Scene(window, 1100, 700);
@@ -877,6 +901,16 @@ class AgentGuideSamplesTest {
             assertNull(birthday.getNotice(), "the backend gave the input back");
             window.layout();
             assertTrue(view.lookup(".chat-input").isVisible(), "the input is back");
+
+            model.setOpenRoom(family);
+            window.layout();
+            assertTrue(view.lookup(".chat-settings-button").isVisible(), "no settings button for the members");
+            assertTrue(list.getHeaderButtons().stream()
+                    .filter(button -> button.getStyleClass().contains("chat-new-room"))
+                    .anyMatch(Node::isVisible), "no New room");
+            family.setEnded(true);
+            list.getOnRemoveFromList().accept(family);
+            assertEquals(List.of(birthday), model.getRooms(), "the application took the ended room out");
         });
     }
 
@@ -955,6 +989,30 @@ class AgentGuideSamplesTest {
 
         void decline(ChatRoom room) {
             calls.add("decline " + room.getId());
+        }
+
+        void remove(ChatRoom room, ChatPerson person) {
+            calls.add("remove " + person.getId() + " from " + room.getId());
+        }
+
+        void invite(ChatRoom room, List<ChatPerson> persons) {
+            calls.add("invite " + persons.size() + " into " + room.getId());
+        }
+
+        void rename(ChatRoom room, String name) {
+            calls.add("rename " + room.getId() + " " + name);
+        }
+
+        void deleteRoom(ChatRoom room) {
+            calls.add("delete room " + room.getId());
+        }
+
+        void createRoom(String name, List<ChatPerson> persons) {
+            calls.add("create " + name + " with " + persons.size());
+        }
+
+        void forget(ChatRoom room) {
+            calls.add("forget " + room.getId());
         }
     }
 

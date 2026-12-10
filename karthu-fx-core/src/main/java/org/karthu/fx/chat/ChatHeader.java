@@ -56,6 +56,9 @@ final class ChatHeader extends HBox {
     private final Tooltip membersTooltip = new Tooltip();
     private final Watch roomWatch = new Watch(this::rewatch);
     private final Watch peopleWatch = new Watch(this::fill);
+    /** Watches what the settings button shows for: the view's saving and the room's members section. */
+    private final Watch settingsWatch = new Watch(this::showSettingsButton);
+    private Button settings;
     private ChatRoom room;
 
     ChatHeader(ChatView view) {
@@ -90,30 +93,40 @@ final class ChatHeader extends HBox {
 
     /**
      * The settings button at the header's end, which opens the dialog of the room's settings: an icon button out of the
-     * tab order, its tooltip and accessible text bound to the same text, shown while the view saves files, since the
-     * room's one setting is how it saves them.
+     * tab order, its tooltip and accessible text bound to the same text, shown while the view saves files, since one
+     * setting is how the room saves them, and while the room has a members section, member lines or room actions.
      */
     private Button settingsButton() {
-        Button settings = new Button();
+        settings = new Button();
         ChatFx.iconButton(settings, "chat-settings-button", BootstrapIcons.GEAR, texts.chatSettingsTextProperty())
                 .getStyleClass().add("chat-settings-icon");
-        settings.visibleProperty().bind(view.onSaveProperty().isNotNull());
         settings.managedProperty().bind(settings.visibleProperty());
         settings.setOnAction(event -> view.openSettings());
         return settings;
     }
 
+    /** Shows the settings button while the dialog has something to show: the save setting or the members section. */
+    private void showSettingsButton() {
+        settings.setVisible(view.getOnSave() != null || room != null
+                && (!room.getMemberLines().isEmpty() || !room.getRoomActions().isEmpty()));
+    }
+
     /** Shows another room, or none. */
     void show(ChatRoom room) {
         roomWatch.clear();
+        settingsWatch.clear();
         title.textProperty().unbind();
         this.room = room;
+        settingsWatch.values(view.onSaveProperty());
         if (room != null) {
             title.textProperty().bind(room.titleProperty());
             roomWatch.list(room.getMembers());
             roomWatch.values(model.meProperty());
+            settingsWatch.list(room.getMemberLines());
+            settingsWatch.list(room.getRoomActions());
         }
         rewatch();
+        showSettingsButton();
     }
 
     /** Watches the people the header shows, after the room's members or the reader changed, and shows them. */

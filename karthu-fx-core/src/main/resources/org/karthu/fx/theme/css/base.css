@@ -4402,12 +4402,14 @@ Text {
 
 /* The folder button among the header buttons, like the tree's Expand all
  * and Collapse all, also outside a side bar's header. */
-.chat-new-folder .ikonli-font-icon {
+.chat-new-folder .ikonli-font-icon,
+.chat-new-room .ikonli-font-icon {
     -fx-icon-size: 14;
     -fx-icon-color: -fx-text-secondary-color;
 }
 
-.chat-new-folder:hover .ikonli-font-icon {
+.chat-new-folder:hover .ikonli-font-icon,
+.chat-new-room:hover .ikonli-font-icon {
     -fx-icon-color: -fx-text-color;
 }
 
@@ -5191,6 +5193,60 @@ Text {
 
 .chat-view .chat-room-notice-actions {
     -fx-spacing: 8;
+}
+
+/* --- The members section of a room's settings ------------------------ */
+/* In the settings dialog's own window: a row per person, the name, the
+ * host's state in the secondary colour and the actions at the row's end,
+ * small buttons as the file cards' actions; the room's actions under the
+ * rows. */
+.chat-settings .chat-settings-member-list {
+    -fx-padding: 2 0 2 0;
+}
+
+.chat-settings .chat-settings-member {
+    -fx-padding: 3 0 3 0;
+    -fx-min-height: 30;
+}
+
+.chat-settings .chat-settings-member-name {
+    -fx-font-size: 13px;
+    -fx-font-weight: bold;
+    -fx-text-fill: -fx-text-color;
+}
+
+.chat-settings .chat-settings-member-state {
+    -fx-font-size: 12px;
+    -fx-text-fill: -fx-text-secondary-color;
+}
+
+.chat-settings .chat-settings-member-action,
+.chat-settings .chat-settings-room-action {
+    -fx-padding: 3 10 3 10;
+    -fx-font-size: 12px;
+}
+
+.chat-settings .chat-settings-room-actions {
+    -fx-padding: 6 0 0 0;
+}
+
+/* --- The dialogs of persons -------------------------------------------- */
+/* New room and an action that asks for persons, in a window of their own:
+ * the labels as a custom dialog's header text, the persons in a list that
+ * scrolls beyond 240 pixels, on the dialog's background. */
+.chat-persons-dialog .chat-persons-label {
+    -fx-font-size: 13px;
+    -fx-font-weight: bold;
+    -fx-text-fill: -fx-text-color;
+}
+
+.chat-persons-dialog .chat-persons-scroll,
+.chat-persons-dialog .chat-persons-scroll > .viewport {
+    -fx-background-color: transparent;
+}
+
+.chat-persons-dialog .chat-persons-list {
+    -fx-padding: 2 2 2 2;
 }
 
 /* ===================================================================

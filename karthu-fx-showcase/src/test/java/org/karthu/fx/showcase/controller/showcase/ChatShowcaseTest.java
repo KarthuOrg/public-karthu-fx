@@ -105,8 +105,8 @@ class ChatShowcaseTest {
     }
 
     @Test
-    @DisplayName("every handler of the view is set, and what the host does shows in the page's log, newest first; "
-            + "opening a link or a file is logged, not run")
+    @DisplayName("every handler of the view and of the list is set, and what the host does shows in the page's log, "
+            + "newest first; opening a link or a file is logged, not run")
     void everyHandlerIsSet() throws IOException {
         Parent root = layOut(load());
         ChatView view = view(root);
@@ -122,6 +122,11 @@ class ChatShowcaseTest {
         assertNotNull(view.getOnShowInFolder(), "onShowInFolder");
         assertNotNull(view.getOnDelete(), "onDelete");
         assertNotNull(view.getOnOpenLink(), "onOpenLink");
+        BorderPane window = assertInstanceOf(BorderPane.class, root.lookup("#exampleWindow"));
+        ChatList list = (ChatList) ((SideBar) window.getLeft()).getTabs().getFirst().getContent();
+        assertNotNull(list.getOnNewRoom(), "onNewRoom");
+        assertNotNull(list.getOnRemoveFromList(), "onRemoveFromList");
+        assertEquals(6, list.getNewRoomPersons().size(), "the others as the persons of a new room");
 
         view.getOnOpenLink().accept("https://example.org/plan");
         assertTrue(log(root).getItems().getFirst().endsWith("Open the link https://example.org/plan (not run)"),
@@ -138,7 +143,7 @@ class ChatShowcaseTest {
 
         assertEquals(List.of("chat.search", "chat.show.chat", "chat.show.files", "chat.send", "chat.new.line",
                 "chat.context.menu", "chat.search.older", "chat.search.newer", "chat.search.close",
-                "chats.context.menu"), ids(registry));
+                "chats.context.menu", "chats.new.room"), ids(registry));
         assertEquals("Chat", registry.getCommands().getFirst().getGroup().getName());
 
         view.lookup(".chat-input-text").requestFocus();
@@ -168,7 +173,7 @@ class ChatShowcaseTest {
 
             CommandRegistry registry = WindowRegistry.of(scene);
             assertSame(registry, ((ShortcutsShowcaseController) shortcutsLoader.getController()).registry(), order);
-            assertEquals(40, registry.getCommands().size(), order + ": Shortcuts' 30 and the chat's 10");
+            assertEquals(41, registry.getCommands().size(), order + ": Shortcuts' 30 and the chat's 11");
             Command search = command(registry, "chat.search");
             assertFalse(search.isDisabled(), order + ": the chat's search holds while a room is open");
             MenuBar menuBar = assertInstanceOf(MenuBar.class, shortcuts.lookup("#exampleMenuBar"));

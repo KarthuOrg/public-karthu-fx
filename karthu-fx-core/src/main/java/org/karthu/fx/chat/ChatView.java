@@ -200,9 +200,10 @@ import java.util.function.Function;
  * it offers <i>Open</i> ({@link #onOpenFileProperty() onOpenFile}) and <i>Show in folder</i>
  * ({@link #onShowInFolderProperty() onShowInFolder}), and with {@code savedTo} it says <i>Saved to</i> and the
  * folder, the path in its tooltip. The settings button at the header's end, shown while the view
- * has {@code onSave}, opens a small dialog of the room's settings with the one setting <i>Save files</i>: <i>Ask each
+ * has {@code onSave}, opens a small dialog of the room's settings with the setting <i>Save files</i>: <i>Ask each
  * time</i> or <i>Into this folder</i> with a folder field, enabled only for the folder. Its <i>OK</i> writes the room's
  * save mode and, for the folder, its save folder; the host stores both per device and sets them again at the start.
+ * The dialog shows the room's members too, see <i>Members</i> below.
  *
  * <p><b>The search.</b> With the view's commands {@linkplain #registerCommands registered}, Ctrl+F opens a search
  * above the messages, and Escape or its close button closes it. It searches the loaded messages' texts as their cards
@@ -249,6 +250,23 @@ import java.util.function.Function;
  * room.setNotice(new ChatNotice("Anna invites you to this room.", List.of(
  *         new ChatAction.Run("Accept", () -> backend.accept(room)),
  *         new ChatAction.Run("Decline", () -> backend.decline(room)))));
+ * }</pre>
+ *
+ * <p><b>Members.</b> While the open room has {@linkplain ChatRoom#getMemberLines() member lines} or
+ * {@linkplain ChatRoom#getRoomActions() room actions}, the settings button shows also without {@code onSave}, and the
+ * dialog of the room's settings holds a members section, after the save setting while the view saves files: a row per
+ * member line, the person's name, the host's state, such as <i>Invited until 17 Dec</i>, and a button per action the
+ * host offers for the person, and under the rows a button per room action. Each button calls the host, after the
+ * reader confirmed, gave a name or chose persons for an action that asks ({@link ChatAction}), and is disabled while
+ * the connection is not there. The section follows the room's lists while the dialog is open:
+ * <pre>{@code
+ * room.getMemberLines().setAll(
+ *         new ChatMemberLine(lena, "Creator", List.of()),
+ *         new ChatMemberLine(ben, "Invited until 17 Dec", List.of(
+ *                 new ChatAction.Run("Withdraw", () -> backend.withdraw(room, ben)))));
+ * room.getRoomActions().setAll(
+ *         new ChatAction.AskPersons("Invite", contacts, persons -> backend.invite(room, persons)),
+ *         new ChatAction.Confirm("Leave room", "Leave Family?", () -> backend.leave(room)));
  * }</pre>
  *
  * <p>The view follows the model at once: the open room, the room's title, members and messages, every message's and
@@ -319,8 +337,17 @@ import java.util.function.Function;
  *   <li>{@code chat-settings} the dialog of a room's settings, with the classes of a
  *       {@link org.karthu.fx.dialog.CustomDialog}, holding the label {@code chat-settings-label}, the radio buttons
  *       {@code chat-settings-ask} and {@code chat-settings-folder}, the folder field {@code chat-settings-path}, a
- *       {@link org.karthu.fx.form.PathInput}, and the buttons {@code chat-settings-cancel} and
- *       {@code chat-settings-ok};</li>
+ *       {@link org.karthu.fx.form.PathInput}, the members section {@code chat-settings-members} with the label
+ *       {@code chat-settings-members-label}, the rows {@code chat-settings-member-list}, each a
+ *       {@code chat-settings-member} of the labels {@code chat-settings-member-name} and
+ *       {@code chat-settings-member-state} and the buttons {@code chat-settings-member-action}, and the room's actions
+ *       {@code chat-settings-room-actions}, each a {@code chat-settings-room-action}, and the buttons
+ *       {@code chat-settings-cancel} and {@code chat-settings-ok};</li>
+ *   <li>{@code chat-persons-dialog} the dialog of an action that asks for persons, also {@code chat-ask-persons}, with
+ *       the classes of a {@link org.karthu.fx.dialog.CustomDialog}, holding the label {@code chat-persons-label}, the
+ *       persons {@code chat-persons-list} in {@code chat-persons-scroll}, each a check box {@code chat-persons-choice},
+ *       and the buttons {@code chat-persons-cancel} and {@code chat-persons-ok}; the dialogs of the other actions that
+ *       ask are {@link org.karthu.fx.dialog.CustomDialog}s;</li>
  *   <li>{@code chat-avatar} an avatar, with {@code chat-avatar-1} to {@code chat-avatar-8} for a person's colour or
  *       {@code chat-avatar-group} for a group, holding {@code chat-avatar-circle}, {@code chat-initials} and
  *       {@code chat-avatar-icon}, the group symbol;</li>
@@ -400,6 +427,8 @@ public class ChatView extends StackPane {
     private final ChatSettings settings = new ChatSettings(this);
     /** The open room's notice in the place of the input. */
     private final RoomNotice roomNotice = new RoomNotice(this);
+    /** Runs the host's actions, and asks first for those that ask. */
+    private final ActionDialogs actionDialogs = new ActionDialogs(this);
     /** Whether the open room has a notice, which keeps the reader from sending into it. */
     private final ReadOnlyBooleanWrapper noticed = new ReadOnlyBooleanWrapper(this, "noticed");
     /** The view's commands in the window's registry; null until they are registered. */
@@ -1014,11 +1043,21 @@ public class ChatView extends StackPane {
         return noticed.getReadOnlyProperty();
     }
 
-    /** Runs an action of the host's that the reader chose in the view, such as a button of the room's notice. */
+    /**
+     * Runs an action of the host's that the reader chose in the view, a button of the room's notice or of its settings'
+     * members section, or asks first, over the settings dialog while it shows, else over the view's window.
+     */
     void run(ChatAction action) {
-        switch (action) {
-            case ChatAction.Run run -> run.action().run();
-        }
+        Stage dialog = settings.stage();
+        actionDialogs.run(action, dialog != null && dialog.isShowing() ? dialog : ChatFx.showingWindow(this));
+    }
+
+    /**
+     * The window of the dialog an action asks at the moment, null while none. Package-private: the tests' seam, since
+     * the view shows it only in a shown window; it is no part of the API.
+     */
+    Stage actionDialog() {
+        return actionDialogs.dialog();
     }
 
     /** Whether the tab <i>Files</i> is selected. */

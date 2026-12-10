@@ -297,6 +297,18 @@ public final class ChatTexts {
     private final StringProperty timeFormatText = new SimpleStringProperty(this, "timeFormatText", "HH:mm");
     private final StringProperty dateTimeFormatText =
             new SimpleStringProperty(this, "dateTimeFormatText", "d MMM yyyy, HH:mm");
+    private final StringProperty membersText = new SimpleStringProperty(this, "membersText", "Members");
+    private final StringProperty nameText = new SimpleStringProperty(this, "nameText", "Name");
+    private final StringProperty choosePersonsText =
+            new SimpleStringProperty(this, "choosePersonsText", "Choose the persons");
+    private final StringProperty cancelActionText = new SimpleStringProperty(this, "cancelActionText", "Cancel");
+    private final StringProperty newRoomTooltipText = new SimpleStringProperty(this, "newRoomTooltipText", "New room");
+    private final StringProperty newRoomText = new SimpleStringProperty(this, "newRoomText", "New room...");
+    private final StringProperty newRoomTitleText = new SimpleStringProperty(this, "newRoomTitleText", "New room");
+    private final StringProperty invitePersonsText = new SimpleStringProperty(this, "invitePersonsText", "Invite");
+    private final StringProperty createRoomText = new SimpleStringProperty(this, "createRoomText", "Create");
+    private final StringProperty removeFromListText =
+            new SimpleStringProperty(this, "removeFromListText", "Remove from list");
 
     /**
      * Created by the {@link ChatModel}, which holds the texts of its components.
@@ -4974,5 +4986,317 @@ public final class ChatTexts {
      */
     public void setStoppedText(String text) {
         stoppedText.set(text);
+    }
+
+    // --- Members and rooms -------------------------------------------------------------------------------------------
+
+    /**
+     * The label of the members section in a room's settings dialog, over the members and invitations the host gives,
+     * <i>Members</i> by default.
+     *
+     * @return the property of the text
+     * @since 1.1.0-RC3
+     */
+    public StringProperty membersTextProperty() {
+        return membersText;
+    }
+
+    /**
+     * Returns the label of the members section.
+     *
+     * @return the text
+     * @since 1.1.0-RC3
+     */
+    public String getMembersText() {
+        return membersText.get();
+    }
+
+    /**
+     * Sets the label of the members section.
+     *
+     * @param text the text
+     * @since 1.1.0-RC3
+     */
+    public void setMembersText(String text) {
+        membersText.set(text);
+    }
+
+    /**
+     * The label of the name field in the dialog of the chat list's <i>New room</i> and in the dialog of an action that
+     * asks a name ({@link ChatAction.AskName}), <i>Name</i> by default.
+     *
+     * @return the property of the text
+     * @since 1.1.0-RC3
+     */
+    public StringProperty nameTextProperty() {
+        return nameText;
+    }
+
+    /**
+     * Returns the label of a name field.
+     *
+     * @return the text
+     * @since 1.1.0-RC3
+     */
+    public String getNameText() {
+        return nameText.get();
+    }
+
+    /**
+     * Sets the label of a name field.
+     *
+     * @param text the text
+     * @since 1.1.0-RC3
+     */
+    public void setNameText(String text) {
+        nameText.set(text);
+    }
+
+    /**
+     * The label over the persons in the dialog of an action that asks for persons ({@link ChatAction.AskPersons}),
+     * <i>Choose the persons</i> by default.
+     *
+     * @return the property of the text
+     * @since 1.1.0-RC3
+     */
+    public StringProperty choosePersonsTextProperty() {
+        return choosePersonsText;
+    }
+
+    /**
+     * Returns the label over the persons to choose.
+     *
+     * @return the text
+     * @since 1.1.0-RC3
+     */
+    public String getChoosePersonsText() {
+        return choosePersonsText.get();
+    }
+
+    /**
+     * Sets the label over the persons to choose.
+     *
+     * @param text the text
+     * @since 1.1.0-RC3
+     */
+    public void setChoosePersonsText(String text) {
+        choosePersonsText.set(text);
+    }
+
+    /**
+     * The button that cancels the dialog of an action that asks first ({@link ChatAction.Confirm}, {@link
+     * ChatAction.AskName}, {@link ChatAction.AskPersons}) and the dialog of the chat list's <i>New room</i>,
+     * <i>Cancel</i> by default.
+     *
+     * @return the property of the text
+     * @since 1.1.0-RC3
+     */
+    public StringProperty cancelActionTextProperty() {
+        return cancelActionText;
+    }
+
+    /**
+     * Returns the cancel button of the action dialogs.
+     *
+     * @return the text
+     * @since 1.1.0-RC3
+     */
+    public String getCancelActionText() {
+        return cancelActionText.get();
+    }
+
+    /**
+     * Sets the cancel button of the action dialogs.
+     *
+     * @param text the text
+     * @since 1.1.0-RC3
+     */
+    public void setCancelActionText(String text) {
+        cancelActionText.set(text);
+    }
+
+    /**
+     * The tooltip and accessible text of the chat list's button <i>New room</i>, and the name of the list's command
+     * that opens the same dialog, <i>New room</i> by default.
+     *
+     * @return the property of the text
+     * @since 1.1.0-RC3
+     */
+    public StringProperty newRoomTooltipTextProperty() {
+        return newRoomTooltipText;
+    }
+
+    /**
+     * Returns the tooltip of the button New room.
+     *
+     * @return the text
+     * @since 1.1.0-RC3
+     */
+    public String getNewRoomTooltipText() {
+        return newRoomTooltipText.get();
+    }
+
+    /**
+     * Sets the tooltip of the button New room.
+     *
+     * @param text the text
+     * @since 1.1.0-RC3
+     */
+    public void setNewRoomTooltipText(String text) {
+        newRoomTooltipText.set(text);
+    }
+
+    /**
+     * The entry <i>New room...</i> of the chat list's context menu, which asks for a new room's name and the persons to
+     * invite, <i>New room...</i> by default.
+     *
+     * @return the property of the text
+     * @since 1.1.0-RC3
+     */
+    public StringProperty newRoomTextProperty() {
+        return newRoomText;
+    }
+
+    /**
+     * Returns the context menu entry New room.
+     *
+     * @return the text
+     * @since 1.1.0-RC3
+     */
+    public String getNewRoomText() {
+        return newRoomText.get();
+    }
+
+    /**
+     * Sets the context menu entry New room.
+     *
+     * @param text the text
+     * @since 1.1.0-RC3
+     */
+    public void setNewRoomText(String text) {
+        newRoomText.set(text);
+    }
+
+    /**
+     * The title of the dialog that asks for a new room's name and the persons to invite, <i>New room</i> by default.
+     *
+     * @return the property of the text
+     * @since 1.1.0-RC3
+     */
+    public StringProperty newRoomTitleTextProperty() {
+        return newRoomTitleText;
+    }
+
+    /**
+     * Returns the title of the dialog of a new room.
+     *
+     * @return the text
+     * @since 1.1.0-RC3
+     */
+    public String getNewRoomTitleText() {
+        return newRoomTitleText.get();
+    }
+
+    /**
+     * Sets the title of the dialog of a new room.
+     *
+     * @param text the text
+     * @since 1.1.0-RC3
+     */
+    public void setNewRoomTitleText(String text) {
+        newRoomTitleText.set(text);
+    }
+
+    /**
+     * The label over the persons in the dialog of a new room, those the host offers to invite, <i>Invite</i> by
+     * default.
+     *
+     * @return the property of the text
+     * @since 1.1.0-RC3
+     */
+    public StringProperty invitePersonsTextProperty() {
+        return invitePersonsText;
+    }
+
+    /**
+     * Returns the label over the persons to invite.
+     *
+     * @return the text
+     * @since 1.1.0-RC3
+     */
+    public String getInvitePersonsText() {
+        return invitePersonsText.get();
+    }
+
+    /**
+     * Sets the label over the persons to invite.
+     *
+     * @param text the text
+     * @since 1.1.0-RC3
+     */
+    public void setInvitePersonsText(String text) {
+        invitePersonsText.set(text);
+    }
+
+    /**
+     * The button of the dialog of a new room that hands the name and the persons chosen to the host, <i>Create</i> by
+     * default.
+     *
+     * @return the property of the text
+     * @since 1.1.0-RC3
+     */
+    public StringProperty createRoomTextProperty() {
+        return createRoomText;
+    }
+
+    /**
+     * Returns the button that creates a new room.
+     *
+     * @return the text
+     * @since 1.1.0-RC3
+     */
+    public String getCreateRoomText() {
+        return createRoomText.get();
+    }
+
+    /**
+     * Sets the button that creates a new room.
+     *
+     * @param text the text
+     * @since 1.1.0-RC3
+     */
+    public void setCreateRoomText(String text) {
+        createRoomText.set(text);
+    }
+
+    /**
+     * The entry of the chat list's context menu for a room the host marks as ended, which asks the host to take the
+     * room out of the list, <i>Remove from list</i> by default.
+     *
+     * @return the property of the text
+     * @since 1.1.0-RC3
+     */
+    public StringProperty removeFromListTextProperty() {
+        return removeFromListText;
+    }
+
+    /**
+     * Returns the context menu entry Remove from list.
+     *
+     * @return the text
+     * @since 1.1.0-RC3
+     */
+    public String getRemoveFromListText() {
+        return removeFromListText.get();
+    }
+
+    /**
+     * Sets the context menu entry Remove from list.
+     *
+     * @param text the text
+     * @since 1.1.0-RC3
+     */
+    public void setRemoveFromListText(String text) {
+        removeFromListText.set(text);
     }
 }

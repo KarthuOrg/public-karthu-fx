@@ -29,8 +29,10 @@ import java.nio.file.Path;
 import java.util.Optional;
 
 /**
- * The small dialog of a room's settings, which the settings button in the chat view's header opens. It holds one
- * setting, <i>Save files</i>: <i>Ask each time</i> or <i>Into this folder</i>, with a folder field below them that is
+ * The small dialog of a room's settings, which the settings button in the chat view's header opens. While the view
+ * saves files, it holds the setting <i>Save files</i>, and while the room has member lines or room actions, the
+ * {@linkplain MembersSection members section} after it, whose buttons call the host at once. The setting
+ * <i>Save files</i>: <i>Ask each time</i> or <i>Into this folder</i>, with a folder field below them that is
  * enabled only for the folder. It starts from the room's {@linkplain ChatRoom#saveModeProperty() save mode} and
  * {@linkplain ChatRoom#saveFolderProperty() save folder}; <i>OK</i>, its default button, writes the mode, and for
  * <i>Into this folder</i> the field's folder, which must be an absolute path for <i>OK</i> to be enabled. <i>Ask each
@@ -100,7 +102,14 @@ final class ChatSettings {
         Label setting = new Label();
         setting.getStyleClass().addAll("custom-dialog-header-text", "chat-settings-label");
         setting.textProperty().bind(texts.saveFilesTextProperty());
-        VBox content = new VBox(10, setting, ask, intoFolder, folder);
+        boolean saving = view.getOnSave() != null;
+        MembersSection members = new MembersSection(view, room);
+        VBox content = new VBox(10);
+        if (saving) {
+            content.getChildren().addAll(setting, ask, intoFolder, folder);
+            VBox.setMargin(members, new Insets(10, 0, 0, 0));
+        }
+        content.getChildren().add(members);
         content.getStyleClass().add("custom-dialog-content");
         content.setPadding(new Insets(12, 15, 16, 15));
         VBox.setVgrow(content, Priority.ALWAYS);
@@ -112,9 +121,13 @@ final class ChatSettings {
         ok.getStyleClass().add("primary-button");
         ok.setDefaultButton(true);
         ok.disableProperty().bind(Bindings.createBooleanBinding(
-                () -> intoFolder.isSelected() && absolute(folder).isEmpty(),
+                () -> saving && intoFolder.isSelected() && absolute(folder).isEmpty(),
                 intoFolder.selectedProperty(), folder.valueProperty()));
         ok.setOnAction(event -> {
+            if (!saving) {
+                close(dialog);
+                return;
+            }
             if (intoFolder.isSelected()) {
                 room.setSaveFolder(absolute(folder).orElseThrow());
                 room.setSaveMode(ChatSaveMode.FOLDER);

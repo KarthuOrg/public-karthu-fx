@@ -14,6 +14,7 @@ import org.karthu.fx.chat.ChatArrivingFile;
 import org.karthu.fx.chat.ChatConnection;
 import org.karthu.fx.chat.ChatFile;
 import org.karthu.fx.chat.ChatLine;
+import org.karthu.fx.chat.ChatMemberLine;
 import org.karthu.fx.chat.ChatMessage;
 import org.karthu.fx.chat.ChatModel;
 import org.karthu.fx.chat.ChatNotice;
@@ -33,8 +34,11 @@ import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.IdentityHashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionStage;
 
@@ -64,11 +68,21 @@ public class ChatShowcaseViewModel {
     /** How many lines the log keeps, the newest first. */
     private static final int LOG_LINES = 200;
 
+    /** The day an invitation ends, as the members section says it. */
+    private static final DateTimeFormatter DAY = DateTimeFormatter.ofPattern("d MMM", Locale.ENGLISH)
+            .withZone(ZoneId.systemDefault());
     private static final DateTimeFormatter CLOCK = DateTimeFormatter.ofPattern("HH:mm:ss")
             .withZone(ZoneId.systemDefault());
 
     private final ChatModel model = new ChatModel();
     private final ChatSample sample;
+
+    /** Who made each group, and the open invitations of each with the day they end, as a backend keeps them. */
+    private final Map<ChatRoom, ChatPerson> creators = new IdentityHashMap<>();
+    private final Map<ChatRoom, Map<ChatPerson, Instant>> invitations = new IdentityHashMap<>();
+    /** The number of the next room the reader makes. */
+    private int nextNewRoom = 1;
+
     private final ObservableList<String> log = FXCollections.observableArrayList();
 
     private final ObjectProperty<ChatConnection.State> connectionState =
@@ -147,6 +161,15 @@ public class ChatShowcaseViewModel {
         invite(sample.invitation());
         sample.removed().setNotice(new ChatNotice("Carl removed you from this room. You can still read what was"
                 + " written, but you cannot write here any more."));
+        sample.removed().setEnded(true);
+        // The groups the reader is in show their members; the reader manages those the reader made.
+        for (ChatRoom room : model.getRooms()) {
+            if (room.getKind() == ChatRoomKind.GROUP && room.getNotice() == null) {
+                manage(room, creatorOf(room));
+            }
+        }
+        invitationsOf(room("family")).put(sample.dora, start.plus(Duration.ofDays(5)));
+        showMembers(room("family"));
         showStorage();
         storageKnown.addListener(observable -> showStorage());
         for (ChatRoom room : model.getRooms()) {
@@ -269,6 +292,7 @@ public class ChatShowcaseViewModel {
         room.setMark(null);
         room.setNotice(null);
         room.getLines().add(new ChatLine(now, model.getMe().getDisplayName() + " joined"));
+        manage(room, sample.ben);
         log("Accepted the invitation to " + room.getTitle());
     }
 
@@ -276,7 +300,159 @@ public class ChatShowcaseViewModel {
     private void decline(ChatRoom room) {
         room.setMark("Declined");
         room.setNotice(new ChatNotice("You declined Ben's invitation."));
+        room.setEnded(true);
         log("Declined the invitation to " + room.getTitle());
+    }
+
+    // --- Members, new rooms and ended rooms --------------------------------------------------------------------------
+
+    /** Who made a group of the sample: the reader most of them. */
+    private ChatPerson creatorOf(ChatRoom room) {
+        return switch (room.getId()) {
+            case "school" -> sample.dora;
+            case "climbing" -> sample.ben;
+            default -> model.getMe();
+        };
+    }
+
+    /** The room of an id. */
+    private ChatRoom room(String id) {
+        return model.getRooms().stream().filter(room -> room.getId().equals(id)).findFirst().orElseThrow();
+    }
+
+    private Map<ChatPerson, Instant> invitationsOf(ChatRoom room) {
+        return invitations.computeIfAbsent(room, key -> new LinkedHashMap<>());
+    }
+
+    /** The backend keeps the room's creator and shows its members and actions. */
+    private void manage(ChatRoom room, ChatPerson creator) {
+        creators.put(room, creator);
+        showMembers(room);
+    }
+
+    /**
+     * Shows the room's members, its open invitations and the actions the reader may take: in a room the reader made,
+     * Remove for the others, Withdraw for an invitation, and Invite, Rename and Delete room for the room; in another,
+     * Leave room.
+     */
+    private void showMembers(ChatRoom room) {
+        ChatPerson me = model.getMe();
+        ChatPerson creator = creators.get(room);
+        boolean mine = creator == me;
+        List<ChatMemberLine> lines = new ArrayList<>();
+        for (ChatPerson member : room.getMembers()) {
+            List<ChatAction> actions = mine && member != me
+                    ? List.of(new ChatAction.Confirm("Remove", "Remove " + member.getDisplayName() + " from "
+                            + room.getTitle() + "?", () -> removeMember(room, member)))
+                    : List.of();
+            lines.add(new ChatMemberLine(member, member == creator ? "Creator" : "Member", actions));
+        }
+        invitationsOf(room).forEach((person, until) -> lines.add(new ChatMemberLine(person,
+                "Invited until " + DAY.format(until),
+                mine ? List.of(new ChatAction.Run("Withdraw", () -> withdraw(room, person))) : List.of())));
+        room.getMemberLines().setAll(lines);
+        List<ChatAction> actions = new ArrayList<>();
+        if (mine) {
+            List<ChatPerson> invitable = getOthers().stream()
+                    .filter(person -> !room.getMembers().contains(person) && !invitationsOf(room).containsKey(person))
+                    .toList();
+            if (!invitable.isEmpty()) {
+                actions.add(new ChatAction.AskPersons("Invite", invitable, persons -> invite(room, persons)));
+            }
+            actions.add(new ChatAction.AskName("Rename", room.getTitle(), name -> rename(room, name)));
+            actions.add(new ChatAction.Confirm("Delete room", "Delete " + room.getTitle()
+                    + " for everyone? Nobody can write in it afterwards.",
+                    () -> end(room, "Deleted", "You deleted this room.")));
+        } else {
+            actions.add(new ChatAction.Confirm("Leave room", "Leave " + room.getTitle()
+                    + "? You will no longer get its messages.", () -> end(room, "Left", "You left this room.")));
+        }
+        room.getRoomActions().setAll(actions);
+    }
+
+    private void removeMember(ChatRoom room, ChatPerson member) {
+        room.getMembers().remove(member);
+        room.getLines().add(new ChatLine(now, model.getMe().getDisplayName() + " removed " + member.getDisplayName()));
+        showMembers(room);
+        log("Removed " + member.getDisplayName() + " from " + room.getTitle());
+    }
+
+    private void withdraw(ChatRoom room, ChatPerson person) {
+        invitationsOf(room).remove(person);
+        showMembers(room);
+        log("Withdrew the invitation of " + person.getDisplayName() + " to " + room.getTitle());
+    }
+
+    private void invite(ChatRoom room, List<ChatPerson> persons) {
+        for (ChatPerson person : persons) {
+            invitationsOf(room).put(person, now.plus(Duration.ofDays(7)));
+        }
+        room.getLines().add(new ChatLine(now, model.getMe().getDisplayName() + " invited " + names(persons)));
+        showMembers(room);
+        log("Invited " + names(persons) + " to " + room.getTitle());
+    }
+
+    private void rename(ChatRoom room, String name) {
+        String before = room.getTitle();
+        room.setTitle(name);
+        room.getLines().add(new ChatLine(now, model.getMe().getDisplayName() + " renamed the room to " + name));
+        showMembers(room);
+        log("Renamed " + before + " to " + name);
+    }
+
+    /** The room ended for the reader: deleted or left. It keeps what was written and offers Remove from list. */
+    private void end(ChatRoom room, String mark, String notice) {
+        room.setEnded(true);
+        room.setMark(mark);
+        room.setNotice(new ChatNotice(notice));
+        room.getMemberLines().clear();
+        room.getRoomActions().clear();
+        log(mark + ": " + room.getTitle());
+    }
+
+    /**
+     * Makes a room, as the chat list's New room asks: the reader its creator and only member, the persons chosen
+     * invited for a week; the room opens.
+     *
+     * @param name    the room's name
+     * @param persons the persons to invite
+     */
+    public void createRoom(String name, List<ChatPerson> persons) {
+        ChatPerson me = model.getMe();
+        ChatRoom room = new ChatRoom("new-" + nextNewRoom++, ChatRoomKind.GROUP, name);
+        room.getMembers().add(me);
+        room.getLines().add(new ChatLine(now, me.getDisplayName() + " made the room"));
+        for (ChatPerson person : persons) {
+            invitationsOf(room).put(person, now.plus(Duration.ofDays(7)));
+        }
+        if (!persons.isEmpty()) {
+            room.getLines().add(new ChatLine(now, me.getDisplayName() + " invited " + names(persons)));
+        }
+        room.unreadCountProperty().addListener(sumUnread);
+        model.getRooms().add(room);
+        manage(room, me);
+        model.setOpenRoom(room);
+        log("Made the room " + name + (persons.isEmpty() ? "" : ", invited " + names(persons)));
+    }
+
+    /**
+     * Takes an ended room out of the list, as the chat list's Remove from list asks, and closes it while it is open.
+     *
+     * @param room the ended room
+     */
+    public void removeFromList(ChatRoom room) {
+        if (model.getOpenRoom() == room) {
+            model.setOpenRoom(null);
+        }
+        model.getRooms().remove(room);
+        room.unreadCountProperty().removeListener(sumUnread);
+        sumUnread();
+        log("Removed " + room.getTitle() + " from the list");
+    }
+
+    /** The persons' display names, joined. */
+    private static String names(List<ChatPerson> persons) {
+        return String.join(", ", persons.stream().map(ChatPerson::getDisplayName).toList());
     }
 
     /** One of the room's members besides the reader, the next in turn. */

@@ -44,6 +44,13 @@ someone who uses the library. The sections follow [Keep a Changelog](https://kee
   `ChatNotice`, `ChatAction`).
 - `ChatList`: a room's mark after its title, the application's word for its state, such as
   *Invitation* (`ChatRoom.mark`).
+- `ChatView`: a members section in a room's settings dialog, the application's members,
+  invitations, states and actions (`ChatRoom.memberLines`, `ChatRoom.roomActions`,
+  `ChatMemberLine`), with actions that confirm first or ask for a name or persons
+  (`ChatAction.Confirm`, `AskName`, `AskPersons`).
+- `ChatList`: *New room*, a header button, a context menu entry and a command, whose dialog asks
+  the name and the persons to invite (`onNewRoom`, `getNewRoomPersons`), and *Remove from list* for
+  a room the application marks as ended (`onRemoveFromList`, `ChatRoom.ended`).
 - The showcase: a page for the chat.
 
 ### Fixed

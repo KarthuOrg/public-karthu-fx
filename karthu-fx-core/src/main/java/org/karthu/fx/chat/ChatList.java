@@ -3,12 +3,17 @@ package org.karthu.fx.chat;
 import javafx.beans.InvalidationListener;
 import javafx.beans.WeakInvalidationListener;
 import javafx.beans.property.IntegerProperty;
+import javafx.beans.property.ObjectProperty;
 import javafx.beans.property.SimpleIntegerProperty;
+import javafx.beans.property.SimpleObjectProperty;
+import javafx.collections.FXCollections;
+import javafx.collections.ObservableList;
 import javafx.scene.Node;
 import javafx.scene.control.Button;
 import javafx.scene.control.TreeItem;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.VBox;
+import javafx.stage.Stage;
 import org.karthu.fx.command.Command;
 import org.karthu.fx.command.CommandContext;
 import org.karthu.fx.command.CommandGroup;
@@ -28,6 +33,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
+import java.util.function.BiConsumer;
+import java.util.function.Consumer;
 import java.util.function.Function;
 
 /**
@@ -107,6 +114,14 @@ import java.util.function.Function;
  * the name in a {@link org.karthu.fx.dialog.CustomDialog} over the list's window; a name of whitespace only changes
  * nothing.
  *
+ * <p><b>New room and Remove from list.</b> While the host offers {@linkplain #onNewRoomProperty() onNewRoom}, the
+ * last header button <i>New room</i>, the entry <i>New room...</i> at the end of every row's context menu and the
+ * command <i>New room</i> open a small dialog that asks for the new room's name, required, and the persons to invite,
+ * from the {@linkplain #getNewRoomPersons() persons the host gives}; <i>Create</i> hands both to the host, which makes
+ * the room and puts it into the model. While the host offers {@linkplain #onRemoveFromListProperty() onRemoveFromList},
+ * the context menu of a room the host marks as {@linkplain ChatRoom#endedProperty() ended} offers <i>Remove from
+ * list</i>, which hands the room to the host. The order of the rooms and their unread counts stay the host's.
+ *
  * <p><b>The search</b> above the rows narrows them by the rooms' titles and the folders' names, by karthu-fx's search
  * rule (see {@link NavigationTree}), and marks the match in each; a folder whose name matches keeps its whole content.
  * Emptied, it shows every row again. Ctrl+F in the rows and {@link #focusSearch()} put the focus into the field. There
@@ -129,7 +144,7 @@ import java.util.function.Function;
  *
  * <p><b>Side bar content.</b> The {@linkplain #getHeaderButtons() header buttons} are the folder button, then the
  * tree's <i>Expand all</i> and <i>Collapse all</i>, which unfold and fold every folder, the layout keeping it: one
- * layout written for each.
+ * layout written for each; and last <i>New room</i>, while the host offers it.
  * {@link #focusContent()} puts the focus into the rows, on the open room's row, as when the side bar opens the list;
  * {@link #focusSearch()} into the search field. The list has no menu items of its own.
  *
@@ -152,6 +167,11 @@ import java.util.function.Function;
  *       and {@code chat-drop-end} on the tree view while a drop would go to the end of the top level;</li>
  *   <li>{@code chat-new-folder} the folder button, beside {@code icon-button}; {@code chat-list-menu} the rows'
  *       context menu;</li>
+ *   <li>{@code chat-new-room} the button <i>New room</i>, beside {@code icon-button}; {@code chat-new-room-dialog} the
+ *       dialog of a new room, with the classes of a {@link org.karthu.fx.dialog.CustomDialog} and also
+ *       {@code chat-persons-dialog}, holding the labels {@code chat-persons-label}, the name field
+ *       {@code chat-persons-name}, the persons {@code chat-persons-list} in {@code chat-persons-scroll}, each a check
+ *       box {@code chat-persons-choice}, and the buttons {@code chat-persons-cancel} and {@code chat-persons-ok};</li>
  *   <li>{@code chat-avatar} an avatar, with {@code chat-avatar-1} to {@code chat-avatar-8} for a person's colour or
  *       {@code chat-avatar-group} for a group, holding {@code chat-avatar-circle}, {@code chat-initials} and
  *       {@code chat-avatar-icon}, as in the {@link ChatView};</li>
@@ -164,6 +184,9 @@ import java.util.function.Function;
  * @since 1.1.0-RC3
  */
 public class ChatList extends VBox implements SideBarContent {
+
+    /** The end of the id of the command New room, after the prefix. */
+    private static final String NEW_ROOM_ID_END = ".new.room";
 
     private final ChatModel model;
     /** The hidden root of the tree; its children are the rows of the top level. */
@@ -198,8 +221,13 @@ public class ChatList extends VBox implements SideBarContent {
     private final InvalidationListener openRoomListener = observable -> selectOpenRoom();
     /** The folder button, the rows' context menu, dragging and the folder dialogs. */
     private final ListActions actions;
-    /** The header buttons: the folder button, then the tree's Expand all and Collapse all. */
+    /** The header buttons: the folder button, then the tree's Expand all and Collapse all, then New room. */
     private final List<Node> headerButtons;
+    private final ObjectProperty<BiConsumer<String, List<ChatPerson>>> onNewRoom =
+            new SimpleObjectProperty<>(this, "onNewRoom");
+    private final ObservableList<ChatPerson> newRoomPersons = FXCollections.observableArrayList();
+    private final ObjectProperty<Consumer<ChatRoom>> onRemoveFromList =
+            new SimpleObjectProperty<>(this, "onRemoveFromList");
     /** Whether the list's command is in the window's registry. */
     private boolean commandsRegistered;
 
@@ -232,6 +260,8 @@ public class ChatList extends VBox implements SideBarContent {
         // Expand all and Collapse all fold every folder in one change of the reader's: one layout written.
         ((Button) buttons.get(1)).setOnAction(event -> change(tree::expandAll));
         ((Button) buttons.get(2)).setOnAction(event -> change(tree::collapseAll));
+        // New room comes last, so that the buttons before it keep their places.
+        buttons.add(actions.newRoomButton());
         headerButtons = List.copyOf(buttons);
         VBox.setVgrow(tree, Priority.ALWAYS);
         getChildren().addAll(tree, new MeBar(model));
@@ -276,9 +306,10 @@ public class ChatList extends VBox implements SideBarContent {
     /**
      * Returns the buttons for the header of the side bar's panel: the folder button, which asks for a name and makes a
      * folder at the top level, then the tree's <i>Expand all</i> and <i>Collapse all</i>, which unfold and fold every
-     * folder. Their tooltips and accessible texts are the model's texts.
+     * folder, and last <i>New room</i>, which shows only while the host offers it ({@link #onNewRoomProperty()
+     * onNewRoom}). Their tooltips and accessible texts are the model's texts.
      *
-     * @return the folder button, Expand all and Collapse all, the same three buttons on every call
+     * @return the folder button, Expand all, Collapse all and New room, the same buttons on every call
      * @since 1.1.0-RC3
      */
     @Override
@@ -313,19 +344,124 @@ public class ChatList extends VBox implements SideBarContent {
         }
         ChatCommands.checkArguments(registry, group, idPrefix);
         OwnKey key = OwnKey.CONTEXT_MENU;
-        ChatCommands.checkFree(registry, group, List.of(idPrefix), List.of(this), List.of(idPrefix + key.idEnd()));
+        ChatCommands.checkFree(registry, group, List.of(idPrefix), List.of(this),
+                List.of(idPrefix + key.idEnd(), idPrefix + NEW_ROOM_ID_END));
         ChatTexts texts = model.getTexts();
         CommandContext context = registry.addContext(idPrefix, texts.getListContextText(), this);
         context.nameProperty().bind(texts.listContextTextProperty());
         Command menu = registry.addFixedCommand(group, context, idPrefix + key.idEnd(),
                 texts.getContextMenuCommandText(), key.shortcut(), null);
         menu.nameProperty().bind(texts.contextMenuCommandTextProperty());
+        Command newRoom = registry.addCommand(group, context, idPrefix + NEW_ROOM_ID_END,
+                texts.getNewRoomTooltipText(), null, actions::askNewRoom);
+        newRoom.nameProperty().bind(texts.newRoomTooltipTextProperty());
+        newRoom.disabledProperty().bind(onNewRoom.isNull());
         commandsRegistered = true;
     }
 
     /** The folder dialog the list asks at the moment, null while none: the tests' seam, since they show no window. */
     CustomDialog folderDialog() {
         return actions.dialog();
+    }
+
+    /**
+     * The window of the dialog of a new room the list asks at the moment, null while none: the tests' seam, since they
+     * show no window.
+     */
+    Stage newRoomDialog() {
+        return actions.newRoomDialog();
+    }
+
+    // --- New room and Remove from list -------------------------------------------------------------------------------
+
+    /**
+     * The handler of <i>New room</i>, null, the default, while the host offers none: it gets the name the reader gave,
+     * without the whitespace around it, and the persons they chose to invite, from the
+     * {@linkplain #getNewRoomPersons() persons the host gives}, in that order. While it is set, the list shows the
+     * header button <i>New room</i>, ends the rows' context menus with <i>New room...</i>, and enables the command
+     * <i>New room</i> that {@link #registerCommands} adds; each opens a small dialog that asks for the name, required,
+     * and the persons. The host creates the room in its backend and puts it into the model's rooms, where the list
+     * shows it like any other.
+     * <pre>{@code
+     * list.getNewRoomPersons().setAll(contacts);
+     * list.setOnNewRoom((name, persons) -> backend.createRoom(name, persons));
+     * }</pre>
+     *
+     * @return the property of the handler
+     * @since 1.1.0-RC3
+     */
+    public final ObjectProperty<BiConsumer<String, List<ChatPerson>>> onNewRoomProperty() {
+        return onNewRoom;
+    }
+
+    /**
+     * Returns the handler of <i>New room</i>.
+     *
+     * @return the handler, null for none
+     * @since 1.1.0-RC3
+     */
+    public final BiConsumer<String, List<ChatPerson>> getOnNewRoom() {
+        return onNewRoom.get();
+    }
+
+    /**
+     * Sets the handler of <i>New room</i>, null for none.
+     *
+     * @param handler gets the name and the persons to invite
+     * @since 1.1.0-RC3
+     */
+    public final void setOnNewRoom(BiConsumer<String, List<ChatPerson>> handler) {
+        onNewRoom.set(handler);
+    }
+
+    /**
+     * Returns the persons the dialog of <i>New room</i> offers to invite, in the host's order, such as the reader's
+     * contacts; empty, the default, for a dialog that asks for the name alone. The dialog takes them as they are when
+     * it opens.
+     *
+     * @return the live list of the persons to invite
+     * @since 1.1.0-RC3
+     */
+    public final ObservableList<ChatPerson> getNewRoomPersons() {
+        return newRoomPersons;
+    }
+
+    /**
+     * The handler of <i>Remove from list</i>, null, the default, while the host offers none. While it is set, the
+     * context menu of a room the host marks as {@linkplain ChatRoom#endedProperty() ended} offers <i>Remove from
+     * list</i>, which hands the room to the handler; the host forgets the room and takes it out of the model's rooms.
+     * <pre>{@code
+     * list.setOnRemoveFromList(room -> {
+     *     backend.forget(room);
+     *     model.getRooms().remove(room);
+     * });
+     * }</pre>
+     *
+     * @return the property of the handler
+     * @since 1.1.0-RC3
+     */
+    public final ObjectProperty<Consumer<ChatRoom>> onRemoveFromListProperty() {
+        return onRemoveFromList;
+    }
+
+    /**
+     * Returns the handler of <i>Remove from list</i>.
+     *
+     * @return the handler, null for none
+     * @since 1.1.0-RC3
+     */
+    public final Consumer<ChatRoom> getOnRemoveFromList() {
+        return onRemoveFromList.get();
+    }
+
+    /**
+     * Sets the handler of <i>Remove from list</i>, null for none.
+     *
+     * @param handler gets the ended room the reader removes from the list
+     * @since 1.1.0-RC3
+     */
+    public final void setOnRemoveFromList(Consumer<ChatRoom> handler) {
+        onRemoveFromList.set(handler);
     }
 
     /** The tree inside, whose search field's highlight marks in a row's title what matches the search. */

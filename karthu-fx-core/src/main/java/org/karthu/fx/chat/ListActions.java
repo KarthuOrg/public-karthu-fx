@@ -24,14 +24,18 @@ import org.karthu.fx.dialog.CustomDialog.DialogResult;
 import org.karthu.fx.dialog.CustomDialog.DialogType;
 import org.kordamp.ikonli.bootstrapicons.BootstrapIcons;
 
+import java.util.ArrayList;
 import java.util.List;
+import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 
 /**
  * What the reader does with the folders of the chat list: making a folder with the folder button, moving rooms and
  * folders by dragging their rows, moving them, renaming and deleting folders through the rows' context menu
- * ({@code chat-list-menu}), and asking a folder's name. The list keeps one. Every change goes through
- * {@link ChatList#change(Runnable)}, which writes the layout.
+ * ({@code chat-list-menu}), and asking a folder's name; and with the rooms, while the host offers it: <i>New room</i>
+ * by the header button, the context menu and the command, which asks for a name and the persons to invite in a
+ * {@link PersonsDialog}, and <i>Remove from list</i> for a room that has ended. The list keeps one. Every change goes
+ * through {@link ChatList#change(Runnable)}, which writes the layout.
  *
  * <p>A name is asked in a {@link CustomDialog} that the list opens with {@link CustomDialog#show()}, so nothing waits
  * for the answer, and only while the list lies in a shown window. Elsewhere, as in the tests, it is built and asked
@@ -46,6 +50,9 @@ final class ListActions {
     private final ChatList list;
     private final ChatModel model;
     private final Button newFolderButton;
+    private final Button newRoomButton;
+    /** The window of the dialog of a new room the list asks at the moment; null while it asks none. */
+    private Stage newRoomDialog;
     /** The rows' context menu, filled for a row before it opens. */
     private final ContextMenu menu = new ContextMenu();
     /** The folder dialog the list asks at the moment; null while it asks none. */
@@ -64,6 +71,12 @@ final class ListActions {
                 texts.newFolderTooltipTextProperty());
         newFolderButton.setOnAction(event -> askName(texts.getNewFolderTitleText(), "",
                 name -> list.change(() -> list.folders().newFolder(list.folders().top, name))));
+        newRoomButton = new Button();
+        ChatFx.iconButton(newRoomButton, "chat-new-room", BootstrapIcons.PENCIL_SQUARE,
+                texts.newRoomTooltipTextProperty());
+        newRoomButton.visibleProperty().bind(list.onNewRoomProperty().isNotNull());
+        newRoomButton.managedProperty().bind(newRoomButton.visibleProperty());
+        newRoomButton.setOnAction(event -> askNewRoom());
         TreeView<Object> view = list.tree().getTreeView();
         menu.getStyleClass().add("chat-list-menu");
         view.setContextMenu(menu);
@@ -80,6 +93,11 @@ final class ListActions {
     /** The folder button of the list's header: it makes a folder at the top level. */
     Button newFolderButton() {
         return newFolderButton;
+    }
+
+    /** The button New room of the list's header, shown while the host offers it. */
+    Button newRoomButton() {
+        return newRoomButton;
     }
 
     // --- Dragging ----------------------------------------------------------------------------------------------------
@@ -252,8 +270,24 @@ final class ListActions {
         if (!(value instanceof ChatRoom) && !(value instanceof ChatFolder)) {
             return;
         }
-        menu.getItems().setAll(value instanceof ChatFolder folder ? folderEntries(folder)
+        List<MenuItem> entries = new ArrayList<>(value instanceof ChatFolder folder ? folderEntries(folder)
                 : roomEntries(((ChatRoom) value).getId()));
+        if (value instanceof ChatRoom room && room.isEnded() && list.getOnRemoveFromList() != null) {
+            MenuItem remove = new MenuItem(model.getTexts().getRemoveFromListText());
+            remove.setOnAction(chosen -> {
+                Consumer<ChatRoom> handler = list.getOnRemoveFromList();
+                if (handler != null) {
+                    handler.accept(room);
+                }
+            });
+            entries.addAll(List.of(new SeparatorMenuItem(), remove));
+        }
+        if (list.getOnNewRoom() != null) {
+            MenuItem newRoom = new MenuItem(model.getTexts().getNewRoomText());
+            newRoom.setOnAction(chosen -> askNewRoom());
+            entries.addAll(List.of(new SeparatorMenuItem(), newRoom));
+        }
+        menu.getItems().setAll(entries);
         if (ChatFx.showingWindow(list) == null) {
             return;
         }
@@ -427,5 +461,47 @@ final class ListActions {
     /** The folder dialog asked at the moment, null while none: the tests' seam, since they show no window. */
     CustomDialog dialog() {
         return dialog;
+    }
+
+    // --- New room ----------------------------------------------------------------------------------------------------
+
+    /**
+     * Asks the reader for a new room's name and the persons to invite, from those the host gives, and hands both to
+     * the host's handler of the moment once they create it; nothing while the host offers no new room. A dialog still
+     * open gives way to the new one.
+     */
+    void askNewRoom() {
+        if (list.getOnNewRoom() == null) {
+            return;
+        }
+        ChatTexts texts = model.getTexts();
+        Window window = ChatFx.showingWindow(list);
+        Stage[] stage = new Stage[1];
+        PersonsDialog asked = new PersonsDialog(window, "chat-new-room-dialog", texts.getNewRoomTitleText(),
+                texts.getNameText(), texts.getInvitePersonsText(), List.copyOf(list.getNewRoomPersons()), texts,
+                texts.getCreateRoomText(), (name, persons) -> {
+                    BiConsumer<String, List<ChatPerson>> handler = list.getOnNewRoom();
+                    if (handler != null) {
+                        handler.accept(name, persons);
+                    }
+                }, () -> {
+                    if (newRoomDialog == stage[0]) {
+                        newRoomDialog = null;
+                    }
+                });
+        stage[0] = asked.stage();
+        Stage before = newRoomDialog;
+        newRoomDialog = stage[0];
+        if (before != null) {
+            before.close();
+        }
+        if (window != null) {
+            stage[0].show();
+        }
+    }
+
+    /** The window of the dialog of a new room asked at the moment, null while none: the tests' seam. */
+    Stage newRoomDialog() {
+        return newRoomDialog;
     }
 }

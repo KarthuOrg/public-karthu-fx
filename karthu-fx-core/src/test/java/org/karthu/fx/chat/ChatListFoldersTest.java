@@ -248,13 +248,14 @@ class ChatListFoldersTest {
 
     @Test
     @DisplayName("the header buttons are the folder button, then the tree's Expand all and Collapse all, named by the"
-            + " texts; the folder button stays out of the tab order")
+            + " texts, and last New room, hidden while the host offers none; the folder button stays out of the tab"
+            + " order")
     void headerButtons() {
         ChatTestHost host = new ChatTestHost();
         ChatList list = laidOut(new ChatList(host.model));
 
         List<Node> buttons = list.getHeaderButtons();
-        assertEquals(3, buttons.size());
+        assertEquals(4, buttons.size());
         assertEquals(buttons, list.getHeaderButtons(), "the same buttons on every call");
         Button folder = (Button) buttons.get(0);
         Button expand = (Button) buttons.get(1);
@@ -263,14 +264,16 @@ class ChatListFoldersTest {
         assertFalse(folder.isFocusTraversable());
         assertTrue(expand.getStyleClass().contains("navigation-tree-expand-all"));
         assertTrue(collapse.getStyleClass().contains("navigation-tree-collapse-all"));
-        assertEquals(List.of("New folder at the top level", "Expand all", "Collapse all"), tooltips(buttons));
+        assertEquals(List.of("New folder at the top level", "Expand all", "Collapse all", "New room"),
+                tooltips(buttons));
+        assertFalse(buttons.get(3).isVisible() || buttons.get(3).isManaged(), "New room without the host's handler");
         assertEquals("New folder at the top level", folder.getAccessibleText());
 
         ChatTexts texts = host.model.getTexts();
         texts.setNewFolderTooltipText("Neuer Ordner");
         texts.setExpandAllText("Alle aufklappen");
         texts.setCollapseAllText("Alle zuklappen");
-        assertEquals(List.of("Neuer Ordner", "Alle aufklappen", "Alle zuklappen"), tooltips(buttons));
+        assertEquals(List.of("Neuer Ordner", "Alle aufklappen", "Alle zuklappen", "New room"), tooltips(buttons));
         assertEquals("Neuer Ordner", folder.getAccessibleText());
     }
 

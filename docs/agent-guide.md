@@ -172,6 +172,12 @@ Keep these; most mistakes come from breaking one of them.
     list (*Invitation*, *Removed*), its `notice` in the input's place with the `ChatAction`s the
     reader may take, null once the reader writes there again, and its `lines` for what happened
     besides the messages (*Anna joined*), which never count as unread.
+28. **Members, new rooms and ended rooms are the application's too.** Fill a room's `memberLines`
+    (`ChatMemberLine`: the person, the state, the actions) and `roomActions` with only what the
+    reader may do, and change them as the backend reports. Set the chat list's `onNewRoom` and its
+    `getNewRoomPersons()` to offer *New room*: create the room in the backend and add it to the
+    model's rooms. Set a room's `ended` and the list's `onRemoveFromList` to offer *Remove from
+    list*: forget the room and take it out of the model's rooms.
 
 ## 3. Which component for what
 
@@ -896,6 +902,26 @@ birthday.setNotice(new ChatNotice("Anna invites you to this room.", List.of(
         new ChatAction.Run("Decline", () -> backend.decline(birthday)))));
 birthday.getLines().add(new ChatLine(Instant.parse("2026-12-08T09:00:00Z"), "Anna made the room"));
 model.getRooms().add(birthday);
+
+ChatPerson ben = new ChatPerson("ben", "Ben", "Ben Okafor");
+ChatRoom family = new ChatRoom("room-31", ChatRoomKind.GROUP, "Family");
+family.getMembers().addAll(lena, anna);
+family.getMemberLines().setAll(
+        new ChatMemberLine(lena, "Creator", List.of()),
+        new ChatMemberLine(anna, "Member", List.of(
+                new ChatAction.Confirm("Remove", "Remove Anna?", () -> backend.remove(family, anna)))));
+family.getRoomActions().setAll(
+        new ChatAction.AskPersons("Invite", List.of(ben), persons -> backend.invite(family, persons)),
+        new ChatAction.AskName("Rename", family.getTitle(), name -> backend.rename(family, name)),
+        new ChatAction.Confirm("Delete room", "Delete Family for everyone?",
+                () -> backend.deleteRoom(family)));
+model.getRooms().add(family);
+list.getNewRoomPersons().setAll(anna, ben);
+list.setOnNewRoom((name, persons) -> backend.createRoom(name, persons));
+list.setOnRemoveFromList(room -> {
+    backend.forget(room);
+    model.getRooms().remove(room);
+});
 ```
 
 - From 1.1.0-RC3 on. The texts are the application's, in its language: the chat words nothing of a
@@ -908,6 +934,13 @@ model.getRooms().add(birthday);
 - Put what happened in the room besides the messages into its `lines`, such as *Anna joined*: the
   view shows each between the messages by its time. A line is never unread, so leave lines out of
   the room's `unreadCount`.
+- The member lines and the room's actions show in the room's settings dialog, whose button the
+  header then shows also without `onSave`. `Confirm` asks first, `AskName` asks a name and
+  `AskPersons` persons, each in a small dialog of the view's; the backend answers through the
+  model, such as a member line taken out after *Remove*.
+- *New room* shows in the chat list while `onNewRoom` is set: a header button, an entry of every
+  row's context menu and the command `chats.new.room`, without a key, which `registerCommands`
+  adds. *Remove from list* shows for a room whose `ended` is true while `onRemoveFromList` is set.
 
 ### Controls
 
@@ -1031,5 +1064,5 @@ new SettingsDialog.Builder()
   every handler of the `ChatView` is set, the room the reader opens is marked read in the backend,
   `readerReturns()` is called when the window comes back with a room open, before marking it read,
   the layout and the rooms' save settings are stored and set again at start, the chat list's
-  tab shows the sum of the rooms' unread counts, and a room's notice offers only the actions the
-  reader may take.
+  tab shows the sum of the rooms' unread counts, a room's notice, member lines and room actions
+  offer only the actions the reader may take, and a room that ended for the reader has `ended` set.

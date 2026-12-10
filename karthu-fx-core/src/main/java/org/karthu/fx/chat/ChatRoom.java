@@ -58,6 +58,9 @@ public class ChatRoom {
     private final ObjectProperty<Path> saveFolder = new SimpleObjectProperty<>(this, "saveFolder");
     private final StringProperty mark = new SimpleStringProperty(this, "mark");
     private final ObjectProperty<ChatNotice> notice = new SimpleObjectProperty<>(this, "notice");
+    private final ObservableList<ChatMemberLine> memberLines = FXCollections.observableArrayList();
+    private final ObservableList<ChatAction> roomActions = FXCollections.observableArrayList();
+    private final BooleanProperty ended = new SimpleBooleanProperty(this, "ended", false);
 
     /**
      * Creates a room without members and messages, with nothing older and nothing unread.
@@ -359,6 +362,67 @@ public class ChatRoom {
      */
     public final void setNotice(ChatNotice notice) {
         this.notice.set(notice);
+    }
+
+    /**
+     * Returns the lines of the room's members section in its settings dialog: the members and the persons with an open
+     * invitation, each with the host's state, such as <i>Creator</i> or <i>Invited until 17 Dec</i>, and the actions
+     * the host offers for the person, such as <i>Remove</i> or <i>Withdraw</i>, in the host's order. Empty, the
+     * default, for no members section. While the room has member lines or
+     * {@linkplain #getRoomActions() room actions}, the chat view's header shows the settings button, also without
+     * saving files. The host offers only what the reader may do, and changes the lines as its backend reports; a
+     * change shows at once, also in an open dialog.
+     *
+     * @return the live list of the member lines
+     * @since 1.1.0-RC3
+     */
+    public final ObservableList<ChatMemberLine> getMemberLines() {
+        return memberLines;
+    }
+
+    /**
+     * Returns the actions the host offers for the room as a whole, such as <i>Invite</i>, <i>Rename</i>, <i>Delete
+     * room</i> or <i>Leave room</i>, which the members section of the room's settings dialog shows as buttons under the
+     * members, in the host's order. Empty by default. The host offers only what the reader may do; a change shows at
+     * once.
+     *
+     * @return the live list of the room's actions
+     * @since 1.1.0-RC3
+     */
+    public final ObservableList<ChatAction> getRoomActions() {
+        return roomActions;
+    }
+
+    /**
+     * Whether the room has ended for the reader, false by default, such as a room that was deleted or that the reader
+     * left or was removed from. The chat list then offers <i>Remove from list</i> in the room's context menu, which
+     * calls {@link ChatList#onRemoveFromListProperty() onRemoveFromList}. The host sets it as its backend reports.
+     *
+     * @return the property of whether the room has ended
+     * @since 1.1.0-RC3
+     */
+    public final BooleanProperty endedProperty() {
+        return ended;
+    }
+
+    /**
+     * Returns whether the room has ended for the reader.
+     *
+     * @return true when it has ended
+     * @since 1.1.0-RC3
+     */
+    public final boolean isEnded() {
+        return ended.get();
+    }
+
+    /**
+     * Sets whether the room has ended for the reader.
+     *
+     * @param ended true when it has ended
+     * @since 1.1.0-RC3
+     */
+    public final void setEnded(boolean ended) {
+        this.ended.set(ended);
     }
 
     // --- Saving files ------------------------------------------------------------------------------------------------

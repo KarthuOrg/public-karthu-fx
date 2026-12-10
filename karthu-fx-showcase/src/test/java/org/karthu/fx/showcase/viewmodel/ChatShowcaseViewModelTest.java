@@ -8,6 +8,8 @@ import org.karthu.fx.chat.ChatArrivingFile;
 import org.karthu.fx.chat.ChatConnection;
 import org.karthu.fx.chat.ChatFile;
 import org.karthu.fx.chat.ChatLayout;
+import org.karthu.fx.chat.ChatLine;
+import org.karthu.fx.chat.ChatMemberLine;
 import org.karthu.fx.chat.ChatMessage;
 import org.karthu.fx.chat.ChatModel;
 import org.karthu.fx.chat.ChatNotice;
@@ -295,6 +297,72 @@ class ChatShowcaseViewModelTest {
         run(declined.getNotice(), "Decline");
         assertEquals("Declined", declined.getMark());
         assertEquals(List.of(), declined.getNotice().actions());
+    }
+
+    @Test
+    @DisplayName("members, new rooms and ended rooms: a group the reader made shows its members and invitations with"
+            + " Remove, Withdraw, Invite, Rename and Delete room, which the backend answers; another group offers Leave"
+            + " room; New room makes a room with its invitations and opens it; Remove from list takes an ended room"
+            + " out")
+    void membersNewRoomAndRemoveFromList() {
+        ChatShowcaseViewModel host = new ChatShowcaseViewModel(START);
+        ChatModel model = host.getModel();
+        ChatRoom family = room(host, "family");
+        ChatRoom climbing = room(host, "climbing");
+
+        assertEquals("lena Creator []", line(family.getMemberLines().getFirst()));
+        assertEquals("anna Member [Remove]", line(family.getMemberLines().get(1)));
+        assertTrue(line(family.getMemberLines().getLast()).matches("dora Invited until \\d+ \\w+ \\[Withdraw]"),
+                line(family.getMemberLines().getLast()));
+        assertEquals(List.of("Invite", "Rename", "Delete room"), texts(family.getRoomActions()));
+        assertEquals(List.of("ben"), ((ChatAction.AskPersons) family.getRoomActions().getFirst()).persons().stream()
+                .map(ChatPerson::getId).toList(), "Invite offers who is neither a member nor invited");
+        assertEquals("lena Member []", line(climbing.getMemberLines().getFirst()));
+        assertTrue(climbing.getMemberLines().stream().anyMatch(line -> line(line).equals("ben Creator []")),
+                "Ben made the climbing club");
+        assertEquals(List.of("Leave room"), texts(climbing.getRoomActions()));
+
+        ((ChatAction.Confirm) family.getMemberLines().get(1).actions().getFirst()).action().run();
+        assertFalse(family.getMembers().contains(host.getOthers().getFirst()), "Anna is still a member");
+        assertEquals("Lena removed Anna", family.getLines().getLast().getText());
+        ((ChatAction.AskPersons) family.getRoomActions().getFirst()).action().accept(List.of(host.getOthers().get(1)));
+        assertTrue(family.getMemberLines().stream().anyMatch(line -> line(line).startsWith("ben Invited until")),
+                "Ben is not invited");
+        ((ChatAction.AskName) family.getRoomActions().stream().filter(action -> action.text().equals("Rename"))
+                .findFirst().orElseThrow()).action().accept("The Kellers");
+        assertEquals("The Kellers", family.getTitle());
+
+        ((ChatAction.Confirm) climbing.getRoomActions().getFirst()).action().run();
+        assertTrue(climbing.isEnded());
+        assertEquals("Left", climbing.getMark());
+        assertNotNull(climbing.getNotice());
+        assertEquals(List.of(), climbing.getMemberLines());
+        model.setOpenRoom(climbing);
+        host.removeFromList(climbing);
+        assertFalse(model.getRooms().contains(climbing));
+        assertNull(model.getOpenRoom(), "the host closes the room it removes");
+        assertTrue(host.getLog().get(0).endsWith("Removed Climbing club from the list"), host.getLog().get(0));
+
+        host.createRoom("Ski trip", List.of(host.getOthers().get(0), host.getOthers().get(3)));
+        ChatRoom ski = model.getOpenRoom();
+        assertEquals("Ski trip", ski.getTitle());
+        assertTrue(model.getRooms().contains(ski));
+        assertEquals(List.of("lena Creator []", "anna Invited until 17 Dec [Withdraw]",
+                "dora Invited until 17 Dec [Withdraw]"), ski.getMemberLines().stream()
+                .map(ChatShowcaseViewModelTest::line).map(line -> line.replaceAll("until \\d+ \\w+", "until 17 Dec"))
+                .toList());
+        assertEquals(List.of("Lena made the room", "Lena invited Anna, Dora"),
+                ski.getLines().stream().map(ChatLine::getText).toList());
+        assertTrue(room(host, "books").isEnded(), "the room the reader was removed from has ended");
+    }
+
+    /** A member line as text: the person's id, the state and the actions' texts. */
+    private static String line(ChatMemberLine line) {
+        return line.person().getId() + " " + line.state() + " " + texts(line.actions());
+    }
+
+    private static List<String> texts(List<ChatAction> actions) {
+        return actions.stream().map(ChatAction::text).toList();
     }
 
     /** Chooses an action of a notice, as its button does. */
