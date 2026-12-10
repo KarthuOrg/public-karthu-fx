@@ -70,7 +70,9 @@ import java.util.function.Function;
  * shows a placeholder with the time of the deletion, an {@linkplain ChatMessage#readableProperty() unreadable} one a
  * placeholder that says so, and a message that is not {@linkplain ChatMessage#verifiedProperty() verified} the mark
  * <i>Not verified</i> beside the name, with the {@linkplain ChatMessage#verificationNoteProperty() note} in its
- * tooltip. A link the reader clicks goes to {@link #onOpenLinkProperty() onOpenLink}; the view opens nothing by itself.
+ * tooltip. The host's {@linkplain ChatMessage#noteProperty() note} on a message, verified or not, shows in the tooltip
+ * of its time, and on a message that is not verified also in the mark's, a blank line after the verification note. A
+ * link the reader clicks goes to {@link #onOpenLinkProperty() onOpenLink}; the view opens nothing by itself.
  *
  * <p><b>Deleting and copying.</b> Every card has a context menu, by a right click or, for the card with the keyboard
  * focus in the list, by the menu key or Shift+F10, with <i>Copy text</i>, which copies the message's Markdown text, and
@@ -239,8 +241,9 @@ import java.util.function.Function;
  *
  * <p><b>Lines.</b> A room's {@linkplain ChatRoom#getLines() lines} are what happened in it besides the messages, such
  * as who joined or who renamed it, in the host's words: each shows between the messages by its time, centred, with
- * its text and its time, without an avatar or an author. A line has no context menu, the search finds nothing in it,
- * and it is never unread by itself:
+ * its text and its time, without an avatar or an author, and with its {@linkplain ChatLine#noteProperty() note}, such
+ * as the reason behind it, as its tooltip. A line has no context menu, the search finds nothing in it, and it is never
+ * unread by itself:
  * <pre>{@code
  * room.getLines().add(new ChatLine(event.time(), "Anna invited Ben"));
  * }</pre>

@@ -42,6 +42,10 @@ someone who uses the library. The sections follow [Keep a Changelog](https://kee
   the search and the tabs (`registerCommands`), which also lists the view's own keys.
 - `ChatView`: a room's lines between the messages by time, a text and a time without an author,
   such as who joined (`ChatRoom.lines`, `ChatLine`).
+- `ChatView`: the application's note on a message, verified or not, such as a hint about its
+  time, in the tooltip of the message's time, and on a message that is not verified also in the
+  tooltip of *Not verified*, after the verification note; and a line's note, such as the reason
+  behind it, as the line's tooltip (`ChatMessage.note`, `ChatLine.note`).
 - `ChatView`: a room's notice in the input's place, the application's text with its actions such as
   *Accept* and *Decline*, while the reader sends nothing into the room (`ChatRoom.notice`,
   `ChatNotice`, `ChatAction`).

@@ -16,7 +16,9 @@ import java.util.Objects;
  * and the copying of a message leave it alone. Its {@linkplain #getTime() time} is fixed; its
  * {@linkplain #textProperty() text} is a property, which the view follows at once, as when the host translates it or a
  * person it names gets another name. A line cannot do without its text: {@link #setText(String)} refuses null, and a
- * binding of the property that gives null shows an empty line.
+ * binding of the property that gives null shows an empty line. Its {@linkplain #noteProperty() note}, the host's words
+ * on what the line says, such as the reason behind it, is a property too, shown as the line's tooltip; a line without
+ * a note has none.
  *
  * <p>Like every model object of the chat, a line is changed by the host on the JavaFX Application Thread only.
  *
@@ -26,6 +28,7 @@ public class ChatLine {
 
     private final Instant time;
     private final StringProperty text = new SimpleStringProperty(this, "text");
+    private final StringProperty note = new SimpleStringProperty(this, "note");
 
     /**
      * Creates a line of a room's history.
@@ -81,6 +84,37 @@ public class ChatLine {
      */
     public final void setText(String text) {
         this.text.set(Objects.requireNonNull(text, "text"));
+    }
+
+    /**
+     * A note of the host's on the line, its words, shown as the line's tooltip, such as the reason behind what the line
+     * says. Null, the default, or blank shows no tooltip. A change shows at once.
+     *
+     * @return the property of the note
+     * @since 1.1.0-RC3
+     */
+    public final StringProperty noteProperty() {
+        return note;
+    }
+
+    /**
+     * Returns the host's note on the line.
+     *
+     * @return the note, null for none
+     * @since 1.1.0-RC3
+     */
+    public final String getNote() {
+        return note.get();
+    }
+
+    /**
+     * Sets the host's note on the line.
+     *
+     * @param note the note, null for none
+     * @since 1.1.0-RC3
+     */
+    public final void setNote(String note) {
+        this.note.set(note);
     }
 
     /**

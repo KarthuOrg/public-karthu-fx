@@ -656,8 +656,11 @@ dependency.
   short one. A card shows the author's avatar, the display name (the full name, when the person has
   one, and the id in its tooltip), the time and the text, rendered as Markdown with its line breaks
   as typed (a single line break breaks the line) and never collapsed; a deleted or unreadable
-  message shows a placeholder, one that is not verified the mark *Not verified*. A link the reader
-  clicks goes to `onOpenLink`; the view opens nothing by itself.
+  message shows a placeholder, one that is not verified the mark *Not verified*, with the host's
+  `verificationNote` in its tooltip. A message's `note`, the host's words on it, verified or not,
+  such as a hint about its time, shows in the tooltip of its time, and on a message that is not
+  verified also in the mark's, a blank line after the verification note; without a note the card
+  looks as before. A link the reader clicks goes to `onOpenLink`; the view opens nothing by itself.
 - **Where a room opens.** The view reads the room's unread count as it was when the room opened,
   before the host marked it read, less what the host counts besides the messages
   (`unreadBesidesMessages`), such as an invitation or the reader's removal, which the list counts
@@ -688,12 +691,13 @@ dependency.
   with the reason. Sending brings the list back to the newest message. Every room keeps its own
   draft: another room opens with what the reader wrote there, and a stage's outcome goes to the
   room the text was sent in.
-- **Lines.** A room's `lines` (`ChatLine`, a time and a text) are what happened in it besides the
-  messages, in the host's words, such as *Anna invited Ben*: the view shows each between the
-  messages by its time, after those sent at or before it, centred, with its time and without an
-  avatar or an author. A line has no context menu, the search finds nothing in it, and it is never
-  unread by itself. While the room `hasOlder`, a line older than the oldest loaded message waits
-  until the page that holds its time is loaded.
+- **Lines.** A room's `lines` (`ChatLine`, a time, a text and a note) are what happened in it
+  besides the messages, in the host's words, such as *Anna invited Ben*: the view shows each
+  between the messages by its time, after those sent at or before it, centred, with its time and
+  without an avatar or an author. The line's `note`, such as the reason behind it, is its tooltip;
+  a line without a note has none. A line has no context menu, the search finds nothing in it, and
+  it is never unread by itself. While the room `hasOlder`, a line older than the oldest loaded
+  message waits until the page that holds its time is loaded.
 - **The room's notice and mark.** A room's `notice` (`ChatNotice`: the host's text and actions, each
   a `ChatAction` with the host's text, such as *Accept* and *Decline*) takes the input's place while
   the room is open on *Chat*: the reader sends nothing into the room meanwhile, neither a text nor

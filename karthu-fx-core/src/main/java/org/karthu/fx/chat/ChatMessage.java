@@ -25,6 +25,8 @@ import java.util.Objects;
  *       shows a placeholder instead of the text;</li>
  *   <li>{@linkplain #verifiedProperty() verified} and its {@linkplain #verificationNoteProperty() note}: a message the
  *       reader's devices cannot verify carries the mark <i>Not verified</i>, the note in its tooltip;</li>
+ *   <li>{@linkplain #noteProperty() note}: the host's note on the message, verified or not, in the tooltip of its
+ *       time;</li>
  *   <li>{@linkplain #deletedAtProperty() deletedAt}: when the author deleted the message, which shows a placeholder
  *       with the author and the time of the deletion instead of the text.</li>
  * </ul>
@@ -42,6 +44,7 @@ public class ChatMessage {
     private final BooleanProperty readable = new SimpleBooleanProperty(this, "readable");
     private final BooleanProperty verified = new SimpleBooleanProperty(this, "verified", true);
     private final StringProperty verificationNote = new SimpleStringProperty(this, "verificationNote");
+    private final StringProperty note = new SimpleStringProperty(this, "note");
     private final ObjectProperty<Instant> deletedAt = new SimpleObjectProperty<>(this, "deletedAt");
     private final ChatFile file;
 
@@ -196,7 +199,7 @@ public class ChatMessage {
     /**
      * Whether the reader's devices could verify the message, true by default. A message that is not verified carries
      * the mark <i>Not verified</i> beside its author's name, with the {@linkplain #verificationNoteProperty() note} in
-     * its tooltip. A change shows at once.
+     * its tooltip, and the message's {@linkplain #noteProperty() note} after it. A change shows at once.
      *
      * @return the verified property
      * @since 1.1.0-RC3
@@ -226,8 +229,9 @@ public class ChatMessage {
     }
 
     /**
-     * Why the message is not verified, the host's text, shown in the tooltip of the mark <i>Not verified</i>. Null,
-     * the default, or blank shows no tooltip.
+     * Why the message is not verified, the host's text, shown in the tooltip of the mark <i>Not verified</i>, before
+     * the message's {@linkplain #noteProperty() note}. Null, the default, or blank shows no tooltip while the message
+     * has no note either.
      *
      * @return the property of the verification note
      * @since 1.1.0-RC3
@@ -254,6 +258,41 @@ public class ChatMessage {
      */
     public final void setVerificationNote(String note) {
         verificationNote.set(note);
+    }
+
+    /**
+     * A note of the host's on the message, its words, shown whether or not the message is verified, such as a hint
+     * that the time the author's device gave is far from the time the host's server noted. The card shows it in the
+     * tooltip of the message's time, and for a message that is not {@linkplain #verifiedProperty() verified} also in
+     * the tooltip of the mark <i>Not verified</i>, a blank line after the
+     * {@linkplain #verificationNoteProperty() verification note}. Null, the default, or blank shows no tooltip, so
+     * that a message without a note looks as one before. A change shows at once.
+     *
+     * @return the property of the note
+     * @since 1.1.0-RC3
+     */
+    public final StringProperty noteProperty() {
+        return note;
+    }
+
+    /**
+     * Returns the host's note on the message.
+     *
+     * @return the note, null for none
+     * @since 1.1.0-RC3
+     */
+    public final String getNote() {
+        return note.get();
+    }
+
+    /**
+     * Sets the host's note on the message.
+     *
+     * @param note the note, null for none
+     * @since 1.1.0-RC3
+     */
+    public final void setNote(String note) {
+        this.note.set(note);
     }
 
     /**

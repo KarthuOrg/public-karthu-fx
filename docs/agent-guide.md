@@ -889,6 +889,11 @@ scene.windowProperty().flatMap(Window::focusedProperty).addListener((observable,
   When the window comes back, the last listener calls `model.readerReturns()` and only then marks
   the room read: the model reads the count first, and the view draws *New messages* above what
   arrived meanwhile.
+- A message the reader's devices cannot verify gets `setVerified(false)` and the reason in
+  `setVerificationNote`, which the mark *Not verified* shows in its tooltip. A message's `note` is
+  the application's words on it, verified or not, such as a hint that its time is far from the
+  server's: it shows in the tooltip of the message's time, and on a message that is not verified
+  also in the mark's, after the verification note. Leave it null for a message without a hint.
 - The list and the view share the model: a click on a row opens its room in the view. The view's
   commands hold while the focus is in it: Ctrl+F searches the conversation, Ctrl+Shift+1 and
   Ctrl+Shift+2 show the tabs *Chat* and *Files*. The keys it handles itself (Enter, Shift+Enter,
@@ -953,7 +958,8 @@ model.getRooms().add(climbing);
   *Removed*. A refusal shows in the model too, such as a line of the room.
 - Put what happened in the room besides the messages into its `lines`, such as *Anna joined*: the
   view shows each between the messages by its time. A line is never unread, so leave lines out of
-  the room's `unreadCount`.
+  the room's `unreadCount`. A line's `note`, such as the reason behind what it says, is its
+  tooltip; a line without a note has none.
 - The invitation counts as unread here: the list shows the room's `unreadCount`, and the view draws
   *New messages* above that many messages by others less `unreadBesidesMessages`, so that the line
   never stands above a message the reader read long ago. Set both as the backend counts them, when

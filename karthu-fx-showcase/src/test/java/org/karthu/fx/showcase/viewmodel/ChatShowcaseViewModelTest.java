@@ -91,6 +91,8 @@ class ChatShowcaseViewModelTest {
         assertTrue(all.stream().anyMatch(message -> message.getDeletedAt() != null), "a deleted message");
         assertTrue(all.stream().anyMatch(message -> !message.isVerified() && message.getVerificationNote() != null),
                 "a message not verified, with its note");
+        assertTrue(all.stream().anyMatch(message -> message.isVerified() && message.getNote() != null),
+                "a verified message with a note");
         assertTrue(all.stream().anyMatch(message -> !message.isReadable()), "a message the device cannot read");
         assertTrue(all.stream().anyMatch(message -> message.getFile() != null
                 && message.getFile().getSize() > 1_000_000_000L), "a file of more than a gigabyte");
@@ -279,6 +281,8 @@ class ChatShowcaseViewModelTest {
         assertEquals(List.of(), books.getNotice().actions(), "a removed reader is offered nothing");
         assertFalse(books.getMessages().isEmpty(), "the removed reader still reads what was written");
         assertFalse(room(host, "family").getLines().isEmpty(), "lines among the family's messages");
+        assertTrue(room(host, "family").getLines().stream().anyMatch(line -> line.getNote() != null),
+                "a line with a note");
         for (int message = 0; message < 2 * model.getRooms().size(); message++) {
             ChatRoom arrived = host.messageInAnotherRoom();
             assertNotSame(birthday, arrived, "a message in a room the reader is invited to");

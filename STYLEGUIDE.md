@@ -898,8 +898,8 @@ The messages and the search:
 | `chat-older-text` | the row's text, a `Label` | 11.5px `-fx-text-secondary-color`; italic while `:loading`, `-fx-status-error` while `:failed`, bold at `:start` |
 | `chat-older-retry` | *Try again*, a `Button`, shown while the row is `:failed` | the theme's button |
 | `chat-line` | a line of the room's history between the messages by its time (who joined, who renamed the room), an `HBox`, centred, without avatar or author, with no context menu | padding `6 16`, spacing 8 |
-| `chat-line-text` | the line's text, the host's, a `Label` that wraps | 11.5px `-fx-text-secondary-color`, centred |
-| `chat-line-time` | the line's time, as a card's time, a `Label` | 11px `-fx-text-secondary-color` |
+| `chat-line-text` | the line's text, the host's, a `Label` that wraps, the line's note in its tooltip | 11.5px `-fx-text-secondary-color`, centred |
+| `chat-line-time` | the line's time, as a card's time, a `Label`, the line's note in its tooltip | 11px `-fx-text-secondary-color` |
 | `chat-unread-line` | the line *New messages* above the first unread message, an `HBox` | padding `8 16 2 16`, spacing 10 |
 | `chat-unread-text` | *New messages*, a `Label` between the rules | 11px bold `-fx-link-color` |
 | `chat-unread-rule` | a rule on either side, a `Region` that grows | 1px high, `-fx-accent-color` |
@@ -918,8 +918,8 @@ The cards:
 | `chat-card` | a message's card, a `Region`: the avatar (left, or right while `:own`), and beside it the card's line over the bubble, with the trash beside the reader's bubble | padding `6 16` |
 | `chat-card-header` | the card's line, an `HBox`: the name, the time, the mark *Not verified* | spacing 8 |
 | `chat-name` | the author's display name, a `Label`, the full name and the person name in its tooltip | 12px bold `-fx-text-color` |
-| `chat-time` | the time, with the date for a message of another day, a `Label` | 11px `-fx-text-secondary-color` |
-| `chat-not-verified` | *Not verified*, a `Label` with the icon, the note in its tooltip; shown while the message is not verified | 11px bold `-fx-warning-text`, 4px between icon and text |
+| `chat-time` | the time, with the date for a message of another day, a `Label`, the message's note in its tooltip | 11px `-fx-text-secondary-color` |
+| `chat-not-verified` | *Not verified*, a `Label` with the icon, the verification note and the message's note in its tooltip; shown while the message is not verified | 11px bold `-fx-warning-text`, 4px between icon and text |
 | `chat-not-verified-icon` | its icon, Bootstrap `SHIELD_EXCLAMATION` | 12px `-fx-warning-text` |
 | `chat-bubble` | the bubble, a `StackPane` holding the text, a file's card with the text under it, or the placeholder; `:placeholder` while it shows the placeholder | a 1px `-fx-control-border` frame on `-fx-raised-color`, radius 8; in an `:own` card `-fx-accent-tint-color` without frame, radius 8 |
 | `chat-text` | the message's text, a `MarkdownView` as high as its text, without zoom bar | transparent, no padding; its document padding `7 10`, spacing 6 |

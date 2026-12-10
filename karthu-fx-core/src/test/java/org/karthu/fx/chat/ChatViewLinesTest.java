@@ -23,6 +23,7 @@ import java.util.Comparator;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.fail;
 import static org.karthu.fx.chat.ChatTestHost.cardText;
@@ -30,6 +31,7 @@ import static org.karthu.fx.chat.ChatTestHost.laidOut;
 import static org.karthu.fx.chat.ChatTestHost.relayOut;
 import static org.karthu.fx.chat.ChatTestHost.sceneBounds;
 import static org.karthu.fx.chat.ChatTestHost.shown;
+import static org.karthu.fx.chat.ChatTestHost.shownNode;
 import static org.karthu.fx.chat.ChatTestHost.today;
 import static org.karthu.fx.chat.ChatViewFilesTest.text;
 
@@ -73,6 +75,48 @@ class ChatViewLinesTest {
         double middle = sceneBounds(view.lookup(".chat-messages")).getCenterX();
         assertEquals(middle, sceneBounds(line.lookup(".chat-line-text")).getMaxX() / 2
                 + sceneBounds(line.lookup(".chat-line-time")).getMinX() / 2, 30, "not centred");
+    }
+
+    @Test
+    @DisplayName("a line's note is its tooltip, on its text and its time, and a screen reader's help; it follows the"
+            + " host; a line without a note, or with a blank one, has no tooltip, also in a row reused for another line")
+    void noteAsTooltip() {
+        ChatTestHost host = new ChatTestHost();
+        ChatRoom room = host.group("Family", host.anna, host.ben);
+        ChatRoom other = host.group("Work", host.carl);
+        host.write(room, host.anna, "Morning", today(9, 0));
+        ChatLine conflict = new ChatLine(today(9, 5), "The server showed conflicting data");
+        conflict.setNote("Message 12 came in two versions.");
+        room.getLines().addAll(conflict, new ChatLine(today(9, 10), "Ben joined"));
+        other.getLines().add(new ChatLine(today(8, 0), "Carl made the room"));
+        host.model.setOpenRoom(room);
+        ChatView view = laidOut(host.view());
+
+        Region shown = lines(view).getFirst();
+        assertEquals("Message 12 came in two versions.", tooltip(shown, ".chat-line-text"));
+        assertEquals("Message 12 came in two versions.", tooltip(shown, ".chat-line-time"));
+        assertEquals("Message 12 came in two versions.", shown.getAccessibleHelp());
+        Region joined = lines(view).get(1);
+        assertNull(tooltip(joined, ".chat-line-text"), "no note, no tooltip");
+        assertNull(tooltip(joined, ".chat-line-time"), "no note, no tooltip");
+        assertNull(joined.getAccessibleHelp());
+
+        conflict.setNote("Message 12 came in three versions.");
+        relayOut(view);
+        assertEquals("Message 12 came in three versions.", tooltip(shown, ".chat-line-text"));
+
+        conflict.setNote(" ");
+        relayOut(view);
+        assertNull(tooltip(shown, ".chat-line-text"), "a blank note is none");
+        assertNull(tooltip(shown, ".chat-line-time"), "a blank note is none");
+        assertNull(shown.getAccessibleHelp());
+
+        conflict.setNote("Message 12 came in two versions.");
+        host.model.setOpenRoom(other);
+        relayOut(view);
+        assertEquals(List.of("— Carl made the room —"), rows(view));
+        assertNull(tooltip(lines(view).getFirst(), ".chat-line-text"), "the note of the line before");
+        assertNull(lines(view).getFirst().getAccessibleHelp(), "the note of the line before");
     }
 
     @Test
@@ -237,6 +281,15 @@ class ChatViewLinesTest {
         }
         lines.sort(Comparator.comparingDouble(line -> sceneBounds(line).getMinY()));
         return lines;
+    }
+
+    /** The text of the tooltip of a line's label, null while it has none. */
+    private static String tooltip(Region line, String selector) {
+        Node node = shownNode(line, selector);
+        if (!(node instanceof Label label)) {
+            return fail("no label shown of " + selector);
+        }
+        return label.getTooltip() == null ? null : label.getTooltip().getText();
     }
 
     /**

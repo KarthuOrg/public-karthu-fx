@@ -347,6 +347,92 @@ class ChatViewCardsTest {
     }
 
     @Test
+    @DisplayName("a message's note shows in the tooltip of its time, on others' cards and the reader's own, makes no"
+            + " mark and follows changes; without a note, or with a blank one, the time has no tooltip, also on a card"
+            + " reused for another room's message")
+    void noteInTheTimesTooltip() {
+        ChatTestHost host = new ChatTestHost();
+        ChatRoom room = host.direct(host.anna);
+        ChatRoom other = host.direct(host.ben);
+        ChatMessage annas = host.write(room, host.anna, "See you at two");
+        ChatMessage mine = host.write(room, host.me, "Fine");
+        host.write(other, host.ben, "Hello");
+        host.write(other, host.me, "Hi Ben");
+        annas.setNote("Sent at 14:02 by Anna's clock, 25 minutes from the server's time.");
+        host.model.setOpenRoom(room);
+        ChatView view = laidOut(host.view());
+
+        Label annasTime = (Label) shownNode(card(view, "See you at two"), ".chat-time");
+        Label myTime = (Label) shownNode(card(view, "Fine"), ".chat-time");
+        assertEquals("Sent at 14:02 by Anna's clock, 25 minutes from the server's time.",
+                annasTime.getTooltip().getText());
+        assertNull(shownNode(card(view, "See you at two"), ".chat-not-verified"), "a note makes a mark");
+        assertNull(myTime.getTooltip(), "no note, no tooltip");
+
+        annas.setNote("Sent at 14:03 by Anna's clock, 26 minutes from the server's time.");
+        mine.setNote("Written on another device.");
+        relayOut(view);
+
+        assertEquals("Sent at 14:03 by Anna's clock, 26 minutes from the server's time.",
+                annasTime.getTooltip().getText());
+        assertEquals("Written on another device.", myTime.getTooltip().getText(), "the reader's own card");
+
+        annas.setNote("  ");
+        relayOut(view);
+
+        assertNull(annasTime.getTooltip(), "a blank note is none");
+
+        host.model.setOpenRoom(other);
+        relayOut(view);
+
+        assertEquals(List.of("Hello", "Hi Ben"), cardTexts(view));
+        for (Region card : cards(view)) {
+            assertNull(((Label) shownNode(card, ".chat-time")).getTooltip(), "a note of the message before");
+        }
+    }
+
+    @Test
+    @DisplayName("a message that is not verified shows its verification note and its note in the tooltip of Not"
+            + " verified, a blank line apart, the note alone in the time's, and each alone in the mark's when the other"
+            + " is gone")
+    void notVerifiedWithNote() {
+        ChatTestHost host = new ChatTestHost();
+        ChatRoom room = host.direct(host.anna);
+        ChatMessage annas = host.write(room, host.anna, "Trust me");
+        annas.setVerified(false);
+        annas.setVerificationNote("No confirmed device of Anna's signed exactly this message.");
+        annas.setNote("Sent at 14:02 by Anna's clock, 25 minutes from the server's time.");
+        host.model.setOpenRoom(room);
+        ChatView view = laidOut(host.view());
+
+        Region card = card(view, "Trust me");
+        Label mark = (Label) shownNode(card, ".chat-not-verified");
+        Label time = (Label) shownNode(card, ".chat-time");
+        assertEquals("No confirmed device of Anna's signed exactly this message.\n\n"
+                + "Sent at 14:02 by Anna's clock, 25 minutes from the server's time.", mark.getTooltip().getText());
+        assertEquals("Sent at 14:02 by Anna's clock, 25 minutes from the server's time.", time.getTooltip().getText());
+
+        annas.setVerificationNote(null);
+        relayOut(view);
+
+        assertEquals("Sent at 14:02 by Anna's clock, 25 minutes from the server's time.", mark.getTooltip().getText(),
+                "the note alone");
+
+        annas.setVerificationNote("No confirmed device of Anna's signed exactly this message.");
+        annas.setNote(" ");
+        relayOut(view);
+
+        assertEquals("No confirmed device of Anna's signed exactly this message.", mark.getTooltip().getText(),
+                "the verification note alone, as without a note");
+        assertNull(time.getTooltip());
+
+        annas.setVerificationNote(null);
+        relayOut(view);
+
+        assertNull(mark.getTooltip(), "no notes, no tooltip");
+    }
+
+    @Test
     @DisplayName("a click on a link in a message hands its address to onOpenLink, the handler of the moment; without"
             + " one the click does nothing")
     void links() {

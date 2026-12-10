@@ -227,6 +227,27 @@ class ChatModelTest {
     }
 
     @Test
+    @DisplayName("a message and a line carry the host's note, none by default, and take null back for none")
+    void notes() {
+        ChatMessage message = new ChatMessage(9, new ChatPerson("anna", "Anna", "Anna Keller"), NOON, "Hello");
+        ChatLine line = new ChatLine(NOON, "Anna joined");
+
+        assertNull(message.getNote());
+        assertNull(line.getNote());
+        message.setNote("Sent at 12:00 by Anna's clock, 25 minutes from the server's time.");
+        line.setNote("Invited by Ben on 7 Dec.");
+        assertEquals("Sent at 12:00 by Anna's clock, 25 minutes from the server's time.",
+                message.noteProperty().get());
+        assertEquals("Invited by Ben on 7 Dec.", line.noteProperty().get());
+        assertTrue(message.isVerified(), "a note leaves the message verified");
+
+        message.setNote(null);
+        line.setNote(null);
+        assertNull(message.noteProperty().get());
+        assertNull(line.noteProperty().get());
+    }
+
+    @Test
     @DisplayName("a file keeps name, size, type, sender and time; it starts without a transfer and not saved")
     void file() {
         ChatPerson anna = new ChatPerson("anna", "Anna", "Anna Keller");

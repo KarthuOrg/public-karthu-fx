@@ -216,12 +216,13 @@ final class ChatSample {
                 "The holiday video, finally cut. It is large, save it over the wifi.");
         family.text(carl, minutesAgo(200), "Great video, Emil!");
         family.text(anna, minutesAgo(120), "Who takes the train on the 23rd? We could share a taxi.");
-        family.text(frida, minutesAgo(65), "We do, the 10:12 from Basel.");
+        ChatMessage train = family.text(frida, minutesAgo(65), "We do, the 10:12 from Basel.");
+        train.setNote("Frida's clock was 25 minutes ahead of the server's when she sent this.");
         family.text(emil, minutesAgo(12), "I'll pick you up at the station.");
         family.load(4);
-        family.room.getLines().addAll(
-                new ChatLine(at(12, 20, 0), "Anna added Emil"),
-                new ChatLine(at(8, 18, 55), "Carl renamed the room to Family"));
+        ChatLine renamed = new ChatLine(at(8, 18, 55), "Carl renamed the room to Family");
+        renamed.setNote("The room was called Christmas before.");
+        family.room.getLines().addAll(new ChatLine(at(12, 20, 0), "Anna added Emil"), renamed);
     }
 
     private void carl() {
