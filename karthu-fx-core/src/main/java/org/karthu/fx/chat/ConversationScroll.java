@@ -40,7 +40,7 @@ final class ConversationScroll {
     /** The message with the line <i>New messages</i> above it, from the opening of its room on; null for none. */
     private final ReadOnlyObjectWrapper<ChatMessage> unreadLine;
     /**
-     * The unread count the open room had when it opened or the reader returned to it, while its line waits to be
+     * The unread messages the open room had when it opened or the reader returned to it, while its line waits to be
      * placed; 0 once placed.
      */
     private int unreadToPlace;
@@ -85,7 +85,7 @@ final class ConversationScroll {
     }
 
     /**
-     * Opens a room where the reader left off: with the unread count the room had when it opened, at the line <i>New
+     * Opens a room where the reader left off: with the unread messages the room had when it opened, at the line <i>New
      * messages</i>, which the next layout places once the room has messages; without, at the newest row. Shows the
      * room's rows in the list and watches them, and no longer those of the room shown before.
      */
@@ -109,7 +109,7 @@ final class ConversationScroll {
     }
 
     /**
-     * The reader returns to the open room: with the unread count the model read at the return, the line <i>New
+     * The reader returns to the open room: with the unread messages the model read at the return, the line <i>New
      * messages</i> goes above the first of what others wrote meanwhile in the next layout. When the list showed its
      * newest row, it goes to the line as at the opening; else it holds the row the reader sees at its top. Nothing
      * unread leaves the line and the list as they were.

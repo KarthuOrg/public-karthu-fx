@@ -135,7 +135,8 @@ Keep these; most mistakes come from breaking one of them.
     application's objects and hand the same objects to the handlers.
 22. **The chat components write only what the reader chose, for the application to send or
     store:** the model's `openRoom` (mark the room read in the backend, then set its `unreadCount`
-    to 0; when the window comes back with a room open, call `readerReturns()` first),
+    and `unreadBesidesMessages` to 0; when the window comes back with a room open, call
+    `readerReturns()` first),
     `showMeOnline` (send it), `layout` (store it for the account and set it again at start,
     `ChatLayout.EMPTY` the first time), and a room's `saveMode` and `saveFolder` (store them for
     the device and set them again at start).
@@ -172,7 +173,9 @@ Keep these; most mistakes come from breaking one of them.
 27. **A chat room's state is in the application's words.** Set a room's `mark` for its row of the
     list (*Invitation*, *Removed*), its `notice` in the input's place with the `ChatAction`s the
     reader may take, null once the reader writes there again, and its `lines` for what happened
-    besides the messages (*Anna joined*), which never count as unread.
+    besides the messages (*Anna joined*), which never count as unread. A state the reader has not
+    seen, such as an invitation, may count in the room's `unreadCount`: then state it in its
+    `unreadBesidesMessages` too, which the line *New messages* leaves out.
 28. **Members, new rooms and ended rooms are the application's too.** Fill a room's `memberLines`
     (`ChatMemberLine`: the person, the state, the actions) and `roomActions` with only what the
     reader may do, and change them as the backend reports. Set the chat list's `onNewRoom`, before
@@ -908,6 +911,8 @@ birthday.setNotice(new ChatNotice("Anna invites you to this room.", List.of(
         new ChatAction.Run("Accept", () -> backend.accept(birthday)),
         new ChatAction.Run("Decline", () -> backend.decline(birthday)))));
 birthday.getLines().add(new ChatLine(Instant.parse("2026-12-08T09:00:00Z"), "Anna made the room"));
+birthday.setUnreadCount(1);
+birthday.setUnreadBesidesMessages(1);
 model.getRooms().add(birthday);
 
 ChatPerson ben = new ChatPerson("ben", "Ben", "Ben Okafor");
@@ -949,6 +954,12 @@ model.getRooms().add(climbing);
 - Put what happened in the room besides the messages into its `lines`, such as *Anna joined*: the
   view shows each between the messages by its time. A line is never unread, so leave lines out of
   the room's `unreadCount`.
+- The invitation counts as unread here: the list shows the room's `unreadCount`, and the view draws
+  *New messages* above that many messages by others less `unreadBesidesMessages`, so that the line
+  never stands above a message the reader read long ago. Set both as the backend counts them, when
+  they change and not in the listener of `openRoom`, which runs after the model read them, and
+  both to 0 once the room is read. An application that counts nothing besides messages leaves
+  `unreadBesidesMessages` at 0.
 - The member lines and the room's actions show in the room's settings dialog, under *Members* and
   *Room*, whose button the header then shows also without `onSave`. `Confirm` asks first, its
   confirming button in the danger colour when it is destructive, `AskName` asks a name and

@@ -860,6 +860,8 @@ class AgentGuideSamplesTest {
                     new ChatAction.Run("Accept", () -> backend.accept(birthday)),
                     new ChatAction.Run("Decline", () -> backend.decline(birthday)))));
             birthday.getLines().add(new ChatLine(Instant.parse("2026-12-08T09:00:00Z"), "Anna made the room"));
+            birthday.setUnreadCount(1);
+            birthday.setUnreadBesidesMessages(1);
             model.getRooms().add(birthday);
 
             ChatPerson ben = new ChatPerson("ben", "Ben", "Ben Okafor");
@@ -895,6 +897,10 @@ class AgentGuideSamplesTest {
             window.applyCss();
             window.layout();
             assertEquals("Invitation", ((Label) list.lookup(".chat-list-mark")).getText());
+            assertEquals(List.of("1"), list.lookupAll(".chat-unread").stream()
+                    .filter(Node::isVisible)
+                    .map(node -> ((Label) node).getText())
+                    .toList(), "the list does not count the invitation");
             assertEquals("Anna invites you to this room.",
                     ((Label) view.lookup(".chat-room-notice-text")).getText());
             assertEquals("Anna made the room", ((Label) view.lookup(".chat-line-text")).getText());

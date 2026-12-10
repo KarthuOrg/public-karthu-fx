@@ -166,6 +166,48 @@ class ChatViewReturnTest {
                 0.5, "the line went to another message");
     }
 
+    @Test
+    @DisplayName("on a return the line goes above what others wrote meanwhile and leaves out what the host counts"
+            + " besides the messages, such as the reader's removal; with only that, the line and the place stay as"
+            + " they were")
+    void unreadBesidesMessagesOnTheReturn() {
+        ChatTestHost host = new ChatTestHost();
+        ChatRoom room = host.group("Family", host.anna, host.ben);
+        for (int i = 0; i < 40; i++) {
+            host.write(room, i % 2 == 0 ? host.anna : host.me, "Message " + i);
+        }
+        host.write(room, host.ben, "Read at the opening");
+        host.model.setOpenRoom(room);
+        ChatView view = laidOut(host.view());
+        settle(view);
+
+        // In the background the reader is removed: nothing to read in the room, and no line on the return.
+        room.setUnreadCount(1);
+        room.setUnreadBesidesMessages(1);
+        settle(view);
+        host.model.readerReturns();
+        room.setUnreadCount(0);
+        room.setUnreadBesidesMessages(0);
+        settle(view);
+
+        assertNull(shownNode(view, ".chat-unread-line"), "a line above a message read at the opening");
+        assertEquals(listBottom(view), sceneBounds(card(view, "Read at the opening")).getMaxY(), 1.0,
+                "not at the newest");
+
+        // Again in the background, a message arrives and the host counts something besides it.
+        host.write(room, host.anna, "New one");
+        room.setUnreadCount(2);
+        room.setUnreadBesidesMessages(1);
+        settle(view);
+        host.model.readerReturns();
+        room.setUnreadCount(0);
+        room.setUnreadBesidesMessages(0);
+        settle(view);
+
+        assertEquals(top(card(view, "New one")), sceneBounds(shownNode(view, ".chat-unread-line")).getMaxY(), 0.5,
+                "not above the one new message");
+    }
+
     /** The top of the view's list in the scene. */
     private static double listTop(ChatView view) {
         return sceneBounds(view.lookup(".chat-messages")).getMinY();

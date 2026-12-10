@@ -24,8 +24,9 @@ import java.util.Objects;
  * title}, its {@linkplain #getMembers() members}, the {@linkplain #getMessages() messages} the host has loaded, oldest
  * first, whether {@linkplain #hasOlderProperty() older messages} exist that are not loaded, every
  * {@linkplain #getFiles() file} of the room, the files the reader {@linkplain #getUploads() sends} and those another
- * device is {@linkplain #getArrivingFiles() uploading}, and how many messages the reader has
- * {@linkplain #unreadCountProperty() not read}.
+ * device is {@linkplain #getArrivingFiles() uploading}, and how much the reader has
+ * {@linkplain #unreadCountProperty() not read}: messages, and what the host counts
+ * {@linkplain #unreadBesidesMessagesProperty() besides them}.
  *
  * <p>Two properties the chat view writes: the room's {@linkplain #saveModeProperty() save mode} and
  * {@linkplain #saveFolderProperty() save folder}, which the reader sets in the view's settings of the room and a save
@@ -48,6 +49,8 @@ public class ChatRoom {
     private final ObservableList<ChatLine> lines = new NonNullList<>("lines");
     private final BooleanProperty hasOlder = new SimpleBooleanProperty(this, "hasOlder", false);
     private final IntegerProperty unreadCount = new SimpleIntegerProperty(this, "unreadCount", 0);
+    private final IntegerProperty unreadBesidesMessages =
+            new SimpleIntegerProperty(this, "unreadBesidesMessages", 0);
     private final ObjectProperty<ChatSaveMode> saveMode =
             new SimpleObjectProperty<>(this, "saveMode", ChatSaveMode.ASK) {
                 @Override
@@ -214,10 +217,10 @@ public class ChatRoom {
      * <i>Anna invited Ben</i>, in any order: the chat view places each by its {@linkplain ChatLine#getTime() time},
      * after the loaded messages sent at or before it and before the first sent after it, centred, with its time. While
      * the room {@linkplain #hasOlderProperty() has older messages}, a line older than the oldest loaded message waits
-     * until the messages around it are loaded. A line never counts as unread by itself: the
-     * {@linkplain #unreadCountProperty() unread count} counts messages, and the line <i>New messages</i> stands above
-     * a message. The host adds a line as its backend reports what happened, and may hold every line of the room at
-     * once. A change of the list shows at once. The list refuses a null line with a {@link NullPointerException}.
+     * until the messages around it are loaded. A line never counts as unread by itself: the host leaves it out of the
+     * {@linkplain #unreadCountProperty() unread count}, and the line <i>New messages</i> stands above a message. The
+     * host adds a line as its backend reports what happened, and may hold every line of the room at once. A change of
+     * the list shows at once. The list refuses a null line with a {@link NullPointerException}.
      *
      * @return the live list of the room's lines
      * @since 1.1.0-RC3
@@ -259,13 +262,15 @@ public class ChatRoom {
     }
 
     /**
-     * How many messages of the room the reader has not read, 0 by default, as the host's backend counts them: the
-     * messages by others that were not deleted. It rises while the room is closed and goes back to 0 when the host
-     * marks the room read. The chat view reads it as the room opens, before the host marks it read, and draws the line
-     * <i>New messages</i> above the first of these messages, counting back from the newest and passing over the
-     * reader's own and the deleted ones; it reads it again when the host tells the model that the reader returns to
-     * the open room ({@link ChatModel#readerReturns()}), for a window that was in the background while messages
-     * arrived.
+     * How much of the room the reader has not read, 0 by default, as the host's backend counts it: the messages by
+     * others that were not deleted, and what the host counts besides them, such as an invitation the reader has not
+     * seen, which it states in {@link #unreadBesidesMessagesProperty()}. It rises while the room is closed and goes
+     * back to 0 when the host marks the room read. The chat list shows it in the room's row and in the sums of its
+     * folders. The chat view reads it as the room opens, before the host marks it read, and draws the line <i>New
+     * messages</i> above the first of the unread messages, the count less what the host counts besides them, counting
+     * back from the newest and passing over the reader's own and the deleted ones; it reads it again when the host
+     * tells the model that the reader returns to the open room ({@link ChatModel#readerReturns()}), for a window that
+     * was in the background while messages arrived.
      *
      * @return the property of the unread count
      * @since 1.1.0-RC3
@@ -275,7 +280,7 @@ public class ChatRoom {
     }
 
     /**
-     * Returns how many messages the reader has not read.
+     * Returns how much of the room the reader has not read.
      *
      * @return the unread count
      * @since 1.1.0-RC3
@@ -285,13 +290,60 @@ public class ChatRoom {
     }
 
     /**
-     * Sets how many messages the reader has not read.
+     * Sets how much of the room the reader has not read.
      *
      * @param count the unread count
      * @since 1.1.0-RC3
      */
     public final void setUnreadCount(int count) {
         unreadCount.set(count);
+    }
+
+    /**
+     * How much of the room's {@linkplain #unreadCountProperty() unread count} the host counts besides its messages, 0
+     * by default: what the reader has not seen that is no message, such as an invitation into the room, the reader's
+     * removal from it or its deletion, which the room's {@linkplain #noticeProperty() notice} tells. The chat list
+     * shows the whole unread count, in the room's row and in the sums of its folders, as the host's sum of the rooms'
+     * counts does, while the chat view draws the line <i>New messages</i> above the unread messages alone, the unread
+     * count less this, so that the line never stands above a message the reader read long ago. A count below 0 counts
+     * as 0.
+     *
+     * <p>The model reads it with the unread count, as a room opens and when the reader returns
+     * ({@link ChatModel#readerReturns()}), before any listener of the host runs. So the host sets both together as its
+     * backend counts them, when they change and not in its listener of the open room, and both back to 0 when it marks
+     * the room read:
+     * <pre>{@code
+     * int besides = invitationSeen ? 0 : 1;
+     * room.setUnreadCount(unreadMessages + besides);
+     * room.setUnreadBesidesMessages(besides);
+     * }</pre>
+     * A host that counts nothing besides messages leaves it at 0.
+     *
+     * @return the property of what the unread count holds besides messages
+     * @since 1.1.0-RC3
+     */
+    public final IntegerProperty unreadBesidesMessagesProperty() {
+        return unreadBesidesMessages;
+    }
+
+    /**
+     * Returns how much of the unread count the host counts besides the room's messages.
+     *
+     * @return what the unread count holds besides messages
+     * @since 1.1.0-RC3
+     */
+    public final int getUnreadBesidesMessages() {
+        return unreadBesidesMessages.get();
+    }
+
+    /**
+     * Sets how much of the unread count the host counts besides the room's messages.
+     *
+     * @param count what the unread count holds besides messages, 0 for nothing
+     * @since 1.1.0-RC3
+     */
+    public final void setUnreadBesidesMessages(int count) {
+        unreadBesidesMessages.set(count);
     }
 
     // --- The room's state --------------------------------------------------------------------------------------------

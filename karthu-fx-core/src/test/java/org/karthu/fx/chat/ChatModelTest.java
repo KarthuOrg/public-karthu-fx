@@ -144,7 +144,7 @@ class ChatModelTest {
 
     @Test
     @DisplayName("a room keeps its id and kind, and starts with its title, no members, no messages, nothing older and"
-            + " nothing unread")
+            + " nothing unread, neither messages nor anything besides them")
     void room() {
         ChatRoom room = new ChatRoom("family", ChatRoomKind.GROUP, "Family");
 
@@ -155,12 +155,15 @@ class ChatModelTest {
         assertTrue(room.getMessages().isEmpty());
         assertFalse(room.hasOlder());
         assertEquals(0, room.getUnreadCount());
+        assertEquals(0, room.getUnreadBesidesMessages());
         room.setTitle("The family");
         room.setHasOlder(true);
         room.setUnreadCount(3);
+        room.setUnreadBesidesMessages(1);
         assertEquals("The family", room.titleProperty().get());
         assertTrue(room.hasOlderProperty().get());
         assertEquals(3, room.unreadCountProperty().get());
+        assertEquals(1, room.unreadBesidesMessagesProperty().get());
     }
 
     @Test

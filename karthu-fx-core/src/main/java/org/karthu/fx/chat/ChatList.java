@@ -82,7 +82,7 @@ import java.util.function.Function;
  * keeps it unfolded with the reader's next change. On every level the conversations come first, then the folders; a
  * room the layout does not name shows at the top level after the conversations there, in the order of the model's
  * rooms, and an id no room of the model has stays in the layout untouched (see {@link ChatLayout}). A folder's row
- * shows its name and, while the rooms in it and in the folders inside it have unread messages, their sum as a badge; a
+ * shows its name and, while the rooms in it and in the folders inside it have unread counts, their sum as a badge; a
  * screen reader names it by its name and that sum, such as <i>School, 5 unread</i>. A click on a folder's row, its
  * arrow, Enter and the tree's keys fold and unfold it, and the layout keeps whether it is unfolded.
  * <ul>

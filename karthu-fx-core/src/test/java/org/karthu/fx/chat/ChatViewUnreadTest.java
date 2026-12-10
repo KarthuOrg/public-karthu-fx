@@ -114,6 +114,70 @@ class ChatViewUnreadTest {
     }
 
     @Test
+    @DisplayName("a room whose unread count holds only what the host counts besides its messages, such as the reader's"
+            + " removal, opens at its newest message without the line, also when the host's listener marks it read"
+            + " first")
+    void unreadBesidesMessagesDrawsNoLine() {
+        ChatTestHost host = new ChatTestHost();
+        host.model.openRoomProperty().addListener((property, before, now) -> {
+            if (now != null) {
+                now.setUnreadCount(0);
+                now.setUnreadBesidesMessages(0);
+            }
+        });
+        ChatRoom room = host.group("Family", host.anna, host.ben);
+        for (int i = 0; i < 30; i++) {
+            host.write(room, i % 2 == 0 ? host.anna : host.me, "Message " + i);
+        }
+        host.write(room, host.ben, "Read long ago. " + LONG);
+        room.setUnreadCount(1);
+        room.setUnreadBesidesMessages(1);
+        host.model.setOpenRoom(room);
+        ChatView view = laidOut(host.view());
+        settle(view);
+
+        assertNull(view.unreadLineProperty().get(), "a line above a message read long ago");
+        assertNull(shownNode(view, ".chat-unread-line"));
+        assertEquals(listBottom(view), sceneBounds(card(view, "Read long ago. " + LONG)).getMaxY(), 1.0,
+                "not at the newest");
+    }
+
+    @Test
+    @DisplayName("with unread messages and something the host counts besides them, the line goes above the first of"
+            + " the unread messages alone; with more besides them than the whole count, there is no line")
+    void unreadBesidesMessagesAreLeftOut() {
+        ChatTestHost host = new ChatTestHost();
+        ChatRoom room = host.group("Family", host.anna, host.ben);
+        for (int i = 0; i < 30; i++) {
+            host.write(room, i % 2 == 0 ? host.anna : host.me, "Message " + i);
+        }
+        host.write(room, host.ben, "Read before");
+        host.write(room, host.anna, "First new");
+        host.write(room, host.me, "Mine");
+        host.write(room, host.ben, "Second new");
+        room.setUnreadCount(3);
+        room.setUnreadBesidesMessages(1);
+        host.model.setOpenRoom(room);
+        ChatView view = laidOut(host.view());
+        settle(view);
+
+        assertEquals(top(card(view, "First new")), sceneBounds(shownNode(view, ".chat-unread-line")).getMaxY(), 0.5,
+                "not above the first unread message");
+
+        ChatRoom other = host.direct(host.anna);
+        for (int i = 0; i < 30; i++) {
+            host.write(other, i % 2 == 0 ? host.anna : host.me, "Other " + i);
+        }
+        other.setUnreadCount(1);
+        other.setUnreadBesidesMessages(2);
+        host.model.setOpenRoom(other);
+        settle(view);
+
+        assertNull(shownNode(view, ".chat-unread-line"));
+        assertEquals(listBottom(view), sceneBounds(card(view, "Other 29")).getMaxY(), 1.0, "not at the newest");
+    }
+
+    @Test
     @DisplayName("the host replaces the message below the line at its index, as when its author's key arrives: the"
             + " line stands above the replacement, still at the top of the list")
     void lineFollowsAReplacedMessage() {

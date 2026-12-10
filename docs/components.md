@@ -589,10 +589,11 @@ dependency.
   another device uploads (`arrivingFiles`), every file of the room (`files`), the lines of its
   history (`lines`), its notice (`notice`) and mark (`mark`), its member lines and actions for its
   settings (`memberLines`, `roomActions`), its actions in the list's context menu (`listActions`),
-  and the unread count, which counts the messages by others that were not deleted. What the
-  components offer of their own reaches the application through their `onX` handlers; what the
-  application offers room by room it puts into the model as `ChatAction`s, in the notice, the
-  member lines and the room's actions. A file (`ChatFile`) carries the state
+  and the unread count, which counts the messages by others that were not deleted and what the
+  host counts besides them, such as an invitation, which it states in `unreadBesidesMessages`.
+  What the components offer of their own reaches the application through their `onX` handlers;
+  what the application offers room by room it puts into the model as `ChatAction`s, in the notice,
+  the member lines and the room's actions. A file (`ChatFile`) carries the state
   of its transfer (`ChatTransfer`: waiting, moving, waiting for the connection, done, cancelled or
   failed) and where this device saved it (`savedTo`); an arriving file (`ChatArrivingFile`) its
   sender, its size, when its upload was announced and the bytes arrived so far (`bytesArrived`), but
@@ -658,7 +659,9 @@ dependency.
   message shows a placeholder, one that is not verified the mark *Not verified*. A link the reader
   clicks goes to `onOpenLink`; the view opens nothing by itself.
 - **Where a room opens.** The view reads the room's unread count as it was when the room opened,
-  before the host marked it read. With unread messages it draws the line *New messages* above the
+  before the host marked it read, less what the host counts besides the messages
+  (`unreadBesidesMessages`), such as an invitation or the reader's removal, which the list counts
+  and the line leaves out. With unread messages it draws the line *New messages* above the
   first of them, counting back from the newest and passing over the reader's own and deleted
   messages, and opens the room with the line at the top, or at the newest message when the unread
   ones fit below the line; without, at the newest message. A message the host replaces at its index
@@ -673,8 +676,8 @@ dependency.
   unread. When it comes back, the host calls `ChatModel.readerReturns()` and then marks the room
   read: the model reads the room's unread count anew, as at the opening, and the view moves the
   line *New messages* above that many messages by others. It brings the list to the line only when
-  the list showed its newest row, so a reader who scrolled up keeps the place; a return with
-  nothing unread changes nothing. Without an open room the call does nothing.
+  the list showed its newest row, so a reader who scrolled up keeps the place; a return without
+  unread messages changes nothing. Without an open room the call does nothing.
 - **The input.** Enter sends, Shift+Enter makes a new line. The switch *Text* / *Code* chooses what
   the text is: Markdown as written, or one fenced block in the language chosen beside the switch,
   from `getCodeLanguages()` (every language the Markdown view colours, Java first; the host may

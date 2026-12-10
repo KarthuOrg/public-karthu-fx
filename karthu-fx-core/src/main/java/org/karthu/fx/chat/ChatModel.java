@@ -56,14 +56,16 @@ public class ChatModel {
     private final ObjectProperty<ChatPerson> me = new SimpleObjectProperty<>(this, "me");
     private final ObservableList<ChatRoom> rooms = FXCollections.observableArrayList();
     private final ObjectProperty<ChatRoom> openRoom = new SimpleObjectProperty<>(this, "openRoom") {
-        /** Reads the room's unread count before any listener, such as the host's that marks the room read, runs. */
+        /**
+         * Reads the room's unread messages before any listener, such as the host's that marks the room read, runs.
+         */
         @Override
         protected void invalidated() {
             ChatRoom room = get();
-            unreadAtOpen = room == null ? 0 : room.getUnreadCount();
+            unreadAtOpen = room == null ? 0 : unreadMessages(room);
         }
     };
-    /** The open room's unread count at the moment it opened, or the reader last returned to it. */
+    /** The open room's unread messages at the moment it opened, or the reader last returned to it. */
     private int unreadAtOpen;
     /** How often the reader returned to the open room, which the chat view follows. */
     private final ReadOnlyIntegerWrapper returns = new ReadOnlyIntegerWrapper(this, "returns");
@@ -152,8 +154,9 @@ public class ChatModel {
     /**
      * The room the chat view shows, null, the default, while none is open. A list sets it when the reader opens a
      * room, and the host may set it too. The host listens to it to mark the room read in its backend; the room's
-     * {@linkplain ChatRoom#unreadCountProperty() unread count} as it was when the room opened, before any listener ran,
-     * tells the chat view where to draw the line <i>New messages</i>. A change shows at once.
+     * {@linkplain ChatRoom#unreadCountProperty() unread count} less what the host counts
+     * {@linkplain ChatRoom#unreadBesidesMessagesProperty() besides the messages}, as both were when the room opened,
+     * before any listener ran, tells the chat view where to draw the line <i>New messages</i>. A change shows at once.
      *
      * @return the property of the open room
      * @since 1.1.0-RC3
@@ -186,10 +189,11 @@ public class ChatModel {
      * Tells the chat that the reader returns to the open room, as when the host's window comes back to the front after
      * the reader had it in the background while the room stayed open. Meanwhile the host left what arrived in the room
      * unread, as its backend counts it. The model reads the open room's {@linkplain ChatRoom#unreadCountProperty()
-     * unread count} anew at once, as when the room opens, so the host calls this method before it marks the room read.
-     * The chat view then draws the line <i>New messages</i> above that many messages by others, and brings the list to
-     * the line only when it showed the newest row, so that a reader who scrolled up keeps the place; with nothing
-     * unread it stays as it was:
+     * unread count} and what the host counts {@linkplain ChatRoom#unreadBesidesMessagesProperty() besides the messages}
+     * anew at once, as when the room opens, so the host calls this method before it marks the room read. The chat view
+     * then draws the line <i>New messages</i> above that many messages by others, the count less what it holds besides
+     * them, and brings the list to the line only when it showed the newest row, so that a reader who scrolled up keeps
+     * the place; with no unread message it stays as it was:
      * <pre>{@code
      * stage.focusedProperty().addListener((observable, was, focused) -> {
      *     ChatRoom room = model.getOpenRoom();
@@ -209,16 +213,24 @@ public class ChatModel {
         if (room == null) {
             return;
         }
-        unreadAtOpen = room.getUnreadCount();
+        unreadAtOpen = unreadMessages(room);
         returns.set(returns.get() + 1);
     }
 
     /**
-     * The open room's unread count at the moment it opened or the reader last returned to it, read before any listener
-     * ran, such as the host's that marks the room read; 0 while no room is open.
+     * The open room's unread messages at the moment it opened or the reader last returned to it, read before any
+     * listener ran, such as the host's that marks the room read; 0 while no room is open.
      */
     int unreadAtOpen() {
         return unreadAtOpen;
+    }
+
+    /**
+     * How many of a room's unread are messages: its unread count without what the host counts besides them, never
+     * below 0.
+     */
+    private static int unreadMessages(ChatRoom room) {
+        return Math.max(0, room.getUnreadCount() - Math.max(0, room.getUnreadBesidesMessages()));
     }
 
     /**

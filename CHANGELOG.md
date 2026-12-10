@@ -35,6 +35,9 @@ someone who uses the library. The sections follow [Keep a Changelog](https://kee
 - `ChatModel.readerReturns`: a window that comes back from the background tells the chat, and the
   view draws *New messages* above what arrived meanwhile, moving the list there only for a reader
   who was at the end.
+- `ChatRoom.unreadBesidesMessages`: what a room's unread count holds besides its messages, such as
+  an invitation or the reader's removal, which the list counts and the line *New messages* leaves
+  out, so that the line never stands above a message the reader read long ago.
 - `ChatView`: a notice while the connection is lost, a search in the conversation, and keys for
   the search and the tabs (`registerCommands`), which also lists the view's own keys.
 - `ChatView`: a room's lines between the messages by time, a text and a time without an author,

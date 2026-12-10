@@ -83,11 +83,13 @@ import java.util.function.Function;
  * {@code onDelete} once the reader confirms. The view deletes nothing by itself: the host deletes the message in its
  * backend and sets its deletion time, which turns the card into its placeholder.
  *
- * <p><b>Where a room opens.</b> The view reads the room's {@linkplain ChatRoom#unreadCountProperty() unread count} as
- * it was when the room became the {@linkplain ChatModel#openRoomProperty() open room}, before the host marked it
- * read. With <i>N</i> unread messages it draws the line <i>New messages</i> above the first of the last <i>N</i>
- * messages written by others, the reader's own and the deleted ones left out, as the host counts them, or above the
- * oldest loaded one of these when fewer are loaded; it waits for the room's messages when the room opens without.
+ * <p><b>Where a room opens.</b> The view reads the room's {@linkplain ChatRoom#unreadCountProperty() unread count}
+ * less what the host counts {@linkplain ChatRoom#unreadBesidesMessagesProperty() besides the messages}, such as an
+ * invitation, as both were when the room became the {@linkplain ChatModel#openRoomProperty() open room}, before the
+ * host marked it read. With <i>N</i> unread messages it draws the line <i>New messages</i> above the first of the last
+ * <i>N</i> messages written by others, the reader's own and the deleted ones left out, as the host counts them, or
+ * above the oldest loaded one of these when fewer are loaded; it waits for the room's messages when the room opens
+ * without.
  * The room opens with the line at the top of the list, or with the newest message at the bottom when the unread
  * messages fit below the line. The line stays, also when the host marks the room read and new messages arrive, until
  * another room opens; when the host replaces the message below it at its index in the room's
@@ -100,7 +102,7 @@ import java.util.function.Function;
  * moves above the first of the last <i>N</i> messages written by others. When the list showed its newest row, the view
  * brings it to the line as at the opening: the line at the top, or the newest message at the bottom when the new
  * messages fit below the line. When the reader had scrolled up, the list stays where it was, and the line waits above
- * what arrived. A return with nothing unread leaves the line and the list as they were.
+ * what arrived. A return without unread messages leaves the line and the list as they were.
  *
  * <p><b>The place in the list.</b> The view keeps where the room opened, also as the list measures its cards and while
  * the view's size changes, until the reader scrolls, presses a key or a mouse button in the list. When the room's
