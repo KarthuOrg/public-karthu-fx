@@ -15,7 +15,8 @@ import java.util.Objects;
  * <p>A line is no message: it never counts as unread by itself, has no context menu, and the search in the conversation
  * and the copying of a message leave it alone. Its {@linkplain #getTime() time} is fixed; its
  * {@linkplain #textProperty() text} is a property, which the view follows at once, as when the host translates it or a
- * person it names gets another name.
+ * person it names gets another name. A line cannot do without its text: {@link #setText(String)} refuses null, and a
+ * binding of the property that gives null shows an empty line.
  *
  * <p>Like every model object of the chat, a line is changed by the host on the JavaFX Application Thread only.
  *
@@ -30,13 +31,13 @@ public class ChatLine {
      * Creates a line of a room's history.
      *
      * @param time when it happened, which places the line among the messages
-     * @param text what happened, the host's words, such as <i>Anna invited Ben</i>; null for none
-     * @throws NullPointerException when the time is null
+     * @param text what happened, the host's words, such as <i>Anna invited Ben</i>
+     * @throws NullPointerException when the time or the text is null
      * @since 1.1.0-RC3
      */
     public ChatLine(Instant time, String text) {
         this.time = Objects.requireNonNull(time, "time");
-        setText(text);
+        this.text.set(Objects.requireNonNull(text, "text"));
     }
 
     /**
@@ -64,7 +65,7 @@ public class ChatLine {
     /**
      * Returns what happened.
      *
-     * @return the text, null for none
+     * @return the text, the host's words
      * @since 1.1.0-RC3
      */
     public final String getText() {
@@ -74,11 +75,12 @@ public class ChatLine {
     /**
      * Sets what happened.
      *
-     * @param text the text, null for none
+     * @param text the text, the host's words
+     * @throws NullPointerException when the text is null
      * @since 1.1.0-RC3
      */
     public final void setText(String text) {
-        this.text.set(text);
+        this.text.set(Objects.requireNonNull(text, "text"));
     }
 
     /**

@@ -843,7 +843,7 @@ class AgentGuideSamplesTest {
     @Test
     @DisplayName("Chat room's state: the mark on the room's row, the notice with the application's actions in the"
             + " input's place, a line between the messages, a group's members and actions behind the settings button,"
-            + " New room and Remove from list in the chat list")
+            + " New room and a left room's Remove from list in the chat list")
     void chatRoomState() throws Exception {
         onFxThread(() -> {
             ChatModel model = new ChatModel();
@@ -872,15 +872,20 @@ class AgentGuideSamplesTest {
             family.getRoomActions().setAll(
                     new ChatAction.AskPersons("Invite", List.of(ben), persons -> backend.invite(family, persons)),
                     new ChatAction.AskName("Rename", family.getTitle(), name -> backend.rename(family, name)),
-                    new ChatAction.Confirm("Delete room", "Delete Family for everyone?",
+                    new ChatAction.Confirm("Delete room", "Delete Family for everyone?", true,
                             () -> backend.deleteRoom(family)));
             model.getRooms().add(family);
             list.getNewRoomPersons().setAll(anna, ben);
             list.setOnNewRoom((name, persons) -> backend.createRoom(name, persons));
-            list.setOnRemoveFromList(room -> {
-                backend.forget(room);
-                model.getRooms().remove(room);
-            });
+
+            ChatRoom climbing = new ChatRoom("room-40", ChatRoomKind.GROUP, "Climbing");
+            climbing.setMark("Left");
+            climbing.setNotice(new ChatNotice("You left this room."));
+            climbing.getListActions().setAll(new ChatAction.Run("Remove from list", () -> {
+                model.getRooms().remove(climbing);
+                return backend.forget(climbing);
+            }));
+            model.getRooms().add(climbing);
 
             BorderPane window = new BorderPane(view);
             window.setLeft(list);
@@ -908,9 +913,9 @@ class AgentGuideSamplesTest {
             assertTrue(list.getHeaderButtons().stream()
                     .filter(button -> button.getStyleClass().contains("chat-new-room"))
                     .anyMatch(Node::isVisible), "no New room");
-            family.setEnded(true);
-            list.getOnRemoveFromList().accept(family);
-            assertEquals(List.of(birthday), model.getRooms(), "the application took the ended room out");
+            ((ChatAction.Run) climbing.getListActions().getFirst()).action().get();
+            assertEquals(List.of(birthday, family), model.getRooms(), "the application took the left room out");
+            assertTrue(backend.calls.contains("forget room-40"), "the application forgot the left room");
         });
     }
 
@@ -981,38 +986,45 @@ class AgentGuideSamplesTest {
             calls.add("online " + show);
         }
 
-        void accept(ChatRoom room) {
-            calls.add("accept " + room.getId());
+        /** The server takes the reader into the room at once: the room has no mark and no notice any more. */
+        CompletionStage<Void> accept(ChatRoom room) {
             room.setMark(null);
             room.setNotice(null);
+            return answered("accept " + room.getId());
         }
 
-        void decline(ChatRoom room) {
-            calls.add("decline " + room.getId());
+        CompletionStage<Void> decline(ChatRoom room) {
+            return answered("decline " + room.getId());
         }
 
-        void remove(ChatRoom room, ChatPerson person) {
-            calls.add("remove " + person.getId() + " from " + room.getId());
+        CompletionStage<Void> remove(ChatRoom room, ChatPerson person) {
+            return answered("remove " + person.getId() + " from " + room.getId());
         }
 
-        void invite(ChatRoom room, List<ChatPerson> persons) {
-            calls.add("invite " + persons.size() + " into " + room.getId());
+        CompletionStage<Void> invite(ChatRoom room, List<ChatPerson> persons) {
+            return answered("invite " + persons.size() + " into " + room.getId());
         }
 
-        void rename(ChatRoom room, String name) {
-            calls.add("rename " + room.getId() + " " + name);
+        CompletionStage<Void> rename(ChatRoom room, String name) {
+            return answered("rename " + room.getId() + " " + name);
         }
 
-        void deleteRoom(ChatRoom room) {
-            calls.add("delete room " + room.getId());
+        CompletionStage<Void> deleteRoom(ChatRoom room) {
+            return answered("delete room " + room.getId());
         }
 
         void createRoom(String name, List<ChatPerson> persons) {
             calls.add("create " + name + " with " + persons.size());
         }
 
-        void forget(ChatRoom room) {
-            calls.add("forget " + room.getId());
+        CompletionStage<Void> forget(ChatRoom room) {
+            return answered("forget " + room.getId());
+        }
+
+        /** Notes a call that the server answers at once. */
+        private CompletionStage<Void> answered(String call) {
+            calls.add(call);
+            return CompletableFuture.completedFuture(null);
         }
     }
 

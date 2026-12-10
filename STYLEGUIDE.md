@@ -988,21 +988,22 @@ The room's settings, the connection's notice and the input:
 | `chat-settings-member` | a person's row, an `HBox`: the name, the state, the actions at its end | padding `3 0`, at least 30 high, spacing 8 |
 | `chat-settings-member-name` | the person's display name, a `Label` | 13px bold `-fx-text-color` |
 | `chat-settings-member-state` | the host's state of the person, such as *Invited until 17 Dec*, a `Label` | 12px `-fx-text-secondary-color` |
-| `chat-settings-member-action` | a button of an action the host offers for the person; disabled while the connection is not there | the theme's button, padding `3 10`, 12px |
+| `chat-settings-member-action` | a button of an action the host offers for the person; disabled while the connection is not there and while the stage of one of the dialog's actions runs | the theme's button, padding `3 10`, 12px |
 | `chat-settings-room-actions` | the room's actions under the members, a `FlowPane`; shown while there are any | gaps 8, padding `6 0 0 0` |
-| `chat-settings-room-action` | a button of an action the host offers for the room; disabled while the connection is not there | the theme's button, padding `3 10`, 12px |
+| `chat-settings-room-action` | a button of an action the host offers for the room; disabled while the connection is not there and while the stage of one of the dialog's actions runs | the theme's button, padding `3 10`, 12px |
 | `chat-persons-dialog` | a dialog of persons to choose, a `VBox` with the classes of a `CustomDialog`, 400 wide (set in code), in a window of its own: an action's that asks for persons, also `chat-ask-persons`, and the chat list's *New room*, also `chat-new-room-dialog` | the custom dialog's |
 | `chat-persons-label` | a label over the name field or the persons, a `Label` | 13px bold `-fx-text-color` |
 | `chat-persons-name` | the name field of *New room*, a `TextField` | the theme's text field |
 | `chat-persons-scroll`, `chat-persons-list` | the persons, a `VBox` in a `ScrollPane` that scrolls beyond 240 high | transparent; the list spacing 6, padding 2 |
 | `chat-persons-choice` | a person to choose, a `CheckBox` with the display name | the theme's check box |
 | `chat-persons-cancel`, `chat-persons-ok` | *Cancel* and the confirming button (*Create*, or the action's text), `Button`s, also `custom-dialog-button`; the confirming one the default button, also `primary-button`, enabled once there is a name, or for persons alone a person | the custom dialog's buttons |
+| (the question of an action that confirms) | a `ChatAction.Confirm`'s question, a `CustomDialog` confirmation with the action's text on the confirming button and *Cancel* the default; the confirming button also `danger-button` while the action is destructive (*Delete room*, *Leave room*); an `AskName` asks in a `CustomDialog` input | the custom dialog's; a destructive action's confirming button the theme's danger button, *Cancel* still the primary button |
 | `chat-notice` | the notice of the connection above the input, a `Label` with the state's icon and text, across the view; shown while the connection is not there | `-fx-warning-text` on `-fx-warning-bg`, padding `6 16`, 8px between icon and text |
 | `chat-notice-icon` | its icon: Bootstrap `WIFI_OFF`, `CLOUD_SLASH`, `HOURGLASS_SPLIT` or `SLASH_CIRCLE` by the state | 15px `-fx-warning-text` |
 | `chat-room-notice` | the open room's notice in the input's place, a `VBox`; shown on the tab *Chat* while the room has a notice, which hides the input | padding `12 16 14 16`, spacing 10, `-fx-surface-color` under a 1px `-fx-control-border` line |
 | `chat-room-notice-text` | the notice's text, the host's, a `Label` that wraps | 13px `-fx-text-color`, centred |
 | `chat-room-notice-actions` | the row of the notice's buttons, an `HBox`, centred; shown while the notice has actions | spacing 8 |
-| `chat-room-notice-action` | a button of an action the host offers, with the host's text; disabled while the connection is not there | the theme's button |
+| `chat-room-notice-action` | a button of an action the host offers, with the host's text; disabled while the connection is not there and while the stage of one of the notice's actions runs | the theme's button |
 | `chat-input` | the input below the list, a `VBox`: the text area, the status line, the tools; `:code` while its switch is on *Code* | padding `8 16 12 16`, spacing 6, `-fx-surface-color` |
 | `chat-input-text` | the text area, a `TextArea` that wraps, in the font of code while `:code` (set in code) | 76 high, three lines in either font; on `-fx-code-background-color` while `:code` |
 | `chat-input-status` | the line under the text, a `Label`: *Sending ...*, or why a text was not sent while `:failed` | 12px `-fx-text-secondary-color`, padding `0 4` |

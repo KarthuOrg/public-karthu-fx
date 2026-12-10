@@ -32,10 +32,11 @@ import java.util.function.Consumer;
 /**
  * What the reader does with the folders of the chat list: making a folder with the folder button, moving rooms and
  * folders by dragging their rows, moving them, renaming and deleting folders through the rows' context menu
- * ({@code chat-list-menu}), and asking a folder's name; and with the rooms, while the host offers it: <i>New room</i>
- * by the header button, the context menu and the command, which asks for a name and the persons to invite in a
- * {@link PersonsDialog}, and <i>Remove from list</i> for a room that has ended. The list keeps one. Every change goes
- * through {@link ChatList#change(Runnable)}, which writes the layout.
+ * ({@code chat-list-menu}), and asking a folder's name; and with the rooms: <i>New room</i> by the header button, the
+ * context menu and the command while the host offers it, which asks for a name and the persons to invite in a
+ * {@link PersonsDialog}, and the actions the host gives for a room in the list, such as <i>Remove from list</i>, in its
+ * context menu. The list keeps one. Every change of the folders goes through {@link ChatList#change(Runnable)}, which
+ * writes the layout.
  *
  * <p>A name is asked in a {@link CustomDialog} that the list opens with {@link CustomDialog#show()}, so nothing waits
  * for the answer, and only while the list lies in a shown window. Elsewhere, as in the tests, it is built and asked
@@ -53,6 +54,8 @@ final class ListActions {
     private final Button newRoomButton;
     /** The window of the dialog of a new room the list asks at the moment; null while it asks none. */
     private Stage newRoomDialog;
+    /** Runs the rooms' actions in the list, and asks first for those that ask. */
+    private final ActionDialogs actionDialogs;
     /** The rows' context menu, filled for a row before it opens. */
     private final ContextMenu menu = new ContextMenu();
     /** The folder dialog the list asks at the moment; null while it asks none. */
@@ -65,6 +68,7 @@ final class ListActions {
     ListActions(ChatList list) {
         this.list = list;
         this.model = list.getModel();
+        actionDialogs = new ActionDialogs(model);
         ChatTexts texts = model.getTexts();
         newFolderButton = new Button();
         ChatFx.iconButton(newFolderButton, "chat-new-folder", BootstrapIcons.FOLDER_PLUS,
@@ -272,15 +276,9 @@ final class ListActions {
         }
         List<MenuItem> entries = new ArrayList<>(value instanceof ChatFolder folder ? folderEntries(folder)
                 : roomEntries(((ChatRoom) value).getId()));
-        if (value instanceof ChatRoom room && room.isEnded() && list.getOnRemoveFromList() != null) {
-            MenuItem remove = new MenuItem(model.getTexts().getRemoveFromListText());
-            remove.setOnAction(chosen -> {
-                Consumer<ChatRoom> handler = list.getOnRemoveFromList();
-                if (handler != null) {
-                    handler.accept(room);
-                }
-            });
-            entries.addAll(List.of(new SeparatorMenuItem(), remove));
+        if (value instanceof ChatRoom room && !room.getListActions().isEmpty()) {
+            entries.add(new SeparatorMenuItem());
+            entries.addAll(listActionEntries(room));
         }
         if (list.getOnNewRoom() != null) {
             MenuItem newRoom = new MenuItem(model.getTexts().getNewRoomText());
@@ -498,6 +496,28 @@ final class ListActions {
         if (window != null) {
             stage[0].show();
         }
+    }
+
+    /**
+     * The entries of the actions the host gives for a room in the list, each with the action's text: they run the
+     * action, after a question over the list's window for an action that asks, and are disabled while the stage of one
+     * of them runs.
+     */
+    private List<MenuItem> listActionEntries(ChatRoom room) {
+        ActionDialogs.Buttons set = new ActionDialogs.Buttons(room, "list");
+        List<MenuItem> entries = new ArrayList<>();
+        for (ChatAction action : room.getListActions()) {
+            MenuItem entry = new MenuItem(action.text());
+            entry.disableProperty().bind(actionDialogs.waiting(set));
+            entry.setOnAction(chosen -> actionDialogs.run(action, ChatFx.showingWindow(list), set));
+            entries.add(entry);
+        }
+        return entries;
+    }
+
+    /** The window of the dialog a room's action in the list asks at the moment, null while none: the tests' seam. */
+    Stage actionDialog() {
+        return actionDialogs.dialog();
     }
 
     /** The window of the dialog of a new room asked at the moment, null while none: the tests' seam. */

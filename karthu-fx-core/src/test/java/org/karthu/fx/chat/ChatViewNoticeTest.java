@@ -1,10 +1,13 @@
 package org.karthu.fx.chat;
 
+import javafx.event.Event;
 import javafx.scene.Node;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.control.TextArea;
 import javafx.scene.control.ToggleButton;
+import javafx.scene.input.KeyCode;
+import javafx.scene.input.KeyEvent;
 import javafx.scene.layout.Region;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.DisplayName;
@@ -17,12 +20,18 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CompletionStage;
+import java.util.function.Supplier;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.karthu.fx.chat.ChatTestHost.fxEvents;
 import static org.karthu.fx.chat.ChatTestHost.laidOut;
+import static org.karthu.fx.chat.ChatTestHost.noted;
 import static org.karthu.fx.chat.ChatTestHost.relayOut;
 import static org.karthu.fx.chat.ChatTestHost.sceneBounds;
 import static org.karthu.fx.chat.ChatTestHost.shown;
@@ -57,8 +66,8 @@ class ChatViewNoticeTest {
         List<String> calls = new ArrayList<>();
 
         room.setNotice(new ChatNotice("Anna invites you to this room.", List.of(
-                new ChatAction.Run("Accept", () -> calls.add("accept")),
-                new ChatAction.Run("Decline", () -> calls.add("decline")))));
+                new ChatAction.Run("Accept", () -> noted(calls, "accept")),
+                new ChatAction.Run("Decline", () -> noted(calls, "decline")))));
         relayOut(view);
 
         assertFalse(inputShown(view), "the input beside the notice");
@@ -93,7 +102,7 @@ class ChatViewNoticeTest {
         ChatRoom invited = host.group("Birthday", host.anna);
         ChatRoom left = host.group("Climbing", host.ben);
         ChatRoom anna = host.direct(host.anna);
-        invited.setNotice(new ChatNotice("Anna invites you.", List.of(new ChatAction.Run("Accept", () -> { }))));
+        invited.setNotice(new ChatNotice("Anna invites you.", List.of(new ChatAction.Run("Accept", () -> null))));
         host.model.setOpenRoom(anna);
         ChatView view = laidOut(host.view());
 
@@ -152,7 +161,7 @@ class ChatViewNoticeTest {
     void actionsNeedTheConnection() {
         ChatTestHost host = new ChatTestHost();
         ChatRoom room = host.group("Birthday", host.anna);
-        room.setNotice(new ChatNotice("Anna invites you.", List.of(new ChatAction.Run("Accept", () -> { }))));
+        room.setNotice(new ChatNotice("Anna invites you.", List.of(new ChatAction.Run("Accept", () -> null))));
         host.model.setOpenRoom(room);
         ChatView view = laidOut(host.view());
 
@@ -161,6 +170,99 @@ class ChatViewNoticeTest {
 
         host.model.setConnection(ChatConnection.connected());
         assertFalse(action(view, "Accept").isDisabled(), "Accept stays disabled");
+    }
+
+    @Test
+    @DisplayName("while the stage of a notice's action runs, every button of the notice waits, also when the host"
+            + " changes the notice, so a second click calls the host no more; they come back once the stage completes,"
+            + " on any thread, normally or failed")
+    void buttonsWaitForTheStage() throws InterruptedException {
+        ChatTestHost host = new ChatTestHost();
+        ChatRoom room = host.group("Birthday", host.anna);
+        List<String> calls = new ArrayList<>();
+        List<CompletableFuture<Void>> stages = new ArrayList<>();
+        Supplier<CompletionStage<?>> accept = () -> {
+            calls.add("accept");
+            CompletableFuture<Void> stage = new CompletableFuture<>();
+            stages.add(stage);
+            return stage;
+        };
+        Supplier<CompletionStage<?>> decline = () -> {
+            calls.add("decline");
+            return null;
+        };
+        room.setNotice(new ChatNotice("Anna invites you.", List.of(new ChatAction.Run("Accept", accept),
+                new ChatAction.Run("Decline", decline))));
+        host.model.setOpenRoom(room);
+        ChatView view = laidOut(host.view());
+
+        action(view, "Accept").fire();
+        action(view, "Accept").fire();
+        action(view, "Decline").fire();
+        assertEquals(List.of("accept"), calls);
+        assertTrue(action(view, "Accept").isDisabled() && action(view, "Decline").isDisabled(), "a button is ready");
+
+        room.setNotice(new ChatNotice("Anna invites you. The invitation expires today.", List.of(
+                new ChatAction.Run("Accept", accept), new ChatAction.Run("Decline", decline))));
+        relayOut(view);
+        assertTrue(action(view, "Accept").isDisabled() && action(view, "Decline").isDisabled(),
+                "a button of the changed notice is ready");
+
+        Thread backend = new Thread(() -> stages.getFirst().completeExceptionally(new IllegalStateException("No")));
+        backend.start();
+        backend.join();
+        fxEvents();
+        assertFalse(action(view, "Accept").isDisabled() || action(view, "Decline").isDisabled(),
+                "a button still waits after the stage failed");
+
+        action(view, "Decline").fire();
+        assertEquals(List.of("accept", "decline"), calls);
+        assertFalse(action(view, "Accept").isDisabled(), "a stage that is none still runs");
+        action(view, "Accept").fire();
+        stages.getLast().complete(null);
+        assertFalse(action(view, "Decline").isDisabled(), "a button still waits after the stage completed");
+    }
+
+    @Test
+    @DisplayName("an action that throws hands its exception on, and the notice's buttons do not wait for it")
+    void throwingAction() {
+        ChatTestHost host = new ChatTestHost();
+        ChatRoom room = host.group("Birthday", host.anna);
+        room.setNotice(new ChatNotice("Anna invites you.", List.of(new ChatAction.Run("Accept", () -> {
+            throw new IllegalStateException("the backend is gone");
+        }))));
+        host.model.setOpenRoom(room);
+        ChatView view = laidOut(host.view());
+
+        IllegalStateException thrown = assertThrows(IllegalStateException.class, () -> action(view, "Accept").fire());
+        assertEquals("the backend is gone", thrown.getMessage());
+        assertFalse(action(view, "Accept").isDisabled(), "the button waits for an action that threw");
+    }
+
+    @Test
+    @DisplayName("Enter and the send button send nothing while the open room shows a notice")
+    void noSendBesideANotice() {
+        ChatTestHost host = new ChatTestHost();
+        ChatRoom room = host.group("Birthday", host.anna);
+        host.model.setOpenRoom(room);
+        ChatView view = laidOut(host.view());
+        List<String> sent = new ArrayList<>();
+        view.setOnSend((into, markdown) -> {
+            sent.add(markdown);
+            return CompletableFuture.completedFuture(null);
+        });
+        TextArea input = (TextArea) view.lookup(".chat-input-text");
+        input.setText("Thanks for the invitation");
+
+        room.setNotice(new ChatNotice("Anna invites you."));
+        Event.fireEvent(input, new KeyEvent(KeyEvent.KEY_PRESSED, "", "", KeyCode.ENTER, false, false, false, false));
+        ((Button) view.lookup(".chat-send")).fire();
+        assertEquals(List.of(), sent);
+        assertEquals("Thanks for the invitation", input.getText());
+
+        room.setNotice(null);
+        ((Button) view.lookup(".chat-send")).fire();
+        assertEquals(List.of("Thanks for the invitation"), sent);
     }
 
     // --- What the view shows -----------------------------------------------------------------------------------------

@@ -2,6 +2,7 @@ package org.karthu.fx.chat;
 
 import javafx.beans.InvalidationListener;
 import javafx.beans.WeakInvalidationListener;
+import javafx.beans.binding.BooleanBinding;
 import javafx.beans.property.ObjectProperty;
 import javafx.beans.property.ReadOnlyBooleanProperty;
 import javafx.beans.property.ReadOnlyBooleanWrapper;
@@ -244,8 +245,9 @@ import java.util.function.Function;
  * input's place: the host's text, centred, over a button per {@linkplain ChatAction action} the host offers, such as
  * an invitation's <i>Accept</i> and <i>Decline</i>, or only a text, such as why the reader no longer writes there.
  * Meanwhile the reader sends nothing into the room: the input with its paperclip is gone, a drop of files is refused
- * and <i>Share a file</i> is disabled; the reader still reads, saves and deletes. The buttons are disabled while the
- * connection is not there. The host sets the notice to null to give the input back, with the room's draft:
+ * and <i>Share a file</i> is disabled, Enter sends nothing; the reader still reads, saves and deletes. The buttons
+ * are disabled while the connection is not there, and all of them while the stage an action returned runs. The host
+ * sets the notice to null to give the input back, with the room's draft:
  * <pre>{@code
  * room.setNotice(new ChatNotice("Anna invites you to this room.", List.of(
  *         new ChatAction.Run("Accept", () -> backend.accept(room)),
@@ -258,7 +260,8 @@ import java.util.function.Function;
  * member line, the person's name, the host's state, such as <i>Invited until 17 Dec</i>, and a button per action the
  * host offers for the person, and under the rows a button per room action. Each button calls the host, after the
  * reader confirmed, gave a name or chose persons for an action that asks ({@link ChatAction}), and is disabled while
- * the connection is not there. The section follows the room's lists while the dialog is open:
+ * the connection is not there, and every action button of the dialog while the stage an action returned runs. The
+ * section follows the room's lists while the dialog is open:
  * <pre>{@code
  * room.getMemberLines().setAll(
  *         new ChatMemberLine(lena, "Creator", List.of()),
@@ -266,7 +269,7 @@ import java.util.function.Function;
  *                 new ChatAction.Run("Withdraw", () -> backend.withdraw(room, ben)))));
  * room.getRoomActions().setAll(
  *         new ChatAction.AskPersons("Invite", contacts, persons -> backend.invite(room, persons)),
- *         new ChatAction.Confirm("Leave room", "Leave Family?", () -> backend.leave(room)));
+ *         new ChatAction.Confirm("Leave room", "Leave Family?", true, () -> backend.leave(room)));
  * }</pre>
  *
  * <p>The view follows the model at once: the open room, the room's title, members and messages, every message's and
@@ -347,7 +350,8 @@ import java.util.function.Function;
  *       the classes of a {@link org.karthu.fx.dialog.CustomDialog}, holding the label {@code chat-persons-label}, the
  *       persons {@code chat-persons-list} in {@code chat-persons-scroll}, each a check box {@code chat-persons-choice},
  *       and the buttons {@code chat-persons-cancel} and {@code chat-persons-ok}; the dialogs of the other actions that
- *       ask are {@link org.karthu.fx.dialog.CustomDialog}s;</li>
+ *       ask are {@link org.karthu.fx.dialog.CustomDialog}s, the confirming button of a destructive
+ *       {@link ChatAction.Confirm} also {@code danger-button};</li>
  *   <li>{@code chat-avatar} an avatar, with {@code chat-avatar-1} to {@code chat-avatar-8} for a person's colour or
  *       {@code chat-avatar-group} for a group, holding {@code chat-avatar-circle}, {@code chat-initials} and
  *       {@code chat-avatar-icon}, the group symbol;</li>
@@ -428,7 +432,7 @@ public class ChatView extends StackPane {
     /** The open room's notice in the place of the input. */
     private final RoomNotice roomNotice = new RoomNotice(this);
     /** Runs the host's actions, and asks first for those that ask. */
-    private final ActionDialogs actionDialogs = new ActionDialogs(this);
+    private final ActionDialogs actionDialogs;
     /** Whether the open room has a notice, which keeps the reader from sending into it. */
     private final ReadOnlyBooleanWrapper noticed = new ReadOnlyBooleanWrapper(this, "noticed");
     /** The view's commands in the window's registry; null until they are registered. */
@@ -455,6 +459,7 @@ public class ChatView extends StackPane {
      */
     public ChatView(ChatModel model) {
         this.model = Objects.requireNonNull(model, "model");
+        actionDialogs = new ActionDialogs(model);
         older = new OlderMessages(this);
         getStyleClass().add("chat-view");
         noRoom.getStyleClass().add("chat-no-room");
@@ -1044,12 +1049,18 @@ public class ChatView extends StackPane {
     }
 
     /**
-     * Runs an action of the host's that the reader chose in the view, a button of the room's notice or of its settings'
-     * members section, or asks first, over the settings dialog while it shows, else over the view's window.
+     * Runs an action of the host's that the reader chose in the view from a set of buttons, the room's notice or its
+     * settings' actions, or asks first, over the settings dialog while it shows, else over the view's window; nothing
+     * while the set waits for an action's stage.
      */
-    void run(ChatAction action) {
+    void run(ChatAction action, ActionDialogs.Buttons buttons) {
         Stage dialog = settings.stage();
-        actionDialogs.run(action, dialog != null && dialog.isShowing() ? dialog : ChatFx.showingWindow(this));
+        actionDialogs.run(action, dialog != null && dialog.isShowing() ? dialog : ChatFx.showingWindow(this), buttons);
+    }
+
+    /** Whether a set of the view's buttons waits for the stage of one of its actions. */
+    BooleanBinding waiting(ActionDialogs.Buttons buttons) {
+        return actionDialogs.waiting(buttons);
     }
 
     /**

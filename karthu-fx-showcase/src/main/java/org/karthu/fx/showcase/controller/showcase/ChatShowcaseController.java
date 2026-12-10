@@ -135,7 +135,6 @@ public class ChatShowcaseController {
         view.setOnOpenLink(host::openLink);
         list.getNewRoomPersons().setAll(host.getOthers());
         list.setOnNewRoom(host::createRoom);
-        list.setOnRemoveFromList(host::removeFromList);
     }
 
     /** Registers the view's and the list's commands in the window's registry, the first time the page enters it. */

@@ -185,6 +185,15 @@ final class ChatTestHost {
         }
     }
 
+    /**
+     * Notes the call of an action, as a host's action that its backend answers at once: the call goes into the list,
+     * and the stage it returns is completed.
+     */
+    static CompletionStage<?> noted(List<String> calls, String call) {
+        calls.add(call);
+        return CompletableFuture.completedFuture(null);
+    }
+
     // --- Files -------------------------------------------------------------------------------------------------------
 
     /** A file the sender shares today at 09:00, as the host makes it from what its backend tells. */

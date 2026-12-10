@@ -16,7 +16,7 @@ import java.util.Objects;
  * }</pre>
  *
  * @param text    the notice's text, the host's words; may hold line breaks
- * @param actions the actions the host offers, in the order of their buttons; an immutable copy
+ * @param actions the actions the host offers, in the order of their buttons, empty for none; an immutable copy
  * @since 1.1.0-RC3
  */
 public record ChatNotice(String text, List<ChatAction> actions) {
@@ -25,7 +25,7 @@ public record ChatNotice(String text, List<ChatAction> actions) {
      * Creates a notice of a text and actions.
      *
      * @param text    the notice's text, the host's words; may hold line breaks
-     * @param actions the actions the host offers, in the order of their buttons; copied
+     * @param actions the actions the host offers, in the order of their buttons, empty for none; copied
      * @throws NullPointerException if the text, the actions or one of them is null
      * @since 1.1.0-RC3
      */

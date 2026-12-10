@@ -307,8 +307,6 @@ public final class ChatTexts {
     private final StringProperty newRoomTitleText = new SimpleStringProperty(this, "newRoomTitleText", "New room");
     private final StringProperty invitePersonsText = new SimpleStringProperty(this, "invitePersonsText", "Invite");
     private final StringProperty createRoomText = new SimpleStringProperty(this, "createRoomText", "Create");
-    private final StringProperty removeFromListText =
-            new SimpleStringProperty(this, "removeFromListText", "Remove from list");
 
     /**
      * Created by the {@link ChatModel}, which holds the texts of its components.
@@ -5267,36 +5265,5 @@ public final class ChatTexts {
      */
     public void setCreateRoomText(String text) {
         createRoomText.set(text);
-    }
-
-    /**
-     * The entry of the chat list's context menu for a room the host marks as ended, which asks the host to take the
-     * room out of the list, <i>Remove from list</i> by default.
-     *
-     * @return the property of the text
-     * @since 1.1.0-RC3
-     */
-    public StringProperty removeFromListTextProperty() {
-        return removeFromListText;
-    }
-
-    /**
-     * Returns the context menu entry Remove from list.
-     *
-     * @return the text
-     * @since 1.1.0-RC3
-     */
-    public String getRemoveFromListText() {
-        return removeFromListText.get();
-    }
-
-    /**
-     * Sets the context menu entry Remove from list.
-     *
-     * @param text the text
-     * @since 1.1.0-RC3
-     */
-    public void setRemoveFromListText(String text) {
-        removeFromListText.set(text);
     }
 }

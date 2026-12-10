@@ -45,7 +45,7 @@ public class ChatRoom {
     private final ObservableList<ChatFile> uploads = FXCollections.observableArrayList();
     private final ObservableList<ChatArrivingFile> arrivingFiles = FXCollections.observableArrayList();
     private final ObservableList<ChatFile> files = FXCollections.observableArrayList();
-    private final ObservableList<ChatLine> lines = FXCollections.observableArrayList();
+    private final ObservableList<ChatLine> lines = new NonNullList<>("lines");
     private final BooleanProperty hasOlder = new SimpleBooleanProperty(this, "hasOlder", false);
     private final IntegerProperty unreadCount = new SimpleIntegerProperty(this, "unreadCount", 0);
     private final ObjectProperty<ChatSaveMode> saveMode =
@@ -58,9 +58,9 @@ public class ChatRoom {
     private final ObjectProperty<Path> saveFolder = new SimpleObjectProperty<>(this, "saveFolder");
     private final StringProperty mark = new SimpleStringProperty(this, "mark");
     private final ObjectProperty<ChatNotice> notice = new SimpleObjectProperty<>(this, "notice");
-    private final ObservableList<ChatMemberLine> memberLines = FXCollections.observableArrayList();
-    private final ObservableList<ChatAction> roomActions = FXCollections.observableArrayList();
-    private final BooleanProperty ended = new SimpleBooleanProperty(this, "ended", false);
+    private final ObservableList<ChatMemberLine> memberLines = new NonNullList<>("member lines");
+    private final ObservableList<ChatAction> roomActions = new NonNullList<>("room actions");
+    private final ObservableList<ChatAction> listActions = new NonNullList<>("list actions");
 
     /**
      * Creates a room without members and messages, with nothing older and nothing unread.
@@ -217,7 +217,7 @@ public class ChatRoom {
      * until the messages around it are loaded. A line never counts as unread by itself: the
      * {@linkplain #unreadCountProperty() unread count} counts messages, and the line <i>New messages</i> stands above
      * a message. The host adds a line as its backend reports what happened, and may hold every line of the room at
-     * once. A change of the list shows at once.
+     * once. A change of the list shows at once. The list refuses a null line with a {@link NullPointerException}.
      *
      * @return the live list of the room's lines
      * @since 1.1.0-RC3
@@ -365,13 +365,13 @@ public class ChatRoom {
     }
 
     /**
-     * Returns the lines of the room's members section in its settings dialog: the members and the persons with an open
+     * Returns the lines of the members section in the room's settings dialog: the members and the persons with an open
      * invitation, each with the host's state, such as <i>Creator</i> or <i>Invited until 17 Dec</i>, and the actions
      * the host offers for the person, such as <i>Remove</i> or <i>Withdraw</i>, in the host's order. Empty, the
-     * default, for no members section. While the room has member lines or
-     * {@linkplain #getRoomActions() room actions}, the chat view's header shows the settings button, also without
-     * saving files. The host offers only what the reader may do, and changes the lines as its backend reports; a
-     * change shows at once, also in an open dialog.
+     * default, for no members section. While the room has member lines or {@linkplain #getRoomActions() room actions},
+     * the chat view's header shows the settings button, also without saving files. The host offers only what the
+     * reader may do, and changes the lines as its backend reports; a change shows at once, also in an open dialog. The
+     * list refuses a null line with a {@link NullPointerException}.
      *
      * @return the live list of the member lines
      * @since 1.1.0-RC3
@@ -382,9 +382,10 @@ public class ChatRoom {
 
     /**
      * Returns the actions the host offers for the room as a whole, such as <i>Invite</i>, <i>Rename</i>, <i>Delete
-     * room</i> or <i>Leave room</i>, which the members section of the room's settings dialog shows as buttons under the
-     * members, in the host's order. Empty by default. The host offers only what the reader may do; a change shows at
-     * once.
+     * room</i> or <i>Leave room</i>, which the room's settings dialog shows as buttons in a group of their own after
+     * the members, in the host's order. Empty, the default, for none. The host offers only what the reader may do; a
+     * change shows at once, also in an open dialog. The list refuses a null action with a
+     * {@link NullPointerException}.
      *
      * @return the live list of the room's actions
      * @since 1.1.0-RC3
@@ -394,35 +395,26 @@ public class ChatRoom {
     }
 
     /**
-     * Whether the room has ended for the reader, false by default, such as a room that was deleted or that the reader
-     * left or was removed from. The chat list then offers <i>Remove from list</i> in the room's context menu, which
-     * calls {@link ChatList#onRemoveFromListProperty() onRemoveFromList}. The host sets it as its backend reports.
+     * Returns the actions the host offers for the room in the {@link ChatList}'s context menu, after the list's own
+     * entries of the room's row, in the host's order, such as <i>Remove from list</i> for a room that has ended for the
+     * reader, deleted or left: the host forgets the room and takes it out of the model's rooms. Empty, the default,
+     * for none. Each is a menu entry with the action's text, which asks first in a dialog over the list's window for
+     * an action that asks; unlike the room's other actions, an entry stays enabled while the connection is not there,
+     * since the list's actions may be the reader's own. The host offers only what the reader may do; the menu shows
+     * the list as it is when it opens. The list refuses a null action with a {@link NullPointerException}.
+     * <pre>{@code
+     * room.getListActions().setAll(new ChatAction.Run("Remove from list", () -> {
+     *     backend.forget(room);
+     *     model.getRooms().remove(room);
+     *     return CompletableFuture.completedFuture(null);
+     * }));
+     * }</pre>
      *
-     * @return the property of whether the room has ended
+     * @return the live list of the room's actions in the chat list
      * @since 1.1.0-RC3
      */
-    public final BooleanProperty endedProperty() {
-        return ended;
-    }
-
-    /**
-     * Returns whether the room has ended for the reader.
-     *
-     * @return true when it has ended
-     * @since 1.1.0-RC3
-     */
-    public final boolean isEnded() {
-        return ended.get();
-    }
-
-    /**
-     * Sets whether the room has ended for the reader.
-     *
-     * @param ended true when it has ended
-     * @since 1.1.0-RC3
-     */
-    public final void setEnded(boolean ended) {
-        this.ended.set(ended);
+    public final ObservableList<ChatAction> getListActions() {
+        return listActions;
     }
 
     // --- Saving files ------------------------------------------------------------------------------------------------

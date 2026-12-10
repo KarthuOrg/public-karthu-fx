@@ -588,8 +588,8 @@ dependency.
   first, and `hasOlder` while there are more), the files the reader sends (`uploads`), the files
   another device uploads (`arrivingFiles`), every file of the room (`files`), the lines of its
   history (`lines`), its notice (`notice`) and mark (`mark`), its members section (`memberLines`,
-  `roomActions`), whether it has `ended`, and the unread count, which counts the messages by others
-  that were not deleted. A file (`ChatFile`) carries the state
+  `roomActions`), its actions in the list's context menu (`listActions`), and the unread count, which
+  counts the messages by others that were not deleted. A file (`ChatFile`) carries the state
   of its transfer (`ChatTransfer`: waiting, moving, waiting for the connection, done, cancelled or
   failed) and where this device saved it (`savedTo`); an arriving file (`ChatArrivingFile`) its
   sender, its size, when its upload was announced and the bytes arrived so far (`bytesArrived`), but
@@ -693,19 +693,26 @@ dependency.
   files, and the buttons are disabled while the connection is not there. Null gives the input back
   with its draft. A room's `mark`, the host's word for its state such as *Invitation* or *Removed*,
   shows after the title on its row of the list, and a screen reader says it after the title.
-- **Members, New room and Remove from list.** A room's `memberLines` (`ChatMemberLine`: a person,
-  the host's state such as *Creator* or *Invited until 17 Dec*, and the actions for the person) and
-  its `roomActions` show as a members section in the room's settings dialog, which the settings
-  button then opens also without `onSave`. Each action is a `ChatAction`: `Run` calls the host at
-  once, `Confirm` asks the host's question first, `AskName` asks a name (*Rename*) and `AskPersons`
-  persons to choose from those the host gives (*Invite*); every button is disabled while the
-  connection is not there, and the host offers only what the reader may do. The chat list offers
-  *New room* while the host sets `onNewRoom`: the last header button, *New room...* at the end of
-  every row's context menu and the command `<prefix>.new.room`, without a key, open a dialog that asks
-  the name, required, and the persons to invite from `getNewRoomPersons()`; *Create* hands both to the
-  host. A room the host marks `ended` gets *Remove from list* in its context menu while the host sets
-  `onRemoveFromList`, which hands the room to the host. The rooms' order and unread counts stay the
-  host's.
+- **Members, New room and the rooms' actions in the list.** A room's `memberLines`
+  (`ChatMemberLine`: a person, the host's state such as *Creator* or *Invited until 17 Dec*, and the
+  actions for the person) and its `roomActions` show in the room's settings dialog, which the
+  settings button then opens also without `onSave`. Each action is a `ChatAction`: `Run` calls the
+  host at once, `Confirm` asks the host's question first, its confirming button a danger button when
+  the host makes it destructive (*Delete room*, *Leave room*), `AskName` asks a name (*Rename*) and
+  `AskPersons` persons to choose from those the host gives, at least one (*Invite*); every button is
+  disabled while the connection is not there, and the host offers only what the reader may do. An
+  action returns a `CompletionStage`, as `onSend` does: while it runs, the buttons it was chosen
+  from wait, every button of the notice or every action button of the settings, so a second click
+  never calls the host twice; they come back once it completes, normally or failed. A room's
+  `listActions`, such as *Remove from list* for a room that ended for the reader, follow the list's
+  own entries in the room's context menu, and wait alike, but not for the connection. The chat list
+  offers *New room* while the host sets `onNewRoom`: the last header button, *New room...* at the
+  end of every row's context menu and the command `<prefix>.new.room`, without a key, open a dialog
+  that asks the name, required, and the persons to invite from `getNewRoomPersons()`; *Create* hands
+  both to the host. The rooms' order and unread counts stay the host's. A text the chat's new types
+  cannot do without (a line's, a notice's, an action's) refuses null; one they can do without (a
+  member line's state, an `AskName`'s start, a room's mark) takes null or blank for none. The lists
+  of lines, member lines and actions and the persons of a new room refuse a null element.
 - **The connection.** While the model's `connection` is not `CONNECTED` (reconnecting with the next
   try, not connected, waiting for the admin's confirmation, or stopped), a notice above the input
   says so with the reason, and the input is disabled, keeping what the reader typed. Sending files

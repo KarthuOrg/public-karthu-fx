@@ -301,13 +301,14 @@ final class ChatInput extends VBox {
 
     /**
      * Sends the input's text to the open room through the view's send handler, and shows the newest message, where the
-     * reader's will arrive. A blank text, and every text while no handler is set, goes nowhere.
+     * reader's will arrive. A blank text, and every text while no handler is set or the room shows a notice in the
+     * input's place, goes nowhere.
      */
     private void send() {
         BiFunction<ChatRoom, String, CompletionStage<?>> handler = view.getOnSend();
         ChatRoom room = shown;
         String written = trimmed(text.getText());
-        if (off.get() || handler == null || room == null || written.isEmpty()) {
+        if (off.get() || handler == null || room == null || written.isEmpty() || view.noticedProperty().get()) {
             return;
         }
         String markdown = codeMode.isSelected() ? fenced(written, language.getValue()) : written;

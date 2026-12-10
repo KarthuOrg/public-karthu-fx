@@ -17,15 +17,19 @@ import org.karthu.fx.command.CommandRegistry;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.CompletableFuture;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.karthu.fx.chat.ChatListFoldersTest.entries;
+import static org.karthu.fx.chat.ChatListFoldersTest.entry;
 import static org.karthu.fx.chat.ChatListFoldersTest.rightClick;
 import static org.karthu.fx.chat.ChatListTest.laidOut;
+import static org.karthu.fx.chat.ChatTestHost.noted;
 import static org.karthu.fx.chat.ChatTestHost.relayOut;
 import static org.karthu.fx.chat.ChatViewMembersTest.button;
 import static org.karthu.fx.chat.ChatViewMembersTest.buttonTexts;
@@ -34,10 +38,11 @@ import static org.karthu.fx.chat.ChatViewMembersTest.person;
 import static org.karthu.fx.chat.ChatViewMembersTest.persons;
 
 /**
- * <i>New room</i> and <i>Remove from list</i> of the chat list, through its public interface, driven by a small test
- * host in a themed scene that is never shown: the button, the context menu's entry and the command that open the
- * dialog for a new room's name and the persons to invite, which the list builds without showing it, and the entry for
- * a room the host marks as ended. The tests run on the JavaFX thread, as the host drives the list there.
+ * <i>New room</i> and the rooms' actions of the chat list, through its public interface, driven by a small test host
+ * in a themed scene that is never shown: the button, the context menus' entry and the command that open the dialog for
+ * a new room's name and the persons to invite, which the list builds without showing it, and the host's actions for a
+ * room in its context menu, such as <i>Remove from list</i>. The tests run on the JavaFX thread, as the host drives
+ * the list there.
  */
 @ExtendWith(OnFxThread.class)
 class ChatListNewRoomTest {
@@ -121,30 +126,62 @@ class ChatListNewRoomTest {
     }
 
     @Test
-    @DisplayName("Remove from list shows in the context menu of a room the host marks as ended, while the host offers"
-            + " it, and hands the host the room")
-    void removeFromList() {
+    @DisplayName("a room's context menu offers the host's actions for it in the list after the list's own entries,"
+            + " such as Remove from list, each calling the host, after a question for one that asks; they wait while"
+            + " the stage of one runs, and not for the connection")
+    void listActions() {
         ChatTestHost host = new ChatTestHost();
-        ChatRoom anna = host.direct(host.anna);
+        host.direct(host.anna);
         ChatRoom family = host.group("Family", host.anna, host.ben);
         ChatList list = laidOut(new ChatList(host.model));
-        List<ChatRoom> removed = new ArrayList<>();
+        List<String> calls = new ArrayList<>();
+        CompletableFuture<Void> removing = new CompletableFuture<>();
 
-        family.setEnded(true);
-        assertFalse(entries(rightClick(list, "Family").getItems()).contains("Remove from list"),
-                "Remove from list without the handler");
-
-        list.setOnRemoveFromList(removed::add);
+        List<String> before = entries(rightClick(list, "Family").getItems());
+        family.getListActions().setAll(
+                new ChatAction.Run("Remove from list", () -> {
+                    calls.add("remove family");
+                    return removing;
+                }),
+                new ChatAction.Confirm("Forget", "Forget Family on this device?", true,
+                        () -> noted(calls, "forget family")));
+        List<String> entries = entries(rightClick(list, "Family").getItems());
+        assertEquals(before, entries.subList(0, before.size()), "the list's own entries changed");
+        assertEquals(List.of("", "Remove from list", "Forget"), entries.subList(before.size(), entries.size()));
         assertFalse(entries(rightClick(list, "Anna").getItems()).contains("Remove from list"),
-                "Remove from list for a room that has not ended");
-        ContextMenu menu = rightClick(list, "Family");
-        MenuItem remove = menu.getItems().stream()
-                .filter(item -> "Remove from list".equals(item.getText()))
-                .findFirst()
-                .orElseThrow(() -> new AssertionError("no Remove from list in " + entries(menu.getItems())));
+                "the actions of another room");
+
+        host.model.setConnection(ChatConnection.notConnected());
+        MenuItem remove = entry(rightClick(list, "Family").getItems(), "Remove from list");
+        assertFalse(remove.isDisable(), "Remove from list waits for the connection");
         remove.fire();
-        assertEquals(List.of(family), removed);
-        assertFalse(removed.contains(anna));
+        assertEquals(List.of("remove family"), calls);
+        ContextMenu waiting = rightClick(list, "Family");
+        assertTrue(entry(waiting.getItems(), "Remove from list").isDisable(), "an entry is ready while one runs");
+        assertTrue(entry(waiting.getItems(), "Forget").isDisable(), "an entry is ready while one runs");
+        entry(waiting.getItems(), "Remove from list").fire();
+        assertEquals(List.of("remove family"), calls);
+
+        removing.complete(null);
+        entry(rightClick(list, "Family").getItems(), "Forget").fire();
+        Scene asked = laidOutScene(list.actionDialog());
+        assertEquals(List.of("Cancel", "Forget"), buttonTexts(asked));
+        assertTrue(button(asked, "Forget").getStyleClass().contains("danger-button"), "not a danger button");
+        button(asked, "Forget").fire();
+        assertEquals(List.of("remove family", "forget family"), calls);
+        assertNull(list.actionDialog(), "the question stays");
+    }
+
+    @Test
+    @DisplayName("the persons of a new room refuse a null and stay as they were")
+    void newRoomPersonsRefuseNull() {
+        ChatTestHost host = new ChatTestHost();
+        ChatList list = new ChatList(host.model);
+        list.getNewRoomPersons().setAll(host.anna);
+
+        assertThrows(NullPointerException.class, () -> list.getNewRoomPersons().add(null));
+        assertThrows(NullPointerException.class, () -> list.getNewRoomPersons().setAll(host.ben, null));
+        assertEquals(List.of(host.anna), list.getNewRoomPersons());
     }
 
     @Test

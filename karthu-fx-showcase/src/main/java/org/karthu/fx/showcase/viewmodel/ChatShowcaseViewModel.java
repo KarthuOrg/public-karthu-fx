@@ -54,6 +54,8 @@ public class ChatShowcaseViewModel {
 
     /** How long the backend takes to take a message. */
     private static final Duration SENDING = Duration.ofMillis(600);
+    /** How long the backend takes for what the reader does in a room besides writing, such as accepting or leaving. */
+    private static final Duration ANSWERING = Duration.ofMillis(500);
 
     /** How long the backend waits between two tries to connect, and why it lost the connection. */
     private static final Duration RECONNECT_PAUSE = Duration.ofSeconds(30);
@@ -161,7 +163,7 @@ public class ChatShowcaseViewModel {
         invite(sample.invitation());
         sample.removed().setNotice(new ChatNotice("Carl removed you from this room. You can still read what was"
                 + " written, but you cannot write here any more."));
-        sample.removed().setEnded(true);
+        offerRemoveFromList(sample.removed());
         // The groups the reader is in show their members; the reader manages those the reader made.
         for (ChatRoom room : model.getRooms()) {
             if (room.getKind() == ChatRoomKind.GROUP && room.getNotice() == null) {
@@ -279,12 +281,25 @@ public class ChatShowcaseViewModel {
 
     /**
      * Gives the room the reader is invited to its notice: Ben's invitation with <i>Accept</i> and <i>Decline</i>, which
-     * the backend answers, as a host's backend does, by changing the room.
+     * the backend answers after a moment, as a host's backend does, by changing the room.
      */
     private void invite(ChatRoom room) {
         room.setNotice(new ChatNotice("Ben invites you to this room. Accept to read and write here.", List.of(
-                new ChatAction.Run("Accept", () -> accept(room)),
-                new ChatAction.Run("Decline", () -> decline(room)))));
+                new ChatAction.Run("Accept", () -> answer(() -> accept(room))),
+                new ChatAction.Run("Decline", () -> answer(() -> decline(room))))));
+    }
+
+    /**
+     * Has the backend do what the reader chose in a room after a moment, as a server answers: the stage completes once
+     * it is done, and the chat's buttons wait until then.
+     */
+    private CompletionStage<Void> answer(Runnable step) {
+        CompletableFuture<Void> done = new CompletableFuture<>();
+        later(ANSWERING, () -> {
+            step.run();
+            done.complete(null);
+        });
+        return done;
     }
 
     /** The reader accepted the invitation: the room loses its mark and notice and says that the reader joined. */
@@ -300,7 +315,7 @@ public class ChatShowcaseViewModel {
     private void decline(ChatRoom room) {
         room.setMark("Declined");
         room.setNotice(new ChatNotice("You declined Ben's invitation."));
-        room.setEnded(true);
+        offerRemoveFromList(room);
         log("Declined the invitation to " + room.getTitle());
     }
 
@@ -343,13 +358,14 @@ public class ChatShowcaseViewModel {
         for (ChatPerson member : room.getMembers()) {
             List<ChatAction> actions = mine && member != me
                     ? List.of(new ChatAction.Confirm("Remove", "Remove " + member.getDisplayName() + " from "
-                            + room.getTitle() + "?", () -> removeMember(room, member)))
+                            + room.getTitle() + "?", () -> answer(() -> removeMember(room, member))))
                     : List.of();
             lines.add(new ChatMemberLine(member, member == creator ? "Creator" : "Member", actions));
         }
         invitationsOf(room).forEach((person, until) -> lines.add(new ChatMemberLine(person,
                 "Invited until " + DAY.format(until),
-                mine ? List.of(new ChatAction.Run("Withdraw", () -> withdraw(room, person))) : List.of())));
+                mine ? List.of(new ChatAction.Run("Withdraw", () -> answer(() -> withdraw(room, person))))
+                        : List.of())));
         room.getMemberLines().setAll(lines);
         List<ChatAction> actions = new ArrayList<>();
         if (mine) {
@@ -357,15 +373,17 @@ public class ChatShowcaseViewModel {
                     .filter(person -> !room.getMembers().contains(person) && !invitationsOf(room).containsKey(person))
                     .toList();
             if (!invitable.isEmpty()) {
-                actions.add(new ChatAction.AskPersons("Invite", invitable, persons -> invite(room, persons)));
+                actions.add(new ChatAction.AskPersons("Invite", invitable,
+                        persons -> answer(() -> invite(room, persons))));
             }
-            actions.add(new ChatAction.AskName("Rename", room.getTitle(), name -> rename(room, name)));
+            actions.add(new ChatAction.AskName("Rename", room.getTitle(), name -> answer(() -> rename(room, name))));
             actions.add(new ChatAction.Confirm("Delete room", "Delete " + room.getTitle()
-                    + " for everyone? Nobody can write in it afterwards.",
-                    () -> end(room, "Deleted", "You deleted this room.")));
+                    + " for everyone? Nobody can write in it afterwards.", true,
+                    () -> answer(() -> end(room, "Deleted", "You deleted this room."))));
         } else {
             actions.add(new ChatAction.Confirm("Leave room", "Leave " + room.getTitle()
-                    + "? You will no longer get its messages.", () -> end(room, "Left", "You left this room.")));
+                    + "? You will no longer get its messages.", true,
+                    () -> answer(() -> end(room, "Left", "You left this room."))));
         }
         room.getRoomActions().setAll(actions);
     }
@@ -402,7 +420,7 @@ public class ChatShowcaseViewModel {
 
     /** The room ended for the reader: deleted or left. It keeps what was written and offers Remove from list. */
     private void end(ChatRoom room, String mark, String notice) {
-        room.setEnded(true);
+        offerRemoveFromList(room);
         room.setMark(mark);
         room.setNotice(new ChatNotice(notice));
         room.getMemberLines().clear();
@@ -435,12 +453,19 @@ public class ChatShowcaseViewModel {
         log("Made the room " + name + (persons.isEmpty() ? "" : ", invited " + names(persons)));
     }
 
+    /** A room that ended for the reader offers Remove from list in the chat list's context menu. */
+    private void offerRemoveFromList(ChatRoom room) {
+        room.getListActions().setAll(new ChatAction.Run("Remove from list", () -> {
+            removeFromList(room);
+            return CompletableFuture.completedFuture(null);
+        }));
+    }
+
     /**
-     * Takes an ended room out of the list, as the chat list's Remove from list asks, and closes it while it is open.
-     *
-     * @param room the ended room
+     * Takes an ended room out of the list, as its Remove from list asks: the host forgets it on this device at once,
+     * and closes it while it is open.
      */
-    public void removeFromList(ChatRoom room) {
+    private void removeFromList(ChatRoom room) {
         if (model.getOpenRoom() == room) {
             model.setOpenRoom(null);
         }

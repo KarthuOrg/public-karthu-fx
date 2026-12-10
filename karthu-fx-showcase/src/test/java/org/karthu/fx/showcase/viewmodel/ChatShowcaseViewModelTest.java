@@ -31,6 +31,7 @@ import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Set;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CompletionStage;
 import java.util.concurrent.ExecutionException;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -285,7 +286,11 @@ class ChatShowcaseViewModelTest {
         }
 
         int lines = birthday.getLines().size();
-        run(birthday.getNotice(), "Accept");
+        CompletionStage<?> accepting = run(birthday.getNotice(), "Accept");
+        assertFalse(accepting.toCompletableFuture().isDone(), "the backend answers at once");
+        assertEquals("Invitation", birthday.getMark(), "the room changed before the backend answered");
+        host.advance(Duration.ofSeconds(1));
+        assertTrue(accepting.toCompletableFuture().isDone(), "the stage of Accept runs on");
         assertNull(birthday.getMark());
         assertNull(birthday.getNotice(), "the input comes back");
         assertEquals(lines + 1, birthday.getLines().size(), "a line says that the reader joined");
@@ -295,8 +300,10 @@ class ChatShowcaseViewModelTest {
         ChatShowcaseViewModel declining = new ChatShowcaseViewModel(START);
         ChatRoom declined = room(declining, "birthday");
         run(declined.getNotice(), "Decline");
+        declining.advance(Duration.ofSeconds(1));
         assertEquals("Declined", declined.getMark());
         assertEquals(List.of(), declined.getNotice().actions());
+        assertEquals(List.of("Remove from list"), texts(declined.getListActions()));
     }
 
     @Test
@@ -321,24 +328,35 @@ class ChatShowcaseViewModelTest {
         assertTrue(climbing.getMemberLines().stream().anyMatch(line -> line(line).equals("ben Creator []")),
                 "Ben made the climbing club");
         assertEquals(List.of("Leave room"), texts(climbing.getRoomActions()));
+        assertTrue(((ChatAction.Confirm) climbing.getRoomActions().getFirst()).destructive(), "Leave room is not"
+                + " destructive");
+        assertTrue(((ChatAction.Confirm) family.getRoomActions().getLast()).destructive(), "Delete room is not"
+                + " destructive");
+        assertFalse(((ChatAction.Confirm) family.getMemberLines().get(1).actions().getFirst()).destructive(),
+                "Remove is destructive");
 
-        ((ChatAction.Confirm) family.getMemberLines().get(1).actions().getFirst()).action().run();
+        ((ChatAction.Confirm) family.getMemberLines().get(1).actions().getFirst()).action().get();
+        host.advance(Duration.ofSeconds(1));
         assertFalse(family.getMembers().contains(host.getOthers().getFirst()), "Anna is still a member");
         assertEquals("Lena removed Anna", family.getLines().getLast().getText());
-        ((ChatAction.AskPersons) family.getRoomActions().getFirst()).action().accept(List.of(host.getOthers().get(1)));
+        ((ChatAction.AskPersons) family.getRoomActions().getFirst()).action().apply(List.of(host.getOthers().get(1)));
+        host.advance(Duration.ofSeconds(1));
         assertTrue(family.getMemberLines().stream().anyMatch(line -> line(line).startsWith("ben Invited until")),
                 "Ben is not invited");
         ((ChatAction.AskName) family.getRoomActions().stream().filter(action -> action.text().equals("Rename"))
-                .findFirst().orElseThrow()).action().accept("The Kellers");
+                .findFirst().orElseThrow()).action().apply("The Kellers");
+        host.advance(Duration.ofSeconds(1));
         assertEquals("The Kellers", family.getTitle());
 
-        ((ChatAction.Confirm) climbing.getRoomActions().getFirst()).action().run();
-        assertTrue(climbing.isEnded());
+        assertEquals(List.of(), climbing.getListActions(), "Remove from list for a room the reader is in");
+        ((ChatAction.Confirm) climbing.getRoomActions().getFirst()).action().get();
+        host.advance(Duration.ofSeconds(1));
+        assertEquals(List.of("Remove from list"), texts(climbing.getListActions()));
         assertEquals("Left", climbing.getMark());
         assertNotNull(climbing.getNotice());
         assertEquals(List.of(), climbing.getMemberLines());
         model.setOpenRoom(climbing);
-        host.removeFromList(climbing);
+        ((ChatAction.Run) climbing.getListActions().getFirst()).action().get();
         assertFalse(model.getRooms().contains(climbing));
         assertNull(model.getOpenRoom(), "the host closes the room it removes");
         assertTrue(host.getLog().get(0).endsWith("Removed Climbing club from the list"), host.getLog().get(0));
@@ -353,7 +371,8 @@ class ChatShowcaseViewModelTest {
                 .toList());
         assertEquals(List.of("Lena made the room", "Lena invited Anna, Dora"),
                 ski.getLines().stream().map(ChatLine::getText).toList());
-        assertTrue(room(host, "books").isEnded(), "the room the reader was removed from has ended");
+        assertEquals(List.of("Remove from list"), texts(room(host, "books").getListActions()),
+                "the room the reader was removed from offers no Remove from list");
     }
 
     /** A member line as text: the person's id, the state and the actions' texts. */
@@ -365,14 +384,14 @@ class ChatShowcaseViewModelTest {
         return actions.stream().map(ChatAction::text).toList();
     }
 
-    /** Chooses an action of a notice, as its button does. */
-    private static void run(ChatNotice notice, String text) {
-        notice.actions().stream()
+    /** Chooses an action of a notice, as its button does, and returns the stage of the backend's answer. */
+    private static CompletionStage<?> run(ChatNotice notice, String text) {
+        return notice.actions().stream()
                 .filter(action -> action.text().equals(text))
                 .map(ChatAction.Run.class::cast)
                 .findFirst()
                 .orElseThrow(() -> new AssertionError("no action " + text))
-                .action().run();
+                .action().get();
     }
 
     @Test

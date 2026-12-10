@@ -9,6 +9,9 @@ import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CompletionStage;
+import java.util.function.Supplier;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -388,5 +391,56 @@ class ChatModelTest {
         assertThrows(NullPointerException.class, () -> new ChatLayout.Room(null));
         assertThrows(NullPointerException.class, () -> new ChatLayout.Folder(null, true, List.of()));
         assertThrows(NullPointerException.class, () -> new ChatLayout.Folder("School", true, null));
+    }
+
+    @Test
+    @DisplayName("an action, a notice, a member line and a line refuse what they cannot do without; a text they can do"
+            + " without takes null or blank for none, kept as empty; Confirm is not destructive unless the host says so")
+    void roomStateValues() {
+        ChatPerson anna = new ChatPerson("anna", "Anna", null);
+        Supplier<CompletionStage<?>> nothing = () -> CompletableFuture.completedFuture(null);
+
+        assertThrows(NullPointerException.class, () -> new ChatAction.Run(null, nothing));
+        assertThrows(NullPointerException.class, () -> new ChatAction.Run("Accept", null));
+        assertThrows(NullPointerException.class, () -> new ChatAction.Confirm("Leave room", null, nothing));
+        assertThrows(NullPointerException.class, () -> new ChatAction.AskName("Rename", "Family", null));
+        assertThrows(IllegalArgumentException.class,
+                () -> new ChatAction.AskPersons("Invite", List.of(), persons -> null));
+        assertThrows(NullPointerException.class,
+                () -> new ChatAction.AskPersons("Invite", Arrays.asList(anna, null), persons -> null));
+        assertThrows(NullPointerException.class, () -> new ChatNotice(null));
+        assertThrows(NullPointerException.class, () -> new ChatNotice("Invited", Arrays.asList((ChatAction) null)));
+        assertThrows(NullPointerException.class, () -> new ChatMemberLine(null, "Member", List.of()));
+        assertThrows(NullPointerException.class, () -> new ChatLine(NOON, null));
+
+        assertFalse(new ChatAction.Confirm("Leave room", "Leave?", nothing).destructive());
+        assertTrue(new ChatAction.Confirm("Delete room", "Delete?", true, nothing).destructive());
+        assertEquals("", new ChatAction.AskName("Rename", null, name -> null).name());
+        assertEquals("", new ChatAction.AskName("Rename", "  ", name -> null).name());
+        assertEquals("Family", new ChatAction.AskName("Rename", "Family", name -> null).name());
+        assertEquals("", new ChatMemberLine(anna, null, List.of()).state());
+        assertEquals("", new ChatMemberLine(anna, " ", List.of()).state());
+
+        ChatLine line = new ChatLine(NOON, "Anna joined");
+        assertThrows(NullPointerException.class, () -> line.setText(null));
+        assertEquals("Anna joined", line.getText());
+    }
+
+    @Test
+    @DisplayName("a room's lines, member lines and actions refuse a null element and stay as they were")
+    void roomStateListsRefuseNull() {
+        ChatRoom room = new ChatRoom("family", ChatRoomKind.GROUP, "Family");
+        ChatLine joined = new ChatLine(NOON, "Anna joined");
+        room.getLines().add(joined);
+
+        assertThrows(NullPointerException.class, () -> room.getLines().add(null));
+        assertThrows(NullPointerException.class, () -> room.getLines().setAll(new ChatLine(NOON, "Ben joined"), null));
+        assertThrows(NullPointerException.class, () -> room.getLines().addAll(0, Arrays.asList(joined, null)));
+        assertThrows(NullPointerException.class, () -> room.getLines().set(0, null));
+        assertEquals(List.of(joined), room.getLines());
+        assertThrows(NullPointerException.class, () -> room.getMemberLines().add(null));
+        assertThrows(NullPointerException.class, () -> room.getRoomActions().add(null));
+        assertEquals(List.of(), room.getMemberLines());
+        assertEquals(List.of(), room.getRoomActions());
     }
 }

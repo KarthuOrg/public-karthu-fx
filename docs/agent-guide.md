@@ -176,8 +176,13 @@ Keep these; most mistakes come from breaking one of them.
     (`ChatMemberLine`: the person, the state, the actions) and `roomActions` with only what the
     reader may do, and change them as the backend reports. Set the chat list's `onNewRoom` and its
     `getNewRoomPersons()` to offer *New room*: create the room in the backend and add it to the
-    model's rooms. Set a room's `ended` and the list's `onRemoveFromList` to offer *Remove from
-    list*: forget the room and take it out of the model's rooms.
+    model's rooms. Give a room that ended for the reader a `listActions` entry *Remove from list*,
+    which forgets the room and takes it out of the model's rooms.
+29. **A chat action returns the stage of its doing.** Every `ChatAction` hands the backend's
+    `CompletionStage` back, as `onSend` does: the buttons it was chosen from wait until it
+    completes, so a second click never calls the backend twice. Show the outcome, a refusal too,
+    in the model. Make `Confirm` destructive for what cannot be undone, such as *Delete room* or
+    *Leave room*.
 
 ## 3. Which component for what
 
@@ -913,34 +918,47 @@ family.getMemberLines().setAll(
 family.getRoomActions().setAll(
         new ChatAction.AskPersons("Invite", List.of(ben), persons -> backend.invite(family, persons)),
         new ChatAction.AskName("Rename", family.getTitle(), name -> backend.rename(family, name)),
-        new ChatAction.Confirm("Delete room", "Delete Family for everyone?",
+        new ChatAction.Confirm("Delete room", "Delete Family for everyone?", true,
                 () -> backend.deleteRoom(family)));
 model.getRooms().add(family);
 list.getNewRoomPersons().setAll(anna, ben);
 list.setOnNewRoom((name, persons) -> backend.createRoom(name, persons));
-list.setOnRemoveFromList(room -> {
-    backend.forget(room);
-    model.getRooms().remove(room);
-});
+
+ChatRoom climbing = new ChatRoom("room-40", ChatRoomKind.GROUP, "Climbing");
+climbing.setMark("Left");
+climbing.setNotice(new ChatNotice("You left this room."));
+climbing.getListActions().setAll(new ChatAction.Run("Remove from list", () -> {
+    model.getRooms().remove(climbing);
+    return backend.forget(climbing);
+}));
+model.getRooms().add(climbing);
 ```
 
 - From 1.1.0-RC3 on. The texts are the application's, in its language: the chat words nothing of a
   room's state. The mark shows after the room's title in the list, the notice in the input's place
   while the room is open, with a button per action; offer only the actions the reader may take.
+- Every action returns the backend's `CompletionStage`, which may complete on any thread: the
+  notice's buttons, the settings' action buttons or the room's entries in the list wait until it
+  completes, normally or failed. The chat shows nothing of the outcome.
 - The backend answers an action through the model: once the reader accepted, it sets the room's
   `mark` and `notice` to null, which gives the input back; for a room the reader no longer writes
   in, it sets a notice without actions, such as *Anna removed you on 12 Dec.*, and a mark such as
-  *Removed*.
+  *Removed*. A refusal shows in the model too, such as a line of the room.
 - Put what happened in the room besides the messages into its `lines`, such as *Anna joined*: the
   view shows each between the messages by its time. A line is never unread, so leave lines out of
   the room's `unreadCount`.
 - The member lines and the room's actions show in the room's settings dialog, whose button the
-  header then shows also without `onSave`. `Confirm` asks first, `AskName` asks a name and
-  `AskPersons` persons, each in a small dialog of the view's; the backend answers through the
-  model, such as a member line taken out after *Remove*.
+  header then shows also without `onSave`. `Confirm` asks first, its confirming button in the
+  danger colour when it is destructive, `AskName` asks a name and `AskPersons` persons, at least
+  one to offer, each in a small dialog of the view's; the backend answers through the model, such
+  as a member line taken out after *Remove*.
 - *New room* shows in the chat list while `onNewRoom` is set: a header button, an entry of every
   row's context menu and the command `chats.new.room`, without a key, which `registerCommands`
-  adds. *Remove from list* shows for a room whose `ended` is true while `onRemoveFromList` is set.
+  adds. A room's `listActions`, such as *Remove from list* for a room that ended for the reader,
+  follow the list's own entries in its context menu.
+- Texts the chat cannot do without, such as a line's or a notice's, refuse null; those it can do
+  without, such as a member line's state or a room's mark, take null or blank for none. The rooms'
+  lists of lines, member lines and actions and the persons of a new room refuse a null element.
 
 ### Controls
 
@@ -1065,4 +1083,5 @@ new SettingsDialog.Builder()
   `readerReturns()` is called when the window comes back with a room open, before marking it read,
   the layout and the rooms' save settings are stored and set again at start, the chat list's
   tab shows the sum of the rooms' unread counts, a room's notice, member lines and room actions
-  offer only the actions the reader may take, and a room that ended for the reader has `ended` set.
+  offer only the actions the reader may take, each returning the backend's stage, and a room that
+  ended for the reader offers *Remove from list* among its `listActions`.

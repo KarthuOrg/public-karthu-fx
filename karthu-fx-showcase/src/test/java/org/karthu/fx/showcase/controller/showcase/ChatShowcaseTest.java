@@ -125,7 +125,6 @@ class ChatShowcaseTest {
         BorderPane window = assertInstanceOf(BorderPane.class, root.lookup("#exampleWindow"));
         ChatList list = (ChatList) ((SideBar) window.getLeft()).getTabs().getFirst().getContent();
         assertNotNull(list.getOnNewRoom(), "onNewRoom");
-        assertNotNull(list.getOnRemoveFromList(), "onRemoveFromList");
         assertEquals(6, list.getNewRoomPersons().size(), "the others as the persons of a new room");
 
         view.getOnOpenLink().accept("https://example.org/plan");

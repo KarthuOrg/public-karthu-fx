@@ -6,7 +6,6 @@ import javafx.beans.property.IntegerProperty;
 import javafx.beans.property.ObjectProperty;
 import javafx.beans.property.SimpleIntegerProperty;
 import javafx.beans.property.SimpleObjectProperty;
-import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 import javafx.scene.Node;
 import javafx.scene.control.Button;
@@ -34,7 +33,6 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.function.BiConsumer;
-import java.util.function.Consumer;
 import java.util.function.Function;
 
 /**
@@ -114,13 +112,14 @@ import java.util.function.Function;
  * the name in a {@link org.karthu.fx.dialog.CustomDialog} over the list's window; a name of whitespace only changes
  * nothing.
  *
- * <p><b>New room and Remove from list.</b> While the host offers {@linkplain #onNewRoomProperty() onNewRoom}, the
+ * <p><b>New room and the rooms' actions.</b> While the host offers {@linkplain #onNewRoomProperty() onNewRoom}, the
  * last header button <i>New room</i>, the entry <i>New room...</i> at the end of every row's context menu and the
  * command <i>New room</i> open a small dialog that asks for the new room's name, required, and the persons to invite,
  * from the {@linkplain #getNewRoomPersons() persons the host gives}; <i>Create</i> hands both to the host, which makes
- * the room and puts it into the model. While the host offers {@linkplain #onRemoveFromListProperty() onRemoveFromList},
- * the context menu of a room the host marks as {@linkplain ChatRoom#endedProperty() ended} offers <i>Remove from
- * list</i>, which hands the room to the host. The order of the rooms and their unread counts stay the host's.
+ * the room and puts it into the model. A room's context menu offers the {@linkplain ChatRoom#getListActions() actions
+ * the host gives for it in the list} after the list's own entries, such as <i>Remove from list</i> for a room that has
+ * ended for the reader, each calling the host, after a question for an action that asks; they wait while the stage of
+ * one of them runs. The order of the rooms and their unread counts stay the host's.
  *
  * <p><b>The search</b> above the rows narrows them by the rooms' titles and the folders' names, by karthu-fx's search
  * rule (see {@link NavigationTree}), and marks the match in each; a folder whose name matches keeps its whole content.
@@ -225,9 +224,7 @@ public class ChatList extends VBox implements SideBarContent {
     private final List<Node> headerButtons;
     private final ObjectProperty<BiConsumer<String, List<ChatPerson>>> onNewRoom =
             new SimpleObjectProperty<>(this, "onNewRoom");
-    private final ObservableList<ChatPerson> newRoomPersons = FXCollections.observableArrayList();
-    private final ObjectProperty<Consumer<ChatRoom>> onRemoveFromList =
-            new SimpleObjectProperty<>(this, "onRemoveFromList");
+    private final ObservableList<ChatPerson> newRoomPersons = new NonNullList<>("persons of a new room");
     /** Whether the list's command is in the window's registry. */
     private boolean commandsRegistered;
 
@@ -372,7 +369,15 @@ public class ChatList extends VBox implements SideBarContent {
         return actions.newRoomDialog();
     }
 
-    // --- New room and Remove from list -------------------------------------------------------------------------------
+    /**
+     * The window of the dialog a room's action in the list asks at the moment, null while none: the tests' seam, since
+     * they show no window.
+     */
+    Stage actionDialog() {
+        return actions.actionDialog();
+    }
+
+    // --- New room ----------------------------------------------------------------------------------------------------
 
     /**
      * The handler of <i>New room</i>, null, the default, while the host offers none: it gets the name the reader gave,
@@ -417,51 +422,13 @@ public class ChatList extends VBox implements SideBarContent {
     /**
      * Returns the persons the dialog of <i>New room</i> offers to invite, in the host's order, such as the reader's
      * contacts; empty, the default, for a dialog that asks for the name alone. The dialog takes them as they are when
-     * it opens.
+     * it opens. The list refuses a null person with a {@link NullPointerException}.
      *
      * @return the live list of the persons to invite
      * @since 1.1.0-RC3
      */
     public final ObservableList<ChatPerson> getNewRoomPersons() {
         return newRoomPersons;
-    }
-
-    /**
-     * The handler of <i>Remove from list</i>, null, the default, while the host offers none. While it is set, the
-     * context menu of a room the host marks as {@linkplain ChatRoom#endedProperty() ended} offers <i>Remove from
-     * list</i>, which hands the room to the handler; the host forgets the room and takes it out of the model's rooms.
-     * <pre>{@code
-     * list.setOnRemoveFromList(room -> {
-     *     backend.forget(room);
-     *     model.getRooms().remove(room);
-     * });
-     * }</pre>
-     *
-     * @return the property of the handler
-     * @since 1.1.0-RC3
-     */
-    public final ObjectProperty<Consumer<ChatRoom>> onRemoveFromListProperty() {
-        return onRemoveFromList;
-    }
-
-    /**
-     * Returns the handler of <i>Remove from list</i>.
-     *
-     * @return the handler, null for none
-     * @since 1.1.0-RC3
-     */
-    public final Consumer<ChatRoom> getOnRemoveFromList() {
-        return onRemoveFromList.get();
-    }
-
-    /**
-     * Sets the handler of <i>Remove from list</i>, null for none.
-     *
-     * @param handler gets the ended room the reader removes from the list
-     * @since 1.1.0-RC3
-     */
-    public final void setOnRemoveFromList(Consumer<ChatRoom> handler) {
-        onRemoveFromList.set(handler);
     }
 
     /** The tree inside, whose search field's highlight marks in a row's title what matches the search. */

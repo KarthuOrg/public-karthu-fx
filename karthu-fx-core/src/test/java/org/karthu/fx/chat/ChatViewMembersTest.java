@@ -15,6 +15,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.CompletableFuture;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -22,6 +23,7 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.karthu.fx.chat.ChatTestHost.laidOut;
+import static org.karthu.fx.chat.ChatTestHost.noted;
 import static org.karthu.fx.chat.ChatTestHost.relayOut;
 import static org.karthu.fx.chat.ChatTestHost.shown;
 import static org.karthu.fx.chat.ChatViewSettingsTest.dialog;
@@ -52,9 +54,9 @@ class ChatViewMembersTest {
         room.getMemberLines().addAll(
                 new ChatMemberLine(host.me, "Creator", List.of()),
                 new ChatMemberLine(host.anna, "Member",
-                        List.of(new ChatAction.Run("Remove", () -> calls.add("remove anna")))),
+                        List.of(new ChatAction.Run("Remove", () -> noted(calls, "remove anna")))),
                 new ChatMemberLine(host.carl, "Invited until 17 Dec",
-                        List.of(new ChatAction.Run("Withdraw", () -> calls.add("withdraw carl")))));
+                        List.of(new ChatAction.Run("Withdraw", () -> noted(calls, "withdraw carl")))));
         host.model.setOpenRoom(room);
         ChatView view = laidOut(host.view());
 
@@ -85,7 +87,7 @@ class ChatViewMembersTest {
         ChatView view = laidOut(host.view());
 
         assertNull(settingsButton(view), "a settings button without members and without saving");
-        room.getRoomActions().add(new ChatAction.Run("Leave", () -> { }));
+        room.getRoomActions().add(new ChatAction.Run("Leave", () -> null));
         relayOut(view);
         assertNotNull(settingsButton(view), "no settings button for the room's actions");
         room.getRoomActions().clear();
@@ -116,9 +118,9 @@ class ChatViewMembersTest {
         ChatRoom room = host.group("Family", host.anna);
         List<String> calls = new ArrayList<>();
         room.getRoomActions().addAll(
-                new ChatAction.Run("Mute", () -> calls.add("mute")),
+                new ChatAction.Run("Mute", () -> noted(calls, "mute")),
                 new ChatAction.Confirm("Leave room", "Leave Family? You will no longer read its messages.",
-                        () -> calls.add("leave")));
+                        () -> noted(calls, "leave")));
         host.model.setOpenRoom(room);
         ChatView view = laidOut(host.view());
         settingsButton(view).fire();
@@ -144,13 +146,86 @@ class ChatViewMembersTest {
     }
 
     @Test
+    @DisplayName("a destructive Confirm shows its confirming button as a danger button, Cancel still the default; one"
+            + " that is not shows it plain")
+    void destructiveConfirm() {
+        ChatTestHost host = new ChatTestHost();
+        ChatRoom room = host.group("Family", host.anna);
+        room.getRoomActions().addAll(
+                new ChatAction.Confirm("Mute", "Mute Family?", () -> null),
+                new ChatAction.Confirm("Delete room", "Delete Family for everyone?", true, () -> null));
+        host.model.setOpenRoom(room);
+        ChatView view = laidOut(host.view());
+        settingsButton(view).fire();
+
+        roomAction(dialog(view), "Delete room").fire();
+        Scene asked = actionDialog(view);
+        assertTrue(button(asked, "Delete room").getStyleClass().contains("danger-button"), "not a danger button");
+        assertFalse(button(asked, "Delete room").getStyleClass().contains("primary-button"), "in the accent");
+        assertTrue(button(asked, "Cancel").isDefaultButton(), "Enter deletes");
+        button(asked, "Cancel").fire();
+
+        roomAction(dialog(view), "Mute").fire();
+        assertFalse(button(actionDialog(view), "Mute").getStyleClass().contains("danger-button"), "a danger button");
+    }
+
+    @Test
+    @DisplayName("the host is called once the reader confirmed, named or chose; while the stage of an action runs,"
+            + " every action button of the settings waits, the members' and the room's, also when the host changes"
+            + " them, and they come back once it completes")
+    void buttonsWaitForTheStage() {
+        ChatTestHost host = new ChatTestHost();
+        ChatRoom room = host.group("Family", host.anna, host.ben);
+        List<String> calls = new ArrayList<>();
+        CompletableFuture<Void> leaving = new CompletableFuture<>();
+        CompletableFuture<Void> renaming = new CompletableFuture<>();
+        room.getMemberLines().add(new ChatMemberLine(host.anna, "Member",
+                List.of(new ChatAction.Run("Remove", () -> noted(calls, "remove anna")))));
+        room.getRoomActions().addAll(
+                new ChatAction.AskName("Rename", "Family", name -> {
+                    calls.add("rename " + name);
+                    return renaming;
+                }),
+                new ChatAction.Confirm("Leave room", "Leave Family?", () -> {
+                    calls.add("leave");
+                    return leaving;
+                }));
+        host.model.setOpenRoom(room);
+        ChatView view = laidOut(host.view());
+        settingsButton(view).fire();
+
+        roomAction(dialog(view), "Leave room").fire();
+        assertFalse(memberAction(dialog(view), "Anna", "Remove").isDisabled(), "a button waits for a question");
+        button(actionDialog(view), "Leave room").fire();
+        assertEquals(List.of("leave"), calls);
+        assertTrue(memberAction(dialog(view), "Anna", "Remove").isDisabled(), "a member's button is ready");
+        assertTrue(roomAction(dialog(view), "Rename").isDisabled(), "a room's button is ready");
+        memberAction(dialog(view), "Anna", "Remove").fire();
+        assertEquals(List.of("leave"), calls);
+
+        room.getMemberLines().add(new ChatMemberLine(host.ben, "Member",
+                List.of(new ChatAction.Run("Remove", () -> noted(calls, "remove ben")))));
+        assertTrue(memberAction(dialog(view), "Ben", "Remove").isDisabled(), "a new member's button is ready");
+
+        leaving.complete(null);
+        assertFalse(memberAction(dialog(view), "Ben", "Remove").isDisabled(), "a button still waits");
+        roomAction(dialog(view), "Rename").fire();
+        ((TextField) actionDialog(view).getRoot().lookup(".custom-dialog-input")).setText("Kellers");
+        button(actionDialog(view), "Rename").fire();
+        assertEquals(List.of("leave", "rename Kellers"), calls);
+        assertTrue(roomAction(dialog(view), "Leave room").isDisabled(), "Leave room is ready while Rename runs");
+        renaming.completeExceptionally(new IllegalStateException("refused"));
+        assertFalse(roomAction(dialog(view), "Leave room").isDisabled(), "Leave room still waits");
+    }
+
+    @Test
     @DisplayName("AskName asks a name with the host's start value and hands the host the name without the whitespace"
             + " around it; a blank name and Cancel hand nothing")
     void askName() {
         ChatTestHost host = new ChatTestHost();
         ChatRoom room = host.group("Family", host.anna);
         List<String> names = new ArrayList<>();
-        room.getRoomActions().add(new ChatAction.AskName("Rename", "Family", names::add));
+        room.getRoomActions().add(new ChatAction.AskName("Rename", "Family", name -> noted(names, name)));
         host.model.setOpenRoom(room);
         ChatView view = laidOut(host.view());
         settingsButton(view).fire();
@@ -185,7 +260,10 @@ class ChatViewMembersTest {
         ChatRoom room = host.group("Family", host.anna);
         List<List<ChatPerson>> invited = new ArrayList<>();
         room.getRoomActions().add(new ChatAction.AskPersons("Invite", List.of(host.ben, host.carl, host.dora),
-                invited::add));
+                persons -> {
+                    invited.add(persons);
+                    return null;
+                }));
         host.model.setOpenRoom(room);
         ChatView view = laidOut(host.view());
         settingsButton(view).fire();
@@ -214,8 +292,8 @@ class ChatViewMembersTest {
         ChatTestHost host = new ChatTestHost();
         ChatRoom room = host.group("Family", host.anna);
         room.getMemberLines().add(new ChatMemberLine(host.anna, "Member",
-                List.of(new ChatAction.Run("Remove", () -> { }))));
-        room.getRoomActions().add(new ChatAction.Run("Leave", () -> { }));
+                List.of(new ChatAction.Run("Remove", () -> null))));
+        room.getRoomActions().add(new ChatAction.Run("Leave", () -> null));
         host.model.setOpenRoom(room);
         ChatView view = laidOut(host.view());
         settingsButton(view).fire();

@@ -19,7 +19,7 @@ import java.util.List;
  * {@linkplain ChatRoom#getRoomActions() room action}. It shows while the room has either, and follows the room's lists
  * and the texts through weak listeners while the dialog shows; the dialog holds it, the room never does. Every button
  * calls the host through the view, which asks first for an action that asks, and is disabled while the connection is
- * not there.
+ * not there and while the stage of one of the section's actions runs, also in a dialog opened anew meanwhile.
  */
 final class MembersSection extends VBox {
 
@@ -29,11 +29,14 @@ final class MembersSection extends VBox {
     private final VBox lines = new VBox(4);
     private final FlowPane actions = new FlowPane(8, 8);
     private final Watch watch = new Watch(this::fill);
+    /** The section's buttons, which wait together while the stage of one of their actions runs. */
+    private final ActionDialogs.Buttons buttons;
 
     MembersSection(ChatView view, ChatRoom room) {
         super(8);
         this.view = view;
         this.room = room;
+        buttons = new ActionDialogs.Buttons(room, "settings");
         getStyleClass().add("chat-settings-members");
         label.getStyleClass().addAll("custom-dialog-header-text", "chat-settings-members-label");
         lines.getStyleClass().add("chat-settings-member-list");
@@ -89,13 +92,16 @@ final class MembersSection extends VBox {
         return row;
     }
 
-    /** A button of an action, disabled while the connection is not there. */
+    /**
+     * A button of an action, disabled while the connection is not there and while the stage of one of the section's
+     * actions runs.
+     */
     private Button button(ChatAction action, String styleClass) {
         Button button = new Button(action.text());
         button.getStyleClass().add(styleClass);
         button.setMinWidth(USE_PREF_SIZE);
-        button.disableProperty().bind(view.getModel().connectedProperty().not());
-        button.setOnAction(event -> view.run(action));
+        button.disableProperty().bind(view.getModel().connectedProperty().not().or(view.waiting(buttons)));
+        button.setOnAction(event -> view.run(action, buttons));
         return button;
     }
 }
