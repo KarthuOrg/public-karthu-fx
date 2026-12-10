@@ -58,15 +58,15 @@ import java.util.function.Function;
  * the reader scrolls, so a room of thousands of messages opens and scrolls as fast as a short one. Others' cards sit on
  * the left, the reader's own on the right: a message is the reader's when its author has the
  * {@linkplain ChatModel#meProperty() reader's} id. A card shows the author's avatar, the initials in a circle of one of
- * eight colours chosen by the person's id; the display name, with the full name and the person name (the id) in its
- * tooltip; the time, with the date for a message of another day; and the text, rendered as Markdown and as high as the
- * whole text, never collapsed, a single line break shown as a line break, as the reader typed it. Its bubble is as wide
- * as the text needs, at most 72&nbsp;% of the view's width, and 94&nbsp;% for a message that holds a code block, whose
- * lines do not wrap. A {@linkplain ChatMessage#deletedAtProperty() deleted} message shows a placeholder with the time
- * of the deletion, an {@linkplain ChatMessage#readableProperty() unreadable} one a placeholder that says so, and a
- * message that is not {@linkplain ChatMessage#verifiedProperty() verified} the mark <i>Not verified</i> beside the
- * name, with the {@linkplain ChatMessage#verificationNoteProperty() note} in its tooltip. A link the reader clicks goes
- * to {@link #onOpenLinkProperty() onOpenLink}; the view opens nothing by itself.
+ * eight colours chosen by the person's id; the display name, with the full name, when the person has one, and the
+ * person name (the id) in its tooltip; the time, with the date for a message of another day; and the text, rendered as
+ * Markdown and as high as the whole text, never collapsed, a single line break shown as a line break, as the reader
+ * typed it. Its bubble is as wide as the text needs, at most 72&nbsp;% of the view's width, and 94&nbsp;% for a message
+ * that holds a code block, whose lines do not wrap. A {@linkplain ChatMessage#deletedAtProperty() deleted} message
+ * shows a placeholder with the time of the deletion, an {@linkplain ChatMessage#readableProperty() unreadable} one a
+ * placeholder that says so, and a message that is not {@linkplain ChatMessage#verifiedProperty() verified} the mark
+ * <i>Not verified</i> beside the name, with the {@linkplain ChatMessage#verificationNoteProperty() note} in its
+ * tooltip. A link the reader clicks goes to {@link #onOpenLinkProperty() onOpenLink}; the view opens nothing by itself.
  *
  * <p><b>Deleting and copying.</b> Every card has a context menu, by a right click or, for the card with the keyboard
  * focus in the list, by the menu key or Shift+F10, with <i>Copy text</i>, which copies the message's Markdown text, and

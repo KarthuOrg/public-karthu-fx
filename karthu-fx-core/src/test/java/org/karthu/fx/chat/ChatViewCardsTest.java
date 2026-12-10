@@ -128,6 +128,35 @@ class ChatViewCardsTest {
     }
 
     @Test
+    @DisplayName("a person without a full name: the name's tooltip on a message's and on an arriving file's card holds"
+            + " the person name alone, without an empty line, and the full name once the host sets one")
+    void nameTooltipWithoutFullName() {
+        ChatTestHost host = new ChatTestHost();
+        ChatPerson frida = new ChatPerson("frida", "Frida", null);
+        ChatRoom room = host.group("Friends", host.anna, frida);
+        host.write(room, frida, "Hello all");
+        host.arriving(room, frida, 3_000_000, 500);
+        host.model.setOpenRoom(room);
+        ChatView view = laidOut(host.view());
+        Label onMessage = (Label) shownNode(card(view, "Hello all"), ".chat-name");
+        Label onArriving = (Label) shownNode(card(view, "Sends a file of 3 MB"), ".chat-name");
+
+        assertEquals("Person name: frida", onMessage.getTooltip().getText());
+        assertEquals("Person name: frida", onArriving.getTooltip().getText());
+
+        frida.setFullName("  ");
+        relayOut(view);
+
+        assertEquals("Person name: frida", onMessage.getTooltip().getText(), "a blank full name is none");
+
+        frida.setFullName("Frida Lund");
+        relayOut(view);
+
+        assertEquals("Frida Lund\nPerson name: frida", onMessage.getTooltip().getText());
+        assertEquals("Frida Lund\nPerson name: frida", onArriving.getTooltip().getText());
+    }
+
+    @Test
     @DisplayName("a message of another day shows its date with the time")
     void timeOfAnotherDay() {
         ChatTestHost host = new ChatTestHost();

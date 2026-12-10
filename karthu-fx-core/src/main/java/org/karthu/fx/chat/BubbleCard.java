@@ -76,8 +76,7 @@ abstract class BubbleCard extends Region {
         }
         name.textProperty().bind(person.displayNameProperty());
         name.setTooltip(nameTooltip);
-        nameTooltip.textProperty().bind(Bindings.createStringBinding(
-                () -> ChatFormat.fill(texts.getPersonTooltipText(), person.getFullName(), person.getId()),
+        nameTooltip.textProperty().bind(Bindings.createStringBinding(() -> ChatFormat.personTooltip(texts, person),
                 texts.personTooltipTextProperty(), person.fullNameProperty()));
         time.textProperty().bind(Bindings.createStringBinding(() -> ChatFormat.time(texts, at),
                 ChatFormat.formatTexts(texts)));

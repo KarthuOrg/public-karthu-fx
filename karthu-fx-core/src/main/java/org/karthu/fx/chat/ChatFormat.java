@@ -14,6 +14,7 @@ import java.time.ZonedDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.Arrays;
 import java.util.Locale;
+import java.util.StringJoiner;
 import java.util.regex.Pattern;
 
 /**
@@ -56,6 +57,27 @@ final class ChatFormat {
             filled = filled.replace("{" + i + "}", values[i] == null ? "" : values[i].toString());
         }
         return filled;
+    }
+
+    /**
+     * The tooltip of a person's display name: the texts' {@linkplain ChatTexts#personTooltipTextProperty() person
+     * tooltip} filled with the person's full name and id. While the person has no full name, or a blank one, a line of
+     * the text that the full name alone would fill is left out, so the tooltip never starts with an empty line.
+     */
+    static String personTooltip(ChatTexts texts, ChatPerson person) {
+        String text = texts.getPersonTooltipText();
+        String fullName = person.getFullName();
+        if (text == null || fullName != null && !fullName.isBlank()) {
+            return fill(text, fullName, person.getId());
+        }
+        StringJoiner lines = new StringJoiner("\n");
+        for (String line : text.split("\n", -1)) {
+            String filled = fill(line, null, person.getId());
+            if (!line.contains("{0}") || !filled.isBlank()) {
+                lines.add(filled);
+            }
+        }
+        return lines.toString();
     }
 
     /**

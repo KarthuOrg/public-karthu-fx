@@ -331,8 +331,7 @@ final class FilesTab extends VBox {
 
         private void showSender() {
             setText(sender == null ? null : sender.getDisplayName());
-            tooltip.setText(sender == null ? null
-                    : ChatFormat.fill(texts.getPersonTooltipText(), sender.getFullName(), sender.getId()));
+            tooltip.setText(sender == null ? null : ChatFormat.personTooltip(texts, sender));
             setTooltip(sender == null ? null : tooltip);
         }
     }

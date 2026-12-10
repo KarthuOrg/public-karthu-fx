@@ -1741,7 +1741,7 @@ public final class ChatTexts {
     /**
      * The tooltip of an author's display name on a card: by default {@code {0}}, then on a second line <i>Person name:
      * {1}</i>, with {@code {0}} the person's full name and {@code {1}} the person's id, so that two people with similar
-     * display names stay apart.
+     * display names stay apart. For a person without a full name, a line that would hold nothing but it is left out.
      *
      * @return the property of the text
      * @since 1.1.0-RC3

@@ -646,11 +646,11 @@ dependency.
   person and whether they are online, a group's members with a presence dot each, or *Only you*; the
   tabs *Chat* and *Files* sit at a fixed place at its end, beside the settings button. The messages
   are cards in a virtual list, so a room of thousands of messages opens and scrolls as fast as a
-  short one. A card shows the author's avatar, the display name (the full name and the id in its
-  tooltip), the time and the text, rendered as Markdown with its line breaks as typed (a single line
-  break breaks the line) and never collapsed; a deleted or unreadable message shows a placeholder,
-  one that is not verified the mark *Not verified*. A link the reader clicks goes to `onOpenLink`;
-  the view opens nothing by itself.
+  short one. A card shows the author's avatar, the display name (the full name, when the person has
+  one, and the id in its tooltip), the time and the text, rendered as Markdown with its line breaks
+  as typed (a single line break breaks the line) and never collapsed; a deleted or unreadable
+  message shows a placeholder, one that is not verified the mark *Not verified*. A link the reader
+  clicks goes to `onOpenLink`; the view opens nothing by itself.
 - **Where a room opens.** The view reads the room's unread count as it was when the room opened,
   before the host marked it read. With unread messages it draws the line *New messages* above the
   first of them, counting back from the newest and passing over the reader's own and deleted

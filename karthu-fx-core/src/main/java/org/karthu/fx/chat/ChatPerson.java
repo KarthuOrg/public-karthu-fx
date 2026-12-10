@@ -94,8 +94,8 @@ public class ChatPerson {
     }
 
     /**
-     * The person's full name, such as <i>Anna Keller</i>, shown with the id in the tooltip of the display name. A
-     * change shows at once.
+     * The person's full name, such as <i>Anna Keller</i>, shown with the id in the tooltip of the display name; without
+     * one, null or blank, the tooltip shows the id alone. A change shows at once.
      *
      * @return the full name property
      * @since 1.1.0-RC3
