@@ -165,9 +165,10 @@ Keep these; most mistakes come from breaking one of them.
     `badge` to the sum and its `badgeTextFormat` to `ChatTexts.unreadTextProperty()`, and leave the
     side bar's menu button out.
 26. **The chat's dialogs open only in a window that shows.** The delete confirmation, a folder's
-    name and the room's settings open with `show()` over the components' window, and not while the
-    components lie in no showing window; the save dialog and the choice of files are the
-    platform's, modal to that window, and open only while it shows too.
+    name, the room's settings, the questions of the `ChatAction`s `Confirm`, `AskName` and
+    `AskPersons`, and *New room* open with `show()` over the components' window, and not while the
+    components lie in no showing window; the save dialog and the choice of files are the platform's,
+    modal to that window, and open only while it shows too.
 27. **A chat room's state is in the application's words.** Set a room's `mark` for its row of the
     list (*Invitation*, *Removed*), its `notice` in the input's place with the `ChatAction`s the
     reader may take, null once the reader writes there again, and its `lines` for what happened
@@ -176,8 +177,9 @@ Keep these; most mistakes come from breaking one of them.
     (`ChatMemberLine`: the person, the state, the actions) and `roomActions` with only what the
     reader may do, and change them as the backend reports. Set the chat list's `onNewRoom`, before
     its `registerCommands`, and its `getNewRoomPersons()` to offer *New room*: create the room in
-    the backend and add it to the model's rooms. Give a room that ended for the reader a `listActions` entry *Remove from list*,
-    which forgets the room and takes it out of the model's rooms.
+    the backend and add it to the model's rooms. Give a room that ended for the reader a
+    `listActions` entry *Remove from list*, which forgets the room and takes it out of the model's
+    rooms.
 29. **A chat action returns the stage of its doing.** Every `ChatAction` hands the backend's
     `CompletionStage` back, as `onSend` does: the buttons it was chosen from wait until it
     completes, so a second click never calls the backend twice. Show the outcome, a refusal too,
@@ -956,8 +958,9 @@ model.getRooms().add(climbing);
   has nothing left to show, so empty a room's lines and actions the reader left.
 - *New room* shows in the chat list while `onNewRoom` is set: a header button, an entry of every
   room's context menu and of the menu below the rows, and the command `chats.new.room`, without a
-  key, which `registerCommands` adds only when `onNewRoom` is set before it. A room's `listActions`, such as *Remove from list* for a room that ended for the reader,
-  follow the list's own entries in its context menu.
+  key, which `registerCommands` adds only when `onNewRoom` is set before it. A room's `listActions`,
+  such as *Remove from list* for a room that ended for the reader, follow the list's own entries in
+  its context menu.
 - Texts the chat cannot do without, such as a line's or a notice's, refuse null; those it can do
   without, such as a member line's state or a room's mark, take null or blank for none. The rooms'
   lists of lines, member lines and actions and the persons of a new room refuse a null element.

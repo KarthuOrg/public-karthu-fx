@@ -719,10 +719,11 @@ dependency.
   command `<prefix>.new.room`, without a key, registered when `onNewRoom` is set before
   `registerCommands`, open a dialog that asks the name, required, and the persons to invite from
   `getNewRoomPersons()`; *Create* hands both to the host. A folder's menu has no *New room...*,
-  since the room would not land in the folder. The rooms' order and unread counts stay the host's. A text the chat's new types
-  cannot do without (a line's, a notice's, an action's) refuses null; one they can do without (a
-  member line's state, an `AskName`'s start, a room's mark) takes null or blank for none. The lists
-  of lines, member lines and actions and the persons of a new room refuse a null element.
+  since the room would not land in the folder. The rooms' order and unread counts stay the host's. A
+  text the chat's new types cannot do without (a line's, a notice's, an action's) refuses null; one
+  they can do without (a member line's state, an `AskName`'s start, a room's mark) takes null or
+  blank for none. The lists of lines, member lines and actions and the persons of a new room refuse
+  a null element.
 - **The connection.** While the model's `connection` is not `CONNECTED` (reconnecting with the next
   try, not connected, waiting for the admin's confirmation, or stopped), a notice above the input
   says so with the reason, and the input is disabled, keeping what the reader typed. Sending files

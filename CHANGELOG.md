@@ -52,10 +52,9 @@ someone who uses the library. The sections follow [Keep a Changelog](https://kee
   actions apply at once; a dialog without the save setting has one button, *Close*, and the dialog
   closes when its room is no longer open or has nothing left to show.
 - `ChatList`: *New room*, a header button, an entry of the rooms' context menus and of the menu
-  below the rows, and a command, registered while `onNewRoom` is set, whose dialog asks the name
-  and the persons to invite (`onNewRoom`, `getNewRoomPersons`), and a room's actions in
-  its context menu, such as *Remove from list* for a room that ended for the reader
-  (`ChatRoom.listActions`).
+  below the rows, and a command, registered while `onNewRoom` is set, whose dialog asks the name and
+  the persons to invite (`onNewRoom`, `getNewRoomPersons`), and a room's actions in its context
+  menu, such as *Remove from list* for a room that ended for the reader (`ChatRoom.listActions`).
 - The showcase: a page for the chat.
 
 ### Fixed

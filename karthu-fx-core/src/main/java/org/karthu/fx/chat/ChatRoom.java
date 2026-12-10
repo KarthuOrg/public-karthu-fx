@@ -404,9 +404,8 @@ public class ChatRoom {
      * the list as it is when it opens. The list refuses a null action with a {@link NullPointerException}.
      * <pre>{@code
      * room.getListActions().setAll(new ChatAction.Run("Remove from list", () -> {
-     *     backend.forget(room);
      *     model.getRooms().remove(room);
-     *     return CompletableFuture.completedFuture(null);
+     *     return backend.forget(room);
      * }));
      * }</pre>
      *
