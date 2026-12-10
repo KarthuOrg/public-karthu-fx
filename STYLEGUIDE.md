@@ -891,7 +891,7 @@ The messages and the search:
 | `chat-messages` | the list of the messages, a `ListView` (keeps `list-view`) | `-fx-surface-color`, no frame, no padding, also focused; its cells transparent, without padding, also under the pointer and focused |
 | `chat-message-cell` | a row of the list, a `ListCell`, a message's or after them an arriving file's or an upload's: the older row on the first, the unread line where it applies, the card; never `:selected` | no look of its own; in the focused list the card of the focused row in a 1px `-fx-accent-color` frame, radius 6 |
 | `chat-message-menu` | the cards' context menu, the list's `ContextMenu`: *Copy text*, *Delete* | the theme's context menu |
-| `chat-older` | the row above the list's first row, the oldest loaded message or, without messages, the first upload, and in an empty list, an `HBox`, centred: *Loading older messages ...*, *Could not load older messages* with *Try again*, or *This is the start of the conversation* | padding `10 16 6 16`, spacing 10 |
+| `chat-older` | the row above the list's first row, the oldest loaded message or, without messages, the first arriving file, else the first upload, and in an empty list, an `HBox`, centred: *Loading older messages ...*, *Could not load older messages* with *Try again*, or *This is the start of the conversation* | padding `10 16 6 16`, spacing 10 |
 | `chat-older-text` | the row's text, a `Label` | 11.5px `-fx-text-secondary-color`; italic while `:loading`, `-fx-status-error` while `:failed`, bold at `:start` |
 | `chat-older-retry` | *Try again*, a `Button`, shown while the row is `:failed` | the theme's button |
 | `chat-unread-line` | the line *New messages* above the first unread message, an `HBox` | padding `8 16 2 16`, spacing 10 |

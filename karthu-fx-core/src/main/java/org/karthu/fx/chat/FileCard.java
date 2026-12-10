@@ -27,16 +27,17 @@ import java.util.function.Function;
  * its end the state's actions, <i>Cancel</i>, <i>Try again</i> and, for an upload that was not sent, the close button.
  *
  * <p>A card shows a file of a message or an upload. Waiting, moving and waiting for the connection look the same for
- * both; an upload that is cancelled or failed says <i>Not sent</i>. A file of a message, whose transfers are saves,
- * has the save lines: while nothing moves, it shows its size and type, or once {@linkplain ChatFile#savedToProperty()
- * saved} <i>Saved to</i> and its folder, the saved file's path in the tooltip; <i>Open</i> and <i>Show in folder</i>
- * once it is saved or its save is {@linkplain ChatTransfer.Done done}; a failed save says <i>Not saved</i> and why,
- * with <i>Try again</i>; and <i>Save</i> while its save neither waits nor moves. An action shows while the view has its handler: <i>Cancel</i> goes to
- * {@link ChatView#getOnCancel()}, <i>Try again</i> to {@link ChatView#getOnRetry()} and is disabled while the
- * connection is not there, the close button to {@link ChatView#getOnDismiss()}, <i>Open</i> to
- * {@link ChatView#getOnOpenFile()}, <i>Show in folder</i> to {@link ChatView#getOnShowInFolder()}, and <i>Save</i>
- * asks the view's {@link FileSaving} for the path, which hands it to {@link ChatView#getOnSave()}. The chat view's
- * cards and its <i>Files</i> tab show a file through such a card, so both have the same lines and actions.
+ * both; an upload that is cancelled or failed says <i>Not sent</i>. A file of a message, whose transfers are saves, has
+ * the save lines: while nothing moves, it shows its size and type, or once
+ * {@linkplain ChatFile#savedToProperty() saved} <i>Saved to</i> and its folder, the saved file's path in the tooltip;
+ * <i>Open</i> and <i>Show in folder</i> once it is saved or its save is {@linkplain ChatTransfer.Done done}; a failed
+ * save says <i>Not saved</i> and why, with <i>Try again</i>; and <i>Save</i> while its save neither waits nor moves. An
+ * action shows while the view has its handler: <i>Cancel</i> goes to {@link ChatView#getOnCancel()}, <i>Try again</i>
+ * to {@link ChatView#getOnRetry()} and is disabled while the connection is not there, the close button to
+ * {@link ChatView#getOnDismiss()}, <i>Open</i> to {@link ChatView#getOnOpenFile()}, <i>Show in folder</i> to
+ * {@link ChatView#getOnShowInFolder()}, and <i>Save</i> asks the view's {@link FileSaving} for the path, which hands it
+ * to {@link ChatView#getOnSave()}. The chat view's cards and its <i>Files</i> tab show a file through such a card, so
+ * both have the same lines and actions.
  *
  * <p>A card is reused for another file as the list scrolls: {@link #show(ChatFile)} takes the new one and lets go of
  * the old one. It follows the file's transfer, the texts and the handlers through weak listeners, so the model never

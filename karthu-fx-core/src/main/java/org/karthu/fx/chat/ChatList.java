@@ -69,16 +69,16 @@ import java.util.function.Function;
  * the rooms the host adds, removes and reorders, their titles, members and unread counts, the people's names and
  * presence, the reader, the layout and the texts.
  *
- * <p><b>Folders.</b> The reader orders the rooms into folders of their own, folders in folders at any depth, which
- * the model's {@linkplain ChatModel#layoutProperty() layout} holds: the host sets the saved {@link ChatLayout}, at the
- * start or later, and the list writes a new one into the model on every change the reader makes, once per change,
- * which the host stores; a folder that unfolds as the host opens a room in it is no change of the reader's, and the
- * layout keeps it unfolded with the reader's next change. On every level the conversations come first, then the folders; a room the layout does not name shows at the
- * top level after the conversations there, in the order of the model's rooms, and an id no room of the model has
- * stays in the layout untouched (see {@link ChatLayout}). A folder's row shows its name and, while the rooms in it and
- * in the folders inside it have unread messages, their sum as a badge; a screen reader names it by its name and that
- * sum, such as <i>School, 5 unread</i>. A click on a folder's row, its arrow, Enter and the tree's keys fold and unfold
- * it, and the layout keeps whether it is unfolded.
+ * <p><b>Folders.</b> The reader orders the rooms into folders of their own, folders in folders at any depth, which the
+ * model's {@linkplain ChatModel#layoutProperty() layout} holds: the host sets the saved {@link ChatLayout}, at the
+ * start or later, and the list writes a new one into the model on every change the reader makes, once per change, which
+ * the host stores; a folder that unfolds as the host opens a room in it is no change of the reader's, and the layout
+ * keeps it unfolded with the reader's next change. On every level the conversations come first, then the folders; a
+ * room the layout does not name shows at the top level after the conversations there, in the order of the model's
+ * rooms, and an id no room of the model has stays in the layout untouched (see {@link ChatLayout}). A folder's row
+ * shows its name and, while the rooms in it and in the folders inside it have unread messages, their sum as a badge; a
+ * screen reader names it by its name and that sum, such as <i>School, 5 unread</i>. A click on a folder's row, its
+ * arrow, Enter and the tree's keys fold and unfold it, and the layout keeps whether it is unfolded.
  * <ul>
  *   <li><b>The folder button</b>, the first of the {@linkplain #getHeaderButtons() header buttons}, makes a folder at
  *       the top level, whatever row is selected.</li>

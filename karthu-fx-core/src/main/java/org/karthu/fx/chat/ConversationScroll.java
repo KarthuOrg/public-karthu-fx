@@ -17,10 +17,11 @@ import java.util.List;
  * What the chat view's list shows and where it stands. The list's rows are the open room's messages and after them its
  * arriving files and its uploads ({@link ConversationRows}). A room opens where the reader left off: at the line <i>New
  * messages</i> above the first of its unread messages by others, held at the top of the list, or else at the newest
- * row, the last upload, else the last arriving file, else the newest message, which every layout then shows at the bottom while the reader follows it, also after their
- * own send. When the room's rows change, the row the reader sees at the top stays in place ({@link MessagePlace}), or
- * the newest stays at the bottom when the reader saw it there. The search's current hit is brought into view and held.
- * The reader scrolling, pressing a key or a mouse button in the list lets go of all of this.
+ * row, the last upload, else the last arriving file, else the newest message, which every layout then shows at the
+ * bottom while the reader follows it, also after their own send. When the room's rows change, the row the reader sees
+ * at the top stays in place ({@link MessagePlace}), or the newest stays at the bottom when the reader saw it there. The
+ * search's current hit is brought into view and held. The reader scrolling, pressing a key or a mouse button in the
+ * list lets go of all of this.
  */
 final class ConversationScroll {
 

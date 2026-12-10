@@ -835,8 +835,8 @@ public class ChatView extends StackPane {
 
     /**
      * The handler of <i>Open</i> on a saved file, one whose {@linkplain ChatFile#savedToProperty() savedTo} is set or
-     * whose save is {@linkplain ChatTransfer.Done done}, given the host's file. The host opens the saved file with the computer's program for it. Null, the default,
-     * shows no <i>Open</i>.
+     * whose save is {@linkplain ChatTransfer.Done done}, given the host's file. The host opens the saved file with the
+     * computer's program for it. Null, the default, shows no <i>Open</i>.
      *
      * @return the property of the handler that opens a saved file
      * @since 1.1.0-RC3
@@ -867,8 +867,8 @@ public class ChatView extends StackPane {
 
     /**
      * The handler of <i>Show in folder</i> on a saved file, one whose {@linkplain ChatFile#savedToProperty() savedTo}
-     * is set or whose save is {@linkplain ChatTransfer.Done done}, given the host's file. The host shows the folder of the saved file in the computer's file manager. Null,
-     * the default, shows no <i>Show in folder</i>.
+     * is set or whose save is {@linkplain ChatTransfer.Done done}, given the host's file. The host shows the folder of
+     * the saved file in the computer's file manager. Null, the default, shows no <i>Show in folder</i>.
      *
      * @return the property of the handler that shows a saved file's folder
      * @since 1.1.0-RC3

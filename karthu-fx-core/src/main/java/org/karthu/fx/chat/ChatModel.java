@@ -17,19 +17,19 @@ import javafx.collections.ObservableList;
 import java.util.Objects;
 
 /**
- * The chat's shared model, one per window, given to the constructor of each of the chat's components: the reader,
- * the rooms, the room that is open, the connection, the reader's switch <i>Show me online</i>, the layout of the
- * list's folders, the reader's storage use, and the texts. The host creates it, fills it from its backend, and keeps it up to date as its
- * backend reports changes; the components show every change at once.
+ * The chat's shared model, one per window, given to the constructor of each of the chat's components: the reader, the
+ * rooms, the room that is open, the connection, the reader's switch <i>Show me online</i>, the layout of the list's
+ * folders, the reader's storage use, and the texts. The host creates it, fills it from its backend, and keeps it up to
+ * date as its backend reports changes; the components show every change at once.
  *
  * <p><b>Who writes what.</b> The host creates the model objects ({@link ChatPerson}, {@link ChatRoom},
- * {@link ChatMessage}, {@link ChatFile}, {@link ChatArrivingFile}) and sets their properties, on the JavaFX
- * Application Thread only. The components read the model and never copy a model object: they show the host's
- * objects and hand the same objects back. Three properties a component writes: the {@linkplain #openRoomProperty() open room}, when the reader opens a
- * room in the {@link ChatList}, which the host may set too and listens to, to mark the room read in its backend; the
- * {@linkplain #showMeOnlineProperty() reader's switch}, when the reader flips it in the list, which the host listens
- * to, to send it to its backend; and the {@linkplain #layoutProperty() layout} of the list's folders, which the host
- * sets at the start and the list writes on every change the reader makes, for the host to store.
+ * {@link ChatMessage}, {@link ChatFile}, {@link ChatArrivingFile}) and sets their properties, on the JavaFX Application
+ * Thread only. The components read the model and never copy a model object: they show the host's objects and hand the
+ * same objects back. Three properties a component writes: the {@linkplain #openRoomProperty() open room}, when the
+ * reader opens a room in the {@link ChatList}, which the host may set too and listens to, to mark the room read in its
+ * backend; the {@linkplain #showMeOnlineProperty() reader's switch}, when the reader flips it in the list, which the
+ * host listens to, to send it to its backend; and the {@linkplain #layoutProperty() layout} of the list's folders,
+ * which the host sets at the start and the list writes on every change the reader makes, for the host to store.
  *
  * <p><b>Nothing is stored.</b> The components store nothing; what the host's backend keeps, it keeps itself.
  *
@@ -183,9 +183,11 @@ public class ChatModel {
      * unread it stays as it was:
      * <pre>{@code
      * stage.focusedProperty().addListener((observable, was, focused) -> {
-     *     if (focused && model.getOpenRoom() != null) {
+     *     ChatRoom room = model.getOpenRoom();
+     *     if (focused && room != null && room.getUnreadCount() > 0) {
      *         model.readerReturns();
-     *         backend.markRead(model.getOpenRoom());
+     *         backend.markRead(room);
+     *         room.setUnreadCount(0);
      *     }
      * });
      * }</pre>
