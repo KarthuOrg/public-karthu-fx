@@ -1,11 +1,14 @@
 package org.karthu.fx.chat;
 
+import javafx.collections.ListChangeListener;
+import javafx.collections.ObservableList;
 import javafx.event.Event;
 import javafx.geometry.Bounds;
 import javafx.scene.Node;
 import javafx.scene.control.ContextMenu;
 import javafx.scene.control.Control;
 import javafx.scene.control.Label;
+import javafx.scene.control.ListView;
 import javafx.scene.input.ContextMenuEvent;
 import javafx.scene.input.PickResult;
 import javafx.scene.layout.Region;
@@ -105,6 +108,47 @@ class ChatViewLinesTest {
         host.model.setOpenRoom(other);
         relayOut(view);
         assertEquals(List.of("— Carl made the room —"), rows(view));
+    }
+
+    @Test
+    @DisplayName("without lines the list follows the messages change by change, two messages taken out far apart two"
+            + " rows taken out and the rows between kept; lines coming and going take their place, and once they are"
+            + " gone the list follows change by change again")
+    void rowsFollowChangeByChange() {
+        ChatTestHost host = new ChatTestHost();
+        ChatRoom room = host.group("Family", host.anna);
+        for (int minute = 0; minute < 5; minute++) {
+            host.write(room, host.anna, "Message " + minute, today(9, minute));
+        }
+        host.model.setOpenRoom(room);
+        ChatView view = laidOut(host.view());
+        ListView<?> list = (ListView<?>) view.lookup(".chat-messages");
+        List<String> changes = new ArrayList<>();
+        list.getItems().addListener((ListChangeListener<Object>) change -> {
+            while (change.next()) {
+                changes.add("-" + change.getRemovedSize() + "+" + change.getAddedSize());
+            }
+        });
+
+        ObservableList<ChatMessage> messages = room.getMessages();
+        messages.removeAll(messages.getFirst(), messages.getLast());
+        relayOut(view);
+        assertEquals(List.of("-1+0", "-1+0"), changes, "the rows between taken out and put in again");
+        assertEquals(List.of("Message 1", "Message 2", "Message 3"), rows(view));
+
+        changes.clear();
+        ChatLine joined = new ChatLine(today(9, 1), "Ben joined");
+        room.getLines().add(joined);
+        relayOut(view);
+        assertEquals(List.of("-0+1"), changes, "the line as one row put in");
+        assertEquals(List.of("Message 1", "— Ben joined —", "Message 2", "Message 3"), rows(view));
+
+        room.getLines().remove(joined);
+        changes.clear();
+        messages.removeAll(messages.getFirst(), messages.getLast());
+        relayOut(view);
+        assertEquals(List.of("-1+0", "-1+0"), changes, "not change by change once the line is gone");
+        assertEquals(List.of("Message 2"), rows(view));
     }
 
     @Test

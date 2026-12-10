@@ -31,6 +31,15 @@ import java.util.Objects;
  * host listens to, to send it to its backend; and the {@linkplain #layoutProperty() layout} of the list's folders,
  * which the host sets at the start and the list writes on every change the reader makes, for the host to store.
  *
+ * <p><b>Two ways back to the host.</b> What the components offer of their own, such as sending a message, deleting one
+ * or making a new room, reaches the host through their handlers, the {@code onX} properties of the
+ * {@link ChatView} and the {@link ChatList}, which the host sets once. What the host offers room by room, as its
+ * backend allows, it puts into the model as {@link ChatAction}s that carry their own call: a room's
+ * {@linkplain ChatRoom#noticeProperty() notice} ({@link ChatNotice}), its {@linkplain ChatRoom#getMemberLines() member
+ * lines} ({@link ChatMemberLine}) and {@linkplain ChatRoom#getRoomActions() room actions}, and its
+ * {@linkplain ChatRoom#getListActions() actions in the list}. The host changes those with the room's state, and a
+ * component shows only what is there; an action returns the stage of its doing, while which its buttons wait.
+ *
  * <p><b>Nothing is stored.</b> The components store nothing; what the host's backend keeps, it keeps itself.
  *
  * <p>The {@link ChatView} writes two properties of a room: its {@linkplain ChatRoom#saveModeProperty() save mode} and

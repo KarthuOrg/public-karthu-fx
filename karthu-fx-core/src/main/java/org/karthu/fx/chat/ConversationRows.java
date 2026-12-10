@@ -45,6 +45,8 @@ final class ConversationRows {
      */
     private int messageRows;
     private int arrivingRows;
+    /** How many of the message part's rows are lines, as the rows have followed them. */
+    private int lineRows;
     private final ListChangeListener<ChatMessage> messagesListener = this::messagesChanged;
     private final ListChangeListener<ChatLine> linesListener = change -> followMessages();
     private final InvalidationListener hasOlderListener = observable -> followMessages();
@@ -76,6 +78,7 @@ final class ConversationRows {
         rows.addAll(arriving.stream().<ConversationRow>map(ConversationRow.Arriving::new).toList());
         rows.addAll(uploads.stream().<ConversationRow>map(ConversationRow.Upload::new).toList());
         messageRows = messagePart.size();
+        lineRows = messagePart.size() - messages.size();
         arrivingRows = arriving.size();
         messages.addListener(weakMessagesListener);
         lines.addListener(weakLinesListener);
@@ -100,9 +103,16 @@ final class ConversationRows {
 
     /**
      * The room's messages changed: the rows follow, and each message replaced by another at its index the rows report
-     * once they hold the new one.
+     * once they hold the new one. While the room has no lines and the rows show none, the message part is the messages
+     * row for row, and the rows follow the change step by step, as cheap for a room of thousands as for a short one;
+     * otherwise they compare the whole part. So do they when the rows followed the messages already, as when a host's
+     * listener of the messages took the last line out before the rows heard of the change.
      */
     private void messagesChanged(ListChangeListener.Change<? extends ChatMessage> change) {
+        if (lines.isEmpty() && lineRows == 0 && messageRows == sizeBefore(change)) {
+            messageRows = follow(change, 0, ConversationRow.Message::new);
+            return;
+        }
         followMessages();
         while (change.next()) {
             if (change.wasReplaced() && !change.wasPermutated() && !change.wasUpdated()) {
@@ -140,6 +150,17 @@ final class ConversationRows {
             rows.addAll(start, wanted.subList(start, wanted.size() - end));
         }
         messageRows = wanted.size();
+        lineRows = wanted.size() - messages.size();
+    }
+
+    /** The size the room's messages had before a change. */
+    private static int sizeBefore(ListChangeListener.Change<?> change) {
+        int size = change.getList().size();
+        while (change.next()) {
+            size += change.getRemovedSize() - change.getAddedSize();
+        }
+        change.reset();
+        return size;
     }
 
     /**

@@ -587,9 +587,12 @@ dependency.
   (`ChatTexts`). A room holds its members, the messages the host has loaded (`ChatMessage`, oldest
   first, and `hasOlder` while there are more), the files the reader sends (`uploads`), the files
   another device uploads (`arrivingFiles`), every file of the room (`files`), the lines of its
-  history (`lines`), its notice (`notice`) and mark (`mark`), its members section (`memberLines`,
-  `roomActions`), its actions in the list's context menu (`listActions`), and the unread count, which
-  counts the messages by others that were not deleted. A file (`ChatFile`) carries the state
+  history (`lines`), its notice (`notice`) and mark (`mark`), its member lines and actions for its
+  settings (`memberLines`, `roomActions`), its actions in the list's context menu (`listActions`),
+  and the unread count, which counts the messages by others that were not deleted. What the
+  components offer of their own reaches the application through their `onX` handlers; what the
+  application offers room by room it puts into the model as `ChatAction`s, in the notice, the
+  member lines and the room's actions. A file (`ChatFile`) carries the state
   of its transfer (`ChatTransfer`: waiting, moving, waiting for the connection, done, cancelled or
   failed) and where this device saved it (`savedTo`); an arriving file (`ChatArrivingFile`) its
   sender, its size, when its upload was announced and the bytes arrived so far (`bytesArrived`), but
