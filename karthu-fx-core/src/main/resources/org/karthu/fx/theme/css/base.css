@@ -4316,6 +4316,24 @@ Text {
     -fx-alignment: center;
 }
 
+/* A room's mark, the host's word for its state (Invitation, Removed):
+ * small bold text in the secondary colour in a thin frame, on every
+ * row, the selected one too. */
+.chat-list .chat-list-mark {
+    -fx-font-size: 10.5px;
+    -fx-font-weight: bold;
+    -fx-text-fill: -fx-text-secondary-color;
+    -fx-border-color: -fx-control-border;
+    -fx-border-width: 1;
+    -fx-border-radius: 9;
+    -fx-background-radius: 9;
+    -fx-padding: 0 6 0 6;
+}
+
+.chat-list .chat-list-mark .text {
+    -fx-fill: -fx-text-secondary-color;
+}
+
 .chat-list .chat-presence {
     -fx-background-color: -fx-surface-color, -fx-text-secondary-color, -fx-surface-color;
     -fx-background-insets: 0, 2, 3.5;
@@ -4600,6 +4618,31 @@ Text {
 
 .chat-view .chat-unread-text .text {
     -fx-fill: -fx-link-color;
+}
+
+/* --- The lines of the history ------------------------------------------ */
+/* A line between the messages, such as who joined the room: its text and
+ * its time, centred, small and in the secondary colour, without an
+ * avatar or an author. */
+.chat-view .chat-line {
+    -fx-padding: 6 16 6 16;
+    -fx-spacing: 8;
+}
+
+.chat-view .chat-line-text {
+    -fx-font-size: 11.5px;
+    -fx-text-fill: -fx-text-secondary-color;
+    -fx-text-alignment: center;
+}
+
+.chat-view .chat-line-time {
+    -fx-font-size: 11px;
+    -fx-text-fill: -fx-text-secondary-color;
+}
+
+.chat-view .chat-line-text .text,
+.chat-view .chat-line-time .text {
+    -fx-fill: -fx-text-secondary-color;
 }
 
 /* --- The search ------------------------------------------------------- */
@@ -5128,6 +5171,26 @@ Text {
 .chat-view .chat-notice-icon {
     -fx-icon-color: -fx-warning-text;
     -fx-icon-size: 15;
+}
+
+/* --- The room's notice ------------------------------------------------- */
+/* In the input's place while the open room has a notice: the host's text,
+ * centred, over its actions, on the surface with a line above it. */
+.chat-view .chat-room-notice {
+    -fx-padding: 12 16 14 16;
+    -fx-spacing: 10;
+    -fx-background-color: -fx-control-border, -fx-surface-color;
+    -fx-background-insets: 0, 1 0 0 0;
+}
+
+.chat-view .chat-room-notice-text {
+    -fx-font-size: 13px;
+    -fx-text-fill: -fx-text-color;
+    -fx-text-alignment: center;
+}
+
+.chat-view .chat-room-notice-actions {
+    -fx-spacing: 8;
 }
 
 /* ===================================================================

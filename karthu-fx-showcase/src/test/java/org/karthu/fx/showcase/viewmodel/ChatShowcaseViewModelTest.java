@@ -3,12 +3,14 @@ package org.karthu.fx.showcase.viewmodel;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import org.karthu.fx.chat.ChatAction;
 import org.karthu.fx.chat.ChatArrivingFile;
 import org.karthu.fx.chat.ChatConnection;
 import org.karthu.fx.chat.ChatFile;
 import org.karthu.fx.chat.ChatLayout;
 import org.karthu.fx.chat.ChatMessage;
 import org.karthu.fx.chat.ChatModel;
+import org.karthu.fx.chat.ChatNotice;
 import org.karthu.fx.chat.ChatPerson;
 import org.karthu.fx.chat.ChatRoom;
 import org.karthu.fx.chat.ChatRoomKind;
@@ -255,6 +257,54 @@ class ChatShowcaseViewModelTest {
             assertEquals(index + 1, release.getMessages().get(index).getNumber(), "the whole history, in order");
         }
         assertTrue(host.getLog().get(0).contains("older messages of Release 1.1"), host.getLog().get(0));
+    }
+
+    @Test
+    @DisplayName("a room's state: Ben's birthday room marked Invitation with Accept and Decline, which the backend"
+            + " answers by changing the room, the book club marked Removed with a notice without actions, lines among"
+            + " the messages, and no new message in a room with a notice")
+    void roomState() {
+        ChatShowcaseViewModel host = new ChatShowcaseViewModel(START);
+        ChatModel model = host.getModel();
+        ChatRoom birthday = room(host, "birthday");
+        ChatRoom books = room(host, "books");
+
+        assertEquals("Invitation", birthday.getMark());
+        assertEquals(List.of("Accept", "Decline"), birthday.getNotice().actions().stream()
+                .map(ChatAction::text).toList());
+        assertEquals("Removed", books.getMark());
+        assertEquals(List.of(), books.getNotice().actions(), "a removed reader is offered nothing");
+        assertFalse(books.getMessages().isEmpty(), "the removed reader still reads what was written");
+        assertFalse(room(host, "family").getLines().isEmpty(), "lines among the family's messages");
+        for (int message = 0; message < 2 * model.getRooms().size(); message++) {
+            ChatRoom arrived = host.messageInAnotherRoom();
+            assertNotSame(birthday, arrived, "a message in a room the reader is invited to");
+            assertNotSame(books, arrived, "a message in a room the reader was removed from");
+        }
+
+        int lines = birthday.getLines().size();
+        run(birthday.getNotice(), "Accept");
+        assertNull(birthday.getMark());
+        assertNull(birthday.getNotice(), "the input comes back");
+        assertEquals(lines + 1, birthday.getLines().size(), "a line says that the reader joined");
+        assertEquals("Lena joined", birthday.getLines().getLast().getText());
+        assertTrue(host.getLog().get(0).endsWith("Accepted the invitation to Ben's birthday"), host.getLog().get(0));
+
+        ChatShowcaseViewModel declining = new ChatShowcaseViewModel(START);
+        ChatRoom declined = room(declining, "birthday");
+        run(declined.getNotice(), "Decline");
+        assertEquals("Declined", declined.getMark());
+        assertEquals(List.of(), declined.getNotice().actions());
+    }
+
+    /** Chooses an action of a notice, as its button does. */
+    private static void run(ChatNotice notice, String text) {
+        notice.actions().stream()
+                .filter(action -> action.text().equals(text))
+                .map(ChatAction.Run.class::cast)
+                .findFirst()
+                .orElseThrow(() -> new AssertionError("no action " + text))
+                .action().run();
     }
 
     @Test

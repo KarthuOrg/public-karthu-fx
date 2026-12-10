@@ -37,6 +37,13 @@ someone who uses the library. The sections follow [Keep a Changelog](https://kee
   who was at the end.
 - `ChatView`: a notice while the connection is lost, a search in the conversation, and keys for
   the search and the tabs (`registerCommands`), which also lists the view's own keys.
+- `ChatView`: a room's lines between the messages by time, a text and a time without an author,
+  such as who joined (`ChatRoom.lines`, `ChatLine`).
+- `ChatView`: a room's notice in the input's place, the application's text with its actions such as
+  *Accept* and *Decline*, while the reader sends nothing into the room (`ChatRoom.notice`,
+  `ChatNotice`, `ChatAction`).
+- `ChatList`: a room's mark after its title, the application's word for its state, such as
+  *Invitation* (`ChatRoom.mark`).
 - The showcase: a page for the chat.
 
 ### Fixed

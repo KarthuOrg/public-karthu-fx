@@ -4,19 +4,20 @@ import javafx.beans.InvalidationListener;
 import javafx.beans.WeakInvalidationListener;
 import javafx.scene.Node;
 import javafx.scene.control.ListCell;
+import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
 
 import java.util.ArrayList;
 import java.util.List;
 
 /**
- * A row of the chat view's virtual list: it shows the row it is given, a message on a message's card, a file another
- * device uploads on an arriving file's card, or an upload on an upload's card, and is given another as the reader
- * scrolls. The cell makes each kind of card once, when it first shows a row of that kind, and keeps it for its whole
- * life, so the list builds only as many cards as rows fit into the visible area. A message's card has the keyboard
- * focus while the cell is the list's focused row and the list has the focus. Above the card, the list's first row holds
- * the row that tells about older messages (loading, failed, or the start of the conversation), and the row of the first
- * unread message the line <i>New messages</i>.
+ * A row of the chat view's virtual list: it shows the row it is given, a message on a message's card, a line of the
+ * history as a line, a file another device uploads on an arriving file's card, or an upload on an upload's card, and is
+ * given another as the reader scrolls. The cell makes each kind of card once, when it first shows a row of that kind,
+ * and keeps it for its whole life, so the list builds only as many cards as rows fit into the visible area. A
+ * message's card has the keyboard focus while the cell is the list's focused row and the list has the focus. Above the
+ * card, the list's first row holds the row that tells about older messages (loading, failed, or the start of the
+ * conversation), and the row of the first unread message the line <i>New messages</i>.
  */
 final class ConversationCell extends ListCell<ConversationRow> {
 
@@ -24,8 +25,9 @@ final class ConversationCell extends ListCell<ConversationRow> {
     private MessageCard messageCard;
     private ArrivingCard arrivingCard;
     private UploadCard uploadCard;
-    /** The card the cell shows, null while it shows no row. */
-    private BubbleCard shown;
+    private HistoryLine historyLine;
+    /** The card, or the line, the cell shows, null while it shows no row. */
+    private Region shown;
     /** The cell's content: the row about older messages, the unread line, and the card. */
     private final VBox box = new VBox() {
         /** As wide as the card wants: the rows above it never make the list wider. */
@@ -63,6 +65,7 @@ final class ConversationCell extends ListCell<ConversationRow> {
     protected void updateItem(ConversationRow row, boolean empty) {
         super.updateItem(row, empty);
         ChatMessage message = null;
+        ChatLine history = null;
         ChatArrivingFile arriving = null;
         ChatFile upload = null;
         switch (empty ? null : row) {
@@ -70,6 +73,11 @@ final class ConversationCell extends ListCell<ConversationRow> {
                 message = shownMessage;
                 messageCard = messageCard != null ? messageCard : new MessageCard(view);
                 shown = messageCard;
+            }
+            case ConversationRow.Line(ChatLine shownLine) -> {
+                history = shownLine;
+                historyLine = historyLine != null ? historyLine : new HistoryLine(view.texts());
+                shown = historyLine;
             }
             case ConversationRow.Arriving(ChatArrivingFile shownFile) -> {
                 arriving = shownFile;
@@ -86,6 +94,9 @@ final class ConversationCell extends ListCell<ConversationRow> {
         // Each card the cell made shows its kind's row or nothing, so the cards not shown let go of their old rows.
         if (messageCard != null) {
             messageCard.show(message);
+        }
+        if (historyLine != null) {
+            historyLine.show(history);
         }
         if (arrivingCard != null) {
             arrivingCard.show(arriving);

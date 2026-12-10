@@ -9,11 +9,14 @@ import javafx.beans.property.SimpleBooleanProperty;
 import javafx.beans.property.SimpleObjectProperty;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
+import org.karthu.fx.chat.ChatAction;
 import org.karthu.fx.chat.ChatArrivingFile;
 import org.karthu.fx.chat.ChatConnection;
 import org.karthu.fx.chat.ChatFile;
+import org.karthu.fx.chat.ChatLine;
 import org.karthu.fx.chat.ChatMessage;
 import org.karthu.fx.chat.ChatModel;
+import org.karthu.fx.chat.ChatNotice;
 import org.karthu.fx.chat.ChatPerson;
 import org.karthu.fx.chat.ChatRoom;
 import org.karthu.fx.chat.ChatRoomKind;
@@ -141,6 +144,9 @@ public class ChatShowcaseViewModel {
         model.setMe(sample.lena);
         model.getRooms().setAll(sample.rooms());
         model.setLayout(sample.layout());
+        invite(sample.invitation());
+        sample.removed().setNotice(new ChatNotice("Carl removed you from this room. You can still read what was"
+                + " written, but you cannot write here any more."));
         showStorage();
         storageKnown.addListener(observable -> showStorage());
         for (ChatRoom room : model.getRooms()) {
@@ -235,7 +241,8 @@ public class ChatShowcaseViewModel {
         List<ChatRoom> rooms = model.getRooms();
         for (int tried = 0; tried < rooms.size(); tried++) {
             ChatRoom room = rooms.get(nextRoom++ % rooms.size());
-            if (room != model.getOpenRoom() && room.getKind() != ChatRoomKind.PERSONAL) {
+            // A room with a notice, an invitation or one the reader was removed from, gets nothing new.
+            if (room != model.getOpenRoom() && room.getKind() != ChatRoomKind.PERSONAL && room.getNotice() == null) {
                 ChatPerson writer = writerOf(room);
                 arrive(room, writer, nextArriving());
                 room.setUnreadCount(room.getUnreadCount() + 1);
@@ -245,6 +252,31 @@ public class ChatShowcaseViewModel {
             }
         }
         return null;
+    }
+
+    /**
+     * Gives the room the reader is invited to its notice: Ben's invitation with <i>Accept</i> and <i>Decline</i>, which
+     * the backend answers, as a host's backend does, by changing the room.
+     */
+    private void invite(ChatRoom room) {
+        room.setNotice(new ChatNotice("Ben invites you to this room. Accept to read and write here.", List.of(
+                new ChatAction.Run("Accept", () -> accept(room)),
+                new ChatAction.Run("Decline", () -> decline(room)))));
+    }
+
+    /** The reader accepted the invitation: the room loses its mark and notice and says that the reader joined. */
+    private void accept(ChatRoom room) {
+        room.setMark(null);
+        room.setNotice(null);
+        room.getLines().add(new ChatLine(now, model.getMe().getDisplayName() + " joined"));
+        log("Accepted the invitation to " + room.getTitle());
+    }
+
+    /** The reader declined the invitation: the room says so and offers nothing more. */
+    private void decline(ChatRoom room) {
+        room.setMark("Declined");
+        room.setNotice(new ChatNotice("You declined Ben's invitation."));
+        log("Declined the invitation to " + room.getTitle());
     }
 
     /** One of the room's members besides the reader, the next in turn. */

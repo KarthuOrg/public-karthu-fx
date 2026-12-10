@@ -3,6 +3,8 @@ package org.karthu.fx.chat;
 import javafx.beans.InvalidationListener;
 import javafx.beans.WeakInvalidationListener;
 import javafx.beans.property.ObjectProperty;
+import javafx.beans.property.ReadOnlyBooleanProperty;
+import javafx.beans.property.ReadOnlyBooleanWrapper;
 import javafx.beans.property.ReadOnlyObjectProperty;
 import javafx.beans.property.SimpleObjectProperty;
 import javafx.beans.value.ObservableValue;
@@ -229,6 +231,26 @@ import java.util.function.Function;
  * {@linkplain ChatModel#storageLimitProperty() limit}, a line under the table says <i>9.8 GB of 50 GB used</i>. Every
  * room opens on <i>Chat</i> with the files' search empty; the input keeps its text while <i>Files</i> hides it.
  *
+ * <p><b>Lines.</b> A room's {@linkplain ChatRoom#getLines() lines} are what happened in it besides the messages, such
+ * as who joined or who renamed it, in the host's words: each shows between the messages by its time, centred, with
+ * its text and its time, without an avatar or an author. A line has no context menu, the search finds nothing in it,
+ * and it is never unread by itself:
+ * <pre>{@code
+ * room.getLines().add(new ChatLine(event.time(), "Anna invited Ben"));
+ * }</pre>
+ *
+ * <p><b>The room's notice.</b> While the open room has a {@linkplain ChatRoom#noticeProperty() notice}, it takes the
+ * input's place: the host's text, centred, over a button per {@linkplain ChatAction action} the host offers, such as
+ * an invitation's <i>Accept</i> and <i>Decline</i>, or only a text, such as why the reader no longer writes there.
+ * Meanwhile the reader sends nothing into the room: the input with its paperclip is gone, a drop of files is refused
+ * and <i>Share a file</i> is disabled; the reader still reads, saves and deletes. The buttons are disabled while the
+ * connection is not there. The host sets the notice to null to give the input back, with the room's draft:
+ * <pre>{@code
+ * room.setNotice(new ChatNotice("Anna invites you to this room.", List.of(
+ *         new ChatAction.Run("Accept", () -> backend.accept(room)),
+ *         new ChatAction.Run("Decline", () -> backend.decline(room)))));
+ * }</pre>
+ *
  * <p>The view follows the model at once: the open room, the room's title, members and messages, every message's and
  * person's properties, the reader and the {@linkplain ChatModel#getTexts() texts}, through bindings and weak
  * listeners, so the model, which the host keeps, never holds on to a view it let go. The view stores nothing and
@@ -248,12 +270,14 @@ import java.util.function.Function;
  *   <li>{@code chat-tab} a tab, a toggle button, {@code :selected} while it is shown, also {@code chat-tab-chat} or
  *       {@code chat-tab-files};</li>
  *   <li>{@code chat-presence} a presence dot, {@code :online} while its person is online;</li>
- *   <li>{@code chat-messages} the list, {@code chat-message-cell} a row of it, a message's, an arriving file's or an
- *       upload's, never {@code :selected};
+ *   <li>{@code chat-messages} the list, {@code chat-message-cell} a row of it, a message's, a line's, an arriving
+ *       file's or an upload's, never {@code :selected};
  *       {@code chat-message-menu} the cards' context menu, which is the list's;</li>
  *   <li>{@code chat-older} the row above the list's first row and in an empty list, {@code :loading},
  *       {@code :failed} or {@code :start} by what it says, holding the label {@code chat-older-text} and, while it is
  *       {@code :failed}, the button {@code chat-older-retry};</li>
+ *   <li>{@code chat-line} a line of the room's history between the messages, holding the labels
+ *       {@code chat-line-text} and {@code chat-line-time};</li>
  *   <li>{@code chat-unread-line} the line <i>New messages</i> above the first unread message, holding the label
  *       {@code chat-unread-text} between two {@code chat-unread-rule}s;</li>
  *   <li>{@code chat-search} the search's bar above the list, holding the search field {@code chat-search-field}, a
@@ -301,6 +325,9 @@ import java.util.function.Function;
  *       {@code chat-avatar-group} for a group, holding {@code chat-avatar-circle}, {@code chat-initials} and
  *       {@code chat-avatar-icon}, the group symbol;</li>
  *   <li>{@code chat-notice} the notice of the connection, a label with the icon {@code chat-notice-icon};</li>
+ *   <li>{@code chat-room-notice} the open room's notice in the input's place, holding the label
+ *       {@code chat-room-notice-text} and the row {@code chat-room-notice-actions} of the buttons, each a
+ *       {@code chat-room-notice-action};</li>
  *   <li>{@code chat-input} the input, {@code :code} while its switch is on <i>Code</i>, holding the text area
  *       {@code chat-input-text}, the line {@code chat-input-status} (<i>Sending ...</i>, or {@code :failed} why a text
  *       was not sent) and the row {@code chat-input-tools} of the switch {@code chat-mode} with the toggle buttons
@@ -371,6 +398,10 @@ public class ChatView extends StackPane {
     private final FileSaving fileSaving = new FileSaving(this);
     /** The dialog of the open room's settings, which the header's settings button opens. */
     private final ChatSettings settings = new ChatSettings(this);
+    /** The open room's notice in the place of the input. */
+    private final RoomNotice roomNotice = new RoomNotice(this);
+    /** Whether the open room has a notice, which keeps the reader from sending into it. */
+    private final ReadOnlyBooleanWrapper noticed = new ReadOnlyBooleanWrapper(this, "noticed");
     /** The view's commands in the window's registry; null until they are registered. */
     private final ObjectProperty<ChatCommands> commands = new SimpleObjectProperty<>(this, "commands");
 
@@ -379,6 +410,8 @@ public class ChatView extends StackPane {
     private final InvalidationListener openRoomListener = observable -> showOpenRoom();
     private final InvalidationListener returnListener = observable -> readerReturns();
     private final InvalidationListener meListener = observable -> messages.refresh();
+    /** Watches the open room's notice. */
+    private final Watch noticeWatch = new Watch(this::noticeChanged);
     private final ObservableValue<Boolean> listFocused = messages.sceneProperty()
             .flatMap(Scene::focusOwnerProperty)
             .map(owner -> owner == messages)
@@ -412,7 +445,7 @@ public class ChatView extends StackPane {
         fileSending = new FileSending(this);
         BorderPane frame = new BorderPane(new StackPane(roomPane, noRoom, fileSending.frame()));
         // The connection's notice above the input, shown also while no room is open.
-        frame.setBottom(new VBox(new ConnectionNotice(model), input));
+        frame.setBottom(new VBox(new ConnectionNotice(model), roomNotice, input));
         getChildren().add(frame);
         model.openRoomProperty().addListener(new WeakInvalidationListener(openRoomListener));
         model.returnsProperty().addListener(new WeakInvalidationListener(returnListener));
@@ -954,11 +987,38 @@ public class ChatView extends StackPane {
         showInput();
     }
 
-    /** Shows the input while a room is open on the tab <i>Chat</i>. */
+    /**
+     * Shows the input while a room is open on the tab <i>Chat</i>, or in its place the room's notice while the room has
+     * one.
+     */
     private void showInput() {
-        boolean shown = model.getOpenRoom() != null && !tabs.filesShown();
-        input.setVisible(shown);
-        input.setManaged(shown);
+        boolean chat = model.getOpenRoom() != null && !tabs.filesShown();
+        boolean notice = roomNotice.hasNotice();
+        input.setVisible(chat && !notice);
+        input.setManaged(chat && !notice);
+        roomNotice.setVisible(chat && notice);
+        noticed.set(notice);
+    }
+
+    /** The open room's notice changed: it shows in the place of the input, or the input comes back. */
+    private void noticeChanged() {
+        roomNotice.fill();
+        showInput();
+    }
+
+    /**
+     * Whether the open room has a notice, which takes the place of the input: the reader sends nothing into the room
+     * meanwhile.
+     */
+    ReadOnlyBooleanProperty noticedProperty() {
+        return noticed.getReadOnlyProperty();
+    }
+
+    /** Runs an action of the host's that the reader chose in the view, such as a button of the room's notice. */
+    void run(ChatAction action) {
+        switch (action) {
+            case ChatAction.Run run -> run.action().run();
+        }
     }
 
     /** Whether the tab <i>Files</i> is selected. */
@@ -1074,6 +1134,11 @@ public class ChatView extends StackPane {
         noRoom.setVisible(room == null);
         header.show(room);
         input.show(room);
+        noticeWatch.clear();
+        if (room != null) {
+            noticeWatch.values(room.noticeProperty());
+        }
+        roomNotice.show(room);
         search.show(room);
         showRoomsFiles(room);
         older.open(room);
@@ -1090,6 +1155,11 @@ public class ChatView extends StackPane {
     protected void layoutChildren() {
         super.layoutChildren();
         scroll.layout();
+    }
+
+    /** The rows of the list, as the open room's rows give them: empty while no room is open. */
+    List<ConversationRow> rows() {
+        return messages.getItems();
     }
 
     /** The message with the line <i>New messages</i> above it; null for none. */

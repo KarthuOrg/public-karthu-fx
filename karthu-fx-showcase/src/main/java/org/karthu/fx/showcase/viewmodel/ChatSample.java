@@ -3,6 +3,7 @@ package org.karthu.fx.showcase.viewmodel;
 import org.karthu.fx.chat.ChatFile;
 import org.karthu.fx.chat.ChatLayout;
 import org.karthu.fx.chat.ChatLayout.Folder;
+import org.karthu.fx.chat.ChatLine;
 import org.karthu.fx.chat.ChatMessage;
 import org.karthu.fx.chat.ChatPerson;
 import org.karthu.fx.chat.ChatRoom;
@@ -29,6 +30,10 @@ import java.util.Map;
  * are loaded, the rest wait in {@link #older()} for the view to ask for them. A room's files are complete from the
  * start, of the loaded messages and the others, and the file of a loaded message is the same object in its room's
  * files.
+ * <p>
+ * Two rooms show a room's state: an invitation of Ben's to his birthday's room, which the reader has not answered
+ * yet, and the book club, from which Carl removed the reader. The host gives each its notice; the sample gives them
+ * their marks, and some rooms lines of what happened besides the messages.
  */
 final class ChatSample {
 
@@ -49,6 +54,9 @@ final class ChatSample {
     final ChatPerson frida = person("frida", "Frida", "Frida Hansen-Okafor", false);
 
     private final List<ChatRoom> rooms = new ArrayList<>();
+    /** The room the reader is invited to, and the room the reader was removed from. */
+    private ChatRoom invitation;
+    private ChatRoom removed;
     private final Map<ChatRoom, List<ChatMessage>> older = new IdentityHashMap<>();
 
     /**
@@ -69,6 +77,8 @@ final class ChatSample {
         dora();
         climbing();
         emil();
+        birthday();
+        books();
     }
 
     /** The others, the reader left out, in the order of their ids. */
@@ -79,6 +89,16 @@ final class ChatSample {
     /** The rooms, in the order a backend lists them. */
     List<ChatRoom> rooms() {
         return rooms;
+    }
+
+    /** The room the reader is invited to and has not answered yet. */
+    ChatRoom invitation() {
+        return invitation;
+    }
+
+    /** The room someone removed the reader from. */
+    ChatRoom removed() {
+        return removed;
     }
 
     /** The messages of each room that are not loaded yet, oldest first; empty for a room loaded whole. */
@@ -95,6 +115,7 @@ final class ChatSample {
                 new ChatLayout.Room("notes"),
                 new ChatLayout.Room("anna"),
                 new ChatLayout.Room("frida"),
+                new ChatLayout.Room("birthday"),
                 new Folder("Family", true, List.of(
                         new ChatLayout.Room("family"),
                         new ChatLayout.Room("carl"),
@@ -103,7 +124,8 @@ final class ChatSample {
                         new ChatLayout.Room("release"),
                         new ChatLayout.Room("ben"),
                         new ChatLayout.Room("dora"))),
-                new Folder("Hobbies", false, List.of(new ChatLayout.Room("climbing")))));
+                new Folder("Hobbies", false, List.of(new ChatLayout.Room("climbing"))),
+                new ChatLayout.Room("books")));
     }
 
     // --- The rooms -------------------------------------------------------------------------------------------------
@@ -197,6 +219,9 @@ final class ChatSample {
         family.text(frida, minutesAgo(65), "We do, the 10:12 from Basel.");
         family.text(emil, minutesAgo(12), "I'll pick you up at the station.");
         family.load(4);
+        family.room.getLines().addAll(
+                new ChatLine(at(12, 20, 0), "Anna added Emil"),
+                new ChatLine(at(8, 18, 55), "Carl renamed the room to Family"));
     }
 
     private void carl() {
@@ -347,6 +372,34 @@ final class ChatSample {
         // Registered and confirmed, but nobody wrote yet: the conversation is there all the same.
         Conversation emil = new Conversation(direct("emil", this.emil), this.emil);
         emil.load(0);
+    }
+
+    private void birthday() {
+        // Ben invited the reader; until the reader answers, the room shows its lines and the invitation only.
+        ChatRoom room = group("birthday", "Ben's birthday", ben, anna, dora);
+        Conversation birthday = new Conversation(room, lena);
+        birthday.load(0);
+        room.getLines().addAll(
+                new ChatLine(at(1, 17, 40), "Ben made the room"),
+                new ChatLine(at(1, 17, 42), "Ben invited Anna and Dora"),
+                new ChatLine(minutesAgo(30), "Ben invited Lena"));
+        room.setMark("Invitation");
+        invitation = room;
+    }
+
+    private void books() {
+        // Carl removed the reader: the room keeps what was written, and the reader writes no more.
+        ChatRoom room = group("books", "Book club", carl, frida);
+        Conversation books = new Conversation(room, lena);
+        books.text(frida, at(20, 19, 0), "Next month: *The Remains of the Day*?");
+        books.text(lena, at(20, 19, 12), "Yes! I have it on the shelf.");
+        books.text(carl, at(19, 8, 30), "Agreed. We meet on the 14th at mine.");
+        books.load(0);
+        room.getLines().addAll(
+                new ChatLine(at(21, 18, 0), "Frida made the room"),
+                new ChatLine(at(4, 10, 0), "Carl removed Lena"));
+        room.setMark("Removed");
+        removed = room;
     }
 
     // --- Building blocks -------------------------------------------------------------------------------------------

@@ -64,10 +64,11 @@ import java.util.function.Function;
  *   <li>a {@link ChatRoomKind#GROUP group} the group symbol;</li>
  *   <li>the {@link ChatRoomKind#PERSONAL personal conversation} the reader's initials.</li>
  * </ul>
- * A screen reader names a row by its title, a direct conversation's presence and the unread count, such as <i>Anna,
- * Online, 3 unread</i>. A long title wraps, and the list never scrolls sideways. The rows follow the model at once:
- * the rooms the host adds, removes and reorders, their titles, members and unread counts, the people's names and
- * presence, the reader, the layout and the texts.
+ * A room's {@linkplain ChatRoom#markProperty() mark}, the host's word for its state such as <i>Invitation</i> or
+ * <i>Removed</i>, shows after its title. A screen reader names a row by its title, its mark, a direct conversation's
+ * presence and the unread count, such as <i>Anna, Online, 3 unread</i>. A long title wraps, and the list never scrolls
+ * sideways. The rows follow the model at once: the rooms the host adds, removes and reorders, their titles, marks,
+ * members and unread counts, the people's names and presence, the reader, the layout and the texts.
  *
  * <p><b>Folders.</b> The reader orders the rooms into folders of their own, folders in folders at any depth, which the
  * model's {@linkplain ChatModel#layoutProperty() layout} holds: the host sets the saved {@link ChatLayout}, at the
@@ -142,7 +143,8 @@ import java.util.function.Function;
  *   <li>{@code chat-list} the list; {@code chat-list-tree} its navigation tree;</li>
  *   <li>{@code chat-list-row} what a room's row shows, holding {@code chat-list-picture} (the avatar and, for a direct
  *       conversation, its presence dot), {@code chat-list-title} (the title, a highlight node of the search field, also
- *       {@code navigation-tree-text}) and {@code chat-unread}, the badge of the unread count;</li>
+ *       {@code navigation-tree-text}), {@code chat-list-mark}, the room's mark while it has one, and
+ *       {@code chat-unread}, the badge of the unread count;</li>
  *   <li>{@code chat-list-folder} what a folder's row shows, holding {@code chat-list-folder-icon} (the folder's icon,
  *       open while it is unfolded, also {@code navigation-tree-icon}), {@code chat-list-title} (the name) and
  *       {@code chat-unread} (the unread sum);</li>

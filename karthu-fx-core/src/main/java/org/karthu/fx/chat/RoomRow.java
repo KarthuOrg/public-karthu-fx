@@ -15,10 +15,11 @@ import java.util.Objects;
 
 /**
  * What a room's row of the chat list shows: the room's avatar, for a direct conversation with the other person's
- * presence dot, the room's title, marked where it matches the list's search, and the unread count as a badge at the
- * row's right end; and, as its accessible text, what a screen reader says of the room. A cell keeps one and gives it
- * the next room as the tree reuses the cell. It follows the room, its members, their names and presence, the model's
- * reader and the texts through weak listeners, so the model never holds on to it.
+ * presence dot, the room's title, marked where it matches the list's search, the room's mark, the host's word for its
+ * state, and the unread count as a badge at the row's right end; and, as its accessible text, what a screen reader
+ * says of the room. A cell keeps one and gives it the next room as the tree reuses the cell. It follows the room, its
+ * mark, its members, their names and presence, the model's reader and the texts through weak listeners, so the model
+ * never holds on to it.
  */
 final class RoomRow extends HBox {
 
@@ -35,6 +36,8 @@ final class RoomRow extends HBox {
     /** Pushes the unread badge to the row's right end. */
     private final Region gap = new Region();
     private final Label unread = new Label();
+    /** The room's mark, the host's word for its state, after the title. */
+    private final Label mark = new Label();
     /** Watches the room and the model's reader: a change of the members watches other people. */
     private final Watch roomWatch = new Watch(this::rewatch);
     /** Watches what the row shows of the room and its people. */
@@ -56,8 +59,12 @@ final class RoomRow extends HBox {
         unread.getStyleClass().add("chat-unread");
         unread.setMinWidth(USE_PREF_SIZE);
         unread.managedProperty().bind(unread.visibleProperty());
+        mark.getStyleClass().add("chat-list-mark");
+        mark.setMinWidth(USE_PREF_SIZE);
+        mark.managedProperty().bind(mark.visibleProperty());
+        mark.setVisible(false);
         HBox.setHgrow(gap, Priority.ALWAYS);
-        getChildren().addAll(picture(avatar, presence), gap, unread);
+        getChildren().addAll(picture(avatar, presence), mark, gap, unread);
     }
 
     /** Shows a room, or nothing for null. */
@@ -75,7 +82,7 @@ final class RoomRow extends HBox {
     private void rewatch() {
         watch.clear();
         if (room != null) {
-            watch.values(room.titleProperty(), room.unreadCountProperty());
+            watch.values(room.titleProperty(), room.unreadCountProperty(), room.markProperty());
             for (ChatPerson member : room.getMembers()) {
                 watch.values(member.displayNameProperty(), member.onlineProperty());
             }
@@ -93,6 +100,7 @@ final class RoomRow extends HBox {
     private void fill() {
         presence.setVisible(false);
         unread.setVisible(false);
+        mark.setVisible(false);
         if (room == null) {
             showTitle(null);
             avatar.showPerson(null);
@@ -112,6 +120,9 @@ final class RoomRow extends HBox {
             case PERSONAL -> avatar.showPerson(model.getMe());
         }
         showTitle(room.getTitle() == null ? "" : room.getTitle());
+        String marked = room.getMark();
+        mark.setText(marked);
+        mark.setVisible(marked != null && !marked.isBlank());
         int count = room.getUnreadCount();
         unread.setText(String.valueOf(count));
         unread.setVisible(count > 0);
@@ -137,13 +148,16 @@ final class RoomRow extends HBox {
     }
 
     /**
-     * What a screen reader says of the room: its title, for a direct conversation whether the other person is online,
-     * and the unread count while there is one.
+     * What a screen reader says of the room: its title, its mark while it has one, for a direct conversation whether
+     * the other person is online, and the unread count while there is one.
      */
     private String spoken() {
         ChatTexts texts = model.getTexts();
         List<String> parts = new ArrayList<>();
         parts.add(room.getTitle() == null ? "" : room.getTitle());
+        if (mark.isVisible()) {
+            parts.add(mark.getText());
+        }
         if (presence.isVisible()) {
             ChatPerson other = other(room, model);
             parts.add(other != null && other.isOnline() ? texts.getOnlineText() : texts.getOfflineText());

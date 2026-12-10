@@ -38,11 +38,14 @@ import javafx.stage.Window;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.karthu.fx.chat.ChatAction;
 import org.karthu.fx.chat.ChatFile;
 import org.karthu.fx.chat.ChatLayout;
+import org.karthu.fx.chat.ChatLine;
 import org.karthu.fx.chat.ChatList;
 import org.karthu.fx.chat.ChatMessage;
 import org.karthu.fx.chat.ChatModel;
+import org.karthu.fx.chat.ChatNotice;
 import org.karthu.fx.chat.ChatPerson;
 import org.karthu.fx.chat.ChatRoom;
 import org.karthu.fx.chat.ChatRoomKind;
@@ -116,6 +119,7 @@ import java.util.concurrent.TimeUnit;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -833,6 +837,49 @@ class AgentGuideSamplesTest {
         });
     }
 
+    @Test
+    @DisplayName("Chat room's state: the mark on the room's row, the notice with the application's actions in the"
+            + " input's place, a line between the messages")
+    void chatRoomState() throws Exception {
+        onFxThread(() -> {
+            ChatModel model = new ChatModel();
+            ChatPerson lena = new ChatPerson("lena", "Lena", "Lena Brandt");
+            ChatPerson anna = new ChatPerson("anna", "Anna", "Anna Keller");
+            model.setMe(lena);
+
+            ChatRoom birthday = new ChatRoom("room-23", ChatRoomKind.GROUP, "Birthday");
+            birthday.getMembers().addAll(lena, anna);
+            birthday.setMark("Invitation");
+            birthday.setNotice(new ChatNotice("Anna invites you to this room.", List.of(
+                    new ChatAction.Run("Accept", () -> backend.accept(birthday)),
+                    new ChatAction.Run("Decline", () -> backend.decline(birthday)))));
+            birthday.getLines().add(new ChatLine(Instant.parse("2026-12-08T09:00:00Z"), "Anna made the room"));
+            model.getRooms().add(birthday);
+
+            ChatList list = new ChatList(model);
+            ChatView view = new ChatView(model);
+            BorderPane window = new BorderPane(view);
+            window.setLeft(list);
+            Scene scene = new Scene(window, 1100, 700);
+            ThemeManager.apply(scene);
+            model.setOpenRoom(birthday);
+            window.applyCss();
+            window.layout();
+            assertEquals("Invitation", ((Label) list.lookup(".chat-list-mark")).getText());
+            assertEquals("Anna invites you to this room.",
+                    ((Label) view.lookup(".chat-room-notice-text")).getText());
+            assertEquals("Anna made the room", ((Label) view.lookup(".chat-line-text")).getText());
+            view.lookupAll(".chat-room-notice-action").stream()
+                    .map(Button.class::cast)
+                    .filter(button -> "Accept".equals(button.getText()))
+                    .findFirst().orElseThrow().fire();
+            assertEquals(List.of("accept room-23"), backend.calls);
+            assertNull(birthday.getNotice(), "the backend gave the input back");
+            window.layout();
+            assertTrue(view.lookup(".chat-input").isVisible(), "the input is back");
+        });
+    }
+
     /** Stands for the application's connection to its chat server: it notes what the application asked of it. */
     private final ChatBackend backend = new ChatBackend();
 
@@ -898,6 +945,16 @@ class AgentGuideSamplesTest {
 
         void showMeOnline(boolean show) {
             calls.add("online " + show);
+        }
+
+        void accept(ChatRoom room) {
+            calls.add("accept " + room.getId());
+            room.setMark(null);
+            room.setNotice(null);
+        }
+
+        void decline(ChatRoom room) {
+            calls.add("decline " + room.getId());
         }
     }
 

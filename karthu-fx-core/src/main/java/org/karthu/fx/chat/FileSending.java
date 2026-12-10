@@ -82,9 +82,13 @@ final class FileSending {
         return frame;
     }
 
-    /** Whether the reader may send files: a room is open, the view has the handler, and the connection is there. */
+    /**
+     * Whether the reader may send files: a room is open without a notice, the view has the handler, and the connection
+     * is there.
+     */
     private boolean canSend() {
-        return view.getModel().getOpenRoom() != null && view.getOnSendFiles() != null && view.getModel().isConnected();
+        return view.getModel().getOpenRoom() != null && view.getOnSendFiles() != null && view.getModel().isConnected()
+                && !view.noticedProperty().get();
     }
 
     // --- The paperclip -----------------------------------------------------------------------------------------------

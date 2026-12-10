@@ -168,6 +168,10 @@ Keep these; most mistakes come from breaking one of them.
     name and the room's settings open with `show()` over the components' window, and not while the
     components lie in no showing window; the save dialog and the choice of files are the
     platform's, modal to that window, and open only while it shows too.
+27. **A chat room's state is in the application's words.** Set a room's `mark` for its row of the
+    list (*Invitation*, *Removed*), its `notice` in the input's place with the `ChatAction`s the
+    reader may take, null once the reader writes there again, and its `lines` for what happened
+    besides the messages (*Anna joined*), which never count as unread.
 
 ## 3. Which component for what
 
@@ -881,6 +885,30 @@ scene.windowProperty().flatMap(Window::focusedProperty).addListener((observable,
 - Translate through the model's texts, such as `model.getTexts().setUnreadText("{0} ungelesen")`,
   which the tab's badge follows here, and `setChooseConversationText`.
 
+### A chat room's state
+
+```java
+ChatRoom birthday = new ChatRoom("room-23", ChatRoomKind.GROUP, "Birthday");
+birthday.getMembers().addAll(lena, anna);
+birthday.setMark("Invitation");
+birthday.setNotice(new ChatNotice("Anna invites you to this room.", List.of(
+        new ChatAction.Run("Accept", () -> backend.accept(birthday)),
+        new ChatAction.Run("Decline", () -> backend.decline(birthday)))));
+birthday.getLines().add(new ChatLine(Instant.parse("2026-12-08T09:00:00Z"), "Anna made the room"));
+model.getRooms().add(birthday);
+```
+
+- From 1.1.0-RC3 on. The texts are the application's, in its language: the chat words nothing of a
+  room's state. The mark shows after the room's title in the list, the notice in the input's place
+  while the room is open, with a button per action; offer only the actions the reader may take.
+- The backend answers an action through the model: once the reader accepted, it sets the room's
+  `mark` and `notice` to null, which gives the input back; for a room the reader no longer writes
+  in, it sets a notice without actions, such as *Anna removed you on 12 Dec.*, and a mark such as
+  *Removed*.
+- Put what happened in the room besides the messages into its `lines`, such as *Anna joined*: the
+  view shows each between the messages by its time. A line is never unread, so leave lines out of
+  the room's `unreadCount`.
+
 ### Controls
 
 ```java
@@ -1002,5 +1030,6 @@ new SettingsDialog.Builder()
 - A chat's `ChatModel` is filled and changed by the application on the JavaFX Application Thread,
   every handler of the `ChatView` is set, the room the reader opens is marked read in the backend,
   `readerReturns()` is called when the window comes back with a room open, before marking it read,
-  the layout and the rooms' save settings are stored and set again at start, and the chat list's
-  tab shows the sum of the rooms' unread counts.
+  the layout and the rooms' save settings are stored and set again at start, the chat list's
+  tab shows the sum of the rooms' unread counts, and a room's notice offers only the actions the
+  reader may take.

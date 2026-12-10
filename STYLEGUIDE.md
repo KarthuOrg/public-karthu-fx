@@ -837,6 +837,7 @@ The list, beside the navigation tree's own classes:
 | `chat-list-row` | what a room's row shows, an `HBox`: the picture, the title, the unread badge at the end | spacing 8 |
 | `chat-list-picture` | the avatar with its presence dot at the bottom right, a `StackPane`, in a room's row (the dot for a direct conversation only) and in `chat-me` | no look of its own |
 | `chat-list-title` | a room's title or a folder's name, a highlight node of the search field, also `navigation-tree-text`; a long title wraps | the navigation tree's text; a folder's name bold |
+| `chat-list-mark` | a room's mark after its title, the host's word for the room's state (*Invitation*, *Removed*), a `Label`, shown while the room has one | 10.5px bold `-fx-text-secondary-color`, 1px `-fx-control-border` frame, radius 9, padding `0 6` |
 | `chat-unread` | the badge of a room's unread count or a folder's unread sum, a `Label`, shown while positive | 11px bold `-fx-accent-text-color` on `-fx-accent-color`, radius 9, padding `1 6`, at least 18 wide, centred |
 | `chat-list-folder` | what a folder's row shows, an `HBox`: the icon, the name, the unread sum | spacing 8 |
 | `chat-list-folder-icon` | a folder's icon, Bootstrap `FOLDER`, `FOLDER2_OPEN` while unfolded, also `navigation-tree-icon` | the navigation tree's icon: 14px `-fx-text-secondary-color`, `-fx-accent-color` on the selected row |
@@ -894,6 +895,9 @@ The messages and the search:
 | `chat-older` | the row above the list's first row, the oldest loaded message or, without messages, the first arriving file, else the first upload, and in an empty list, an `HBox`, centred: *Loading older messages ...*, *Could not load older messages* with *Try again*, or *This is the start of the conversation* | padding `10 16 6 16`, spacing 10 |
 | `chat-older-text` | the row's text, a `Label` | 11.5px `-fx-text-secondary-color`; italic while `:loading`, `-fx-status-error` while `:failed`, bold at `:start` |
 | `chat-older-retry` | *Try again*, a `Button`, shown while the row is `:failed` | the theme's button |
+| `chat-line` | a line of the room's history between the messages by its time (who joined, who renamed the room), an `HBox`, centred, without avatar or author, with no context menu | padding `6 16`, spacing 8 |
+| `chat-line-text` | the line's text, the host's, a `Label` that wraps | 11.5px `-fx-text-secondary-color`, centred |
+| `chat-line-time` | the line's time, as a card's time, a `Label` | 11px `-fx-text-secondary-color` |
 | `chat-unread-line` | the line *New messages* above the first unread message, an `HBox` | padding `8 16 2 16`, spacing 10 |
 | `chat-unread-text` | *New messages*, a `Label` between the rules | 11px bold `-fx-link-color` |
 | `chat-unread-rule` | a rule on either side, a `Region` that grows | 1px high, `-fx-accent-color` |
@@ -978,6 +982,10 @@ The room's settings, the connection's notice and the input:
 | `chat-settings-cancel`, `chat-settings-ok` | *Cancel* and *OK*, `Button`s, also `custom-dialog-button`; *OK* the default button, also `primary-button` | the custom dialog's buttons; *OK* the primary button |
 | `chat-notice` | the notice of the connection above the input, a `Label` with the state's icon and text, across the view; shown while the connection is not there | `-fx-warning-text` on `-fx-warning-bg`, padding `6 16`, 8px between icon and text |
 | `chat-notice-icon` | its icon: Bootstrap `WIFI_OFF`, `CLOUD_SLASH`, `HOURGLASS_SPLIT` or `SLASH_CIRCLE` by the state | 15px `-fx-warning-text` |
+| `chat-room-notice` | the open room's notice in the input's place, a `VBox`; shown on the tab *Chat* while the room has a notice, which hides the input | padding `12 16 14 16`, spacing 10, `-fx-surface-color` under a 1px `-fx-control-border` line |
+| `chat-room-notice-text` | the notice's text, the host's, a `Label` that wraps | 13px `-fx-text-color`, centred |
+| `chat-room-notice-actions` | the row of the notice's buttons, an `HBox`, centred; shown while the notice has actions | spacing 8 |
+| `chat-room-notice-action` | a button of an action the host offers, with the host's text; disabled while the connection is not there | the theme's button |
 | `chat-input` | the input below the list, a `VBox`: the text area, the status line, the tools; `:code` while its switch is on *Code* | padding `8 16 12 16`, spacing 6, `-fx-surface-color` |
 | `chat-input-text` | the text area, a `TextArea` that wraps, in the font of code while `:code` (set in code) | 76 high, three lines in either font; on `-fx-code-background-color` while `:code` |
 | `chat-input-status` | the line under the text, a `Label`: *Sending ...*, or why a text was not sent while `:failed` | 12px `-fx-text-secondary-color`, padding `0 4` |

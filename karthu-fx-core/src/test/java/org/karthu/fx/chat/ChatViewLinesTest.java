@@ -1,0 +1,211 @@
+package org.karthu.fx.chat;
+
+import javafx.event.Event;
+import javafx.geometry.Bounds;
+import javafx.scene.Node;
+import javafx.scene.control.ContextMenu;
+import javafx.scene.control.Control;
+import javafx.scene.control.Label;
+import javafx.scene.input.ContextMenuEvent;
+import javafx.scene.input.PickResult;
+import javafx.scene.layout.Region;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.karthu.fx.form.SearchInput;
+
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.fail;
+import static org.karthu.fx.chat.ChatTestHost.cardText;
+import static org.karthu.fx.chat.ChatTestHost.laidOut;
+import static org.karthu.fx.chat.ChatTestHost.relayOut;
+import static org.karthu.fx.chat.ChatTestHost.sceneBounds;
+import static org.karthu.fx.chat.ChatTestHost.shown;
+import static org.karthu.fx.chat.ChatTestHost.today;
+import static org.karthu.fx.chat.ChatViewFilesTest.text;
+
+/**
+ * The lines of a room's history through the chat view's public interface, driven by a small test host in a themed
+ * scene that is never shown: a text and a time between the messages, in their place by time, centred and without an
+ * author, which the host adds, changes and takes out, and which no message action, no search and no unread count
+ * touches. The tests run on the JavaFX thread, as the host drives the view there.
+ */
+@ExtendWith(OnFxThread.class)
+class ChatViewLinesTest {
+
+    @BeforeAll
+    static void initToolkit() throws InterruptedException {
+        ChatTestHost.startToolkit();
+    }
+
+    @Test
+    @DisplayName("a line shows between the messages by its time: after the messages sent at or before it, before the"
+            + " first sent after it, with its text and its time, centred and without an author")
+    void lineInItsPlace() {
+        ChatTestHost host = new ChatTestHost();
+        ChatRoom room = host.group("Family", host.anna, host.ben);
+        host.write(room, host.anna, "Shall we ask Ben?", today(9, 0));
+        host.write(room, host.me, "Yes", today(9, 5));
+        host.write(room, host.ben, "Hello everyone", today(9, 20));
+        room.getLines().add(new ChatLine(today(9, 10), "Anna invited Ben"));
+        room.getLines().add(new ChatLine(today(9, 5), "Ben joined"));
+        host.model.setOpenRoom(room);
+        ChatView view = laidOut(host.view());
+
+        assertEquals(List.of("Shall we ask Ben?", "Yes", "— Ben joined —", "— Anna invited Ben —", "Hello everyone"),
+                rows(view));
+        Region line = lines(view).getFirst();
+        assertEquals("Ben joined", text(line, ".chat-line-text"));
+        assertEquals("09:05", text(line, ".chat-line-time"));
+        assertEquals(List.of(), line.lookupAll(".chat-avatar").stream().filter(node -> shown(node, line)).toList(),
+                "a line with an avatar");
+        assertEquals(List.of(), line.lookupAll(".chat-name").stream().filter(node -> shown(node, line)).toList(),
+                "a line with an author");
+        double middle = sceneBounds(view.lookup(".chat-messages")).getCenterX();
+        assertEquals(middle, sceneBounds(line.lookup(".chat-line-text")).getMaxX() / 2
+                + sceneBounds(line.lookup(".chat-line-time")).getMinX() / 2, 30, "not centred");
+    }
+
+    @Test
+    @DisplayName("the lines follow the host: a line added, its text changed and taken out; a line newer than every"
+            + " message stands after them, before the arriving files and the uploads, and a message that arrives after"
+            + " it goes after it; another room shows its own")
+    void linesFollowTheHost() {
+        ChatTestHost host = new ChatTestHost();
+        ChatRoom room = host.group("Family", host.anna, host.ben);
+        ChatRoom other = host.group("Work", host.carl);
+        host.write(room, host.anna, "Morning", today(9, 0));
+        host.arriving(room, host.anna, 3_000_000, 0);
+        host.upload(room, "Budget.pdf", 1_000, new ChatTransfer.Waiting(1));
+        other.getLines().add(new ChatLine(today(8, 0), "Carl made the room"));
+        host.model.setOpenRoom(room);
+        ChatView view = laidOut(host.viewSendingFiles());
+
+        ChatLine renamed = new ChatLine(today(9, 30), "Anna renamed the room");
+        room.getLines().add(renamed);
+        relayOut(view);
+        assertEquals(List.of("Morning", "— Anna renamed the room —", "Sends a file of 3 MB", "Budget.pdf"), rows(view));
+
+        renamed.setText("Anna named the room Family");
+        host.write(room, host.ben, "Nice name", today(9, 40));
+        relayOut(view);
+        assertEquals(List.of("Morning", "— Anna named the room Family —", "Nice name", "Sends a file of 3 MB",
+                "Budget.pdf"), rows(view));
+
+        room.getLines().remove(renamed);
+        relayOut(view);
+        assertEquals(List.of("Morning", "Nice name", "Sends a file of 3 MB", "Budget.pdf"), rows(view));
+
+        host.model.setOpenRoom(other);
+        relayOut(view);
+        assertEquals(List.of("— Carl made the room —"), rows(view));
+    }
+
+    @Test
+    @DisplayName("while the room has older messages, a line older than the oldest loaded one waits: it shows among"
+            + " the page of older messages that holds its time, and at the top once the room has nothing older")
+    void olderLinesWait() {
+        ChatTestHost host = new ChatTestHost();
+        ChatRoom room = host.group("Family", host.anna);
+        host.write(room, host.anna, "Today's news", today(10, 0));
+        room.setHasOlder(true);
+        room.getLines().addAll(new ChatLine(today(8, 0), "Lena made the room"),
+                new ChatLine(today(9, 0), "Anna joined"));
+        host.model.setOpenRoom(room);
+        ChatView view = laidOut(host.view());
+
+        assertEquals(List.of("Today's news"), rows(view));
+
+        room.getMessages().addAll(0, List.of(new ChatMessage(-1, host.me, today(8, 30), "Welcome"),
+                new ChatMessage(0, host.anna, today(9, 30), "Hello all")));
+        relayOut(view);
+        assertEquals(List.of("Welcome", "— Anna joined —", "Hello all", "Today's news"), rows(view));
+
+        room.setHasOlder(false);
+        relayOut(view);
+        assertEquals(List.of("— Lena made the room —", "Welcome", "— Anna joined —", "Hello all", "Today's news"),
+                rows(view));
+    }
+
+    @Test
+    @DisplayName("a line offers no message action, the search finds nothing in it, and the line New messages counts"
+            + " no line")
+    void noMessageOfItsOwn() {
+        ChatTestHost host = new ChatTestHost();
+        ChatRoom room = host.group("Family", host.anna, host.ben);
+        host.write(room, host.anna, "First", today(9, 0));
+        host.write(room, host.ben, "Second", today(9, 20));
+        room.getLines().add(new ChatLine(today(9, 10), "Ben joined the family"));
+        room.setUnreadCount(1);
+        host.model.setOpenRoom(room);
+        ChatView view = laidOut(host.view());
+        view.setOnDelete(message -> { });
+        view.setClipboard(copied -> { });
+        relayOut(view);
+
+        Region line = lines(view).getFirst();
+        ContextMenu menu = rightClick(line.lookup(".chat-line-text"));
+        assertEquals(List.of(), menu.getItems(), "a line with a message's actions");
+        assertTrue(sceneBounds(view.lookup(".chat-unread-line")).getMinY() >= sceneBounds(line).getMaxY() - 0.5,
+                "New messages not above the unread message after the line");
+        assertTrue(sceneBounds(view.lookup(".chat-unread-line")).getMaxY()
+                <= sceneBounds(ChatTestHost.card(view, "Second")).getMinY() + 0.5, "New messages not above Second");
+
+        view.conversationSearch().open();
+        ((SearchInput) view.lookup(".chat-search-field")).setText("family");
+        ChatTestHost.settle(view);
+        assertEquals("No matches", ((Label) ChatTestHost.shownNode(view, ".chat-search-count")).getText());
+    }
+
+    /**
+     * A right click on a node, as the platform reports it, and the context menu it opens: JavaFX shows the menu of the
+     * nearest control around the node that has one.
+     */
+    private static ContextMenu rightClick(Node target) {
+        Bounds bounds = sceneBounds(target);
+        double x = bounds.getCenterX();
+        double y = bounds.getCenterY();
+        Event.fireEvent(target, new ContextMenuEvent(ContextMenuEvent.CONTEXT_MENU_REQUESTED, x, y, x, y, false,
+                new PickResult(target, x, y)));
+        for (Node node = target; node != null; node = node.getParent()) {
+            if (node instanceof Control control && control.getContextMenu() != null) {
+                return control.getContextMenu();
+            }
+        }
+        return fail("no context menu around " + target);
+    }
+
+    // --- What the view shows -----------------------------------------------------------------------------------------
+
+    /** The lines the view shows, from top to bottom. */
+    static List<Region> lines(ChatView view) {
+        List<Region> lines = new ArrayList<>();
+        for (Node node : view.lookupAll(".chat-line")) {
+            if (shown(node, view)) {
+                lines.add((Region) node);
+            }
+        }
+        lines.sort(Comparator.comparingDouble(line -> sceneBounds(line).getMinY()));
+        return lines;
+    }
+
+    /**
+     * The rows the view shows, from top to bottom: a card by its text, as {@link ChatTestHost#cardText} gives it, a
+     * line by its text between dashes.
+     */
+    static List<String> rows(ChatView view) {
+        List<Region> shownRows = new ArrayList<>(ChatTestHost.cards(view));
+        shownRows.addAll(lines(view));
+        shownRows.sort(Comparator.comparingDouble(row -> sceneBounds(row).getMinY()));
+        return shownRows.stream()
+                .map(row -> row.getStyleClass().contains("chat-line")
+                        ? "— " + text(row, ".chat-line-text") + " —" : cardText(row))
+                .toList();
+    }
+}

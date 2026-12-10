@@ -586,8 +586,9 @@ dependency.
   the layout of the list's folders (`ChatLayout`), the reader's storage use and limit, and the texts
   (`ChatTexts`). A room holds its members, the messages the host has loaded (`ChatMessage`, oldest
   first, and `hasOlder` while there are more), the files the reader sends (`uploads`), the files
-  another device uploads (`arrivingFiles`), every file of the room (`files`) and the unread count,
-  which counts the messages by others that were not deleted. A file (`ChatFile`) carries the state
+  another device uploads (`arrivingFiles`), every file of the room (`files`), the lines of its
+  history (`lines`), its notice (`notice`) and mark (`mark`) and the unread count, which counts the
+  messages by others that were not deleted. A file (`ChatFile`) carries the state
   of its transfer (`ChatTransfer`: waiting, moving, waiting for the connection, done, cancelled or
   failed) and where this device saved it (`savedTo`); an arriving file (`ChatArrivingFile`) its
   sender, its size, when its upload was announced and the bytes arrived so far (`bytesArrived`), but
@@ -679,6 +680,18 @@ dependency.
   with the reason. Sending brings the list back to the newest message. Every room keeps its own
   draft: another room opens with what the reader wrote there, and a stage's outcome goes to the
   room the text was sent in.
+- **Lines.** A room's `lines` (`ChatLine`, a time and a text) are what happened in it besides the
+  messages, in the host's words, such as *Anna invited Ben*: the view shows each between the
+  messages by its time, after those sent at or before it, centred, with its time and without an
+  avatar or an author. A line has no context menu, the search finds nothing in it, and it is never
+  unread by itself. While the room `hasOlder`, a line older than the oldest loaded message waits
+  until the page that holds its time is loaded.
+- **The room's notice and mark.** A room's `notice` (`ChatNotice`: the host's text and actions, each
+  a `ChatAction` with the host's text, such as *Accept* and *Decline*) takes the input's place while
+  the room is open on *Chat*: the reader sends nothing into the room meanwhile, neither a text nor
+  files, and the buttons are disabled while the connection is not there. Null gives the input back
+  with its draft. A room's `mark`, the host's word for its state such as *Invitation* or *Removed*,
+  shows after the title on its row of the list, and a screen reader says it after the title.
 - **The connection.** While the model's `connection` is not `CONNECTED` (reconnecting with the next
   try, not connected, waiting for the admin's confirmation, or stopped), a notice above the input
   says so with the reason, and the input is disabled, keeping what the reader typed. Sending files

@@ -12,6 +12,7 @@ import javafx.scene.control.Label;
 import javafx.scene.control.skin.VirtualFlow;
 import javafx.scene.layout.HBox;
 
+import java.util.List;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionStage;
 import java.util.function.Function;
@@ -163,7 +164,8 @@ final class OlderMessages {
      * list laid out its cards. The distance to the top is the first card's part above the list and the heights of the
      * cards above it. Every card is at least as high as its avatar, so when that many of the smallest cards already
      * reach further than a screen, the list is far from its top; else it measures the cards above, from the nearest
-     * on, as it measures its own, until they reach a screen.
+     * on, as it measures its own, until they reach a screen. The lines of the history between the messages are lower
+     * than a card and do not count among them.
      */
     private boolean nearTheTop(VirtualFlow<?> flow) {
         if (room.getMessages().isEmpty()) {
@@ -175,13 +177,25 @@ final class OlderMessages {
             return false;
         }
         double above = -flow.sceneToLocal(first.localToScene(0, 0)).getY();
-        if (above + first.getIndex() * BubbleCard.AVATAR_SIZE >= screen) {
+        if (above + cardsBefore(first.getIndex()) * BubbleCard.AVATAR_SIZE >= screen) {
             return false;
         }
         for (int index = first.getIndex() - 1; index >= 0 && above < screen; index--) {
             above += flow.getCell(index).getHeight();
         }
         return above < screen;
+    }
+
+    /** How many of the list's rows before an index are cards, not the lines of the history, which are lower. */
+    private int cardsBefore(int index) {
+        List<ConversationRow> rows = view.rows();
+        int cards = 0;
+        for (int i = 0; i < index && i < rows.size(); i++) {
+            if (!(rows.get(i) instanceof ConversationRow.Line)) {
+                cards++;
+            }
+        }
+        return cards;
     }
 
     /** A new row for the top of the list, showing what the view shows there now and later. */

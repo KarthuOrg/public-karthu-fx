@@ -159,7 +159,7 @@ final class FilesTab extends VBox {
         share.textProperty().bind(texts.shareFileTextProperty());
         share.setMinWidth(Region.USE_PREF_SIZE);
         share.disableProperty().bind(view.onSendFilesProperty().isNull()
-                .or(view.getModel().connectedProperty().not()));
+                .or(view.getModel().connectedProperty().not()).or(view.noticedProperty()));
         share.setOnAction(event -> view.fileSending().choose());
         return share;
     }

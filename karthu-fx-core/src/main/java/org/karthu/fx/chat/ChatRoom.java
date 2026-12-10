@@ -45,6 +45,7 @@ public class ChatRoom {
     private final ObservableList<ChatFile> uploads = FXCollections.observableArrayList();
     private final ObservableList<ChatArrivingFile> arrivingFiles = FXCollections.observableArrayList();
     private final ObservableList<ChatFile> files = FXCollections.observableArrayList();
+    private final ObservableList<ChatLine> lines = FXCollections.observableArrayList();
     private final BooleanProperty hasOlder = new SimpleBooleanProperty(this, "hasOlder", false);
     private final IntegerProperty unreadCount = new SimpleIntegerProperty(this, "unreadCount", 0);
     private final ObjectProperty<ChatSaveMode> saveMode =
@@ -55,6 +56,8 @@ public class ChatRoom {
                 }
             };
     private final ObjectProperty<Path> saveFolder = new SimpleObjectProperty<>(this, "saveFolder");
+    private final StringProperty mark = new SimpleStringProperty(this, "mark");
+    private final ObjectProperty<ChatNotice> notice = new SimpleObjectProperty<>(this, "notice");
 
     /**
      * Creates a room without members and messages, with nothing older and nothing unread.
@@ -204,6 +207,23 @@ public class ChatRoom {
     }
 
     /**
+     * Returns the lines of the room's history between its messages, each a text and a time without an author, such as
+     * <i>Anna invited Ben</i>, in any order: the chat view places each by its {@linkplain ChatLine#getTime() time},
+     * after the loaded messages sent at or before it and before the first sent after it, centred, with its time. While
+     * the room {@linkplain #hasOlderProperty() has older messages}, a line older than the oldest loaded message waits
+     * until the messages around it are loaded. A line never counts as unread by itself: the
+     * {@linkplain #unreadCountProperty() unread count} counts messages, and the line <i>New messages</i> stands above
+     * a message. The host adds a line as its backend reports what happened, and may hold every line of the room at
+     * once. A change of the list shows at once.
+     *
+     * @return the live list of the room's lines
+     * @since 1.1.0-RC3
+     */
+    public final ObservableList<ChatLine> getLines() {
+        return lines;
+    }
+
+    /**
      * Whether older messages exist than the oldest of {@link #getMessages()}, false by default. While true, the chat
      * view asks the host for them through {@link ChatView#onLoadOlderProperty() onLoadOlder} as the reader scrolls near
      * the oldest loaded message; while false, it says <i>This is the start of the conversation</i> above it.
@@ -269,6 +289,76 @@ public class ChatRoom {
      */
     public final void setUnreadCount(int count) {
         unreadCount.set(count);
+    }
+
+    // --- The room's state --------------------------------------------------------------------------------------------
+
+    /**
+     * The room's mark, the host's word for its state, such as <i>Invitation</i>, <i>Removed</i> or <i>Deleted</i>;
+     * null, the default, or blank for none. The chat list shows it on the room's row, after the title and before the
+     * unread count, and a screen reader says it after the title. A change shows at once.
+     *
+     * @return the property of the mark
+     * @since 1.1.0-RC3
+     */
+    public final StringProperty markProperty() {
+        return mark;
+    }
+
+    /**
+     * Returns the room's mark.
+     *
+     * @return the mark, null for none
+     * @since 1.1.0-RC3
+     */
+    public final String getMark() {
+        return mark.get();
+    }
+
+    /**
+     * Sets the room's mark.
+     *
+     * @param mark the mark, null or blank for none
+     * @since 1.1.0-RC3
+     */
+    public final void setMark(String mark) {
+        this.mark.set(mark);
+    }
+
+    /**
+     * The room's notice, which takes the place of the chat view's input while it is set: the host's text and the
+     * actions it offers, such as an invitation with <i>Accept</i> and <i>Decline</i>, or why the reader no longer
+     * writes here; null, the default, for none, which shows the input. While the open room has a notice, the reader
+     * sends nothing into it, neither a text nor files: the input with its paperclip is gone, a drop of files is refused
+     * and <i>Share a file</i> is disabled. The reader still reads, saves and deletes as before. The notice shows on the
+     * tab <i>Chat</i>, where the input would be, and its buttons are disabled while the connection is not there. A
+     * change shows at once, also for the open room; null gives the input back with its draft.
+     *
+     * @return the property of the notice
+     * @since 1.1.0-RC3
+     */
+    public final ObjectProperty<ChatNotice> noticeProperty() {
+        return notice;
+    }
+
+    /**
+     * Returns the room's notice.
+     *
+     * @return the notice, null for none
+     * @since 1.1.0-RC3
+     */
+    public final ChatNotice getNotice() {
+        return notice.get();
+    }
+
+    /**
+     * Sets the room's notice, which takes the place of the input.
+     *
+     * @param notice the notice, null for none
+     * @since 1.1.0-RC3
+     */
+    public final void setNotice(ChatNotice notice) {
+        this.notice.set(notice);
     }
 
     // --- Saving files ------------------------------------------------------------------------------------------------
