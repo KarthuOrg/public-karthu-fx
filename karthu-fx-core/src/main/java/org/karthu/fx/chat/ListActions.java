@@ -52,10 +52,10 @@ final class ListActions {
     private final ChatModel model;
     private final Button newFolderButton;
     private final Button newRoomButton;
-    /** The window of the dialog of a new room the list asks at the moment; null while it asks none. */
-    private Stage newRoomDialog;
     /** Runs the rooms' actions in the list, and asks first for those that ask. */
     private final ActionDialogs actionDialogs;
+    /** Asks for a new room, a question of its own beside those of the rooms' actions. */
+    private final ActionDialogs newRoomDialogs;
     /** The rows' context menu, filled for a row before it opens. */
     private final ContextMenu menu = new ContextMenu();
     /** The folder dialog the list asks at the moment; null while it asks none. */
@@ -69,6 +69,7 @@ final class ListActions {
         this.list = list;
         this.model = list.getModel();
         actionDialogs = new ActionDialogs(model);
+        newRoomDialogs = new ActionDialogs(model);
         ChatTexts texts = model.getTexts();
         newFolderButton = new Button();
         ChatFx.iconButton(newFolderButton, "chat-new-folder", BootstrapIcons.FOLDER_PLUS,
@@ -488,28 +489,14 @@ final class ListActions {
         }
         ChatTexts texts = model.getTexts();
         Window window = ChatFx.showingWindow(list);
-        Stage[] stage = new Stage[1];
-        PersonsDialog asked = new PersonsDialog(window, "chat-new-room-dialog", texts.getNewRoomTitleText(),
-                texts.getNameText(), texts.getInvitePersonsText(), List.copyOf(list.getNewRoomPersons()), texts,
-                texts.getCreateRoomText(), (name, persons) -> {
+        newRoomDialogs.askPersons(window, ended -> new PersonsDialog(window, "chat-new-room-dialog",
+                texts.getNewRoomTitleText(), texts.getNameText(), texts.getInvitePersonsText(),
+                List.copyOf(list.getNewRoomPersons()), texts, texts.getCreateRoomText(), (name, persons) -> {
                     BiConsumer<String, List<ChatPerson>> handler = list.getOnNewRoom();
                     if (handler != null) {
                         handler.accept(name, persons);
                     }
-                }, () -> {
-                    if (newRoomDialog == stage[0]) {
-                        newRoomDialog = null;
-                    }
-                });
-        stage[0] = asked.stage();
-        Stage before = newRoomDialog;
-        newRoomDialog = stage[0];
-        if (before != null) {
-            before.close();
-        }
-        if (window != null) {
-            stage[0].show();
-        }
+                }, ended));
     }
 
     /**
@@ -518,13 +505,10 @@ final class ListActions {
      * of them runs.
      */
     private List<MenuItem> listActionEntries(ChatRoom room) {
-        ActionDialogs.Buttons set = new ActionDialogs.Buttons(room, "list");
+        ActionDialogs.ActionPlace place = new ActionDialogs.ActionPlace(room, ActionDialogs.Place.LIST);
         List<MenuItem> entries = new ArrayList<>();
         for (ChatAction action : room.getListActions()) {
-            MenuItem entry = new MenuItem(action.text());
-            entry.disableProperty().bind(actionDialogs.waiting(set));
-            entry.setOnAction(chosen -> actionDialogs.run(action, ChatFx.showingWindow(list), set));
-            entries.add(entry);
+            entries.add(actionDialogs.entry(action, place, () -> ChatFx.showingWindow(list)));
         }
         return entries;
     }
@@ -536,6 +520,6 @@ final class ListActions {
 
     /** The window of the dialog of a new room asked at the moment, null while none: the tests' seam. */
     Stage newRoomDialog() {
-        return newRoomDialog;
+        return newRoomDialogs.dialog();
     }
 }

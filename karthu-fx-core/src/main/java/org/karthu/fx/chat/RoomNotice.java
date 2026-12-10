@@ -54,12 +54,10 @@ final class RoomNotice extends VBox {
         text.setText(notice == null ? null : notice.text());
         List<Button> buttons = new ArrayList<>();
         if (notice != null) {
-            ActionDialogs.Buttons set = new ActionDialogs.Buttons(room, "notice");
+            ActionDialogs.ActionPlace place = new ActionDialogs.ActionPlace(room, ActionDialogs.Place.NOTICE);
             for (ChatAction action : notice.actions()) {
-                Button button = new Button(action.text());
+                Button button = view.actionButton(action, place);
                 button.getStyleClass().add("chat-room-notice-action");
-                button.disableProperty().bind(view.getModel().connectedProperty().not().or(view.waiting(set)));
-                button.setOnAction(event -> view.run(action, set));
                 buttons.add(button);
             }
         }

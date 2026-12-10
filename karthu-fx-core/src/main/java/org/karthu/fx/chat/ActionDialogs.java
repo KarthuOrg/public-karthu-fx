@@ -7,6 +7,7 @@ import javafx.collections.ObservableSet;
 import javafx.event.ActionEvent;
 import javafx.scene.Node;
 import javafx.scene.control.Button;
+import javafx.scene.control.MenuItem;
 import javafx.stage.Stage;
 import javafx.stage.Window;
 import javafx.stage.WindowEvent;
@@ -16,6 +17,7 @@ import org.karthu.fx.dialog.CustomDialog.DialogResult;
 import org.karthu.fx.dialog.CustomDialog.DialogType;
 
 import java.util.concurrent.CompletionStage;
+import java.util.function.Function;
 import java.util.function.Supplier;
 
 /**
@@ -23,12 +25,15 @@ import java.util.function.Supplier;
  * settings or the list's context menu, and asks first for those that ask: {@link ChatAction.Confirm} with a
  * {@link CustomDialog} confirmation, <i>Cancel</i> the default and the confirming button a {@code danger-button} for a
  * destructive one, {@link ChatAction.AskName} with a custom dialog's name field, and {@link ChatAction.AskPersons} with
- * a {@link PersonsDialog}. The chat view keeps one, and so does the chat list; a new question replaces one still open.
+ * a {@link PersonsDialog}. The chat view keeps one, and the chat list one for the rooms' actions and one for <i>New
+ * room</i>, whose dialog asks through {@link #askPersons(Window, Function)} too; a new question replaces one still
+ * open.
  *
- * <p>An action is chosen from a set of {@link Buttons}, which wait while the stage of one of their actions runs: the
- * host is called once the reader has answered, and not while the set waits, so a second click never calls it twice.
- * The set comes back once the stage completes, normally or failed, on whatever thread; at once when the host returns
- * no stage or throws, whose exception goes on to the caller.
+ * <p>An action is offered in an {@link ActionPlace}, as a {@linkplain #button button} or a {@linkplain #entry menu
+ * entry}, and those of a place wait while the stage of one of their actions runs: the host is called once the reader
+ * has answered, and not while the place waits, so a second click never calls it twice. The place comes back once the
+ * stage completes, normally or failed, on whatever thread; at once when the host returns no stage or throws, whose
+ * exception goes on to the caller.
  *
  * <p>A dialog opens with {@code show()}, so nothing waits for the answer, and only over a shown window. Elsewhere, as
  * in the tests, it is built without showing and answered through its controls, through {@link #dialog()}. A
@@ -37,20 +42,26 @@ import java.util.function.Supplier;
  */
 final class ActionDialogs {
 
+    /** Where a room's actions are offered: its notice, its settings dialog, or its row's context menu in the list. */
+    enum Place {
+        NOTICE, SETTINGS, LIST
+    }
+
     /**
-     * A set of buttons an action is chosen from, which wait together while one of their actions runs: a room's notice,
-     * the action buttons of its settings, or its actions in the list's context menu. Two sets are the same when they
-     * name the same room and place.
+     * A room's actions offered in one place, which wait together while the stage of one of them runs: the buttons of
+     * its notice, the action buttons of its settings, both groups, or its entries in the list's context menu. It names
+     * them and holds none: two are the same when they name the same room and place, so a notice or a dialog built anew
+     * meanwhile waits too.
      *
      * @param room  the room the actions are offered for
-     * @param place where the buttons are, such as {@code notice}
+     * @param place where they are offered
      */
-    record Buttons(ChatRoom room, String place) {
+    record ActionPlace(ChatRoom room, Place place) {
     }
 
     private final ChatModel model;
-    /** The sets of buttons with an action whose stage runs. */
-    private final ObservableSet<Buttons> running = FXCollections.observableSet();
+    /** The places with an action whose stage runs. */
+    private final ObservableSet<ActionPlace> running = FXCollections.observableSet();
     /** The window of the question asked at the moment; null while none. */
     private Stage asked;
 
@@ -59,26 +70,50 @@ final class ActionDialogs {
     }
 
     /**
-     * Whether a set of buttons waits for the stage of one of its actions: true from the host's call until the stage
-     * completes. The binding follows the sets weakly: a button bound to it lives no longer for it.
+     * A button of an action offered in a place of the chat view, with the action's text: it runs the action, asking
+     * first over the window the owner gives at that moment, and is disabled while the connection is not there and
+     * while the place waits. Its binding is weak: neither the model nor this holds on to the button.
      */
-    BooleanBinding waiting(Buttons buttons) {
-        return Bindings.createBooleanBinding(() -> running.contains(buttons), running);
+    Button button(ChatAction action, ActionPlace place, Supplier<Window> owner) {
+        Button button = new Button(action.text());
+        button.disableProperty().bind(model.connectedProperty().not().or(waiting(place)));
+        button.setOnAction(event -> run(action, owner.get(), place));
+        return button;
     }
 
     /**
-     * Runs an action chosen from a set of buttons, or asks first, in a dialog over the window, for an action that
-     * asks; no dialog shows without a window. Nothing runs while the set waits.
+     * A menu entry of an action offered in the chat list, with the action's text: it runs the action as a
+     * {@linkplain #button button} does, and is disabled while the place waits, but not for the connection, since an
+     * action in the list may be the reader's own.
      */
-    void run(ChatAction action, Window owner, Buttons buttons) {
-        if (running.contains(buttons)) {
+    MenuItem entry(ChatAction action, ActionPlace place, Supplier<Window> owner) {
+        MenuItem entry = new MenuItem(action.text());
+        entry.disableProperty().bind(waiting(place));
+        entry.setOnAction(event -> run(action, owner.get(), place));
+        return entry;
+    }
+
+    /**
+     * Whether a place waits for the stage of one of its actions: true from the host's call until the stage completes.
+     * The binding follows the places weakly: a control bound to it lives no longer for it.
+     */
+    private BooleanBinding waiting(ActionPlace place) {
+        return Bindings.createBooleanBinding(() -> running.contains(place), running);
+    }
+
+    /**
+     * Runs an action offered in a place, or asks first, in a dialog over the window, for an action that asks; no
+     * dialog shows without a window. Nothing runs while the place waits.
+     */
+    private void run(ChatAction action, Window owner, ActionPlace place) {
+        if (running.contains(place)) {
             return;
         }
         switch (action) {
-            case ChatAction.Run run -> call(buttons, run.action());
-            case ChatAction.Confirm confirm -> confirm(confirm, owner, buttons);
-            case ChatAction.AskName askName -> askName(askName, owner, buttons);
-            case ChatAction.AskPersons askPersons -> askPersons(askPersons, owner, buttons);
+            case ChatAction.Run run -> call(place, run.action());
+            case ChatAction.Confirm confirm -> confirm(confirm, owner, place);
+            case ChatAction.AskName askName -> askName(askName, owner, place);
+            case ChatAction.AskPersons askPersons -> askPersons(askPersons, owner, place);
         }
     }
 
@@ -88,28 +123,43 @@ final class ActionDialogs {
     }
 
     /**
-     * Calls the host for an action chosen from a set of buttons, which wait until the stage completes; not while they
-     * wait already.
+     * Asks in a dialog of persons, in place of a question still open, and shows it only over a window: the question of
+     * an {@link ChatAction.AskPersons}, and the chat list's <i>New room</i>. The dialog is built with what learns that
+     * it ended, which forgets the question.
      */
-    private void call(Buttons buttons, Supplier<CompletionStage<?>> host) {
-        if (!running.add(buttons)) {
+    void askPersons(Window owner, Function<Runnable, PersonsDialog> dialog) {
+        // The dialog ends before it hands the persons on: the stage is there by then.
+        Stage[] stage = new Stage[1];
+        stage[0] = dialog.apply(() -> forget(stage[0])).stage();
+        replace(stage[0]);
+        if (owner != null) {
+            stage[0].show();
+        }
+    }
+
+    /**
+     * Calls the host for an action offered in a place, which waits until the stage completes; not while it waits
+     * already.
+     */
+    private void call(ActionPlace place, Supplier<CompletionStage<?>> host) {
+        if (!running.add(place)) {
             return;
         }
         CompletionStage<?> stage;
         try {
             stage = host.get();
         } catch (RuntimeException | Error thrown) {
-            running.remove(buttons);
+            running.remove(place);
             throw thrown;
         }
         if (stage == null) {
-            running.remove(buttons);
+            running.remove(place);
             return;
         }
-        stage.whenComplete((result, thrown) -> ChatFx.onFxThread(() -> running.remove(buttons)));
+        stage.whenComplete((result, thrown) -> ChatFx.onFxThread(() -> running.remove(place)));
     }
 
-    private void confirm(ChatAction.Confirm action, Window owner, Buttons buttons) {
+    private void confirm(ChatAction.Confirm action, Window owner, ActionPlace place) {
         ChatTexts texts = model.getTexts();
         CustomDialog dialog = new CustomDialog.Builder(DialogType.CONFIRMATION)
                 .owner(owner)
@@ -129,12 +179,12 @@ final class ActionDialogs {
         }
         ask(dialog.getStage(), owner, () -> {
             if (dialog.getResult() == DialogResult.YES) {
-                call(buttons, action.action());
+                call(place, action.action());
             }
         });
     }
 
-    private void askName(ChatAction.AskName action, Window owner, Buttons buttons) {
+    private void askName(ChatAction.AskName action, Window owner, ActionPlace place) {
         ChatTexts texts = model.getTexts();
         CustomDialog dialog = new CustomDialog.Builder(DialogType.INPUT)
                 .owner(owner)
@@ -147,23 +197,16 @@ final class ActionDialogs {
         ask(dialog.getStage(), owner, () -> {
             String name = dialog.getInputValue();
             if (dialog.getResult() == DialogResult.OK && name != null && !name.isBlank()) {
-                call(buttons, () -> action.action().apply(name.strip()));
+                call(place, () -> action.action().apply(name.strip()));
             }
         });
     }
 
-    private void askPersons(ChatAction.AskPersons action, Window owner, Buttons buttons) {
+    private void askPersons(ChatAction.AskPersons action, Window owner, ActionPlace place) {
         ChatTexts texts = model.getTexts();
-        // The dialog ends before it hands the persons on: the stage is there by then.
-        Stage[] stage = new Stage[1];
-        PersonsDialog dialog = new PersonsDialog(owner, "chat-ask-persons", action.text(), null,
+        askPersons(owner, ended -> new PersonsDialog(owner, "chat-ask-persons", action.text(), null,
                 texts.getChoosePersonsText(), action.persons(), texts, action.text(),
-                (name, persons) -> call(buttons, () -> action.action().apply(persons)), () -> forget(stage[0]));
-        stage[0] = dialog.stage();
-        replace(stage[0]);
-        if (owner != null) {
-            stage[0].show();
-        }
+                (name, persons) -> call(place, () -> action.action().apply(persons)), ended));
     }
 
     /**

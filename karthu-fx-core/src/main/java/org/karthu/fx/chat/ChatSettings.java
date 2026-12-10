@@ -58,7 +58,10 @@ final class ChatSettings {
     private boolean listed;
     /** Whether the dialog shown holds the save setting. */
     private boolean saving;
-    /** The room's actions in the dialog shown, null while none. */
+    /**
+     * The room's actions in the dialog shown, null while none: held here while the dialog shows, since their listeners
+     * on the room's lists live only as long as they do.
+     */
     private SettingsActions actions;
     /** Watches the open room and the model's rooms while a dialog shows, through weak listeners. */
     private final Watch roomWatch = new Watch(this::closeWhenGone);
@@ -87,7 +90,7 @@ final class ChatSettings {
         Stage dialog = frame.stage();
         VBox content = frame.content();
         boolean withSaveSetting = view.getOnSave() != null;
-        SettingsActions roomActions = new SettingsActions(view, room, withSaveSetting, this::closeWhenGone);
+        SettingsActions groups = new SettingsActions(view, room, withSaveSetting, this::closeWhenGone);
         if (withSaveSetting) {
             saveSetting(frame, room, dialog);
         } else {
@@ -97,13 +100,13 @@ final class ChatSettings {
             close.setOnAction(event -> close(dialog));
             frame.addButtons(close);
         }
-        content.getChildren().addAll(roomActions.members(), roomActions.room());
+        content.getChildren().addAll(groups.members(), groups.roomGroup());
         dialog.addEventHandler(WindowEvent.WINDOW_HIDDEN, event -> forget(dialog));
         stage = dialog;
         this.room = room;
         listed = view.getModel().getRooms().contains(room);
         saving = withSaveSetting;
-        actions = roomActions;
+        actions = groups;
         roomWatch.values(view.getModel().openRoomProperty());
         roomWatch.list(view.getModel().getRooms());
         if (owner != null) {
@@ -157,6 +160,17 @@ final class ChatSettings {
     }
 
     /**
+     * Whether the dialog of a room's settings has something to show: the save setting, or the room's member lines or
+     * room actions. The header shows the settings button for it, and the dialog closes without it.
+     *
+     * @param saveSetting whether the dialog holds the save setting
+     * @param room        the room, null for none
+     */
+    static boolean hasSomethingToShow(boolean saveSetting, ChatRoom room) {
+        return saveSetting || room != null && (!room.getMemberLines().isEmpty() || !room.getRoomActions().isEmpty());
+    }
+
+    /**
      * Closes the dialog shown once it no longer belongs to its room: the room is no longer the open room, it left the
      * model's rooms, or the dialog has nothing left to show.
      */
@@ -166,7 +180,7 @@ final class ChatSettings {
         }
         ChatModel model = view.getModel();
         boolean gone = model.getOpenRoom() != room || listed && !model.getRooms().contains(room);
-        if (gone || !saving && actions.isEmpty()) {
+        if (gone || !hasSomethingToShow(saving, room)) {
             close(stage);
         }
     }

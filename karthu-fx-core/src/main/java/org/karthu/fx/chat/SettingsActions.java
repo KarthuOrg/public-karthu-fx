@@ -21,7 +21,7 @@ import java.util.List;
  * <i>Members</i>, the person's name, the host's state and a button per action the host offers for the person; and the
  * room ({@code chat-settings-room}), a button per {@linkplain ChatRoom#getRoomActions() room action} under the heading
  * <i>Room</i>. Each group shows while it has something, and both follow the room's lists and the texts through weak
- * listeners while the dialog shows; the dialog holds them, the room never does.
+ * listeners while the dialog shows; the settings hold the groups while it shows, the room never does.
  *
  * <p>Every button calls the host through the view, which asks first for an action that asks. It is disabled while the
  * connection is not there, and every button of both groups while the stage of one of their actions runs, also in a
@@ -36,15 +36,15 @@ final class SettingsActions {
     private final ChatRoom room;
     /** Whether the save setting stands above the groups. */
     private final boolean afterSaveSetting;
-    /** Learns that the groups show the room's lists anew. */
-    private final Runnable shown;
+    /** Learns each time the groups showed the room's lists anew. */
+    private final Runnable refilled;
     private final VBox members = new VBox(8);
     private final VBox memberList = new VBox(4);
     private final VBox roomGroup = new VBox(8);
     private final FlowPane roomActions = new FlowPane(8, 8);
     private final Watch watch = new Watch(this::fill);
-    /** The buttons of both groups, which wait together while the stage of one of their actions runs. */
-    private final ActionDialogs.Buttons buttons;
+    /** The place of the buttons of both groups, which wait together while the stage of one of their actions runs. */
+    private final ActionDialogs.ActionPlace place;
 
     /**
      * The groups of a room's actions, showing them as they are now and following them.
@@ -52,14 +52,14 @@ final class SettingsActions {
      * @param view             the view whose dialog shows them
      * @param room             the room
      * @param afterSaveSetting whether the save setting stands above the groups
-     * @param shown            learns each time the groups show the room's lists anew
+     * @param refilled         learns each time the groups showed the room's lists anew
      */
-    SettingsActions(ChatView view, ChatRoom room, boolean afterSaveSetting, Runnable shown) {
+    SettingsActions(ChatView view, ChatRoom room, boolean afterSaveSetting, Runnable refilled) {
         this.view = view;
         this.room = room;
         this.afterSaveSetting = afterSaveSetting;
-        this.shown = shown;
-        buttons = new ActionDialogs.Buttons(room, "settings");
+        this.refilled = refilled;
+        place = new ActionDialogs.ActionPlace(room, ActionDialogs.Place.SETTINGS);
         ChatTexts texts = view.texts();
         members.getStyleClass().add("chat-settings-members");
         members.managedProperty().bind(members.visibleProperty());
@@ -81,13 +81,8 @@ final class SettingsActions {
     }
 
     /** The group of the room's actions. */
-    VBox room() {
+    VBox roomGroup() {
         return roomGroup;
-    }
-
-    /** Whether the room has nothing for the groups: no member line and no room action. */
-    boolean isEmpty() {
-        return room.getMemberLines().isEmpty() && room.getRoomActions().isEmpty();
     }
 
     /** Shows the room's member lines and actions as they are now, and the dialog's window takes their size. */
@@ -110,7 +105,7 @@ final class SettingsActions {
         if (window != null && window.isShowing()) {
             window.sizeToScene();
         }
-        shown.run();
+        refilled.run();
     }
 
     /** A member line's row: the person's name, the host's state, and a button per action at its end. */
@@ -137,11 +132,9 @@ final class SettingsActions {
      * actions runs.
      */
     private Button button(ChatAction action, String styleClass) {
-        Button button = new Button(action.text());
+        Button button = view.actionButton(action, place);
         button.getStyleClass().add(styleClass);
         button.setMinWidth(Region.USE_PREF_SIZE);
-        button.disableProperty().bind(view.getModel().connectedProperty().not().or(view.waiting(buttons)));
-        button.setOnAction(event -> view.run(action, buttons));
         return button;
     }
 

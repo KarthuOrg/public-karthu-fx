@@ -13,6 +13,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 
+import java.lang.ref.WeakReference;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
@@ -407,6 +408,42 @@ class ChatViewMembersTest {
         host.model.setConnection(ChatConnection.connected());
         assertFalse(memberAction(dialog(view), "Anna", "Remove").isDisabled(), "Remove stays disabled");
         assertFalse(roomAction(dialog(view), "Leave").isDisabled(), "Leave stays disabled");
+    }
+
+    @Test
+    @DisplayName("the dialog follows the host's changes also after a garbage collection: it holds its groups while it"
+            + " shows, which the room and the buttons hold nothing of")
+    void dialogFollowsAfterAGarbageCollection() {
+        ChatTestHost host = new ChatTestHost();
+        ChatRoom room = host.group("Family", host.anna);
+        room.getMemberLines().add(new ChatMemberLine(host.anna, "Member",
+                List.of(new ChatAction.Run("Remove", () -> null))));
+        host.model.setOpenRoom(room);
+        ChatView view = laidOut(host.view());
+        settingsButton(view).fire();
+
+        collectGarbage();
+        room.getMemberLines().setAll(new ChatMemberLine(host.anna, "Admin", List.of()));
+        room.getRoomActions().add(new ChatAction.Run("Leave", () -> null));
+
+        assertEquals(List.of("Anna | Admin"), memberRows(dialog(view)));
+        assertEquals(List.of("Leave"), roomActions(dialog(view)));
+    }
+
+    /**
+     * Runs the garbage collector until an object nothing holds is gone, with some allocation in between, since one
+     * request is a hint only.
+     */
+    static void collectGarbage() {
+        WeakReference<Object> nothing = new WeakReference<>(new Object());
+        for (int attempt = 0; attempt < 20 && nothing.get() != null; attempt++) {
+            System.gc();
+            byte[][] garbage = new byte[64][];
+            for (int index = 0; index < garbage.length; index++) {
+                garbage[index] = new byte[16 * 1024];
+            }
+        }
+        assertNull(nothing.get(), "no garbage collection");
     }
 
     // --- What the dialogs show ---------------------------------------------------------------------------------------

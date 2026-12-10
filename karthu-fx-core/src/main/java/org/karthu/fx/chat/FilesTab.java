@@ -148,7 +148,7 @@ final class FilesTab extends VBox {
 
     /**
      * <i>Share a file</i>, which chooses files to send into the room as the paperclip does, off without the view's
-     * {@code onSendFiles} and while the connection is not there.
+     * {@code onSendFiles} and while the reader {@linkplain ChatView#maySend() may not send} into the room.
      */
     private Button shareButton() {
         Button share = new Button();
@@ -158,8 +158,7 @@ final class FilesTab extends VBox {
         share.setGraphic(icon);
         share.textProperty().bind(texts.shareFileTextProperty());
         share.setMinWidth(Region.USE_PREF_SIZE);
-        share.disableProperty().bind(view.onSendFilesProperty().isNull()
-                .or(view.getModel().connectedProperty().not()).or(view.noticedProperty()));
+        share.disableProperty().bind(view.onSendFilesProperty().isNull().or(view.maySend().not()));
         share.setOnAction(event -> view.fileSending().choose());
         return share;
     }

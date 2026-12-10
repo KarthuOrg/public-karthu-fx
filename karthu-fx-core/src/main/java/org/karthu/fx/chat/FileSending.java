@@ -83,12 +83,11 @@ final class FileSending {
     }
 
     /**
-     * Whether the reader may send files: a room is open without a notice, the view has the handler, and the connection
-     * is there.
+     * Whether the reader may send files: a room is open, the view has the handler, and the reader
+     * {@linkplain ChatView#maySend() may send} into the room.
      */
     private boolean canSend() {
-        return view.getModel().getOpenRoom() != null && view.getOnSendFiles() != null && view.getModel().isConnected()
-                && !view.noticedProperty().get();
+        return view.getModel().getOpenRoom() != null && view.getOnSendFiles() != null && view.maySend().get();
     }
 
     // --- The paperclip -----------------------------------------------------------------------------------------------

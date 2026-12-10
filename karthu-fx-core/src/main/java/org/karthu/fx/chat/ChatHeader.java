@@ -107,8 +107,7 @@ final class ChatHeader extends HBox {
 
     /** Shows the settings button while the dialog has something to show: the save setting or the room's actions. */
     private void showSettingsButton() {
-        settings.setVisible(view.getOnSave() != null || room != null
-                && (!room.getMemberLines().isEmpty() || !room.getRoomActions().isEmpty()));
+        settings.setVisible(ChatSettings.hasSomethingToShow(view.getOnSave() != null, room));
     }
 
     /** Shows another room, or none. */

@@ -3,16 +3,17 @@ package org.karthu.fx.chat;
 import javafx.beans.InvalidationListener;
 import javafx.beans.WeakInvalidationListener;
 import javafx.beans.binding.BooleanBinding;
+import javafx.beans.property.BooleanProperty;
 import javafx.beans.property.ObjectProperty;
-import javafx.beans.property.ReadOnlyBooleanProperty;
-import javafx.beans.property.ReadOnlyBooleanWrapper;
 import javafx.beans.property.ReadOnlyObjectProperty;
+import javafx.beans.property.SimpleBooleanProperty;
 import javafx.beans.property.SimpleObjectProperty;
 import javafx.beans.value.ObservableValue;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 import javafx.scene.Node;
 import javafx.scene.Scene;
+import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.control.ListView;
 import javafx.scene.layout.BorderPane;
@@ -440,8 +441,10 @@ public class ChatView extends StackPane {
     private final RoomNotice roomNotice = new RoomNotice(this);
     /** Runs the host's actions, and asks first for those that ask. */
     private final ActionDialogs actionDialogs;
-    /** Whether the open room has a notice, which keeps the reader from sending into it. */
-    private final ReadOnlyBooleanWrapper noticed = new ReadOnlyBooleanWrapper(this, "noticed");
+    /** Whether the open room has a notice, which takes the place of the input. */
+    private final BooleanProperty noticed = new SimpleBooleanProperty(this, "noticed");
+    /** Whether the reader may send into the open room: while the connection is there and the room has no notice. */
+    private final BooleanBinding maySend;
     /** The view's commands in the window's registry; null until they are registered. */
     private final ObjectProperty<ChatCommands> commands = new SimpleObjectProperty<>(this, "commands");
 
@@ -466,6 +469,7 @@ public class ChatView extends StackPane {
      */
     public ChatView(ChatModel model) {
         this.model = Objects.requireNonNull(model, "model");
+        maySend = model.connectedProperty().and(noticed.not());
         actionDialogs = new ActionDialogs(model);
         older = new OlderMessages(this);
         getStyleClass().add("chat-view");
@@ -1048,26 +1052,24 @@ public class ChatView extends StackPane {
     }
 
     /**
-     * Whether the open room has a notice, which takes the place of the input: the reader sends nothing into the room
-     * meanwhile.
+     * Whether the reader may send into the open room, a text or files: while the connection is there, and not while
+     * the room has a notice, which takes the place of the input. The input's sending, the files the reader chooses or
+     * drops and the button <i>Share</i> of the tab <i>Files</i> all ask it.
      */
-    ReadOnlyBooleanProperty noticedProperty() {
-        return noticed.getReadOnlyProperty();
+    BooleanBinding maySend() {
+        return maySend;
     }
 
     /**
-     * Runs an action of the host's that the reader chose in the view from a set of buttons, the room's notice or its
-     * settings' actions, or asks first, over the settings dialog while it shows, else over the view's window; nothing
-     * while the set waits for an action's stage.
+     * A button of an action of the host's offered in the view, in the room's notice or among its settings' actions,
+     * with the action's text: it runs the action, or asks first, over the settings dialog while it shows, else over the
+     * view's window; disabled while the connection is not there and while the place waits for an action's stage.
      */
-    void run(ChatAction action, ActionDialogs.Buttons buttons) {
-        Stage dialog = settings.stage();
-        actionDialogs.run(action, dialog != null && dialog.isShowing() ? dialog : ChatFx.showingWindow(this), buttons);
-    }
-
-    /** Whether a set of the view's buttons waits for the stage of one of its actions. */
-    BooleanBinding waiting(ActionDialogs.Buttons buttons) {
-        return actionDialogs.waiting(buttons);
+    Button actionButton(ChatAction action, ActionDialogs.ActionPlace place) {
+        return actionDialogs.button(action, place, () -> {
+            Stage dialog = settings.stage();
+            return dialog != null && dialog.isShowing() ? dialog : ChatFx.showingWindow(this);
+        });
     }
 
     /**
