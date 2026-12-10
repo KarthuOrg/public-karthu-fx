@@ -1,17 +1,14 @@
 package org.karthu.fx.chat;
 
-import javafx.beans.binding.Bindings;
 import javafx.geometry.Pos;
 import javafx.scene.control.Label;
 import javafx.scene.control.ProgressBar;
-import javafx.scene.control.Tooltip;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.VBox;
 import org.kordamp.ikonli.bootstrapicons.BootstrapIcons;
 import org.kordamp.ikonli.javafx.FontIcon;
 
-import java.time.Instant;
 import java.util.List;
 
 /**
@@ -31,9 +28,6 @@ final class ArrivingCard extends BubbleCard {
 
     private final ChatView view;
     private final ChatTexts texts;
-    private final Label name = new Label();
-    private final Tooltip nameTooltip = new Tooltip();
-    private final Label time = new Label();
     private final Label sends = new Label();
     private final ProgressBar bar = new ProgressBar(0);
     private final Label info = new Label();
@@ -41,13 +35,10 @@ final class ArrivingCard extends BubbleCard {
     private ChatArrivingFile file;
 
     ArrivingCard(ChatView view) {
+        super(view.texts());
         this.view = view;
         this.texts = view.texts();
         getStyleClass().add("chat-arriving");
-        name.getStyleClass().add("chat-name");
-        name.setTooltip(nameTooltip);
-        time.getStyleClass().add("chat-time");
-        time.setMinWidth(USE_PREF_SIZE);
         header.setAlignment(Pos.BASELINE_LEFT);
         FontIcon icon = FontIcon.of(BootstrapIcons.FILE_EARMARK_ARROW_DOWN);
         icon.getStyleClass().add("chat-arriving-icon");
@@ -71,26 +62,14 @@ final class ArrivingCard extends BubbleCard {
     /** Shows another arriving file, or none. */
     void show(ChatArrivingFile arriving) {
         watch.clear();
-        name.textProperty().unbind();
-        nameTooltip.textProperty().unbind();
-        time.textProperty().unbind();
         file = arriving;
         if (arriving == null) {
-            avatar.showPerson(null);
-            name.setText(null);
-            time.setText(null);
+            showPerson(null, null);
             return;
         }
         ChatPerson sender = arriving.getSender();
         setOwn(view.getModel().isReader(sender));
-        avatar.showPerson(sender);
-        name.textProperty().bind(sender.displayNameProperty());
-        nameTooltip.textProperty().bind(Bindings.createStringBinding(
-                () -> ChatFormat.fill(texts.getPersonTooltipText(), sender.getFullName(), sender.getId()),
-                texts.personTooltipTextProperty(), sender.fullNameProperty()));
-        Instant announcedAt = arriving.getAnnouncedAt();
-        time.textProperty().bind(Bindings.createStringBinding(() -> ChatFormat.time(texts, announcedAt),
-                ChatFormat.formatTexts(texts)));
+        showPerson(sender, arriving.getAnnouncedAt());
         header.getChildren().setAll(isOwn() ? List.of(time, name) : List.of(name, time));
         watch.values(arriving.bytesArrivedProperty(), texts.arrivingFileTextProperty(),
                 texts.arrivingProgressTextProperty());

@@ -47,9 +47,6 @@ final class MessageCard extends BubbleCard {
 
     private final ChatView view;
     private final ChatTexts texts;
-    private final Label name = new Label();
-    private final Tooltip nameTooltip = new Tooltip();
-    private final Label time = new Label();
     private final Label notVerified = new Label();
     private final Tooltip noteTooltip = new Tooltip();
     private final MarkdownView text = new MarkdownView();
@@ -68,12 +65,9 @@ final class MessageCard extends BubbleCard {
     private boolean keyboardFocus;
 
     MessageCard(ChatView view) {
+        super(view.texts());
         this.view = view;
         this.texts = view.texts();
-        name.getStyleClass().add("chat-name");
-        name.setTooltip(nameTooltip);
-        time.getStyleClass().add("chat-time");
-        time.setMinWidth(USE_PREF_SIZE);
         FontIcon shield = FontIcon.of(BootstrapIcons.SHIELD_EXCLAMATION);
         shield.getStyleClass().add("chat-not-verified-icon");
         notVerified.setGraphic(shield);
@@ -129,8 +123,6 @@ final class MessageCard extends BubbleCard {
         if (this.message != null) {
             watch.clear();
             text.markdownProperty().unbind();
-            name.textProperty().unbind();
-            nameTooltip.textProperty().unbind();
             notVerified.visibleProperty().unbind();
             notVerified.tooltipProperty().unbind();
             noteTooltip.textProperty().unbind();
@@ -138,22 +130,14 @@ final class MessageCard extends BubbleCard {
         this.message = message;
         showFile(message == null ? null : message.getFile());
         if (message == null) {
-            avatar.showPerson(null);
+            showPerson(null, null);
             bubble.getChildren().clear();
             showTrash();
             showSearch();
             return;
         }
-        ChatPerson author = message.getAuthor();
-        setOwn(view.getModel().isReader(author));
-        avatar.showPerson(author);
-        name.textProperty().bind(author.displayNameProperty());
-        nameTooltip.textProperty().bind(Bindings.createStringBinding(
-                () -> ChatFormat.fill(texts.getPersonTooltipText(), author.getFullName(), author.getId()),
-                texts.personTooltipTextProperty(), author.fullNameProperty()));
-        Instant sentAt = message.getSentAt();
-        time.textProperty().bind(Bindings.createStringBinding(() -> ChatFormat.time(texts, sentAt),
-                ChatFormat.formatTexts(texts)));
+        setOwn(view.getModel().isReader(message.getAuthor()));
+        showPerson(message.getAuthor(), message.getSentAt());
         notVerified.visibleProperty().bind(message.verifiedProperty().not());
         noteTooltip.textProperty().bind(message.verificationNoteProperty());
         notVerified.tooltipProperty().bind(Bindings.createObjectBinding(() -> {

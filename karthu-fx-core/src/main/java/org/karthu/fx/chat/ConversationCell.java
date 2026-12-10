@@ -62,20 +62,28 @@ final class ConversationCell extends ListCell<ConversationRow> {
     @Override
     protected void updateItem(ConversationRow row, boolean empty) {
         super.updateItem(row, empty);
-        ChatMessage message = !empty && row instanceof ConversationRow.Message shownMessage ? shownMessage.message()
-                : null;
-        ChatArrivingFile arriving = !empty && row instanceof ConversationRow.Arriving shownArriving
-                ? shownArriving.file() : null;
-        ChatFile upload = !empty && row instanceof ConversationRow.Upload shownUpload ? shownUpload.file() : null;
-        if (message != null && messageCard == null) {
-            messageCard = new MessageCard(view);
+        ChatMessage message = null;
+        ChatArrivingFile arriving = null;
+        ChatFile upload = null;
+        switch (empty ? null : row) {
+            case ConversationRow.Message(ChatMessage shownMessage) -> {
+                message = shownMessage;
+                messageCard = messageCard != null ? messageCard : new MessageCard(view);
+                shown = messageCard;
+            }
+            case ConversationRow.Arriving(ChatArrivingFile shownFile) -> {
+                arriving = shownFile;
+                arrivingCard = arrivingCard != null ? arrivingCard : new ArrivingCard(view);
+                shown = arrivingCard;
+            }
+            case ConversationRow.Upload(ChatFile shownFile) -> {
+                upload = shownFile;
+                uploadCard = uploadCard != null ? uploadCard : new UploadCard(view);
+                shown = uploadCard;
+            }
+            case null -> shown = null;
         }
-        if (arriving != null && arrivingCard == null) {
-            arrivingCard = new ArrivingCard(view);
-        }
-        if (upload != null && uploadCard == null) {
-            uploadCard = new UploadCard(view);
-        }
+        // Each card the cell made shows its kind's row or nothing, so the cards not shown let go of their old rows.
         if (messageCard != null) {
             messageCard.show(message);
         }
@@ -85,7 +93,6 @@ final class ConversationCell extends ListCell<ConversationRow> {
         if (uploadCard != null) {
             uploadCard.show(upload);
         }
-        shown = message != null ? messageCard : arriving != null ? arrivingCard : upload != null ? uploadCard : null;
         showKeyboardFocus();
         showParts();
         setGraphic(shown == null ? null : box);

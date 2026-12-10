@@ -1,17 +1,24 @@
 package org.karthu.fx.chat;
 
+import javafx.beans.binding.Bindings;
 import javafx.css.PseudoClass;
 import javafx.geometry.Orientation;
+import javafx.scene.control.Label;
+import javafx.scene.control.Tooltip;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 
+import java.time.Instant;
+
 /**
- * The layout the cards of the conversation share, a message's and an upload's: a person's avatar beside a column of
- * the header line ({@code chat-card-header}) over the bubble ({@code chat-bubble}). Others' cards sit on the left with
- * the avatar first, the reader's own on the right with the avatar last ({@code :own}). The bubble is as wide as its
- * content, at most a share of the card's width and the room beside the avatar, and the card as high as its column or
- * its avatar. A card may keep something beside its bubble, towards the middle, such as a message's trash.
+ * The layout the cards of the conversation share, a message's, an arriving file's and an upload's: a person's avatar
+ * beside a column of the header line ({@code chat-card-header}) over the bubble ({@code chat-bubble}). Others' cards
+ * sit on the left with the avatar first, the reader's own on the right with the avatar last ({@code :own}). The bubble
+ * is as wide as its content, at most a share of the card's width and the room beside the avatar, and the card as high
+ * as its column or its avatar. A card may keep something beside its bubble, towards the middle, such as a message's
+ * trash. The header line's name and time, which each card puts into the line in its order, the card shares too, and
+ * shows the person and the time of its row by {@link #showPerson(ChatPerson, Instant)}.
  *
  * <p>The card is small: it takes the width the list gives it and never makes the list scroll sideways.
  */
@@ -33,13 +40,47 @@ abstract class BubbleCard extends Region {
     final HBox header = new HBox();
     /** The bubble, which the card fills. */
     final StackPane bubble = new StackPane();
+    /** The display name of the row's person, for the header line. */
+    final Label name = new Label();
+    /** The time of the row, for the header line. */
+    final Label time = new Label();
+    private final Tooltip nameTooltip = new Tooltip();
+    private final ChatTexts texts;
     private boolean own;
 
-    BubbleCard() {
+    BubbleCard(ChatTexts texts) {
+        this.texts = texts;
         getStyleClass().add("chat-card");
         header.getStyleClass().add("chat-card-header");
         bubble.getStyleClass().add("chat-bubble");
+        name.getStyleClass().add("chat-name");
+        time.getStyleClass().add("chat-time");
+        time.setMinWidth(USE_PREF_SIZE);
         getChildren().addAll(avatar, header, bubble);
+    }
+
+    /**
+     * Shows who the row is from and when: the person's avatar, their display name, with the full name and the person
+     * name (the id) in its tooltip, and the time, with the date for another day; nothing for no person. It follows the
+     * person's names and the texts until it shows another.
+     */
+    final void showPerson(ChatPerson person, Instant at) {
+        name.textProperty().unbind();
+        nameTooltip.textProperty().unbind();
+        time.textProperty().unbind();
+        avatar.showPerson(person);
+        if (person == null) {
+            name.setText(null);
+            time.setText(null);
+            return;
+        }
+        name.textProperty().bind(person.displayNameProperty());
+        name.setTooltip(nameTooltip);
+        nameTooltip.textProperty().bind(Bindings.createStringBinding(
+                () -> ChatFormat.fill(texts.getPersonTooltipText(), person.getFullName(), person.getId()),
+                texts.personTooltipTextProperty(), person.fullNameProperty()));
+        time.textProperty().bind(Bindings.createStringBinding(() -> ChatFormat.time(texts, at),
+                ChatFormat.formatTexts(texts)));
     }
 
     /** Puts the card on the reader's side, with the avatar last, or on the others'. */

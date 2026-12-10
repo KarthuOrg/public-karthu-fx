@@ -3,7 +3,6 @@ package org.karthu.fx.chat;
 import javafx.beans.binding.Bindings;
 import javafx.css.PseudoClass;
 import javafx.geometry.Pos;
-import javafx.scene.control.Label;
 
 /**
  * The card of a file the reader sends, an {@linkplain ChatRoom#getUploads() upload} that is no message yet, in its row
@@ -20,19 +19,15 @@ final class UploadCard extends BubbleCard {
     private static final PseudoClass NOT_SENT = PseudoClass.getPseudoClass("not-sent");
 
     private final ChatTexts texts;
-    private final Label name = new Label();
-    private final Label time = new Label();
     private final FileCard fileCard;
     private final Watch watch = new Watch(this::showState);
     private ChatFile file;
 
     UploadCard(ChatView view) {
+        super(view.texts());
         this.texts = view.texts();
         getStyleClass().add("chat-upload");
         setOwn(true);
-        name.getStyleClass().add("chat-name");
-        time.getStyleClass().add("chat-time");
-        time.setMinWidth(USE_PREF_SIZE);
         header.setAlignment(Pos.BASELINE_RIGHT);
         header.getChildren().addAll(time, name);
         fileCard = new FileCard(view, true);
