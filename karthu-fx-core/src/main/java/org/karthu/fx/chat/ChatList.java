@@ -113,13 +113,15 @@ import java.util.function.Function;
  * nothing.
  *
  * <p><b>New room and the rooms' actions.</b> While the host offers {@linkplain #onNewRoomProperty() onNewRoom}, the
- * last header button <i>New room</i>, the entry <i>New room...</i> at the end of every row's context menu and the
- * command <i>New room</i> open a small dialog that asks for the new room's name, required, and the persons to invite,
- * from the {@linkplain #getNewRoomPersons() persons the host gives}; <i>Create</i> hands both to the host, which makes
- * the room and puts it into the model. A room's context menu offers the {@linkplain ChatRoom#getListActions() actions
- * the host gives for it in the list} after the list's own entries, such as <i>Remove from list</i> for a room that has
- * ended for the reader, each calling the host, after a question for an action that asks; they wait while the stage of
- * one of them runs. The order of the rooms and their unread counts stay the host's.
+ * last header button <i>New room</i>, the entry <i>New room...</i> at the end of every room's context menu and in the
+ * menu below the rows, and the command <i>New room</i> open a small dialog that asks for the new room's name, required,
+ * and the persons to invite, from the {@linkplain #getNewRoomPersons() persons the host gives}; <i>Create</i> hands
+ * both to the host, which makes the room and puts it into the model. A folder's context menu has no <i>New room...</i>,
+ * since the room would not land in the folder. A room's context menu offers the
+ * {@linkplain ChatRoom#getListActions() actions the host gives for it in the list} after the list's own entries, such
+ * as <i>Remove from list</i> for a room that has ended for the reader, each calling the host, after a question for an
+ * action that asks; they wait while the stage of one of them runs. The order of the rooms and their unread counts stay
+ * the host's.
  *
  * <p><b>The search</b> above the rows narrows them by the rooms' titles and the folders' names, by karthu-fx's search
  * rule (see {@link NavigationTree}), and marks the match in each; a folder whose name matches keeps its whole content.
@@ -315,44 +317,52 @@ public class ChatList extends VBox implements SideBarContent {
     }
 
     /**
-     * Registers the key the list handles itself with the application's registry, so that the window's list of keys
-     * shows it and finds a clash with it: <i>Open context menu</i>, {@code <prefix>.context.menu}, on Shift+F10, which
-     * opens the context menu of the row with the keyboard focus, as a fixed command without an action
-     * ({@link CommandRegistry#addFixedCommand}), in a context of the list's own node with the id of the prefix, named
-     * <i>Conversation list</i>. The names follow the model's texts
-     * {@linkplain ChatTexts#contextMenuCommandTextProperty() Open context menu} and
+     * Registers the list's commands with the application's registry, so that the window's list of keys shows them and
+     * finds a clash with them, in a context of the list's own node with the id of the prefix, named <i>Conversation
+     * list</i>: the key the list handles itself, <i>Open context menu</i>, {@code <prefix>.context.menu}, on
+     * Shift+F10, which opens the context menu of the row with the keyboard focus, as a fixed command without an action
+     * ({@link CommandRegistry#addFixedCommand}); and, while the list has {@link #onNewRoomProperty() onNewRoom} at this
+     * moment, <i>New room</i>, {@code <prefix>.new.room}, without a key, which opens the dialog of a new room and is
+     * disabled once the host sets {@code onNewRoom} to null. So a host that offers <i>New room</i> sets
+     * {@code onNewRoom} before it registers the commands; a host that offers none gets no command for it, and the id
+     * stays free. The names follow the model's texts {@linkplain ChatTexts#contextMenuCommandTextProperty() Open
+     * context menu}, {@linkplain ChatTexts#newRoomTooltipTextProperty() New room} and
      * {@linkplain ChatTexts#listContextTextProperty() Conversation list}. The list handles its keys also without a
-     * registry. One registry per window, as for any command; a list registers its command once.
+     * registry. One registry per window, as for any command; a list registers its commands once.
      *
      * @param registry the command registry of the list's window
-     * @param group    the group the command is shown in, one of the registry's, such as <i>Chat</i>
-     * @param idPrefix the start of the command's id and the id of its context, such as {@code chats}; another than
+     * @param group    the group the commands are shown in, one of the registry's, such as <i>Chat</i>
+     * @param idPrefix the start of the commands' ids and the id of their context, such as {@code chats}; another than
      *                 the {@link ChatView}'s
      * @throws NullPointerException     when the registry, the group or the prefix is null
      * @throws IllegalArgumentException when the prefix is blank, the group is not one of the registry's, or the
-     *                                  registry has a context or a command with one of the list's ids already, or a
-     *                                  context of the list's node; nothing is registered then
-     * @throws IllegalStateException    when the list's command is registered already
+     *                                  registry has a context or a command with one of the ids the list registers
+     *                                  already, or a context of the list's node; nothing is registered then
+     * @throws IllegalStateException    when the list's commands are registered already
      * @since 1.1.0-RC3
      */
     public final void registerCommands(CommandRegistry registry, CommandGroup group, String idPrefix) {
         if (commandsRegistered) {
-            throw new IllegalStateException("the chat list's command is registered already");
+            throw new IllegalStateException("the chat list's commands are registered already");
         }
         ChatCommands.checkArguments(registry, group, idPrefix);
         OwnKey key = OwnKey.CONTEXT_MENU;
-        ChatCommands.checkFree(registry, group, List.of(idPrefix), List.of(this),
-                List.of(idPrefix + key.idEnd(), idPrefix + NEW_ROOM_ID_END));
+        boolean newRoomOffered = getOnNewRoom() != null;
+        List<String> ids = newRoomOffered ? List.of(idPrefix + key.idEnd(), idPrefix + NEW_ROOM_ID_END)
+                : List.of(idPrefix + key.idEnd());
+        ChatCommands.checkFree(registry, group, List.of(idPrefix), List.of(this), ids);
         ChatTexts texts = model.getTexts();
         CommandContext context = registry.addContext(idPrefix, texts.getListContextText(), this);
         context.nameProperty().bind(texts.listContextTextProperty());
         Command menu = registry.addFixedCommand(group, context, idPrefix + key.idEnd(),
                 texts.getContextMenuCommandText(), key.shortcut(), null);
         menu.nameProperty().bind(texts.contextMenuCommandTextProperty());
-        Command newRoom = registry.addCommand(group, context, idPrefix + NEW_ROOM_ID_END,
-                texts.getNewRoomTooltipText(), null, actions::askNewRoom);
-        newRoom.nameProperty().bind(texts.newRoomTooltipTextProperty());
-        newRoom.disabledProperty().bind(onNewRoom.isNull());
+        if (newRoomOffered) {
+            Command newRoom = registry.addCommand(group, context, idPrefix + NEW_ROOM_ID_END,
+                    texts.getNewRoomTooltipText(), null, actions::askNewRoom);
+            newRoom.nameProperty().bind(texts.newRoomTooltipTextProperty());
+            newRoom.disabledProperty().bind(onNewRoom.isNull());
+        }
         commandsRegistered = true;
     }
 
@@ -383,10 +393,12 @@ public class ChatList extends VBox implements SideBarContent {
      * The handler of <i>New room</i>, null, the default, while the host offers none: it gets the name the reader gave,
      * without the whitespace around it, and the persons they chose to invite, from the
      * {@linkplain #getNewRoomPersons() persons the host gives}, in that order. While it is set, the list shows the
-     * header button <i>New room</i>, ends the rows' context menus with <i>New room...</i>, and enables the command
-     * <i>New room</i> that {@link #registerCommands} adds; each opens a small dialog that asks for the name, required,
-     * and the persons. The host creates the room in its backend and puts it into the model's rooms, where the list
-     * shows it like any other.
+     * header button <i>New room</i>, ends the rooms' context menus with <i>New room...</i>, opens a menu of <i>New
+     * room...</i> on a right click below the rows, and enables the command <i>New room</i> that
+     * {@link #registerCommands} adds when the handler is set before it; each opens a small dialog that asks for the
+     * name, required, and the persons. A folder's menu has no <i>New room...</i>, since the room would not land in the
+     * folder. The host creates the room in its backend and puts it into the model's rooms, where the list shows it like
+     * any other.
      * <pre>{@code
      * list.getNewRoomPersons().setAll(contacts);
      * list.setOnNewRoom((name, persons) -> backend.createRoom(name, persons));

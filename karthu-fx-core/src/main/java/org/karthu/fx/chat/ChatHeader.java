@@ -56,7 +56,7 @@ final class ChatHeader extends HBox {
     private final Tooltip membersTooltip = new Tooltip();
     private final Watch roomWatch = new Watch(this::rewatch);
     private final Watch peopleWatch = new Watch(this::fill);
-    /** Watches what the settings button shows for: the view's saving and the room's members section. */
+    /** Watches what the settings button shows for: the view's saving and the room's member lines and actions. */
     private final Watch settingsWatch = new Watch(this::showSettingsButton);
     private Button settings;
     private ChatRoom room;
@@ -94,7 +94,7 @@ final class ChatHeader extends HBox {
     /**
      * The settings button at the header's end, which opens the dialog of the room's settings: an icon button out of the
      * tab order, its tooltip and accessible text bound to the same text, shown while the view saves files, since one
-     * setting is how the room saves them, and while the room has a members section, member lines or room actions.
+     * setting is how the room saves them, and while the room has member lines or room actions.
      */
     private Button settingsButton() {
         settings = new Button();
@@ -105,7 +105,7 @@ final class ChatHeader extends HBox {
         return settings;
     }
 
-    /** Shows the settings button while the dialog has something to show: the save setting or the members section. */
+    /** Shows the settings button while the dialog has something to show: the save setting or the room's actions. */
     private void showSettingsButton() {
         settings.setVisible(view.getOnSave() != null || room != null
                 && (!room.getMemberLines().isEmpty() || !room.getRoomActions().isEmpty()));

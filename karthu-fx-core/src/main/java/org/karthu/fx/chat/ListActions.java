@@ -261,8 +261,10 @@ final class ListActions {
 
     /**
      * Fills the rows' context menu for a request from a row, and shows it at the pointer, or for a request from the
-     * keyboard, for the row with the keyboard focus, and shows it at that row; only in a shown window. A request from
-     * no row, as from below the last one, opens no menu.
+     * keyboard, for the row with the keyboard focus, and shows it at that row; only in a shown window. A room's menu
+     * ends with the room's actions in the list and <i>New room...</i>, a folder's has neither, since a new room would
+     * not land in the folder. A request from no row, as from below the last one, opens the list's own menu, which
+     * holds <i>New room...</i> alone, while the host offers it, and else no menu.
      */
     private void menuRequested(ContextMenuEvent event) {
         event.consume();
@@ -271,30 +273,42 @@ final class ListActions {
             cell = focusedRow();
         }
         Object value = cell == null ? null : cell.getItem();
-        if (!(value instanceof ChatRoom) && !(value instanceof ChatFolder)) {
+        List<MenuItem> entries = new ArrayList<>();
+        if (value instanceof ChatFolder folder) {
+            entries.addAll(folderEntries(folder));
+        } else if (value instanceof ChatRoom room) {
+            entries.addAll(roomEntries(room.getId()));
+            if (!room.getListActions().isEmpty()) {
+                entries.add(new SeparatorMenuItem());
+                entries.addAll(listActionEntries(room));
+            }
+            if (list.getOnNewRoom() != null) {
+                entries.addAll(List.of(new SeparatorMenuItem(), newRoomEntry()));
+            }
+        } else if (list.getOnNewRoom() != null) {
+            entries.add(newRoomEntry());
+        } else {
             return;
-        }
-        List<MenuItem> entries = new ArrayList<>(value instanceof ChatFolder folder ? folderEntries(folder)
-                : roomEntries(((ChatRoom) value).getId()));
-        if (value instanceof ChatRoom room && !room.getListActions().isEmpty()) {
-            entries.add(new SeparatorMenuItem());
-            entries.addAll(listActionEntries(room));
-        }
-        if (list.getOnNewRoom() != null) {
-            MenuItem newRoom = new MenuItem(model.getTexts().getNewRoomText());
-            newRoom.setOnAction(chosen -> askNewRoom());
-            entries.addAll(List.of(new SeparatorMenuItem(), newRoom));
         }
         menu.getItems().setAll(entries);
         if (ChatFx.showingWindow(list) == null) {
             return;
         }
+        Node anchor = value == null ? list.tree().getTreeView() : cell;
         if (event.isKeyboardTrigger()) {
-            Bounds bounds = cell.localToScreen(cell.getLayoutBounds());
-            menu.show(cell, bounds.getMinX() + bounds.getWidth() / 4, bounds.getMaxY());
+            Bounds bounds = anchor.localToScreen(anchor.getLayoutBounds());
+            double y = value == null ? bounds.getMinY() : bounds.getMaxY();
+            menu.show(anchor, bounds.getMinX() + bounds.getWidth() / 4, y);
         } else {
-            menu.show(cell, event.getScreenX(), event.getScreenY());
+            menu.show(anchor, event.getScreenX(), event.getScreenY());
         }
+    }
+
+    /** The entry <i>New room...</i>, which asks for a new room. */
+    private MenuItem newRoomEntry() {
+        MenuItem newRoom = new MenuItem(model.getTexts().getNewRoomText());
+        newRoom.setOnAction(chosen -> askNewRoom());
+        return newRoom;
     }
 
     /**

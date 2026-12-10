@@ -884,7 +884,7 @@ The view and its header:
 | `chat-tabs` | the tabs at a fixed place at the header's end, beside the settings button, an `HBox` | spacing 4, 12px in from the names |
 | `chat-tab` | a tab, a `ToggleButton` with its text, the key of its command in the tooltip once the commands are registered (*Files (Ctrl+Shift+2)*); `:selected` while it is shown | plain text in `-fx-text-secondary-color`, `-fx-text-color` under the pointer, no frame, no radius, padding `4 10 3 10`, a transparent 3px bar below; `:selected` bold `-fx-text-color` on a `-fx-accent-color` bar |
 | `chat-tab-chat`, `chat-tab-files` | the tabs *Chat* and *Files* | no look of their own |
-| `chat-settings-button` | the settings button at the header's end, a `Button` beside `icon-button`, tooltip *Chat settings*, not focus traversable; shown while the view has `onSave` | the theme's icon button |
+| `chat-settings-button` | the settings button at the header's end, a `Button` beside `icon-button`, tooltip *Chat settings*, not focus traversable; shown while the view has `onSave` or the open room has member lines or room actions | the theme's icon button |
 | `chat-settings-icon` | its icon, Bootstrap `GEAR` | 16px `-fx-text-secondary-color`, `-fx-accent-color` under the pointer |
 
 The messages and the search:
@@ -981,15 +981,18 @@ The room's settings, the connection's notice and the input:
 | `chat-settings-label` | *Save files*, a `Label`, also `custom-dialog-header-text` | the custom dialog's header text |
 | `chat-settings-ask`, `chat-settings-folder` | *Ask each time* and *Into this folder*, `RadioButton`s | the theme's radio button |
 | `chat-settings-path` | the folder field, a `PathInput` (keeps its own classes), enabled only for *Into this folder* | the path input's |
-| `chat-settings-cancel`, `chat-settings-ok` | *Cancel* and *OK*, `Button`s, also `custom-dialog-button`; *OK* the default button, also `primary-button` | the custom dialog's buttons; *OK* the primary button |
-| `chat-settings-members` | the members section, a `VBox` after the save setting; shown while the room has member lines or room actions | spacing 8; 10 above it after the save setting |
+| `chat-settings-cancel`, `chat-settings-ok` | *Cancel* and *OK*, `Button`s, also `custom-dialog-button`, while the dialog holds the save setting; *OK* the default button, also `primary-button`; *Cancel* leaves only the save setting as it was | the custom dialog's buttons; *OK* the primary button |
+| `chat-settings-close` | *Close*, the one `Button` of a dialog without the save setting, also `custom-dialog-button`; the default and the cancel button | the custom dialog's button |
+| `chat-settings-members` | the members, a `VBox` after the save setting; shown while the room has member lines | spacing 8; 10 above it after the save setting |
 | `chat-settings-members-label` | *Members*, a `Label`, also `custom-dialog-header-text` | the custom dialog's header text |
 | `chat-settings-member-list` | the rows of the members, a `VBox`; shown while there are member lines | spacing 4, padding `2 0` |
 | `chat-settings-member` | a person's row, an `HBox`: the name, the state, the actions at its end | padding `3 0`, at least 30 high, spacing 8 |
 | `chat-settings-member-name` | the person's display name, a `Label` | 13px bold `-fx-text-color` |
 | `chat-settings-member-state` | the host's state of the person, such as *Invited until 17 Dec*, a `Label` | 12px `-fx-text-secondary-color` |
 | `chat-settings-member-action` | a button of an action the host offers for the person; disabled while the connection is not there and while the stage of one of the dialog's actions runs | the theme's button, padding `3 10`, 12px |
-| `chat-settings-room-actions` | the room's actions under the members, a `FlowPane`; shown while there are any | gaps 8, padding `6 0 0 0` |
+| `chat-settings-room` | the room's actions, a group of their own, a `VBox` after the members; shown while the room has room actions | spacing 8; 10 above it after the save setting or the members |
+| `chat-settings-room-label` | *Room*, a `Label`, also `custom-dialog-header-text` | the custom dialog's header text |
+| `chat-settings-room-actions` | the buttons of the room's actions, a `FlowPane` | gaps 8 |
 | `chat-settings-room-action` | a button of an action the host offers for the room; disabled while the connection is not there and while the stage of one of the dialog's actions runs | the theme's button, padding `3 10`, 12px |
 | `chat-persons-dialog` | a dialog of persons to choose, a `VBox` with the classes of a `CustomDialog`, 400 wide (set in code), in a window of its own: an action's that asks for persons, also `chat-ask-persons`, and the chat list's *New room*, also `chat-new-room-dialog` | the custom dialog's |
 | `chat-persons-label` | a label over the name field or the persons, a `Label` | 13px bold `-fx-text-color` |

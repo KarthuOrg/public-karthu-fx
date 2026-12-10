@@ -5195,11 +5195,11 @@ Text {
     -fx-spacing: 8;
 }
 
-/* --- The members section of a room's settings ------------------------ */
-/* In the settings dialog's own window: a row per person, the name, the
- * host's state in the secondary colour and the actions at the row's end,
- * small buttons as the file cards' actions; the room's actions under the
- * rows. */
+/* --- The actions of a room's settings ------------------------------- */
+/* In the settings dialog's own window: under the heading Members a row per
+ * person, the name, the host's state in the secondary colour and the
+ * actions at the row's end, small buttons as the file cards' actions; under
+ * the heading Room the room's actions, a group of their own. */
 .chat-settings .chat-settings-member-list {
     -fx-padding: 2 0 2 0;
 }
@@ -5224,10 +5224,6 @@ Text {
 .chat-settings .chat-settings-room-action {
     -fx-padding: 3 10 3 10;
     -fx-font-size: 12px;
-}
-
-.chat-settings .chat-settings-room-actions {
-    -fx-padding: 6 0 0 0;
 }
 
 /* --- The dialogs of persons -------------------------------------------- */

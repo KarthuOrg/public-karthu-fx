@@ -200,11 +200,12 @@ import java.util.function.Function;
  * {@linkplain ChatTransfer.Done done}, or the host has set the file's {@linkplain ChatFile#savedToProperty() savedTo},
  * it offers <i>Open</i> ({@link #onOpenFileProperty() onOpenFile}) and <i>Show in folder</i>
  * ({@link #onShowInFolderProperty() onShowInFolder}), and with {@code savedTo} it says <i>Saved to</i> and the
- * folder, the path in its tooltip. The settings button at the header's end, shown while the view
- * has {@code onSave}, opens a small dialog of the room's settings with the setting <i>Save files</i>: <i>Ask each
- * time</i> or <i>Into this folder</i> with a folder field, enabled only for the folder. Its <i>OK</i> writes the room's
- * save mode and, for the folder, its save folder; the host stores both per device and sets them again at the start.
- * The dialog shows the room's members too, see <i>Members</i> below.
+ * folder, the path in its tooltip. The settings button at the header's end, shown while the view has {@code onSave} or
+ * the room has member lines or room actions (see <i>Members</i> below), opens a small dialog of the room's settings,
+ * which holds the setting <i>Save files</i> while the view has {@code onSave}: <i>Ask each time</i> or <i>Into this
+ * folder</i> with a folder field, enabled only for the folder. Its <i>OK</i> writes the room's save mode and, for the
+ * folder, its save folder; the host stores both per device and sets them again at the start. Its <i>Cancel</i> leaves
+ * the save setting as it was.
  *
  * <p><b>The search.</b> With the view's commands {@linkplain #registerCommands registered}, Ctrl+F opens a search
  * above the messages, and Escape or its close button closes it. It searches the loaded messages' texts as their cards
@@ -256,12 +257,16 @@ import java.util.function.Function;
  *
  * <p><b>Members.</b> While the open room has {@linkplain ChatRoom#getMemberLines() member lines} or
  * {@linkplain ChatRoom#getRoomActions() room actions}, the settings button shows also without {@code onSave}, and the
- * dialog of the room's settings holds a members section, after the save setting while the view saves files: a row per
- * member line, the person's name, the host's state, such as <i>Invited until 17 Dec</i>, and a button per action the
- * host offers for the person, and under the rows a button per room action. Each button calls the host, after the
- * reader confirmed, gave a name or chose persons for an action that asks ({@link ChatAction}), and is disabled while
- * the connection is not there, and every action button of the dialog while the stage an action returned runs. The
- * section follows the room's lists while the dialog is open:
+ * dialog of the room's settings holds them after the save setting, while the view saves files: under the heading
+ * <i>Members</i> a row per member line, the person's name, the host's state, such as <i>Invited until 17 Dec</i>, and
+ * a button per action the host offers for the person; under the heading <i>Room</i> a button per room action. Each
+ * button calls the host, after the reader confirmed, gave a name or chose persons for an action that asks
+ * ({@link ChatAction}), and is disabled while the connection is not there, and every action button of the dialog
+ * while the stage an action returned runs. These actions apply at once: the dialog's <i>Cancel</i> only leaves the
+ * save setting as it was, and without the save setting the dialog has one button, <i>Close</i>. The dialog follows
+ * the room's lists while it is open, and closes when the room is no longer the open room, when it leaves the model's
+ * rooms, and when the dialog has nothing left to show, as after the host took the lines and actions of a room the
+ * reader left:
  * <pre>{@code
  * room.getMemberLines().setAll(
  *         new ChatMemberLine(lena, "Creator", List.of()),
@@ -340,12 +345,14 @@ import java.util.function.Function;
  *   <li>{@code chat-settings} the dialog of a room's settings, with the classes of a
  *       {@link org.karthu.fx.dialog.CustomDialog}, holding the label {@code chat-settings-label}, the radio buttons
  *       {@code chat-settings-ask} and {@code chat-settings-folder}, the folder field {@code chat-settings-path}, a
- *       {@link org.karthu.fx.form.PathInput}, the members section {@code chat-settings-members} with the label
- *       {@code chat-settings-members-label}, the rows {@code chat-settings-member-list}, each a
+ *       {@link org.karthu.fx.form.PathInput}, the members {@code chat-settings-members} with the heading
+ *       {@code chat-settings-members-label} and the rows {@code chat-settings-member-list}, each a
  *       {@code chat-settings-member} of the labels {@code chat-settings-member-name} and
- *       {@code chat-settings-member-state} and the buttons {@code chat-settings-member-action}, and the room's actions
+ *       {@code chat-settings-member-state} and the buttons {@code chat-settings-member-action}, the room's actions
+ *       {@code chat-settings-room} with the heading {@code chat-settings-room-label} and the buttons
  *       {@code chat-settings-room-actions}, each a {@code chat-settings-room-action}, and the buttons
- *       {@code chat-settings-cancel} and {@code chat-settings-ok};</li>
+ *       {@code chat-settings-cancel} and {@code chat-settings-ok} with the save setting, else
+ *       {@code chat-settings-close};</li>
  *   <li>{@code chat-persons-dialog} the dialog of an action that asks for persons, also {@code chat-ask-persons}, with
  *       the classes of a {@link org.karthu.fx.dialog.CustomDialog}, holding the label {@code chat-persons-label}, the
  *       persons {@code chat-persons-list} in {@code chat-persons-scroll}, each a check box {@code chat-persons-choice},

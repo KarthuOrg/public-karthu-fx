@@ -4,7 +4,7 @@ import java.util.List;
 import java.util.Objects;
 
 /**
- * A line of a room's members section in its settings dialog: a person, a member or one with an open invitation, the
+ * A line of a room's members in its settings dialog: a person, a member or one with an open invitation, the
  * host's state of the person in the room, such as <i>Creator</i> or <i>Invited until 17 Dec</i>, and the
  * {@linkplain ChatAction actions} the host offers for the person, such as <i>Remove</i> or <i>Withdraw</i>. The host
  * puts one per person into the room's {@linkplain ChatRoom#getMemberLines() member lines}, and offers only what the

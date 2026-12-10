@@ -642,7 +642,8 @@ dependency.
   reader say *Chats, 3 unread*, and hides the side bar's menu button (`menuButtonVisible` false),
   since its menu would hold only *Hide*. `registerCommands(registry, group, idPrefix)` adds the key
   the list handles itself to the application's `CommandRegistry` as a fixed command, which the
-  keys dialog shows: *Open context menu* on Shift+F10, in a context of the list's own.
+  keys dialog shows: *Open context menu* on Shift+F10, in a context of the list's own; and *New
+  room*, `<prefix>.new.room`, when `onNewRoom` is set before it.
 - **The chat view.** `ChatView` shows the model's open room, or *Choose a conversation* while none
   is open. The header shows the room's avatar, its title and what the room's kind tells: the other
   person and whether they are online, a group's members with a presence dot each, or *Only you*; the
@@ -699,17 +700,23 @@ dependency.
   settings button then opens also without `onSave`. Each action is a `ChatAction`: `Run` calls the
   host at once, `Confirm` asks the host's question first, its confirming button a danger button when
   the host makes it destructive (*Delete room*, *Leave room*), `AskName` asks a name (*Rename*) and
-  `AskPersons` persons to choose from those the host gives, at least one (*Invite*); every button is
-  disabled while the connection is not there, and the host offers only what the reader may do. An
+  `AskPersons` persons to choose from those the host gives, at least one (*Invite*); the members
+  stand under the heading *Members*, the room's actions in a group of their own under *Room*. Every
+  button is disabled while the connection is not there, and the host offers only what the reader
+  may do. The actions apply at once: the dialog's *Cancel* leaves only the save setting as it was,
+  and without the save setting the dialog has one button, *Close*. It closes when its room is no
+  longer the open room or leaves the model's rooms, and once it has nothing left to show. An
   action returns a `CompletionStage`, as `onSend` does: while it runs, the buttons it was chosen
   from wait, every button of the notice or every action button of the settings, so a second click
   never calls the host twice; they come back once it completes, normally or failed. A room's
   `listActions`, such as *Remove from list* for a room that ended for the reader, follow the list's
   own entries in the room's context menu, and wait alike, but not for the connection. The chat list
   offers *New room* while the host sets `onNewRoom`: the last header button, *New room...* at the
-  end of every row's context menu and the command `<prefix>.new.room`, without a key, open a dialog
-  that asks the name, required, and the persons to invite from `getNewRoomPersons()`; *Create* hands
-  both to the host. The rooms' order and unread counts stay the host's. A text the chat's new types
+  end of every room's context menu and in the menu a right click below the rows opens, and the
+  command `<prefix>.new.room`, without a key, registered when `onNewRoom` is set before
+  `registerCommands`, open a dialog that asks the name, required, and the persons to invite from
+  `getNewRoomPersons()`; *Create* hands both to the host. A folder's menu has no *New room...*,
+  since the room would not land in the folder. The rooms' order and unread counts stay the host's. A text the chat's new types
   cannot do without (a line's, a notice's, an action's) refuses null; one they can do without (a
   member line's state, an `AskName`'s start, a room's mark) takes null or blank for none. The lists
   of lines, member lines and actions and the persons of a new room refuse a null element.
@@ -743,9 +750,10 @@ dependency.
   `onSave`; the host saves it, sets the file's transfer while it moves and `savedTo` once it is
   saved. A save that is `Done` offers *Open* and *Show in folder*, and with `savedTo` the card says
   *Saved to* and the folder. The
-  settings button at the header's end, shown while the view has `onSave`, opens the room's settings
-  with the one setting *Save files*: *Ask each time*, or *Into this folder* with a folder field. Its
-  *OK* writes the room's `saveMode` and `saveFolder`.
+  settings button at the header's end, shown while the view has `onSave` or the room has member
+  lines or room actions, opens the room's settings, which hold the setting *Save files* while the
+  view has `onSave`: *Ask each time*, or *Into this folder* with a folder field. Its *OK* writes the
+  room's `saveMode` and `saveFolder`, its *Cancel* leaves them as they were.
 - **Deleting and copying.** Every card has a context menu with *Copy text*, which copies the
   message's Markdown. With `onDelete` set, the reader's own messages that are not deleted offer
   *Delete* there and a trash beside the bubble; both ask *Delete this message for everyone?*, with
@@ -792,9 +800,10 @@ dependency.
   | `onDelete` | `Consumer<ChatMessage>` | the reader confirmed the deletion of their own message |
   | `onOpenLink` | `Consumer<String>` | the reader clicks a link in a message, given the address as written |
 
-- **Dialogs.** The delete confirmation and the list's dialog for a folder's name are
-  `CustomDialog`s, the room's settings a dialog in their look. All three open with `show()`, so
-  nothing waits for the answer, and only while the component lies in a window that is showing. The
+- **Dialogs.** The delete confirmation, the list's dialog for a folder's name and the questions of
+  `Confirm` and `AskName` are `CustomDialog`s; the room's settings, the dialog of `AskPersons` and
+  the list's *New room* are dialogs in their look. Every one opens with `show()`, so nothing waits
+  for the answer, and only while the component lies in a window that is showing. The
   save dialog and the choice of files to send are the platform's dialogs, modal to the view's
   window, and open only while it shows too.
 - **Texts and styling.** Every text the components show is a property of the model's `ChatTexts`

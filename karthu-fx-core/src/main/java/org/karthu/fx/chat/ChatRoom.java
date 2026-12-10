@@ -365,13 +365,13 @@ public class ChatRoom {
     }
 
     /**
-     * Returns the lines of the members section in the room's settings dialog: the members and the persons with an open
-     * invitation, each with the host's state, such as <i>Creator</i> or <i>Invited until 17 Dec</i>, and the actions
-     * the host offers for the person, such as <i>Remove</i> or <i>Withdraw</i>, in the host's order. Empty, the
-     * default, for no members section. While the room has member lines or {@linkplain #getRoomActions() room actions},
-     * the chat view's header shows the settings button, also without saving files. The host offers only what the
-     * reader may do, and changes the lines as its backend reports; a change shows at once, also in an open dialog. The
-     * list refuses a null line with a {@link NullPointerException}.
+     * Returns the member lines, which the room's settings dialog shows under <i>Members</i>: the members and the
+     * persons with an open invitation, each with the host's state, such as <i>Creator</i> or <i>Invited until 17
+     * Dec</i>, and the actions the host offers for the person, such as <i>Remove</i> or <i>Withdraw</i>, in the host's
+     * order. Empty, the default, for no members. While the room has member lines or {@linkplain #getRoomActions() room
+     * actions}, the chat view's header shows the settings button, also without saving files. The host offers only what
+     * the reader may do, and changes the lines as its backend reports; a change shows at once, also in an open dialog.
+     * The list refuses a null line with a {@link NullPointerException}.
      *
      * @return the live list of the member lines
      * @since 1.1.0-RC3

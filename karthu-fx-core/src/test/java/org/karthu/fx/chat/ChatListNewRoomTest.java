@@ -1,11 +1,16 @@
 package org.karthu.fx.chat;
 
+import javafx.event.Event;
+import javafx.geometry.Bounds;
 import javafx.scene.Scene;
 import javafx.scene.control.Button;
 import javafx.scene.control.ContextMenu;
 import javafx.scene.control.Label;
 import javafx.scene.control.MenuItem;
 import javafx.scene.control.TextField;
+import javafx.scene.control.TreeView;
+import javafx.scene.input.ContextMenuEvent;
+import javafx.scene.input.PickResult;
 import javafx.stage.Stage;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.DisplayName;
@@ -102,27 +107,39 @@ class ChatListNewRoomTest {
     }
 
     @Test
-    @DisplayName("the context menu of a room and of a folder ends in New room... while the host offers it, which opens"
-            + " the same dialog")
-    void newRoomInTheContextMenu() {
+    @DisplayName("while the host offers it, a room's context menu ends in New room..., and a right click below the"
+            + " rows opens a menu of New room... alone, each opening the same dialog; a folder's menu has none, since"
+            + " a new room would not land in the folder")
+    void newRoomInTheContextMenus() {
         ChatTestHost host = new ChatTestHost();
-        host.direct(host.anna);
+        ChatRoom anna = host.direct(host.anna);
+        host.model.setLayout(ChatListFoldersTest.layout(ChatListFoldersTest.room(anna),
+                ChatListFoldersTest.folder("School", true)));
         ChatList list = laidOut(new ChatList(host.model));
 
         assertFalse(entries(rightClick(list, "Anna").getItems()).contains("New room..."), "without the handler");
+        assertNull(rightClickBelowTheRows(list), "a menu below the rows without the handler");
 
         List<String> created = new ArrayList<>();
         list.setOnNewRoom((name, persons) -> created.add(name));
         ContextMenu menu = rightClick(list, "Anna");
         List<String> entries = entries(menu.getItems());
         assertEquals(List.of("", "New room..."), entries.subList(entries.size() - 2, entries.size()));
-        MenuItem entry = menu.getItems().getLast();
-        entry.fire();
+        menu.getItems().getLast().fire();
         Scene dialog = newRoomDialog(list);
         assertNull(dialog.getRoot().lookup(".chat-persons-choice"), "persons the host did not give");
         ((TextField) dialog.getRoot().lookup(".chat-persons-name")).setText("Book club");
         button(dialog, "Create").fire();
         assertEquals(List.of("Book club"), created);
+        assertFalse(entries(rightClick(list, "School").getItems()).contains("New room..."), "New room in a folder");
+
+        ContextMenu below = rightClickBelowTheRows(list);
+        assertNotNull(below, "no menu below the rows");
+        assertEquals(List.of("New room..."), entries(below.getItems()));
+        below.getItems().getFirst().fire();
+        ((TextField) newRoomDialog(list).getRoot().lookup(".chat-persons-name")).setText("Choir");
+        button(newRoomDialog(list), "Create").fire();
+        assertEquals(List.of("Book club", "Choir"), created);
     }
 
     @Test
@@ -185,11 +202,12 @@ class ChatListNewRoomTest {
     }
 
     @Test
-    @DisplayName("registerCommands adds New room, without a key, in the list's context, named by the texts and"
-            + " disabled while the host does not offer it; it opens the dialog")
+    @DisplayName("registerCommands adds New room while the host offers it at that moment: without a key, in the list's"
+            + " context, named by the texts, disabled once the host takes it back; it opens the dialog")
     void newRoomCommand() {
         ChatTestHost host = new ChatTestHost();
         ChatList list = laidOut(new ChatList(host.model));
+        list.setOnNewRoom((name, persons) -> { });
         CommandRegistry registry = new CommandRegistry(list.getScene());
         CommandGroup group = registry.addGroup("chat", "Chat");
         list.registerCommands(registry, group, "chats");
@@ -201,9 +219,6 @@ class ChatListNewRoomTest {
         assertEquals("New room", command.getName());
         assertNull(command.getShortcut());
         assertEquals("chats", command.getContext().getId());
-        assertTrue(command.isDisabled(), "enabled without the handler");
-
-        list.setOnNewRoom((name, persons) -> { });
         assertFalse(command.isDisabled(), "disabled with the handler");
         MenuItem item = new MenuItem();
         command.bind(item);
@@ -212,6 +227,25 @@ class ChatListNewRoomTest {
 
         host.model.getTexts().setNewRoomTooltipText("Neuer Raum");
         assertEquals("Neuer Raum", command.getName());
+        list.setOnNewRoom(null);
+        assertTrue(command.isDisabled(), "enabled without the handler");
+    }
+
+    @Test
+    @DisplayName("a list whose host offers no New room when it registers adds no command for it, and leaves its id"
+            + " to others")
+    void noNewRoomCommandWithoutTheHandler() {
+        ChatTestHost host = new ChatTestHost();
+        ChatList list = laidOut(new ChatList(host.model));
+        CommandRegistry registry = new CommandRegistry(list.getScene());
+        CommandGroup group = registry.addGroup("chat", "Chat");
+        registry.addCommand(group, "chats.new.room", "Another New room", null, () -> { });
+
+        list.registerCommands(registry, group, "chats");
+
+        assertEquals(List.of("chats.new.room", "chats.context.menu"),
+                registry.getCommands().stream().map(Command::getId).toList());
+        assertEquals("Another New room", registry.getCommands().getFirst().getName());
     }
 
     // --- What the list shows -----------------------------------------------------------------------------------------
@@ -223,6 +257,22 @@ class ChatListNewRoomTest {
                 .map(Button.class::cast)
                 .findFirst()
                 .orElseThrow(() -> new AssertionError("no button New room"));
+    }
+
+    /**
+     * The menu a right click below the rows opens, at the tree view's lower left corner, where no row is; null for
+     * none.
+     */
+    static ContextMenu rightClickBelowTheRows(ChatList list) {
+        TreeView<?> view = (TreeView<?>) list.lookup(".tree-view");
+        ContextMenu menu = view.getContextMenu();
+        menu.getItems().clear();
+        Bounds bounds = ChatTestHost.sceneBounds(view);
+        double x = bounds.getMinX() + 20;
+        double y = bounds.getMaxY() - 5;
+        Event.fireEvent(view, new ContextMenuEvent(ContextMenuEvent.CONTEXT_MENU_REQUESTED, x, y, x, y, false,
+                new PickResult(view, x, y)));
+        return menu.getItems().isEmpty() ? null : menu;
     }
 
     /** The scene of the dialog of a new room the list asks, styled and laid out as it would be when shown. */

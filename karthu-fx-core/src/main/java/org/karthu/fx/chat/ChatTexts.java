@@ -251,6 +251,7 @@ public final class ChatTexts {
             new SimpleStringProperty(this, "applySettingsText", "OK");
     private final StringProperty cancelSettingsText =
             new SimpleStringProperty(this, "cancelSettingsText", "Cancel");
+    private final StringProperty closeSettingsText = new SimpleStringProperty(this, "closeSettingsText", "Close");
     private final StringProperty reconnectingText =
             new SimpleStringProperty(this, "reconnectingText", "Connection lost. Next try at {0}. {1}");
     private final StringProperty notConnectedText =
@@ -298,6 +299,7 @@ public final class ChatTexts {
     private final StringProperty dateTimeFormatText =
             new SimpleStringProperty(this, "dateTimeFormatText", "d MMM yyyy, HH:mm");
     private final StringProperty membersText = new SimpleStringProperty(this, "membersText", "Members");
+    private final StringProperty roomActionsText = new SimpleStringProperty(this, "roomActionsText", "Room");
     private final StringProperty nameText = new SimpleStringProperty(this, "nameText", "Name");
     private final StringProperty choosePersonsText =
             new SimpleStringProperty(this, "choosePersonsText", "Choose the persons");
@@ -4397,8 +4399,9 @@ public final class ChatTexts {
     }
 
     /**
-     * The button of the dialog of a room's settings that closes it and leaves the room as it was, also by Escape,
-     * <i>Cancel</i> by default.
+     * The button of the dialog of a room's settings that closes it and leaves the room's save setting as it was, also
+     * by Escape, <i>Cancel</i> by default. It shows while the dialog holds the save setting; the members' and the
+     * room's actions apply at once and stay applied.
      *
      * @return the property of the text
      * @since 1.1.0-RC3
@@ -4425,6 +4428,37 @@ public final class ChatTexts {
      */
     public void setCancelSettingsText(String text) {
         cancelSettingsText.set(text);
+    }
+
+    /**
+     * The one button of the dialog of a room's settings while it holds no save setting, only the members and the
+     * room's actions, which apply at once: it closes the dialog, also by Enter and Escape, <i>Close</i> by default.
+     *
+     * @return the property of the text
+     * @since 1.1.0-RC3
+     */
+    public StringProperty closeSettingsTextProperty() {
+        return closeSettingsText;
+    }
+
+    /**
+     * Returns the button that closes the dialog of a room's settings without a save setting.
+     *
+     * @return the text
+     * @since 1.1.0-RC3
+     */
+    public String getCloseSettingsText() {
+        return closeSettingsText.get();
+    }
+
+    /**
+     * Sets the button that closes the dialog of a room's settings without a save setting.
+     *
+     * @param text the text
+     * @since 1.1.0-RC3
+     */
+    public void setCloseSettingsText(String text) {
+        closeSettingsText.set(text);
     }
 
     // --- Sizes, speeds, durations and times --------------------------------------------------------------------------
@@ -4989,7 +5023,7 @@ public final class ChatTexts {
     // --- Members and rooms -------------------------------------------------------------------------------------------
 
     /**
-     * The label of the members section in a room's settings dialog, over the members and invitations the host gives,
+     * The heading of the members in a room's settings dialog, over the members and invitations the host gives,
      * <i>Members</i> by default.
      *
      * @return the property of the text
@@ -5000,7 +5034,7 @@ public final class ChatTexts {
     }
 
     /**
-     * Returns the label of the members section.
+     * Returns the heading of the members.
      *
      * @return the text
      * @since 1.1.0-RC3
@@ -5010,13 +5044,44 @@ public final class ChatTexts {
     }
 
     /**
-     * Sets the label of the members section.
+     * Sets the heading of the members.
      *
      * @param text the text
      * @since 1.1.0-RC3
      */
     public void setMembersText(String text) {
         membersText.set(text);
+    }
+
+    /**
+     * The heading of the room's actions in a room's settings dialog, over the actions the host offers for the room as
+     * a whole, such as <i>Rename</i> or <i>Leave room</i>, <i>Room</i> by default.
+     *
+     * @return the property of the text
+     * @since 1.1.0-RC3
+     */
+    public StringProperty roomActionsTextProperty() {
+        return roomActionsText;
+    }
+
+    /**
+     * Returns the heading of the room's actions.
+     *
+     * @return the text
+     * @since 1.1.0-RC3
+     */
+    public String getRoomActionsText() {
+        return roomActionsText.get();
+    }
+
+    /**
+     * Sets the heading of the room's actions.
+     *
+     * @param text the text
+     * @since 1.1.0-RC3
+     */
+    public void setRoomActionsText(String text) {
+        roomActionsText.set(text);
     }
 
     /**

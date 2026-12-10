@@ -174,9 +174,9 @@ Keep these; most mistakes come from breaking one of them.
     besides the messages (*Anna joined*), which never count as unread.
 28. **Members, new rooms and ended rooms are the application's too.** Fill a room's `memberLines`
     (`ChatMemberLine`: the person, the state, the actions) and `roomActions` with only what the
-    reader may do, and change them as the backend reports. Set the chat list's `onNewRoom` and its
-    `getNewRoomPersons()` to offer *New room*: create the room in the backend and add it to the
-    model's rooms. Give a room that ended for the reader a `listActions` entry *Remove from list*,
+    reader may do, and change them as the backend reports. Set the chat list's `onNewRoom`, before
+    its `registerCommands`, and its `getNewRoomPersons()` to offer *New room*: create the room in
+    the backend and add it to the model's rooms. Give a room that ended for the reader a `listActions` entry *Remove from list*,
     which forgets the room and takes it out of the model's rooms.
 29. **A chat action returns the stage of its doing.** Every `ChatAction` hands the backend's
     `CompletionStage` back, as `onSend` does: the buttons it was chosen from wait until it
@@ -947,14 +947,16 @@ model.getRooms().add(climbing);
 - Put what happened in the room besides the messages into its `lines`, such as *Anna joined*: the
   view shows each between the messages by its time. A line is never unread, so leave lines out of
   the room's `unreadCount`.
-- The member lines and the room's actions show in the room's settings dialog, whose button the
-  header then shows also without `onSave`. `Confirm` asks first, its confirming button in the
-  danger colour when it is destructive, `AskName` asks a name and `AskPersons` persons, at least
-  one to offer, each in a small dialog of the view's; the backend answers through the model, such
-  as a member line taken out after *Remove*.
+- The member lines and the room's actions show in the room's settings dialog, under *Members* and
+  *Room*, whose button the header then shows also without `onSave`. `Confirm` asks first, its
+  confirming button in the danger colour when it is destructive, `AskName` asks a name and
+  `AskPersons` persons, at least one to offer, each in a small dialog of the view's; the backend
+  answers through the model, such as a member line taken out after *Remove*. The actions apply at
+  once, *Cancel* leaves only the save setting; the dialog closes once its room is no longer open or
+  has nothing left to show, so empty a room's lines and actions the reader left.
 - *New room* shows in the chat list while `onNewRoom` is set: a header button, an entry of every
-  row's context menu and the command `chats.new.room`, without a key, which `registerCommands`
-  adds. A room's `listActions`, such as *Remove from list* for a room that ended for the reader,
+  room's context menu and of the menu below the rows, and the command `chats.new.room`, without a
+  key, which `registerCommands` adds only when `onNewRoom` is set before it. A room's `listActions`, such as *Remove from list* for a room that ended for the reader,
   follow the list's own entries in its context menu.
 - Texts the chat cannot do without, such as a line's or a notice's, refuse null; those it can do
   without, such as a member line's state or a room's mark, take null or blank for none. The rooms'

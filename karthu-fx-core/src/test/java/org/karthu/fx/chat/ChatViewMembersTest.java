@@ -30,10 +30,10 @@ import static org.karthu.fx.chat.ChatViewSettingsTest.dialog;
 import static org.karthu.fx.chat.ChatViewSettingsTest.settingsButton;
 
 /**
- * The members section of a room's settings dialog through the chat view's public interface, driven by a small test host
- * in a themed scene that is never shown: the members and invitations the host gives, with the host's states and the
- * actions it offers for each line and for the room, each calling the host, those that ask first through a dialog the
- * view builds without showing it. The tests run on the JavaFX thread, as the host drives the view there.
+ * The members and the room's actions in a room's settings dialog through the chat view's public interface, driven by a
+ * small test host in a themed scene that is never shown: the members and invitations the host gives, with the host's
+ * states and the actions it offers for each line and for the room, each calling the host, those that ask first through
+ * a dialog the view builds without showing it; the dialog's buttons and its closing with its room. The tests run on the JavaFX thread, as the host drives the view there.
  */
 @ExtendWith(OnFxThread.class)
 class ChatViewMembersTest {
@@ -110,7 +110,109 @@ class ChatViewMembersTest {
     }
 
     @Test
-    @DisplayName("the room's actions are buttons under the members: Run calls the host at once, Confirm asks first"
+    @DisplayName("the room's actions stand in a group of their own after the members, under the heading Room; each"
+            + " group shows while it has something, and the headings follow the texts")
+    void roomGroup() {
+        ChatTestHost host = new ChatTestHost();
+        ChatRoom room = host.group("Family", host.anna);
+        room.getRoomActions().add(new ChatAction.Run("Rename", () -> null));
+        host.model.setOpenRoom(room);
+        ChatView view = laidOut(host.view());
+        settingsButton(view).fire();
+
+        Scene dialog = dialog(view);
+        assertNull(shownIn(dialog, ".chat-settings-members"), "the members without member lines");
+        Node group = shownIn(dialog, ".chat-settings-room");
+        assertNotNull(group, "no group of the room's actions");
+        assertEquals("Room", ((Label) group.lookup(".chat-settings-room-label")).getText());
+        assertTrue(group.lookup(".chat-settings-room-actions").isVisible(), "the room's actions are hidden");
+        assertEquals(List.of("Rename"), roomActions(dialog));
+        assertNull(group.lookup(".chat-settings-member"), "a member among the room's actions");
+
+        room.getMemberLines().add(new ChatMemberLine(host.anna, "Member", List.of()));
+        dialog = dialog(view);
+        Node members = shownIn(dialog, ".chat-settings-members");
+        assertNotNull(members, "no members");
+        assertNull(members.lookup(".chat-settings-room-action"), "a room's action among the members");
+        assertTrue(ChatTestHost.sceneBounds(shownIn(dialog, ".chat-settings-room")).getMinY()
+                > ChatTestHost.sceneBounds(members).getMaxY(), "the room's actions not after the members");
+
+        host.model.getTexts().setRoomActionsText("Raum");
+        host.model.getTexts().setMembersText("Mitglieder");
+        dialog = dialog(view);
+        assertEquals("Raum", ((Label) dialog.getRoot().lookup(".chat-settings-room-label")).getText());
+        assertEquals("Mitglieder", ((Label) dialog.getRoot().lookup(".chat-settings-members-label")).getText());
+    }
+
+    @Test
+    @DisplayName("without the save setting the dialog has one button, Close, the default and the cancel button,"
+            + " which closes it; with the save setting it keeps Cancel and OK")
+    void oneClosingButton() {
+        ChatTestHost host = new ChatTestHost();
+        ChatRoom room = host.group("Family", host.anna);
+        room.getMemberLines().add(new ChatMemberLine(host.anna, "Member", List.of()));
+        host.model.setOpenRoom(room);
+        ChatView view = laidOut(host.view());
+        settingsButton(view).fire();
+
+        assertEquals(List.of("Close"), buttonTexts(dialog(view)));
+        Button close = button(dialog(view), "Close");
+        assertTrue(close.isDefaultButton() && close.isCancelButton(), "Enter or Escape does not close");
+        assertTrue(close.getStyleClass().contains("chat-settings-close"));
+        close.fire();
+        assertNull(view.settingsDialog(), "the dialog stays");
+
+        host.model.getTexts().setCloseSettingsText("Schließen");
+        settingsButton(view).fire();
+        assertEquals(List.of("Schließen"), buttonTexts(dialog(view)));
+        button(dialog(view), "Schließen").fire();
+
+        view.setOnSave((file, target) -> { });
+        relayOut(view);
+        settingsButton(view).fire();
+        assertEquals(List.of("Cancel", "OK"), buttonTexts(dialog(view)));
+    }
+
+    @Test
+    @DisplayName("the dialog closes when its room is no longer the open room, when the room leaves the model, and"
+            + " when the room has nothing left to show, as after Leave room")
+    void dialogClosesWithItsRoom() {
+        ChatTestHost host = new ChatTestHost();
+        ChatRoom family = host.group("Family", host.anna);
+        ChatRoom work = host.group("Work", host.ben);
+        for (ChatRoom room : List.of(family, work)) {
+            room.getMemberLines().add(new ChatMemberLine(host.anna, "Member", List.of()));
+            room.getRoomActions().add(new ChatAction.Run("Leave room", () -> null));
+        }
+        host.model.setOpenRoom(family);
+        ChatView view = laidOut(host.view());
+
+        settingsButton(view).fire();
+        host.model.setOpenRoom(work);
+        assertNull(view.settingsDialog(), "the dialog of another room stays open");
+
+        settingsButton(view).fire();
+        host.model.getRooms().remove(work);
+        assertNull(view.settingsDialog(), "the dialog of a room that left the model stays open");
+
+        host.model.setOpenRoom(family);
+        relayOut(view);
+        settingsButton(view).fire();
+        family.getRoomActions().clear();
+        assertNotNull(view.settingsDialog(), "the dialog closes while it has members to show");
+        family.getMemberLines().clear();
+        assertNull(view.settingsDialog(), "an empty dialog stays open");
+
+        family.getMemberLines().add(new ChatMemberLine(host.anna, "Member", List.of()));
+        view.setOnSave((file, target) -> { });
+        relayOut(view);
+        settingsButton(view).fire();
+        family.getMemberLines().clear();
+        assertNotNull(view.settingsDialog(), "the dialog closes while it holds the save setting");
+    }
+
+    @Test
+    @DisplayName("the room's actions are buttons: Run calls the host at once, Confirm asks first"
             + " with the host's question, its text on the confirming button and Cancel the default, and calls the host"
             + " only once confirmed")
     void roomActionsAndConfirm() {
@@ -315,7 +417,7 @@ class ChatViewMembersTest {
         return node != null && shown(node, dialog.getRoot()) && node.isManaged() ? node : null;
     }
 
-    /** The members section's rows: a person's name, the state and the actions' texts, joined by bars. */
+    /** The rows of the members: a person's name, the state and the actions' texts, joined by bars. */
     static List<String> memberRows(Scene dialog) {
         List<String> rows = new ArrayList<>();
         for (Node row : dialog.getRoot().lookupAll(".chat-settings-member")) {
