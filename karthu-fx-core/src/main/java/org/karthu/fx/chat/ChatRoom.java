@@ -233,11 +233,13 @@ public class ChatRoom {
     }
 
     /**
-     * How many messages of the room the reader has not read, 0 by default, as the host's backend counts them. It
-     * rises while the room is closed and goes back to 0 when the host marks the room read. The chat view reads it as
-     * the room opens, before the host marks it read, and draws the line <i>New messages</i> above the first of these
-     * messages; it reads it again when the host tells the model that the reader returns to the open room
-     * ({@link ChatModel#readerReturns()}), for a window that was in the background while messages arrived.
+     * How many messages of the room the reader has not read, 0 by default, as the host's backend counts them: the
+     * messages by others that were not deleted. It rises while the room is closed and goes back to 0 when the host
+     * marks the room read. The chat view reads it as the room opens, before the host marks it read, and draws the line
+     * <i>New messages</i> above the first of these messages, counting back from the newest and passing over the
+     * reader's own and the deleted ones; it reads it again when the host tells the model that the reader returns to
+     * the open room ({@link ChatModel#readerReturns()}), for a window that was in the background while messages
+     * arrived.
      *
      * @return the property of the unread count
      * @since 1.1.0-RC3

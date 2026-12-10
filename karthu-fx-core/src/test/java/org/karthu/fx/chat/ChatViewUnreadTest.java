@@ -91,6 +91,27 @@ class ChatViewUnreadTest {
     }
 
     @Test
+    @DisplayName("a deleted message is not unread: with one among the new messages, which the host leaves out of its"
+            + " count, the line goes above the oldest new one all the same")
+    void deletedMessageIsNotUnread() {
+        ChatTestHost host = new ChatTestHost();
+        ChatRoom room = host.direct(host.anna);
+        for (int i = 0; i < 30; i++) {
+            host.write(room, i % 2 == 0 ? host.anna : host.me, "Message " + i);
+        }
+        host.write(room, host.anna, "First new");
+        host.write(room, host.anna, "Taken back").setDeletedAt(ChatTestHost.today(10, 15));
+        host.write(room, host.anna, "Second new");
+        room.setUnreadCount(2);
+        host.model.setOpenRoom(room);
+        ChatView view = laidOut(host.view());
+        settle(view);
+
+        assertEquals(top(card(view, "First new")), sceneBounds(shownNode(view, ".chat-unread-line")).getMaxY(), 0.5,
+                "not above the oldest new message");
+    }
+
+    @Test
     @DisplayName("the line stays while the host marks the room read and new messages arrive, until another room"
             + " opens; a room without unread messages opens at the newest, without a line")
     void lineStaysUntilAnotherRoomOpens() {

@@ -194,15 +194,17 @@ final class ConversationScroll {
     }
 
     /**
-     * The first of the last messages written by others, as many as the count; the oldest loaded one by others when
-     * fewer are loaded; null when none is.
+     * The first of the last messages written by others that are not deleted, as many as the count; the oldest loaded
+     * one of them when fewer are loaded; null when none is. A deleted message is no unread one: the host counts the
+     * messages by others that were not deleted, so the walk passes over the deleted ones.
      */
     private ChatMessage firstUnread(List<ChatMessage> loaded, int count) {
         ChatMessage first = null;
         int found = 0;
         for (int i = loaded.size() - 1; i >= 0 && found < count; i--) {
-            if (!view.getModel().isReader(loaded.get(i).getAuthor())) {
-                first = loaded.get(i);
+            ChatMessage message = loaded.get(i);
+            if (!view.getModel().isReader(message.getAuthor()) && message.getDeletedAt() == null) {
+                first = message;
                 found++;
             }
         }

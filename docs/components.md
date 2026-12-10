@@ -582,11 +582,12 @@ dependency.
   the layout of the list's folders (`ChatLayout`), the reader's storage use and limit, and the texts
   (`ChatTexts`). A room holds its members, the messages the host has loaded (`ChatMessage`, oldest
   first, and `hasOlder` while there are more), the files the reader sends (`uploads`), the files
-  another device uploads (`arrivingFiles`), every file of the room (`files`) and the unread count. A
-  file (`ChatFile`) carries the state of its transfer (`ChatTransfer`: waiting, moving, waiting for
-  the connection, done, cancelled or failed) and where this device saved it (`savedTo`); an
-  arriving file (`ChatArrivingFile`) its sender, its size, when its upload was announced and the
-  bytes arrived so far (`bytesArrived`), but no name and no type.
+  another device uploads (`arrivingFiles`), every file of the room (`files`) and the unread count,
+  which counts the messages by others that were not deleted. A file (`ChatFile`) carries the state
+  of its transfer (`ChatTransfer`: waiting, moving, waiting for the connection, done, cancelled or
+  failed) and where this device saved it (`savedTo`); an arriving file (`ChatArrivingFile`) its
+  sender, its size, when its upload was announced and the bytes arrived so far (`bytesArrived`), but
+  no name and no type.
 - **Who writes what.** The host creates the model objects, one per person, room, message and file,
   and sets their properties from its backend, on the JavaFX Application Thread only. The components
   write three properties of the model and two of a room: the list the open room (`openRoom`), which
@@ -647,9 +648,10 @@ dependency.
   the reader clicks goes to `onOpenLink`; the view opens nothing by itself.
 - **Where a room opens.** The view reads the room's unread count as it was when the room opened,
   before the host marked it read. With unread messages it draws the line *New messages* above the
-  first of them and opens the room with the line at the top, or at the newest message when the
-  unread ones fit below the line; without, at the newest message. After the reader's own send the
-  view stays at the newest, also when the room's messages arrive later. Older messages the host puts in
+  first of them, counting back from the newest and passing over the reader's own and deleted
+  messages, and opens the room with the line at the top, or at the newest message when the unread
+  ones fit below the line; without, at the newest message. After the reader's own send the view
+  stays at the newest, also when the room's messages arrive later. Older messages the host puts in
   front and new ones after never move the message the reader looks at, and while the reader sees the
   newest message, a new one shows at the bottom. Older messages load as the reader scrolls up:
   within a screen of the oldest loaded message, while the room `hasOlder`, the view calls
