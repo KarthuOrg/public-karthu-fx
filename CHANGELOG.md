@@ -28,7 +28,8 @@ someone who uses the library. The sections follow [Keep a Changelog](https://kee
 - `ChatView`: files another device uploads, each as a card with its progress on the sender's side
   (`ChatRoom.arrivingFiles`, `ChatArrivingFile`).
 - `ChatView`: the line *New messages* above a room's unread messages, counted as the host counts
-  them, the reader's own and deleted messages left out.
+  them, the reader's own and deleted messages left out; it stays above a message the host replaces
+  at its index.
 - `ChatModel.readerReturns`: a window that comes back from the background tells the chat, and the
   view draws *New messages* above what arrived meanwhile, moving the list there only for a reader
   who was at the end.

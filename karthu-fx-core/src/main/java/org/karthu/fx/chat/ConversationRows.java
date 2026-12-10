@@ -6,6 +6,7 @@ import javafx.collections.ObservableList;
 import javafx.collections.WeakListChangeListener;
 
 import java.util.List;
+import java.util.function.BiConsumer;
 import java.util.function.Function;
 
 /**
@@ -13,7 +14,9 @@ import java.util.function.Function;
  * device uploads into it, its {@linkplain ChatRoom#getArrivingFiles() arriving files}, then the files the reader sends
  * into it, its {@linkplain ChatRoom#getUploads() uploads}. It follows the three lists of the room change by change
  * through weak listeners, so that the list sees a message that arrives as one row added where it belongs, and the room
- * never holds on to the view. {@link #close()} lets go of the room when the view shows another.
+ * never holds on to the view. An item the host replaces in one of the lists, such as a message it sets anew at its
+ * index once its author is known, it reports as a row replaced by another. {@link #close()} lets go of the room when
+ * the view shows another.
  */
 final class ConversationRows {
 
@@ -21,6 +24,8 @@ final class ConversationRows {
     private final ObservableList<ChatMessage> messages;
     private final ObservableList<ChatArrivingFile> arriving;
     private final ObservableList<ChatFile> uploads;
+    /** Learns of a row the rows replaced by another at its index, once the rows hold the new one. */
+    private final BiConsumer<ConversationRow, ConversationRow> replaced;
     /**
      * How many rows the messages and the arriving files have, as the rows have followed them: where the next part
      * starts, also while a host's listener of one list changes another before the rows have followed the first.
@@ -39,8 +44,12 @@ final class ConversationRows {
             new WeakListChangeListener<>(arrivingListener);
     private final WeakListChangeListener<ChatFile> weakUploadsListener = new WeakListChangeListener<>(uploadsListener);
 
-    /** The rows of the room's messages, arriving files and uploads as they are now, following them from now on. */
-    ConversationRows(ChatRoom room) {
+    /**
+     * The rows of the room's messages, arriving files and uploads as they are now, following them from now on, and
+     * telling the consumer of each row replaced by another at its index: the row before, then the row after.
+     */
+    ConversationRows(ChatRoom room, BiConsumer<ConversationRow, ConversationRow> replaced) {
+        this.replaced = replaced;
         messages = room.getMessages();
         arriving = room.getArrivingFiles();
         uploads = room.getUploads();
@@ -68,7 +77,8 @@ final class ConversationRows {
 
     /**
      * Follows a change of one of the room's lists in the rows, its part starting at the index given, and returns the
-     * size of the part afterwards.
+     * size of the part afterwards. Each item replaced by another at its index it reports once the rows hold the new
+     * one.
      */
     private <T> int follow(ListChangeListener.Change<? extends T> change, int start, Function<T, ConversationRow> row) {
         while (change.next()) {
@@ -84,6 +94,13 @@ final class ConversationRows {
                 }
                 if (change.wasAdded()) {
                     rows.addAll(from, change.getAddedSubList().stream().map(row).toList());
+                }
+                if (change.wasReplaced()) {
+                    List<? extends T> before = change.getRemoved();
+                    List<? extends T> after = change.getAddedSubList();
+                    for (int i = 0; i < Math.min(before.size(), after.size()); i++) {
+                        replaced.accept(row.apply(before.get(i)), row.apply(after.get(i)));
+                    }
                 }
             }
         }

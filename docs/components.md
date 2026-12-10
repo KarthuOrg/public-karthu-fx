@@ -650,13 +650,14 @@ dependency.
   before the host marked it read. With unread messages it draws the line *New messages* above the
   first of them, counting back from the newest and passing over the reader's own and deleted
   messages, and opens the room with the line at the top, or at the newest message when the unread
-  ones fit below the line; without, at the newest message. After the reader's own send the view
-  stays at the newest, also when the room's messages arrive later. Older messages the host puts in
-  front and new ones after never move the message the reader looks at, and while the reader sees the
-  newest message, a new one shows at the bottom. Older messages load as the reader scrolls up:
-  within a screen of the oldest loaded message, while the room `hasOlder`, the view calls
-  `onLoadOlder` once and shows *Loading older messages ...* until the host's stage completes; a
-  failed stage shows *Try again*.
+  ones fit below the line; without, at the newest message. A message the host replaces at its index
+  in the room's `messages` (`set`), as when its author or its file is known only later, keeps the
+  line above it. After the reader's own send the view stays at the newest, also when the room's
+  messages arrive later. Older messages the host puts in front and new ones after never move the
+  message the reader looks at, and while the reader sees the newest message, a new one shows at the
+  bottom. Older messages load as the reader scrolls up: within a screen of the oldest loaded
+  message, while the room `hasOlder`, the view calls `onLoadOlder` once and shows *Loading older
+  messages ...* until the host's stage completes; a failed stage shows *Try again*.
 - **When the reader returns.** A window in the background leaves the open room's new messages
   unread. When it comes back, the host calls `ChatModel.readerReturns()` and then marks the room
   read: the model reads the room's unread count anew, as at the opening, and the view moves the

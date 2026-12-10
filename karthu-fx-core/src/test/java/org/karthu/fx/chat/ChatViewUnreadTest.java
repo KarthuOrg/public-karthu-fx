@@ -11,7 +11,9 @@ import java.util.ArrayList;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.karthu.fx.chat.ChatTestHost.card;
 import static org.karthu.fx.chat.ChatTestHost.cards;
@@ -109,6 +111,37 @@ class ChatViewUnreadTest {
 
         assertEquals(top(card(view, "First new")), sceneBounds(shownNode(view, ".chat-unread-line")).getMaxY(), 0.5,
                 "not above the oldest new message");
+    }
+
+    @Test
+    @DisplayName("the host replaces the message below the line at its index, as when its author's key arrives: the"
+            + " line stands above the replacement, still at the top of the list")
+    void lineFollowsAReplacedMessage() {
+        ChatTestHost host = new ChatTestHost();
+        ChatRoom room = host.direct(host.anna);
+        for (int i = 0; i < 30; i++) {
+            host.write(room, i % 2 == 0 ? host.anna : host.me, "Message " + i);
+        }
+        ChatMessage first = host.write(room, host.anna, "First new. " + LONG);
+        host.write(room, host.anna, "Second new. " + LONG);
+        room.setUnreadCount(2);
+        host.model.setOpenRoom(room);
+        ChatView view = laidOut(host.view());
+        settle(view);
+
+        ChatMessage replacement = new ChatMessage(first.getNumber(), new ChatPerson("anna", "Anna", "Anna Keller"),
+                first.getSentAt(), first.getText());
+        room.getMessages().set(room.getMessages().indexOf(first), replacement);
+        // In the same turn, before a layout, older messages arrive in front.
+        room.getMessages().addAll(0, ChatTestHost.olderPage(room, List.of(host.anna, host.me),
+                List.of("Older 0. " + LONG, "Older 1", "Older 2. " + LONG)));
+        settle(view);
+
+        assertSame(replacement, view.unreadLineProperty().get(), "the line lost its message");
+        Node line = shownNode(view, ".chat-unread-line");
+        assertNotNull(line, "the line vanished or went out of sight");
+        assertEquals(top(card(view, "First new. " + LONG)), sceneBounds(line).getMaxY(), 0.5, "not above it");
+        assertEquals(listTop(view), top(line), 1.0, "not at the top of the list");
     }
 
     @Test

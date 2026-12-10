@@ -43,6 +43,13 @@ final class MessagePlace {
         this.offset = offset;
     }
 
+    /** Holds the row that replaced the row held, at its index and at the same distance, if the row held is replaced. */
+    void replace(ConversationRow before, ConversationRow after) {
+        if (before.equals(row)) {
+            row = after;
+        }
+    }
+
     /** Lets go of the row held, if any. */
     void release() {
         row = null;

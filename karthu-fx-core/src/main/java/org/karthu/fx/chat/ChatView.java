@@ -86,7 +86,9 @@ import java.util.function.Function;
  * oldest loaded one of these when fewer are loaded; it waits for the room's messages when the room opens without.
  * The room opens with the line at the top of the list, or with the newest message at the bottom when the unread
  * messages fit below the line. The line stays, also when the host marks the room read and new messages arrive, until
- * another room opens. A room without unread messages opens at its newest message, whole at the bottom of the list.
+ * another room opens; when the host replaces the message below it at its index in the room's
+ * {@linkplain ChatRoom#getMessages() messages}, the line stands above the replacement. A room without unread messages
+ * opens at its newest message, whole at the bottom of the list.
  *
  * <p><b>When the reader returns.</b> A host whose window was in the background, while the room stayed open and its
  * messages arrived unread, tells the model that the reader returns ({@link ChatModel#readerReturns()}), and the view

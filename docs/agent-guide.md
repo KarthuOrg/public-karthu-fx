@@ -855,11 +855,12 @@ scene.windowProperty().flatMap(Window::focusedProperty).addListener((observable,
 - From 1.1.0-RC3 on. `backend` stands for the application's connection to its chat server. It
   answers `send` and `loadOlder` with a stage that it completes on its own thread, and it changes
   the model on the JavaFX Application Thread (`Platform.runLater`): a new message into the room's
-  `messages` and its file into `files`, a room's `unreadCount` (the messages by others that were not
-  deleted) while the room is not open, a file's transfer and `savedTo`, a message's `deletedAt`, a
-  person's `online`, the model's `connection`, and a file another device uploads into the room's
-  `arrivingFiles`. `storedChatLayout`, `storeChatLayout`, `openOnDesktop` and `openLink` stand for
-  the application's own settings and the desktop.
+  `messages` and its file into `files`, a message whose author or file it learns only later replaced
+  at its index (`set`), which keeps *New messages* above it, a room's `unreadCount` (the messages by
+  others that were not deleted) while the room is not open, a file's transfer and `savedTo`, a
+  message's `deletedAt`, a person's `online`, the model's `connection`, and a file another device
+  uploads into the room's `arrivingFiles`. `storedChatLayout`, `storeChatLayout`, `openOnDesktop`
+  and `openLink` stand for the application's own settings and the desktop.
 - While the window is in the background, the backend leaves what arrives in the open room unread.
   When the window comes back, the last listener calls `model.readerReturns()` and only then marks
   the room read: the model reads the count first, and the view draws *New messages* above what

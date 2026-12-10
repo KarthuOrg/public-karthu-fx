@@ -143,7 +143,10 @@ public class ChatRoom {
     /**
      * Returns the messages the host has loaded, ordered by {@linkplain ChatMessage#getNumber() number}, oldest first:
      * the newest part of the conversation, not necessarily the whole history (see {@link #hasOlderProperty()}). The
-     * host adds a new message at the end; a change of the list shows at once.
+     * host adds a new message at the end; a change of the list shows at once. When something fixed of a message changes
+     * later, such as its author once a key arrives, or its file, the host replaces it at its index
+     * ({@code set(index, replacement)}): the chat view shows the replacement in its place, and the line <i>New
+     * messages</i> that stood above the message stands above the replacement.
      *
      * @return the live list of the loaded messages
      * @since 1.1.0-RC3

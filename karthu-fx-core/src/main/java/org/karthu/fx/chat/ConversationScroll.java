@@ -92,7 +92,7 @@ final class ConversationScroll {
         if (rows != null) {
             rows.close();
         }
-        rows = room == null ? null : new ConversationRows(room);
+        rows = room == null ? null : new ConversationRows(room, this::rowReplaced);
         roomMessages = room == null ? null : room.getMessages();
         if (rows != null) {
             // Before the list's own listener, so that the view reads the cells as the reader saw them.
@@ -209,6 +209,19 @@ final class ConversationScroll {
             }
         }
         return first;
+    }
+
+    /**
+     * The host replaced a row of the open room by another at its index, as a message it sets anew once something fixed
+     * of it changed, such as its author once a key arrives: the line <i>New messages</i> and the place held go with
+     * it to the replacement.
+     */
+    private void rowReplaced(ConversationRow before, ConversationRow after) {
+        if (before instanceof ConversationRow.Message(ChatMessage message) && message == unreadLine.get()
+                && after instanceof ConversationRow.Message(ChatMessage replacement)) {
+            unreadLine.set(replacement);
+        }
+        place.replace(before, after);
     }
 
     /** Shows the newest row at the bottom while the view follows it, else the row it holds in place. */
