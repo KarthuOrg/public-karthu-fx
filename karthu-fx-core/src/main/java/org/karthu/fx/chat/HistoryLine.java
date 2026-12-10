@@ -17,13 +17,10 @@ import java.util.Objects;
  */
 final class HistoryLine extends HBox {
 
-    /** The widest a tooltip of a sentence or two gets before it wraps. */
-    private static final double TOOLTIP_WIDTH = 380;
-
     private final ChatTexts texts;
     private final Label text = new Label();
     private final Label time = new Label();
-    private final Tooltip noteTooltip = new Tooltip();
+    private final Tooltip noteTooltip = ChatFx.wrappingTooltip();
     private final Watch watch = new Watch(this::fill);
     private ChatLine line;
 
@@ -35,8 +32,6 @@ final class HistoryLine extends HBox {
         text.setWrapText(true);
         time.getStyleClass().add("chat-line-time");
         time.setMinWidth(USE_PREF_SIZE);
-        noteTooltip.setWrapText(true);
-        noteTooltip.setMaxWidth(TOOLTIP_WIDTH);
         getChildren().addAll(text, time);
     }
 
@@ -72,7 +67,7 @@ final class HistoryLine extends HBox {
 
     /** Shows a note as the tooltip of the text and the time and as the help, or none for a blank note or null. */
     private void showNote(String note) {
-        boolean noted = note != null && !note.isBlank();
+        boolean noted = !ChatFx.isBlank(note);
         noteTooltip.setText(noted ? note : null);
         Tooltip tooltip = noted ? noteTooltip : null;
         text.setTooltip(tooltip);

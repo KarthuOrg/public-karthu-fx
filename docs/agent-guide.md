@@ -813,8 +813,10 @@ ChatPerson anna = new ChatPerson("anna", "Anna", "Anna Keller");
 anna.setOnline(true);
 ChatRoom withAnna = new ChatRoom("room-17", ChatRoomKind.DIRECT, "Anna");
 withAnna.getMembers().addAll(lena, anna);
-withAnna.getMessages().add(
-        new ChatMessage(41, anna, Instant.parse("2026-12-08T09:15:00Z"), "The **plan** is ready."));
+ChatMessage plan =
+        new ChatMessage(41, anna, Instant.parse("2026-12-08T09:15:00Z"), "The **plan** is ready.");
+plan.setNote("Sent at 09:40 by Anna's clock, 25 minutes from the server's time.");
+withAnna.getMessages().add(plan);
 withAnna.setHasOlder(true);
 withAnna.setUnreadCount(1);
 model.setMe(lena);
@@ -891,9 +893,10 @@ scene.windowProperty().flatMap(Window::focusedProperty).addListener((observable,
   arrived meanwhile.
 - A message the reader's devices cannot verify gets `setVerified(false)` and the reason in
   `setVerificationNote`, which the mark *Not verified* shows in its tooltip. A message's `note` is
-  the application's words on it, verified or not, such as a hint that its time is far from the
-  server's: it shows in the tooltip of the message's time, and on a message that is not verified
-  also in the mark's, after the verification note. Leave it null for a message without a hint.
+  the application's words on it, verified or not, such as the hint on Anna's message that its time
+  is far from the server's: the card shows a small icon beside the message's time with the note in
+  its tooltip, and on a message that is not verified the note also in the mark's tooltip, after the
+  verification note. Leave it null for a message without a hint, which then shows no icon.
 - The list and the view share the model: a click on a row opens its room in the view. The view's
   commands hold while the focus is in it: Ctrl+F searches the conversation, Ctrl+Shift+1 and
   Ctrl+Shift+2 show the tabs *Chat* and *Files*. The keys it handles itself (Enter, Shift+Enter,
@@ -915,7 +918,9 @@ birthday.setMark("Invitation");
 birthday.setNotice(new ChatNotice("Anna invites you to this room.", List.of(
         new ChatAction.Run("Accept", () -> backend.accept(birthday)),
         new ChatAction.Run("Decline", () -> backend.decline(birthday)))));
-birthday.getLines().add(new ChatLine(Instant.parse("2026-12-08T09:00:00Z"), "Anna made the room"));
+ChatLine made = new ChatLine(Instant.parse("2026-12-08T09:00:00Z"), "Anna made the room");
+made.setNote("For Ben's birthday on 20 December.");
+birthday.getLines().add(made);
 birthday.setUnreadCount(1);
 birthday.setUnreadBesidesMessages(1);
 model.getRooms().add(birthday);
@@ -959,7 +964,7 @@ model.getRooms().add(climbing);
 - Put what happened in the room besides the messages into its `lines`, such as *Anna joined*: the
   view shows each between the messages by its time. A line is never unread, so leave lines out of
   the room's `unreadCount`. A line's `note`, such as the reason behind what it says, is its
-  tooltip; a line without a note has none.
+  tooltip, as on the line of the birthday room; a line without a note has none.
 - The invitation counts as unread here: the list shows the room's `unreadCount`, and the view draws
   *New messages* above that many messages by others less `unreadBesidesMessages`, so that the line
   never stands above a message the reader read long ago. Set both as the backend counts them, when

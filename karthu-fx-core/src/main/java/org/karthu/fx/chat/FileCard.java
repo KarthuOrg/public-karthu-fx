@@ -45,8 +45,6 @@ import java.util.function.Function;
  */
 final class FileCard extends HBox {
 
-    /** The widest a tooltip of a sentence or two gets before it wraps. */
-    private static final double TOOLTIP_WIDTH = 380;
     /** On the card while its file waits for the connection. */
     private static final PseudoClass WAITING = PseudoClass.getPseudoClass("waiting");
     /** On the card of an upload that was not sent. */
@@ -63,7 +61,7 @@ final class FileCard extends HBox {
     private final Label name = new Label();
     private final ProgressBar bar = new ProgressBar();
     private final Label info = new Label();
-    private final Tooltip reason = new Tooltip();
+    private final Tooltip reason = ChatFx.wrappingTooltip();
     private final Button cancel = new Button();
     private final Button retry = new Button();
     private final Button dismiss = new Button();
@@ -108,8 +106,6 @@ final class FileCard extends HBox {
         info.getStyleClass().add("chat-file-info");
         info.setMinWidth(0);
         info.setWrapText(true);
-        reason.setWrapText(true);
-        reason.setMaxWidth(TOOLTIP_WIDTH);
         if (inRow) {
             getStyleClass().add("chat-file-row");
             info.setWrapText(false);
@@ -246,7 +242,7 @@ final class FileCard extends HBox {
         }
         info.setText(line);
         reason.setText(why);
-        info.setTooltip(why == null || why.isBlank() ? null : reason);
+        info.setTooltip(ChatFx.isBlank(why) ? null : reason);
         pseudoClassStateChanged(WAITING, transfer instanceof ChatTransfer.WaitingForConnection);
         pseudoClassStateChanged(NOT_SENT, upload && TransferStates.notSent(transfer));
         pseudoClassStateChanged(NOT_SAVED, !upload && transfer instanceof ChatTransfer.Failed);

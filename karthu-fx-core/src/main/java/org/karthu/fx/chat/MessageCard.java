@@ -23,12 +23,12 @@ import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 /**
- * The card of one message: the author's avatar beside a column of the header line (display name, time and, for a
- * message that is not verified, the mark <i>Not verified</i>, the host's notes in the tooltips of the time and the
- * mark) and the bubble with the message's text, rendered by a {@link MarkdownView} fitted to its content that keeps
- * the text's line breaks, or with a placeholder for a deleted or unreadable message ({@code :placeholder} on the
- * bubble). Others' cards sit on the left with the avatar first, the reader's own on the right with the avatar last
- * ({@code :own}), their header line mirrored.
+ * The card of one message: the author's avatar beside a column of the header line (display name, time, for a message
+ * with a note of the host's an icon with the note in its tooltip and, for a message that is not verified, the mark
+ * <i>Not verified</i> with the verification note and the note in its tooltip) and the bubble with the message's text,
+ * rendered by a {@link MarkdownView} fitted to its content that keeps the text's line breaks, or with a placeholder for
+ * a deleted or unreadable message ({@code :placeholder} on the bubble). Others' cards sit on the left with the avatar
+ * first, the reader's own on the right with the avatar last ({@code :own}), their header line mirrored.
  *
  * <p>A card is reused for another message as the list scrolls: {@link #show(ChatMessage)} takes the new one and lets
  * go of the old one. It follows every change of its message, its author and the texts, through bindings and weak
@@ -44,16 +44,16 @@ final class MessageCard extends BubbleCard {
     private static final double MENU_OFFSET = 8;
     /** The space between the trash and the bubble. */
     private static final double TRASH_GAP = 6;
-    /** The widest a tooltip of a sentence or two gets before it wraps. */
-    private static final double TOOLTIP_WIDTH = 380;
     private static final PseudoClass PLACEHOLDER = PseudoClass.getPseudoClass("placeholder");
 
     private final ChatView view;
     private final ChatTexts texts;
     private final Label notVerified = new Label();
-    private final Tooltip noteTooltip = new Tooltip();
-    /** The tooltip of the time, the message's note. */
-    private final Tooltip timeTooltip = new Tooltip();
+    /** The tooltip of the mark <i>Not verified</i>: the verification note and the message's note. */
+    private final Tooltip markTooltip = ChatFx.wrappingTooltip();
+    /** The icon beside the time that shows the message has a note, the note in its tooltip. */
+    private final Label noteIcon = new Label();
+    private final Tooltip noteTooltip = ChatFx.wrappingTooltip();
     private final MarkdownView text = new MarkdownView();
     private final FontIcon placeholderIcon = new FontIcon();
     private final Label placeholder = new Label(null, placeholderIcon);
@@ -80,10 +80,11 @@ final class MessageCard extends BubbleCard {
         notVerified.setMinWidth(USE_PREF_SIZE);
         notVerified.textProperty().bind(texts.notVerifiedTextProperty());
         notVerified.managedProperty().bind(notVerified.visibleProperty());
-        for (Tooltip tooltip : List.of(noteTooltip, timeTooltip)) {
-            tooltip.setWrapText(true);
-            tooltip.setMaxWidth(TOOLTIP_WIDTH);
-        }
+        noteIcon.setGraphic(FontIcon.of(BootstrapIcons.INFO_CIRCLE));
+        noteIcon.getStyleClass().add("chat-note-icon");
+        noteIcon.setMinWidth(USE_PREF_SIZE);
+        noteIcon.setTooltip(noteTooltip);
+        noteIcon.managedProperty().bind(noteIcon.visibleProperty());
         header.setAlignment(Pos.BASELINE_LEFT);
         text.setFitToContent(true);
         text.setZoomBarVisible(false);
@@ -132,10 +133,10 @@ final class MessageCard extends BubbleCard {
             text.markdownProperty().unbind();
             notVerified.visibleProperty().unbind();
             notVerified.tooltipProperty().unbind();
+            markTooltip.textProperty().unbind();
+            noteIcon.visibleProperty().unbind();
+            noteIcon.accessibleHelpProperty().unbind();
             noteTooltip.textProperty().unbind();
-            time.tooltipProperty().unbind();
-            timeTooltip.textProperty().unbind();
-            time.setTooltip(null);
         }
         this.message = message;
         showFile(message == null ? null : message.getFile());
@@ -149,15 +150,17 @@ final class MessageCard extends BubbleCard {
         setOwn(view.getModel().isReader(message.getAuthor()));
         showPerson(message.getAuthor(), message.getSentAt());
         notVerified.visibleProperty().bind(message.verifiedProperty().not());
-        noteTooltip.textProperty().bind(Bindings.createStringBinding(() -> markNotes(message),
+        markTooltip.textProperty().bind(Bindings.createStringBinding(() -> markNotes(message),
                 message.verificationNoteProperty(), message.noteProperty()));
-        notVerified.tooltipProperty().bind(Bindings.createObjectBinding(
-                () -> markNotes(message) == null ? null : noteTooltip,
-                message.verificationNoteProperty(), message.noteProperty()));
-        timeTooltip.textProperty().bind(message.noteProperty());
-        time.tooltipProperty().bind(Bindings.createObjectBinding(
-                () -> isBlank(message.getNote()) ? null : timeTooltip, message.noteProperty()));
-        header.getChildren().setAll(isOwn() ? List.of(notVerified, time, name) : List.of(name, time, notVerified));
+        // The notes are null for none: the mark has no tooltip then.
+        notVerified.tooltipProperty().bind(markTooltip.textProperty().map(notes -> markTooltip));
+        noteIcon.visibleProperty().bind(Bindings.createBooleanBinding(() -> !ChatFx.isBlank(message.getNote()),
+                message.noteProperty()));
+        noteTooltip.textProperty().bind(message.noteProperty());
+        noteIcon.accessibleHelpProperty().bind(message.noteProperty());
+        header.getChildren().setAll(isOwn()
+                ? List.of(notVerified, noteIcon, time, name)
+                : List.of(name, time, noteIcon, notVerified));
         text.markdownProperty().bind(message.textProperty());
         watch.values(message.deletedAtProperty(), message.readableProperty(), texts.deletedTextProperty(),
                 texts.unreadableTextProperty(), view.onDeleteProperty());
@@ -177,13 +180,9 @@ final class MessageCard extends BubbleCard {
      */
     private static String markNotes(ChatMessage message) {
         String notes = Stream.of(message.getVerificationNote(), message.getNote())
-                .filter(note -> !isBlank(note))
+                .filter(note -> !ChatFx.isBlank(note))
                 .collect(Collectors.joining("\n\n"));
         return notes.isEmpty() ? null : notes;
-    }
-
-    private static boolean isBlank(String note) {
-        return note == null || note.isBlank();
     }
 
     /**

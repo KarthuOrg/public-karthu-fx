@@ -70,9 +70,10 @@ import java.util.function.Function;
  * shows a placeholder with the time of the deletion, an {@linkplain ChatMessage#readableProperty() unreadable} one a
  * placeholder that says so, and a message that is not {@linkplain ChatMessage#verifiedProperty() verified} the mark
  * <i>Not verified</i> beside the name, with the {@linkplain ChatMessage#verificationNoteProperty() note} in its
- * tooltip. The host's {@linkplain ChatMessage#noteProperty() note} on a message, verified or not, shows in the tooltip
- * of its time, and on a message that is not verified also in the mark's, a blank line after the verification note. A
- * link the reader clicks goes to {@link #onOpenLinkProperty() onOpenLink}; the view opens nothing by itself.
+ * tooltip. The host's {@linkplain ChatMessage#noteProperty() note} on a message, verified or not, shows as a small icon
+ * beside its time with the note in its tooltip, and on a message that is not verified also in the mark's tooltip, a
+ * blank line after the verification note. A link the reader clicks goes to {@link #onOpenLinkProperty() onOpenLink};
+ * the view opens nothing by itself.
  *
  * <p><b>Deleting and copying.</b> Every card has a context menu, by a right click or, for the card with the keyboard
  * focus in the list, by the menu key or Shift+F10, with <i>Copy text</i>, which copies the message's Markdown text, and
@@ -319,10 +320,11 @@ import java.util.function.Function;
  *       {@code chat-search-stop}, and the close button {@code chat-search-close}, an {@code icon-button}; a file's
  *       {@code chat-file-name} is {@code :search-current} while it holds the current hit;</li>
  *   <li>{@code chat-card} a message's card, {@code :own} for the reader's own; in it {@code chat-card-header} the
- *       line of {@code chat-name}, {@code chat-time} and {@code chat-not-verified} (with the icon
- *       {@code chat-not-verified-icon}), {@code chat-bubble}, {@code :placeholder} while it shows a placeholder,
- *       holding the Markdown view {@code chat-text} or the label {@code chat-placeholder} with the icon
- *       {@code chat-placeholder-icon}, and {@code chat-delete-button} the trash, an {@code icon-button};</li>
+ *       line of {@code chat-name}, {@code chat-time}, the note's icon {@code chat-note-icon} and
+ *       {@code chat-not-verified} (with the icon {@code chat-not-verified-icon}), {@code chat-bubble},
+ *       {@code :placeholder} while it shows a placeholder, holding the Markdown view {@code chat-text} or the label
+ *       {@code chat-placeholder} with the icon {@code chat-placeholder-icon}, and {@code chat-delete-button} the
+ *       trash, an {@code icon-button};</li>
  *   <li>{@code chat-file} a file's card in a bubble, {@code :waiting} while its file waits for the connection,
  *       {@code :not-sent} for an upload that was not sent, {@code :not-saved} for a file whose save failed, holding
  *       the icon {@code chat-file-icon}, {@code chat-file-lines} with the label {@code chat-file-name}, the progress

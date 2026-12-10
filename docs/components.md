@@ -658,9 +658,10 @@ dependency.
   as typed (a single line break breaks the line) and never collapsed; a deleted or unreadable
   message shows a placeholder, one that is not verified the mark *Not verified*, with the host's
   `verificationNote` in its tooltip. A message's `note`, the host's words on it, verified or not,
-  such as a hint about its time, shows in the tooltip of its time, and on a message that is not
-  verified also in the mark's, a blank line after the verification note; without a note the card
-  looks as before. A link the reader clicks goes to `onOpenLink`; the view opens nothing by itself.
+  such as a hint about its time, shows as a small icon beside its time with the note in its
+  tooltip, and on a message that is not verified also in the mark's tooltip, a blank line after
+  the verification note; without a note the card shows no icon and looks as before. A link the
+  reader clicks goes to `onOpenLink`; the view opens nothing by itself.
 - **Where a room opens.** The view reads the room's unread count as it was when the room opened,
   before the host marked it read, less what the host counts besides the messages
   (`unreadBesidesMessages`), such as an invitation or the reader's removal, which the list counts

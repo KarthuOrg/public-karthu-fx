@@ -4698,6 +4698,12 @@ Text {
     -fx-fill: -fx-text-secondary-color;
 }
 
+/* The icon beside the time of a message with a note, as quiet as the time. */
+.chat-view .chat-card .chat-note-icon .ikonli-font-icon {
+    -fx-icon-color: -fx-text-secondary-color;
+    -fx-icon-size: 12;
+}
+
 .chat-view .chat-bubble {
     -fx-background-color: -fx-control-border, -fx-raised-color;
     -fx-background-insets: 0, 1;

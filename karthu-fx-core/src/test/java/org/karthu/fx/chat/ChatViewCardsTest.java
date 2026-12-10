@@ -347,10 +347,11 @@ class ChatViewCardsTest {
     }
 
     @Test
-    @DisplayName("a message's note shows in the tooltip of its time, on others' cards and the reader's own, makes no"
-            + " mark and follows changes; without a note, or with a blank one, the time has no tooltip, also on a card"
-            + " reused for another room's message")
-    void noteInTheTimesTooltip() {
+    @DisplayName("a message's note shows as an icon beside its time, the note its tooltip and a screen reader's help,"
+            + " after the time on others' cards and before it on the reader's own; it makes no mark and follows"
+            + " changes; without a note, or with a blank one, the card shows no icon and its line is as wide as"
+            + " before, also on a card reused for another room's message")
+    void noteIconBesideTheTime() {
         ChatTestHost host = new ChatTestHost();
         ChatRoom room = host.direct(host.anna);
         ChatRoom other = host.direct(host.ben);
@@ -362,39 +363,52 @@ class ChatViewCardsTest {
         host.model.setOpenRoom(room);
         ChatView view = laidOut(host.view());
 
-        Label annasTime = (Label) shownNode(card(view, "See you at two"), ".chat-time");
-        Label myTime = (Label) shownNode(card(view, "Fine"), ".chat-time");
+        Region annasCard = card(view, "See you at two");
+        Label annasIcon = (Label) shownNode(annasCard, ".chat-note-icon");
         assertEquals("Sent at 14:02 by Anna's clock, 25 minutes from the server's time.",
-                annasTime.getTooltip().getText());
-        assertNull(shownNode(card(view, "See you at two"), ".chat-not-verified"), "a note makes a mark");
-        assertNull(myTime.getTooltip(), "no note, no tooltip");
+                annasIcon.getTooltip().getText());
+        assertEquals("Sent at 14:02 by Anna's clock, 25 minutes from the server's time.",
+                annasIcon.getAccessibleHelp());
+        assertTrue(sceneBounds(annasIcon).getMinX() >= sceneBounds(shownNode(annasCard, ".chat-time")).getMaxX(),
+                "after the time on the left side");
+        assertNull(shownNode(annasCard, ".chat-not-verified"), "a note makes a mark");
+        assertNull(shownNode(card(view, "Fine"), ".chat-note-icon"), "no note, no icon");
+        double plainWidth = sceneBounds(shownNode(card(view, "Fine"), ".chat-card-header")).getWidth();
 
         annas.setNote("Sent at 14:03 by Anna's clock, 26 minutes from the server's time.");
         mine.setNote("Written on another device.");
         relayOut(view);
 
         assertEquals("Sent at 14:03 by Anna's clock, 26 minutes from the server's time.",
-                annasTime.getTooltip().getText());
-        assertEquals("Written on another device.", myTime.getTooltip().getText(), "the reader's own card");
+                annasIcon.getTooltip().getText());
+        Region myCard = card(view, "Fine");
+        Label myIcon = (Label) shownNode(myCard, ".chat-note-icon");
+        assertEquals("Written on another device.", myIcon.getTooltip().getText(), "the reader's own card");
+        assertTrue(sceneBounds(myIcon).getMaxX() <= sceneBounds(shownNode(myCard, ".chat-time")).getMinX(),
+                "before the time on the right side");
 
         annas.setNote("  ");
+        mine.setNote(null);
         relayOut(view);
 
-        assertNull(annasTime.getTooltip(), "a blank note is none");
+        assertNull(shownNode(annasCard, ".chat-note-icon"), "a blank note is none");
+        assertEquals(plainWidth, sceneBounds(shownNode(myCard, ".chat-card-header")).getWidth(),
+                "the line without a note as wide as before");
 
+        annas.setNote("Sent at 14:03 by Anna's clock, 26 minutes from the server's time.");
         host.model.setOpenRoom(other);
         relayOut(view);
 
         assertEquals(List.of("Hello", "Hi Ben"), cardTexts(view));
         for (Region card : cards(view)) {
-            assertNull(((Label) shownNode(card, ".chat-time")).getTooltip(), "a note of the message before");
+            assertNull(shownNode(card, ".chat-note-icon"), "a note of the message before");
         }
     }
 
     @Test
     @DisplayName("a message that is not verified shows its verification note and its note in the tooltip of Not"
-            + " verified, a blank line apart, the note alone in the time's, and each alone in the mark's when the other"
-            + " is gone")
+            + " verified, a blank line apart, and the note's icon too; each note alone in the mark's tooltip when the"
+            + " other is gone")
     void notVerifiedWithNote() {
         ChatTestHost host = new ChatTestHost();
         ChatRoom room = host.direct(host.anna);
@@ -407,10 +421,11 @@ class ChatViewCardsTest {
 
         Region card = card(view, "Trust me");
         Label mark = (Label) shownNode(card, ".chat-not-verified");
-        Label time = (Label) shownNode(card, ".chat-time");
         assertEquals("No confirmed device of Anna's signed exactly this message.\n\n"
                 + "Sent at 14:02 by Anna's clock, 25 minutes from the server's time.", mark.getTooltip().getText());
-        assertEquals("Sent at 14:02 by Anna's clock, 25 minutes from the server's time.", time.getTooltip().getText());
+        Label icon = (Label) shownNode(card, ".chat-note-icon");
+        assertEquals("Sent at 14:02 by Anna's clock, 25 minutes from the server's time.", icon.getTooltip().getText());
+        assertTrue(sceneBounds(icon).getMaxX() <= sceneBounds(mark).getMinX(), "the icon by the time, the mark after");
 
         annas.setVerificationNote(null);
         relayOut(view);
@@ -424,7 +439,7 @@ class ChatViewCardsTest {
 
         assertEquals("No confirmed device of Anna's signed exactly this message.", mark.getTooltip().getText(),
                 "the verification note alone, as without a note");
-        assertNull(time.getTooltip());
+        assertNull(shownNode(card, ".chat-note-icon"), "a blank note shows no icon");
 
         annas.setVerificationNote(null);
         relayOut(view);

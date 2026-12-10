@@ -21,9 +21,13 @@ import org.kordamp.ikonli.javafx.FontIcon;
 /**
  * What the chat's components share in dealing with JavaFX: the window a node shows in, which the chat's dialogs and the
  * platform's file dialogs open over, and nothing while there is none; running a stage's outcome on the JavaFX thread;
- * the theme's icon button; and the menu key, which requests a context menu from the keyboard.
+ * the theme's icon button; the tooltip of a sentence or two, such as a note of the host's, and when such a text is
+ * none; and the menu key, which requests a context menu from the keyboard.
  */
 final class ChatFx {
+
+    /** The widest a tooltip of a sentence or two gets before it wraps. */
+    private static final double TOOLTIP_WIDTH = 380;
 
     private ChatFx() {
     }
@@ -60,6 +64,22 @@ final class ChatFx {
         button.setTooltip(tooltip);
         button.accessibleTextProperty().bind(text);
         return graphic;
+    }
+
+    /** A tooltip for a sentence or two, such as a note of the host's: it wraps its text rather than grow wide. */
+    static Tooltip wrappingTooltip() {
+        Tooltip tooltip = new Tooltip();
+        tooltip.setWrapText(true);
+        tooltip.setMaxWidth(TOOLTIP_WIDTH);
+        return tooltip;
+    }
+
+    /**
+     * Whether a text of the host's that the chat can do without, such as a note, is none: null or blank, which shows
+     * nothing.
+     */
+    static boolean isBlank(String text) {
+        return text == null || text.isBlank();
     }
 
     /**

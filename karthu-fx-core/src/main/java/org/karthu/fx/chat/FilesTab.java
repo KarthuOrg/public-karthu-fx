@@ -48,8 +48,6 @@ import java.util.function.Supplier;
  */
 final class FilesTab extends VBox {
 
-    /** The widest a tooltip of the name and the details gets before it wraps. */
-    private static final double TOOLTIP_WIDTH = 380;
     /** The preferred widths of the columns, the state's taking the rest of the table's width. */
     private static final double NAME_WIDTH = 260;
     private static final double SENDER_WIDTH = 120;
@@ -278,7 +276,7 @@ final class FilesTab extends VBox {
 
         private final FontIcon icon = new FontIcon();
         private final HBox box = new HBox(icon);
-        private final Tooltip tooltip = new Tooltip();
+        private final Tooltip tooltip = ChatFx.wrappingTooltip();
 
         NameCell() {
             icon.getStyleClass().add("chat-files-icon");
@@ -286,8 +284,6 @@ final class FilesTab extends VBox {
             box.setAlignment(Pos.CENTER_LEFT);
             // A text flow stretched to the row's height would draw its text at the top, above the other columns.
             box.setFillHeight(false);
-            tooltip.setWrapText(true);
-            tooltip.setMaxWidth(TOOLTIP_WIDTH);
         }
 
         @Override

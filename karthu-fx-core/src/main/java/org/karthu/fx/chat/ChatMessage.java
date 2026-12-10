@@ -25,8 +25,8 @@ import java.util.Objects;
  *       shows a placeholder instead of the text;</li>
  *   <li>{@linkplain #verifiedProperty() verified} and its {@linkplain #verificationNoteProperty() note}: a message the
  *       reader's devices cannot verify carries the mark <i>Not verified</i>, the note in its tooltip;</li>
- *   <li>{@linkplain #noteProperty() note}: the host's note on the message, verified or not, in the tooltip of its
- *       time;</li>
+ *   <li>{@linkplain #noteProperty() note}: the host's note on the message, verified or not, shown by an icon beside
+ *       its time, the note in the icon's tooltip;</li>
  *   <li>{@linkplain #deletedAtProperty() deletedAt}: when the author deleted the message, which shows a placeholder
  *       with the author and the time of the deletion instead of the text.</li>
  * </ul>
@@ -262,11 +262,11 @@ public class ChatMessage {
 
     /**
      * A note of the host's on the message, its words, shown whether or not the message is verified, such as a hint
-     * that the time the author's device gave is far from the time the host's server noted. The card shows it in the
-     * tooltip of the message's time, and for a message that is not {@linkplain #verifiedProperty() verified} also in
-     * the tooltip of the mark <i>Not verified</i>, a blank line after the
-     * {@linkplain #verificationNoteProperty() verification note}. Null, the default, or blank shows no tooltip, so
-     * that a message without a note looks as one before. A change shows at once.
+     * that the time the author's device gave is far from the time the host's server noted. The card shows a small icon
+     * beside the message's time, with the note as its tooltip and its help for a screen reader, and for a message that
+     * is not {@linkplain #verifiedProperty() verified} the note also in the tooltip of the mark <i>Not verified</i>, a
+     * blank line after the {@linkplain #verificationNoteProperty() verification note}. Null, the default, or blank
+     * shows no icon, so that a message without a note looks as before. A change shows at once.
      *
      * @return the property of the note
      * @since 1.1.0-RC3

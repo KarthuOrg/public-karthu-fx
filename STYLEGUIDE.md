@@ -916,9 +916,10 @@ The cards:
 | Style class | On | Look |
 |---|---|---|
 | `chat-card` | a message's card, a `Region`: the avatar (left, or right while `:own`), and beside it the card's line over the bubble, with the trash beside the reader's bubble | padding `6 16` |
-| `chat-card-header` | the card's line, an `HBox`: the name, the time, the mark *Not verified* | spacing 8 |
+| `chat-card-header` | the card's line, an `HBox`: the name, the time, the note's icon, the mark *Not verified* | spacing 8 |
 | `chat-name` | the author's display name, a `Label`, the full name and the person name in its tooltip | 12px bold `-fx-text-color` |
-| `chat-time` | the time, with the date for a message of another day, a `Label`, the message's note in its tooltip | 11px `-fx-text-secondary-color` |
+| `chat-time` | the time, with the date for a message of another day, a `Label` | 11px `-fx-text-secondary-color` |
+| `chat-note-icon` | the sign beside the time that the message has a note of the application's, a `Label` with Bootstrap `INFO_CIRCLE`, the note in its tooltip and its accessible help; shown while the message has a note that is not blank | its icon 12px `-fx-text-secondary-color` |
 | `chat-not-verified` | *Not verified*, a `Label` with the icon, the verification note and the message's note in its tooltip; shown while the message is not verified | 11px bold `-fx-warning-text`, 4px between icon and text |
 | `chat-not-verified-icon` | its icon, Bootstrap `SHIELD_EXCLAMATION` | 12px `-fx-warning-text` |
 | `chat-bubble` | the bubble, a `StackPane` holding the text, a file's card with the text under it, or the placeholder; `:placeholder` while it shows the placeholder | a 1px `-fx-control-border` frame on `-fx-raised-color`, radius 8; in an `:own` card `-fx-accent-tint-color` without frame, radius 8 |

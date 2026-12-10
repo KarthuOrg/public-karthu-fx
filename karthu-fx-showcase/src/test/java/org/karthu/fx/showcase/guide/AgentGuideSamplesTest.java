@@ -755,8 +755,10 @@ class AgentGuideSamplesTest {
             anna.setOnline(true);
             ChatRoom withAnna = new ChatRoom("room-17", ChatRoomKind.DIRECT, "Anna");
             withAnna.getMembers().addAll(lena, anna);
-            withAnna.getMessages().add(
-                    new ChatMessage(41, anna, Instant.parse("2026-12-08T09:15:00Z"), "The **plan** is ready."));
+            ChatMessage plan =
+                    new ChatMessage(41, anna, Instant.parse("2026-12-08T09:15:00Z"), "The **plan** is ready.");
+            plan.setNote("Sent at 09:40 by Anna's clock, 25 minutes from the server's time.");
+            withAnna.getMessages().add(plan);
             withAnna.setHasOlder(true);
             withAnna.setUnreadCount(1);
             model.setMe(lena);
@@ -828,6 +830,10 @@ class AgentGuideSamplesTest {
                     registry.getCommands().stream().map(Command::getId).toList(), "no New room without onNewRoom");
             model.setOpenRoom(withAnna);
             assertTrue(backend.calls.contains("read room-17"), "the application marked the opened room read");
+            window.applyCss();
+            window.layout();
+            assertEquals("Sent at 09:40 by Anna's clock, 25 minutes from the server's time.",
+                    ((Label) view.lookup(".chat-note-icon")).getTooltip().getText(), "the note beside the time");
             assertEquals(0, chats.getBadge());
             view.getOnSend().apply(withAnna, "Thanks!");
             assertTrue(backend.calls.contains("send room-17 Thanks!"));
@@ -859,7 +865,9 @@ class AgentGuideSamplesTest {
             birthday.setNotice(new ChatNotice("Anna invites you to this room.", List.of(
                     new ChatAction.Run("Accept", () -> backend.accept(birthday)),
                     new ChatAction.Run("Decline", () -> backend.decline(birthday)))));
-            birthday.getLines().add(new ChatLine(Instant.parse("2026-12-08T09:00:00Z"), "Anna made the room"));
+            ChatLine made = new ChatLine(Instant.parse("2026-12-08T09:00:00Z"), "Anna made the room");
+            made.setNote("For Ben's birthday on 20 December.");
+            birthday.getLines().add(made);
             birthday.setUnreadCount(1);
             birthday.setUnreadBesidesMessages(1);
             model.getRooms().add(birthday);
@@ -904,6 +912,8 @@ class AgentGuideSamplesTest {
             assertEquals("Anna invites you to this room.",
                     ((Label) view.lookup(".chat-room-notice-text")).getText());
             assertEquals("Anna made the room", ((Label) view.lookup(".chat-line-text")).getText());
+            assertEquals("For Ben's birthday on 20 December.",
+                    ((Label) view.lookup(".chat-line-text")).getTooltip().getText(), "the line's note");
             view.lookupAll(".chat-room-notice-action").stream()
                     .map(Button.class::cast)
                     .filter(button -> "Accept".equals(button.getText()))
