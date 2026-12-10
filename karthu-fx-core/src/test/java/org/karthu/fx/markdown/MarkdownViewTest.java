@@ -190,6 +190,26 @@ class MarkdownViewTest {
     }
 
     @Test
+    @DisplayName("keeping line breaks, a soft line break breaks the line as a hard one does, in a paragraph, a list item"
+            + " and a quote; a blank line still starts a paragraph and a code block keeps its lines; off by default")
+    void keptLineBreaks() {
+        MarkdownView view = new MarkdownView("one\ntwo  \nthree\n\nnext\nparagraph\n\n- item\n  line\n\n> quote\n> line"
+                + "\n\n```\ncode\nlines\n```");
+        assertFalse(view.isKeepLineBreaks(), "kept by default");
+
+        view.setKeepLineBreaks(true);
+        layOut(view);
+
+        assertEquals(List.of("one\ntwo\nthree", "next\nparagraph", "item\nline", "quote\nline"),
+                textFlows(view, ".markdown-paragraph").stream().map(MarkdownViewTest::textOf).toList());
+        assertEquals("code\nlines", codeText(view.lookup(".markdown-code-block")).getText());
+
+        view.setKeepLineBreaks(false);
+
+        assertEquals("one two\nthree", textOf(textFlows(view, ".markdown-paragraph").get(0)));
+    }
+
+    @Test
     @DisplayName("the view has its style class, and null or the empty text give an empty view")
     void emptyView() {
         MarkdownView view = layOut(new MarkdownView());

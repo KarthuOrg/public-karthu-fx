@@ -17,13 +17,15 @@ someone who uses the library. The sections follow [Keep a Changelog](https://kee
   leaves out the header's menu button.
 - `MarkdownView.fitToContent`: the view sizes itself to its text, without scroll bars; a code
   block's copy button covers no code.
+- `MarkdownView.keepLineBreaks`: a single line break in a paragraph shows as a line break, as in a
+  chat, instead of a space.
 - A chat, package `org.karthu.fx.chat`: `ChatList`, the reader's conversations for a side bar tab,
   and `ChatView`, one conversation, both on a `ChatModel` that the application fills; every text,
   unit and time pattern in `ChatTexts`.
 - `ChatList`: unread counts, presence, a search, the reader's own folders (`ChatLayout`), the
   switch *Show me online*, and its own key in the window's list of keys (`registerCommands`).
-- `ChatView`: messages as Markdown cards, an input for text and code, older messages as the reader
-  scrolls up, and deleting and copying a message.
+- `ChatView`: messages as Markdown cards with their line breaks as typed, an input for text and
+  code, older messages as the reader scrolls up, and deleting and copying a message.
 - `ChatView`: files sent and saved with their progress, and a tab of the room's files.
 - `ChatView`: files another device uploads, each as a card with its progress on the sender's side
   (`ChatRoom.arrivingFiles`, `ChatArrivingFile`).

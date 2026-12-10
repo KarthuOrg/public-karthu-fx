@@ -144,7 +144,7 @@ final class SearchTexts {
                 case Strong strong -> addInlines(strong.content(), stretches, inCell);
                 case Link link -> addInlines(link.content(), stretches, inCell);
                 case Image image -> stretches.add(new StringBuilder(inCell ? image.alt() : ""));
-                case SoftBreak softBreak -> stretches.getLast().append(' ');
+                case SoftBreak softBreak -> stretches.getLast().append('\n');
                 case HardBreak hardBreak -> stretches.getLast().append('\n');
             }
         }

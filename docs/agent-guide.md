@@ -535,8 +535,9 @@ From 1.1.0-RC3 on, a Markdown text among others in a list, such as a chat messag
 text instead of scrolling:
 
 ```java
-MarkdownView message = new MarkdownView("A short **message** with `code`.");
+MarkdownView message = new MarkdownView("A short **message** with `code`.\nTyped on two lines.");
 message.setFitToContent(true);
+message.setKeepLineBreaks(true);
 message.setZoomBarVisible(false);
 message.setMaxWidth(480);
 VBox card = new VBox(message);
@@ -548,6 +549,9 @@ card.setFillWidth(false);
   maximum. It follows a new text, width or zoom by itself; set no sizes of your own.
 - It shows no scroll bars and hands the mouse wheel on, so the list around it scrolls. A code block
   or a table wider than the view still scrolls sideways inside it.
+- `setKeepLineBreaks(true)` shows a single line break as a line break, as a chat shows what the
+  user typed on several lines; without it, Markdown makes it a space. A blank line still starts a
+  paragraph.
 - A parent that stretches its children makes the view as wide as the parent allows: put it into a
   box that gives it its preferred width, such as a `VBox` with `setFillWidth(false)`.
 - The list that holds such views, a `ListView` or a `VBox` in a `ScrollPane`, scrolls them.

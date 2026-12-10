@@ -23,9 +23,9 @@ import java.util.function.Consumer;
 /**
  * The card of one message: the author's avatar beside a column of the header line (display name, time and, for a
  * message that is not verified, the mark <i>Not verified</i>) and the bubble with the message's text, rendered by a
- * {@link MarkdownView} fitted to its content, or with a placeholder for a deleted or unreadable message
- * ({@code :placeholder} on the bubble). Others' cards sit on the left with the avatar first, the reader's own on the
- * right with the avatar last ({@code :own}), their header line mirrored.
+ * {@link MarkdownView} fitted to its content that keeps the text's line breaks, or with a placeholder for a deleted or
+ * unreadable message ({@code :placeholder} on the bubble). Others' cards sit on the left with the avatar first, the
+ * reader's own on the right with the avatar last ({@code :own}), their header line mirrored.
  *
  * <p>A card is reused for another message as the list scrolls: {@link #show(ChatMessage)} takes the new one and lets
  * go of the old one. It follows every change of its message, its author and the texts, through bindings and weak
@@ -86,6 +86,8 @@ final class MessageCard extends BubbleCard {
         header.setAlignment(Pos.BASELINE_LEFT);
         text.setFitToContent(true);
         text.setZoomBarVisible(false);
+        // A note typed on several lines shows as typed, as in every chat.
+        text.setKeepLineBreaks(true);
         text.getStyleClass().add("chat-text");
         bindTexts();
         text.setContextMenuCallback((items, place) -> view.actions().textMenuRequested(text, message, items));

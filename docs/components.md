@@ -157,6 +157,10 @@ require `javafx.web`, so no browser engine ships with the application.
   It follows a new text, width, zoom or margin by itself, shows no scroll bars and hands the mouse
   wheel on to its parent; a code block or a table wider than the view still scrolls sideways
   inside it, the copy button beside the code, and images shrink to its width only.
+- **Line breaks** (from 1.1.0-RC3). A single line break in a paragraph is a space, as CommonMark
+  has it, until `keepLineBreaksProperty()` keeps it: then it breaks the line, as a chat shows a
+  note typed on several lines, also in copied text. A blank line still starts a paragraph, and code
+  blocks keep their lines either way.
 - **Images.** Images show as pictures (PNG, JPEG, GIF, also animated, and BMP), never larger than
   they were on the screen they were taken on and shrunk to the text's width and the visible height
   by the view's own area average, so a 4K screenshot keeps its letters clean. The view loads them
@@ -639,13 +643,14 @@ dependency.
   keys dialog shows: *Open context menu* on Shift+F10, in a context of the list's own.
 - **The chat view.** `ChatView` shows the model's open room, or *Choose a conversation* while none
   is open. The header shows the room's avatar, its title and what the room's kind tells: the other
-  person and whether they are online, a group's members with a presence dot each, or *Only you*;
-  the tabs *Chat* and *Files* sit at a fixed place at its end, beside the settings button. The
-  messages are cards in a virtual list, so a room of thousands of messages opens and scrolls as fast
-  as a short one. A card shows the author's avatar, the display name (the full name and the id in
-  its tooltip), the time and the text, rendered as Markdown and never collapsed; a deleted or
-  unreadable message shows a placeholder, one that is not verified the mark *Not verified*. A link
-  the reader clicks goes to `onOpenLink`; the view opens nothing by itself.
+  person and whether they are online, a group's members with a presence dot each, or *Only you*; the
+  tabs *Chat* and *Files* sit at a fixed place at its end, beside the settings button. The messages
+  are cards in a virtual list, so a room of thousands of messages opens and scrolls as fast as a
+  short one. A card shows the author's avatar, the display name (the full name and the id in its
+  tooltip), the time and the text, rendered as Markdown with its line breaks as typed (a single line
+  break breaks the line) and never collapsed; a deleted or unreadable message shows a placeholder,
+  one that is not verified the mark *Not verified*. A link the reader clicks goes to `onOpenLink`;
+  the view opens nothing by itself.
 - **Where a room opens.** The view reads the room's unread count as it was when the room opened,
   before the host marked it read. With unread messages it draws the line *New messages* above the
   first of them, counting back from the newest and passing over the reader's own and deleted

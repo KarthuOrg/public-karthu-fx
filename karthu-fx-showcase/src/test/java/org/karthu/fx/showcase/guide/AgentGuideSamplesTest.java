@@ -469,8 +469,9 @@ class AgentGuideSamplesTest {
     @Test
     @DisplayName("Markdown view fitted to its content: a short message gives a narrow view as high as its text")
     void markdownViewFittedToItsContent() {
-        MarkdownView message = new MarkdownView("A short **message** with `code`.");
+        MarkdownView message = new MarkdownView("A short **message** with `code`.\nTyped on two lines.");
         message.setFitToContent(true);
+        message.setKeepLineBreaks(true);
         message.setZoomBarVisible(false);
         message.setMaxWidth(480);
         VBox card = new VBox(message);
@@ -481,6 +482,7 @@ class AgentGuideSamplesTest {
         card.applyCss();
         card.layout();
         assertTrue(message.isFitToContent());
+        assertTrue(message.isKeepLineBreaks());
         assertTrue(message.getWidth() < 480, "narrower than the maximum: " + message.getWidth());
         assertEquals(message.prefHeight(message.getWidth()), message.getHeight(), "as high as its text");
         message.setMarkdown("word ".repeat(200));

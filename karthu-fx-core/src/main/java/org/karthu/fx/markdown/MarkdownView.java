@@ -71,7 +71,9 @@ import java.util.function.Consumer;
  * {@code ***}, {@code ___}), emphasis ({@code *x*}, {@code _x_}), strong emphasis ({@code **x**}, {@code __x__}), both
  * ({@code ***x***}), code spans, backslash escapes, links, GFM tables and GFM task list items ({@code - [ ] open},
  * {@code - [x] done}, see <em>Task lists</em>). Tabs are not expanded: indentation counts spaces only. Whatever it
- * does not know stays visible as text; it never fails on any text.
+ * does not know stays visible as text; it never fails on any text. A soft line break, a single line break in a
+ * paragraph, shows as a space, as CommonMark has it, or as a line break while {@link #keepLineBreaksProperty()} is
+ * true, as a chat shows a note typed on several lines.
  *
  * <p>Links are inline links {@code [text](address)} and {@code [text](address "title")}, whose text may hold
  * emphasis and code, autolinks {@code <https://...>} (any scheme), and bare {@code http://} and {@code https://}
@@ -1001,6 +1003,7 @@ public class MarkdownView extends BaseComponent {
     private final StringProperty resetZoomText = new SimpleStringProperty(this, "resetZoomText",
             DEFAULT_RESET_ZOOM_TEXT);
     private final BooleanProperty fitToContent = new SimpleBooleanProperty(this, "fitToContent", false);
+    private final BooleanProperty keepLineBreaks = new SimpleBooleanProperty(this, "keepLineBreaks", false);
     private final DoubleProperty leftMargin = new SimpleDoubleProperty(this, "leftMargin", Double.NaN);
     private final DoubleProperty rightMargin = new SimpleDoubleProperty(this, "rightMargin", Double.NaN);
     private final DocumentBox document = new DocumentBox(leftMargin, rightMargin);
@@ -1074,7 +1077,7 @@ public class MarkdownView extends BaseComponent {
 
     private final MarkdownRenderer renderer = new MarkdownRenderer(address -> followLink(address),
             text -> copy(text), copyCodeText, holder -> selectionStarted(holder), documentSelection, codeColoring,
-            images, taskOpenText, taskDoneText, fitToContent);
+            images, taskOpenText, taskDoneText, fitToContent, keepLineBreaks);
 
     /**
      * The zoom at work: applies the zoom property to the document, keeping the reader's place, and zooms for the
@@ -1171,6 +1174,7 @@ public class MarkdownView extends BaseComponent {
         this.markdown.addListener((observable, oldText, newText) -> rebuild());
         codeLanguages.addListener((MapChangeListener<String, CodeLexer>) change -> rebuild());
         codeHighlightLineLimit.addListener((observable, oldLimit, newLimit) -> rebuild());
+        keepLineBreaks.addListener((observable, wereKept, kept) -> rebuild());
         // The visible height at the zoom limits the images' size.
         zoom.addListener(observable -> images.limitsChanged());
         // New margins wrap the text anew, as a new zoom does: the line at the top stays there.
@@ -1449,6 +1453,40 @@ public class MarkdownView extends BaseComponent {
      */
     public final void setFitToContent(boolean fit) {
         fitToContent.set(fit);
+    }
+
+    /**
+     * Whether a single line break in a paragraph shows as a line break, false by default. CommonMark makes such a soft
+     * line break a space, so that the source may wrap its lines anywhere; a chat shows a note typed on several lines
+     * as it was typed, and keeps its line breaks. While true, every soft line break of a heading, a paragraph, a list
+     * item or a quote breaks the line, as a hard one does, also in copied text; a blank line still starts a new
+     * paragraph, and code blocks keep their lines either way. A change renders the text anew.
+     *
+     * @return the property of the kept line breaks
+     * @since 1.1.0-RC3
+     */
+    public final BooleanProperty keepLineBreaksProperty() {
+        return keepLineBreaks;
+    }
+
+    /**
+     * Returns whether a single line break in a paragraph shows as a line break.
+     *
+     * @return true while it does; false, the default, while it shows as a space
+     * @since 1.1.0-RC3
+     */
+    public final boolean isKeepLineBreaks() {
+        return keepLineBreaks.get();
+    }
+
+    /**
+     * Keeps the single line breaks of paragraphs or makes them spaces, see {@link #keepLineBreaksProperty()}.
+     *
+     * @param keep true to show a single line break as a line break
+     * @since 1.1.0-RC3
+     */
+    public final void setKeepLineBreaks(boolean keep) {
+        keepLineBreaks.set(keep);
     }
 
     /**

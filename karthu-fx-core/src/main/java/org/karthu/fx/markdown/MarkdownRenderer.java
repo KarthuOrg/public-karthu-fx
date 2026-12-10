@@ -121,6 +121,12 @@ final class MarkdownRenderer {
     private final ObservableValue<Boolean> fitted;
 
     /**
+     * Whether a soft line break of a heading or a paragraph breaks the line, as a hard one does, instead of showing as
+     * a space; read as each document renders.
+     */
+    private final ObservableValue<Boolean> keepLineBreaks;
+
+    /**
      * The quotes and list items around the block being rendered, the outermost first.
      */
     private final List<BlockContainer> containers = new ArrayList<>();
@@ -140,11 +146,14 @@ final class MarkdownRenderer {
      * @param taskDoneText      the tooltip and accessible text of a done task's check box
      * @param fitted            whether the view is fitted to its content, so that its code blocks keep their copy
      *                          buttons' room beside their code
+     * @param keepLineBreaks    whether a soft line break of a heading or a paragraph breaks the line instead of
+     *                          showing as a space, read as each document renders
      */
     MarkdownRenderer(Consumer<String> linkAction, Consumer<String> copyAction, ObservableValue<String> copyCodeText,
                      Consumer<SelectionHolder> selectionAction, DocumentSelection documentSelection,
                      CodeColoring coloring, DocumentImages images, ObservableValue<String> taskOpenText,
-                     ObservableValue<String> taskDoneText, ObservableValue<Boolean> fitted) {
+                     ObservableValue<String> taskDoneText, ObservableValue<Boolean> fitted,
+                     ObservableValue<Boolean> keepLineBreaks) {
         this.linkAction = linkAction;
         this.copyAction = copyAction;
         this.copyCodeText = copyCodeText;
@@ -155,6 +164,7 @@ final class MarkdownRenderer {
         this.taskOpenText = taskOpenText;
         this.taskDoneText = taskDoneText;
         this.fitted = fitted;
+        this.keepLineBreaks = keepLineBreaks;
     }
 
     /**
@@ -426,9 +436,11 @@ final class MarkdownRenderer {
      * Adds the inlines of a heading or a paragraph to its text flow, one {@link Text} per style run: the inline tree
      * is flattened into runs of equal format (styles and link address), each run carrying a style class per style it
      * has. An image is a node of its own between the runs, an {@link InlineImage}, which follows the link around it.
+     * A soft line break is a space, or a line feed while the view keeps line breaks.
      */
     private void addRuns(TextFlow flow, List<Inline> content) {
-        for (StyledRun run : styledRuns(content)) {
+        String softBreak = Boolean.TRUE.equals(keepLineBreaks.getValue()) ? "\n" : " ";
+        for (StyledRun run : styledRuns(content, softBreak)) {
             switch (run) {
                 case TextRun text -> flow.getChildren().add(textRun(text.text().toString(), text.format()));
                 case ImageRun imageRun -> {
@@ -552,11 +564,18 @@ final class MarkdownRenderer {
     }
 
     /**
-     * The runs of inlines, see {@link #addRuns}.
+     * The runs of inlines, see {@link #addRuns}, a soft line break as a space.
      */
     private static List<StyledRun> styledRuns(List<Inline> content) {
+        return styledRuns(content, " ");
+    }
+
+    /**
+     * The runs of inlines, see {@link #addRuns}, a soft line break as the text given.
+     */
+    private static List<StyledRun> styledRuns(List<Inline> content, String softBreak) {
         List<StyledRun> runs = new ArrayList<>();
-        collectRuns(content, new Format(EnumSet.noneOf(RunStyle.class), null), runs);
+        collectRuns(content, new Format(EnumSet.noneOf(RunStyle.class), null), softBreak, runs);
         return runs;
     }
 
@@ -617,18 +636,20 @@ final class MarkdownRenderer {
     /**
      * Flattens inlines into runs. The parser limits how deep inlines nest, so the recursion stays shallow.
      *
-     * @param format the format of the inlines around the content
+     * @param format    the format of the inlines around the content
+     * @param softBreak the text of a soft line break
      */
-    private static void collectRuns(List<Inline> content, Format format, List<StyledRun> runs) {
+    private static void collectRuns(List<Inline> content, Format format, String softBreak, List<StyledRun> runs) {
         for (Inline inline : content) {
             switch (inline) {
                 case PlainText plainText -> appendRun(plainText.text(), format, runs);
                 case CodeSpan codeSpan -> appendRun(codeSpan.code(), format.with(RunStyle.CODE), runs);
-                case Emphasis emphasis -> collectRuns(emphasis.content(), format.with(RunStyle.EMPHASIS), runs);
-                case Strong strong -> collectRuns(strong.content(), format.with(RunStyle.STRONG), runs);
-                case Link link -> collectRuns(link.content(), format.link(link.destination()), runs);
+                case Emphasis emphasis ->
+                        collectRuns(emphasis.content(), format.with(RunStyle.EMPHASIS), softBreak, runs);
+                case Strong strong -> collectRuns(strong.content(), format.with(RunStyle.STRONG), softBreak, runs);
+                case Link link -> collectRuns(link.content(), format.link(link.destination()), softBreak, runs);
                 case Image image -> runs.add(new ImageRun(image, format));
-                case SoftBreak softBreak -> appendRun(" ", format, runs);
+                case SoftBreak lineBreak -> appendRun(softBreak, format, runs);
                 case HardBreak hardBreak -> appendRun("\n", format, runs);
             }
         }

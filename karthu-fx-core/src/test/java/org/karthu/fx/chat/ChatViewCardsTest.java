@@ -6,6 +6,8 @@ import javafx.scene.control.Label;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.paint.Paint;
+import javafx.scene.text.Text;
+import javafx.scene.text.TextFlow;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -215,6 +217,28 @@ class ChatViewCardsTest {
         assertShare(view, LONG_TEXT, 0.6, 0.72);
         assertShare(view, CODE, 0.8, 0.94);
         assertTrue(bubbleWidth(view, "Short.") < 120);
+    }
+
+    @Test
+    @DisplayName("a message typed on several lines shows its lines as typed: a single line break breaks the line, a"
+            + " blank line starts a paragraph")
+    void lineBreaks() {
+        ChatTestHost host = new ChatTestHost();
+        ChatRoom room = host.direct(host.anna);
+        String typed = "Shopping:\nbread\n**milk**\n\nThanks!";
+        host.write(room, host.anna, typed);
+        host.model.setOpenRoom(room);
+        ChatView view = laidOut(host.view());
+
+        List<String> paragraphs = new ArrayList<>();
+        for (Node paragraph : ChatTestHost.markdown(card(view, typed)).lookupAll(".markdown-paragraph")) {
+            StringBuilder text = new StringBuilder();
+            for (Node run : ((TextFlow) paragraph).getChildren()) {
+                text.append(run instanceof Text shown ? shown.getText() : "");
+            }
+            paragraphs.add(text.toString());
+        }
+        assertEquals(List.of("Shopping:\nbread\nmilk", "Thanks!"), paragraphs);
     }
 
     @Test
