@@ -71,6 +71,9 @@ someone who uses the library. The sections follow [Keep a Changelog](https://kee
   marks that keep it out of the clipboard histories of Windows and KDE, count down on the button,
   and clear the clipboard after the view's `secretClipboardTime` and when the window is hidden, if
   it still holds the value.
+- `ChatView`: the input's mode *Secret*, offered while `onSendSecret` is set: a label, a masked
+  value of several lines with an eye that shows it, and a switch that trims the value's ends; the
+  value never goes to the clipboard, and each room keeps its secret's draft in memory.
 - The showcase: a page for the chat.
 
 ### Fixed

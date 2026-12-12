@@ -123,6 +123,7 @@ public class ChatShowcaseController {
      */
     private void setHandlers() {
         view.setOnSend(host::send);
+        view.setOnSendSecret(host::sendSecret);
         view.setOnLoadOlder(host::loadOlder);
         view.setOnSendFiles(host::sendFiles);
         view.setOnCancel(host::cancel);

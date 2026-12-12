@@ -318,6 +318,19 @@ public final class ChatTexts {
     private final StringProperty copySecretText = new SimpleStringProperty(this, "copySecretText", "Copy secret");
     private final StringProperty secretClearedInText =
             new SimpleStringProperty(this, "secretClearedInText", "Cleared in {0} s");
+    private final StringProperty secretModeText = new SimpleStringProperty(this, "secretModeText", "Secret");
+    private final StringProperty secretLabelPromptText =
+            new SimpleStringProperty(this, "secretLabelPromptText", "Label (optional)");
+    private final StringProperty secretPromptText =
+            new SimpleStringProperty(this, "secretPromptText", "Write a secret for {0}");
+    private final StringProperty showSecretValueText =
+            new SimpleStringProperty(this, "showSecretValueText", "Show the secret");
+    private final StringProperty hideSecretValueText =
+            new SimpleStringProperty(this, "hideSecretValueText", "Hide the secret");
+    private final StringProperty trimSecretText = new SimpleStringProperty(this, "trimSecretText", "Trim spaces");
+    private final StringProperty trimSecretHintText =
+            new SimpleStringProperty(this, "trimSecretHintText",
+                    "Remove spaces and line breaks at the start and the end when sending");
 
     /**
      * Created by the {@link ChatModel}, which holds the texts of its components.
@@ -5525,5 +5538,221 @@ public final class ChatTexts {
      */
     public void setSecretClearedInText(String text) {
         secretClearedInText.set(text);
+    }
+
+    /**
+     * The input's mode for a secret, such as a password, beside <i>Text</i> and <i>Code</i>, shown while the view's
+     * {@code onSendSecret} is set: <i>Secret</i> by default.
+     *
+     * @return the property of the text
+     * @since 1.1.0-RC3
+     */
+    public StringProperty secretModeTextProperty() {
+        return secretModeText;
+    }
+
+    /**
+     * Returns the input's mode for a secret.
+     *
+     * @return the text
+     * @since 1.1.0-RC3
+     */
+    public String getSecretModeText() {
+        return secretModeText.get();
+    }
+
+    /**
+     * Sets the input's mode for a secret.
+     *
+     * @param text the text
+     * @since 1.1.0-RC3
+     */
+    public void setSecretModeText(String text) {
+        secretModeText.set(text);
+    }
+
+    /**
+     * What the empty field of a secret's label says, also its accessible text: <i>Label (optional)</i> by default.
+     *
+     * @return the property of the text
+     * @since 1.1.0-RC3
+     */
+    public StringProperty secretLabelPromptTextProperty() {
+        return secretLabelPromptText;
+    }
+
+    /**
+     * Returns what the empty field of a secret's label says.
+     *
+     * @return the text
+     * @since 1.1.0-RC3
+     */
+    public String getSecretLabelPromptText() {
+        return secretLabelPromptText.get();
+    }
+
+    /**
+     * Sets what the empty field of a secret's label says.
+     *
+     * @param text the text
+     * @since 1.1.0-RC3
+     */
+    public void setSecretLabelPromptText(String text) {
+        secretLabelPromptText.set(text);
+    }
+
+    /**
+     * What the empty field of a secret's value says, also its accessible text: <i>Write a secret for {0}</i> by
+     * default, with {@code {0}} the open room's title.
+     *
+     * @return the property of the text
+     * @since 1.1.0-RC3
+     */
+    public StringProperty secretPromptTextProperty() {
+        return secretPromptText;
+    }
+
+    /**
+     * Returns what the empty field of a secret's value says.
+     *
+     * @return the text
+     * @since 1.1.0-RC3
+     */
+    public String getSecretPromptText() {
+        return secretPromptText.get();
+    }
+
+    /**
+     * Sets what the empty field of a secret's value says.
+     *
+     * @param text the text
+     * @since 1.1.0-RC3
+     */
+    public void setSecretPromptText(String text) {
+        secretPromptText.set(text);
+    }
+
+    /**
+     * The tooltip and accessible text of the eye beside a secret's field while the field shows dots: <i>Show the
+     * secret</i> by default.
+     *
+     * @return the property of the text
+     * @since 1.1.0-RC3
+     */
+    public StringProperty showSecretValueTextProperty() {
+        return showSecretValueText;
+    }
+
+    /**
+     * Returns the eye's text while the field shows dots.
+     *
+     * @return the text
+     * @since 1.1.0-RC3
+     */
+    public String getShowSecretValueText() {
+        return showSecretValueText.get();
+    }
+
+    /**
+     * Sets the eye's text while the field shows dots.
+     *
+     * @param text the text
+     * @since 1.1.0-RC3
+     */
+    public void setShowSecretValueText(String text) {
+        showSecretValueText.set(text);
+    }
+
+    /**
+     * The tooltip and accessible text of the eye beside a secret's field while the field shows the plain text: <i>Hide
+     * the secret</i> by default.
+     *
+     * @return the property of the text
+     * @since 1.1.0-RC3
+     */
+    public StringProperty hideSecretValueTextProperty() {
+        return hideSecretValueText;
+    }
+
+    /**
+     * Returns the eye's text while the field shows the plain text.
+     *
+     * @return the text
+     * @since 1.1.0-RC3
+     */
+    public String getHideSecretValueText() {
+        return hideSecretValueText.get();
+    }
+
+    /**
+     * Sets the eye's text while the field shows the plain text.
+     *
+     * @param text the text
+     * @since 1.1.0-RC3
+     */
+    public void setHideSecretValueText(String text) {
+        hideSecretValueText.set(text);
+    }
+
+    /**
+     * The label of the switch that takes the spaces and line breaks at the start and the end of a secret's value away
+     * on sending, also the switch's accessible text: <i>Trim spaces</i> by default.
+     *
+     * @return the property of the text
+     * @since 1.1.0-RC3
+     */
+    public StringProperty trimSecretTextProperty() {
+        return trimSecretText;
+    }
+
+    /**
+     * Returns the label of the trim switch.
+     *
+     * @return the text
+     * @since 1.1.0-RC3
+     */
+    public String getTrimSecretText() {
+        return trimSecretText.get();
+    }
+
+    /**
+     * Sets the label of the trim switch.
+     *
+     * @param text the text
+     * @since 1.1.0-RC3
+     */
+    public void setTrimSecretText(String text) {
+        trimSecretText.set(text);
+    }
+
+    /**
+     * The tooltip of the trim switch: <i>Remove spaces and line breaks at the start and the end when sending</i> by
+     * default.
+     *
+     * @return the property of the text
+     * @since 1.1.0-RC3
+     */
+    public StringProperty trimSecretHintTextProperty() {
+        return trimSecretHintText;
+    }
+
+    /**
+     * Returns the tooltip of the trim switch.
+     *
+     * @return the text
+     * @since 1.1.0-RC3
+     */
+    public String getTrimSecretHintText() {
+        return trimSecretHintText.get();
+    }
+
+    /**
+     * Sets the tooltip of the trim switch.
+     *
+     * @param text the text
+     * @since 1.1.0-RC3
+     */
+    public void setTrimSecretHintText(String text) {
+        trimSecretHintText.set(text);
     }
 }

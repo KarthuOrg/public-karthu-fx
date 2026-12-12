@@ -842,6 +842,7 @@ sideBar.getTabs().add(chats);
 
 ChatView view = new ChatView(model);
 view.setOnSend((room, markdown) -> backend.send(room, markdown));
+view.setOnSendSecret((room, secret) -> backend.sendSecret(room, secret));
 view.setOnLoadOlder(room -> backend.loadOlder(room));
 view.setOnSendFiles((room, paths) -> paths.forEach(path -> backend.upload(room, path)));
 view.setOnCancel(file -> backend.cancel(file));
@@ -901,13 +902,16 @@ scene.windowProperty().flatMap(Window::focusedProperty).addListener((observable,
   is far from the server's: the card shows a small icon beside the message's time with the note in
   its tooltip, and on a message that is not verified the note also in the mark's tooltip, after the
   verification note. Leave it null for a message without a hint, which then shows no icon.
-- A message's content is a `ChatContent.Text`, its Markdown, or a `ChatContent.Secret`, a label
-  and a value such as a password: the card shows the label, exactly eight stars and *Show*, which
+- A message's content is a `ChatContent.Text`, its Markdown, or a `ChatContent.Secret`, a label and
+  a value such as a password: the card shows the label, exactly eight stars and *Show*, which
   reveals the value for the view's `secretShowTime`; the search finds the label, never the value.
   Its copy button and *Copy secret* put the value on the clipboard and clear it after
-  `secretClipboardTime`: copy a secret no other way. A message without content is one the device cannot read yet: set its content once it can. Set
-  `secretShowTime` and `secretClipboardTime` from the application's settings, any time above zero
-  (10 and 30 seconds unless set), and bound them there.
+  `secretClipboardTime`: copy a secret no other way. Set `onSendSecret` to offer the input's mode
+  *Secret*, a label and a masked value; the handler gets a `ChatContent.Secret`, whose `toString`
+  leaves the value out: never log the value, nor put it into the stage's reason. A message without
+  content is one the device cannot read yet: set its content once it can. Set `secretShowTime` and
+  `secretClipboardTime` from the application's settings, any time above zero (10 and 30 seconds
+  unless set), and bound them there.
 - The list and the view share the model: a click on a row opens its room in the view. The view's
   commands hold while the focus is in it: Ctrl+F searches the conversation, Ctrl+Shift+1 and
   Ctrl+Shift+2 show the tabs *Chat* and *Files*. The keys it handles itself (Enter, Shift+Enter,

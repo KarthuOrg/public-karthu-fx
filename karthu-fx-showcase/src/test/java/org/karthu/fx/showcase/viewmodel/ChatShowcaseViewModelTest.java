@@ -157,6 +157,34 @@ class ChatShowcaseViewModelTest {
     }
 
     @Test
+    @DisplayName("a secret sent arrives as the reader's secret after a moment, and the log names the room but not the"
+            + " value; with the switch Sending fails the stage fails and nothing arrives")
+    void sendingASecret() {
+        ChatShowcaseViewModel host = new ChatShowcaseViewModel(START);
+        ChatRoom dora = room(host, "dora");
+        int before = dora.getMessages().size();
+        ChatContent.Secret secret = new ChatContent.Secret("WLAN Zuhause", "correct horse battery staple");
+
+        CompletableFuture<?> sent = host.sendSecret(dora, secret).toCompletableFuture();
+        assertFalse(sent.isDone(), "the backend takes a moment");
+        host.advance(Duration.ofMillis(600));
+
+        assertTrue(sent.isDone() && !sent.isCompletedExceptionally());
+        ChatMessage last = dora.getMessages().get(dora.getMessages().size() - 1);
+        assertEquals(secret, last.getContent());
+        assertSame(host.getModel().getMe(), last.getAuthor());
+        assertEquals(before + 1, dora.getMessages().size());
+        assertTrue(host.getLog().get(0).endsWith("Sent a secret to Dora"), host.getLog().get(0));
+        assertFalse(String.join("\n", host.getLog()).contains("correct horse"), "the value in the log");
+
+        host.failSendingProperty().set(true);
+        CompletableFuture<?> refused = host.sendSecret(dora, secret).toCompletableFuture();
+        host.advance(Duration.ofSeconds(1));
+        assertTrue(refused.isCompletedExceptionally());
+        assertEquals(before + 1, dora.getMessages().size(), "nothing arrives");
+    }
+
+    @Test
     @DisplayName("the unread sum counts every room's unread messages; opening a room marks it read, a message in "
             + "another room raises that room's count and the sum, one in the open room does not")
     void unread() {

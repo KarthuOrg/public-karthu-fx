@@ -164,6 +164,15 @@ import java.util.function.Function;
  * text belongs to the open room: every room keeps its draft, with the switch, a stage that runs and a reason, and
  * another room opens with its own; a stage's outcome goes to the room the text was sent in.
  *
+ * <p>While the host sets {@link #onSendSecretProperty() onSendSecret}, the switch offers <i>Secret</i>: the input then
+ * holds a field for the secret's label, one line, and a masked field of several lines for its value, one dot per
+ * character, its line breaks kept, with an eye that shows the plain text for editing. The value never goes to the
+ * clipboard: cut and copy do nothing, the field has no context menu, and undo and redo do nothing while it is masked.
+ * Where <i>Code</i> shows the language, the tools row shows the switch <i>Trim spaces</i>, off for each new secret,
+ * which takes the whitespace at the value's start and end away on sending. An empty value sends nothing. Enter sends
+ * from either field, Shift+Enter makes a new line in the value. The stage goes as for a text; a sent secret leaves the
+ * input on <i>Text</i>, and every room keeps its secret's draft, in memory only, masked again when the room opens.
+ *
  * <p><b>The connection.</b> While the model's {@linkplain ChatModel#connectionProperty() connection} is not
  * {@linkplain ChatConnection#isConnected() there}, a notice lies above the input, also while no room is open, with
  * the state's icon and text: <i>Connection lost. Next try at 14:32.</i> and the reason, <i>Not connected.</i>,
@@ -396,10 +405,14 @@ import java.util.function.Function;
  *   <li>{@code chat-room-notice} the open room's notice in the input's place, holding the label
  *       {@code chat-room-notice-text} and the row {@code chat-room-notice-actions} of the buttons, each a
  *       {@code chat-room-notice-action};</li>
- *   <li>{@code chat-input} the input, {@code :code} while its switch is on <i>Code</i>, holding the text area
- *       {@code chat-input-text}, the line {@code chat-input-status} (<i>Sending ...</i>, or {@code :failed} why a text
- *       was not sent) and the row {@code chat-input-tools} of the switch {@code chat-mode} with the toggle buttons
- *       {@code chat-mode-text} and {@code chat-mode-code}, the choice of the language {@code chat-language}, the hint
+ *   <li>{@code chat-input} the input, {@code :code} while its switch is on <i>Code</i>, {@code :secret} while it is on
+ *       <i>Secret</i>, holding the text area {@code chat-input-text}, or the secret's fields {@code chat-secret-input}
+ *       with the label {@code chat-secret-label} and the row {@code chat-secret-value-row} of the masked value
+ *       {@code chat-secret-field} and the eye {@code chat-secret-eye}, the line {@code chat-input-status}
+ *       (<i>Sending ...</i>, or {@code :failed} why a text was not sent) and the row {@code chat-input-tools} of the
+ *       switch {@code chat-mode}, {@code :with-secret} while it offers <i>Secret</i>, with the toggle buttons
+ *       {@code chat-mode-text}, {@code chat-mode-code} and {@code chat-mode-secret}, the choice of the language
+ *       {@code chat-language}, the trim switch {@code chat-secret-trim}, the hint
  *       {@code chat-input-hint}, the paperclip {@code chat-attach}, an {@code icon-button} with the icon
  *       {@code chat-attach-icon}, and the send button {@code chat-send}, an {@code icon-button} with the icon
  *       {@code chat-send-icon}.</li>
@@ -433,6 +446,8 @@ public class ChatView extends StackPane {
     private final ObjectProperty<Consumer<ChatMessage>> onDelete = new SimpleObjectProperty<>(this, "onDelete");
     private final ObjectProperty<BiFunction<ChatRoom, String, CompletionStage<?>>> onSend =
             new SimpleObjectProperty<>(this, "onSend");
+    private final ObjectProperty<BiFunction<ChatRoom, ChatContent.Secret, CompletionStage<?>>> onSendSecret =
+            new SimpleObjectProperty<>(this, "onSendSecret");
     private final ObjectProperty<BiConsumer<ChatRoom, List<Path>>> onSendFiles =
             new SimpleObjectProperty<>(this, "onSendFiles");
     private final ObjectProperty<Consumer<ChatFile>> onCancel = new SimpleObjectProperty<>(this, "onCancel");
@@ -667,6 +682,43 @@ public class ChatView extends StackPane {
      */
     public final void setOnSend(BiFunction<ChatRoom, String, CompletionStage<?>> handler) {
         onSend.set(handler);
+    }
+
+    /**
+     * The handler of a secret the reader sends, given the open room and the secret: its label, without the spaces at
+     * its ends, and its value, as typed, or without the whitespace at its start and its end while the input's trim
+     * switch is on. While it is set the input offers the mode <i>Secret</i> beside <i>Text</i> and <i>Code</i>; null,
+     * the default, leaves the mode out, and taking the handler away turns the input back to <i>Text</i>. It returns a
+     * stage as {@link #onSendProperty() onSend} does, with the same outcome: once it completes the input is on
+     * <i>Text</i> without the secret, when it fails the secret stays and the input says why. The stage's reason must
+     * not hold the value.
+     *
+     * @return the property of the secret's send handler
+     * @since 1.1.0-RC3
+     */
+    public final ObjectProperty<BiFunction<ChatRoom, ChatContent.Secret, CompletionStage<?>>> onSendSecretProperty() {
+        return onSendSecret;
+    }
+
+    /**
+     * Returns the handler of a secret the reader sends.
+     *
+     * @return the handler, null for none
+     * @since 1.1.0-RC3
+     */
+    public final BiFunction<ChatRoom, ChatContent.Secret, CompletionStage<?>> getOnSendSecret() {
+        return onSendSecret.get();
+    }
+
+    /**
+     * Sets the handler of a secret the reader sends.
+     *
+     * @param handler the handler, given the open room and the secret and returning the stage of the send; null for
+     *                none, which leaves the mode <i>Secret</i> out
+     * @since 1.1.0-RC3
+     */
+    public final void setOnSendSecret(BiFunction<ChatRoom, ChatContent.Secret, CompletionStage<?>> handler) {
+        onSendSecret.set(handler);
     }
 
     /**

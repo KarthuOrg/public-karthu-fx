@@ -4896,11 +4896,12 @@ Text {
 }
 
 /* --- The input -------------------------------------------------------- */
-/* Under the list on the surface: the text area, the line under it
- * (Sending ..., or why a text was not sent in the error colour while
- * :failed), and the row of the switch Text / Code, the language while
- * the switch is on Code (:code on the input), the hint and the send
- * button in the accent colour. */
+/* Under the list on the surface: the text area, or the secret's fields,
+ * the line under it (Sending ..., or why a text was not sent in the
+ * error colour while :failed), and the row of the switch Text / Code /
+ * Secret, the language while the switch is on Code (:code on the input)
+ * or the trim switch while it is on Secret (:secret), the hint and the
+ * send button in the accent colour. */
 .chat-view .chat-input {
     -fx-padding: 8 16 12 16;
     -fx-spacing: 6;
@@ -4969,6 +4970,20 @@ Text {
     -fx-border-radius: 0 4 4 0;
 }
 
+/* While the switch offers Secret (:with-secret), Secret is its last
+ * button and Code one in the middle. */
+.chat-view .chat-mode:with-secret .chat-mode-code {
+    -fx-background-radius: 0;
+    -fx-border-width: 1 0 1 1;
+    -fx-border-radius: 0;
+}
+
+.chat-view .chat-mode .chat-mode-secret {
+    -fx-background-radius: 0 4 4 0;
+    -fx-border-width: 1;
+    -fx-border-radius: 0 4 4 0;
+}
+
 .chat-view .chat-mode .ikonli-font-icon {
     -fx-icon-color: -fx-text-secondary-color;
     -fx-icon-size: 13;
@@ -4980,6 +4995,42 @@ Text {
 
 .chat-view .chat-language {
     -fx-font-size: 12px;
+}
+
+/* The secret's fields in the text area's place while the switch is on
+ * Secret (:secret on the input): the label, one line, over the masked
+ * value, as high as the text area, in the font of code (set in code),
+ * the eye beside it; the trim switch with its label in the tools row
+ * where Code shows the language. */
+.chat-view .chat-secret-input {
+    -fx-spacing: 6;
+}
+
+.chat-view .chat-secret-value-row {
+    -fx-spacing: 4;
+}
+
+.chat-view .chat-secret-field {
+    -fx-pref-height: 76;
+}
+
+.chat-view .chat-secret-eye .ikonli-font-icon {
+    -fx-icon-size: 14;
+    -fx-icon-color: -fx-text-secondary-color;
+}
+
+.chat-view .chat-secret-eye:hover .ikonli-font-icon,
+.chat-view .chat-secret-eye:selected .ikonli-font-icon {
+    -fx-icon-color: -fx-text-color;
+}
+
+.chat-view .chat-secret-trim {
+    -fx-spacing: 6;
+}
+
+.chat-view .chat-secret-trim .label {
+    -fx-font-size: 12px;
+    -fx-text-fill: -fx-text-secondary-color;
 }
 
 .chat-view .chat-input-hint {

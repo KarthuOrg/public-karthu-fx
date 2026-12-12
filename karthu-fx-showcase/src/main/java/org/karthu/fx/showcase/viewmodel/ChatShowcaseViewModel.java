@@ -650,6 +650,30 @@ public class ChatShowcaseViewModel {
     }
 
     /**
+     * Sends a secret, the chat view's {@code onSendSecret}: after a moment it arrives as the reader's secret, and the
+     * stage completes; it fails with a reason while {@link #failSendingProperty() failSending} is on. The log names the
+     * room, never the value.
+     *
+     * @param room   the room
+     * @param secret the secret, its label and its value
+     * @return the stage of the sending
+     */
+    public CompletionStage<Void> sendSecret(ChatRoom room, ChatContent.Secret secret) {
+        CompletableFuture<Void> sent = new CompletableFuture<>();
+        later(SENDING, () -> {
+            if (failSending.get()) {
+                sent.completeExceptionally(new IOException("the server did not answer in time."));
+                log("Could not send a secret to " + room.getTitle());
+                return;
+            }
+            room.getMessages().add(new ChatMessage(nextNumber(room), model.getMe(), now, secret));
+            log("Sent a secret to " + room.getTitle());
+            sent.complete(null);
+        });
+        return sent;
+    }
+
+    /**
      * Loads older messages, the chat view's {@code onLoadOlder}: after the {@link #olderDelayProperty() delay} the
      * next {@value #OLDER_PAGE} older messages arrive in front of the loaded ones, and the stage completes; it fails
      * with a reason while {@link #failOlderProperty() failOlder} is on.

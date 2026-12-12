@@ -786,6 +786,7 @@ class AgentGuideSamplesTest {
 
             ChatView view = new ChatView(model);
             view.setOnSend((room, markdown) -> backend.send(room, markdown));
+            view.setOnSendSecret((room, secret) -> backend.sendSecret(room, secret));
             view.setOnLoadOlder(room -> backend.loadOlder(room));
             view.setOnSendFiles((room, paths) -> paths.forEach(path -> backend.upload(room, path)));
             view.setOnCancel(file -> backend.cancel(file));
@@ -844,6 +845,8 @@ class AgentGuideSamplesTest {
             assertEquals(0, chats.getBadge());
             view.getOnSend().apply(withAnna, "Thanks!");
             assertTrue(backend.calls.contains("send room-17 Thanks!"));
+            view.getOnSendSecret().apply(withAnna, new ChatContent.Secret("WLAN", "correct horse"));
+            assertTrue(backend.calls.contains("secret room-17 WLAN"));
             model.setShowMeOnline(true);
             assertTrue(backend.calls.contains("online true"), "the application sent the reader's switch");
             model.getTexts().setUnreadText("{0} ungelesen");
@@ -972,6 +975,11 @@ class AgentGuideSamplesTest {
 
         CompletionStage<Void> send(ChatRoom room, String markdown) {
             calls.add("send " + room.getId() + " " + markdown);
+            return CompletableFuture.completedFuture(null);
+        }
+
+        CompletionStage<Void> sendSecret(ChatRoom room, ChatContent.Secret secret) {
+            calls.add("secret " + room.getId() + " " + secret.label());
             return CompletableFuture.completedFuture(null);
         }
 

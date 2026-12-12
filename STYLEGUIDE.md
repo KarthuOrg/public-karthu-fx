@@ -1015,13 +1015,19 @@ The room's settings, the connection's notice and the input:
 | `chat-room-notice-text` | the notice's text, the host's, a `Label` that wraps | 13px `-fx-text-color`, centred |
 | `chat-room-notice-actions` | the row of the notice's buttons, an `HBox`, centred; shown while the notice has actions | spacing 8 |
 | `chat-room-notice-action` | a button of an action the host offers, with the host's text; disabled while the connection is not there and while the stage of one of the notice's actions runs | the theme's button |
-| `chat-input` | the input below the list, a `VBox`: the text area, the status line, the tools; `:code` while its switch is on *Code* | padding `8 16 12 16`, spacing 6, `-fx-surface-color` |
+| `chat-input` | the input below the list, a `VBox`: the text area or the secret's fields, the status line, the tools; `:code` while its switch is on *Code*, `:secret` while it is on *Secret* | padding `8 16 12 16`, spacing 6, `-fx-surface-color` |
 | `chat-input-text` | the text area, a `TextArea` that wraps, in the font of code while `:code` (set in code) | 76 high, three lines in either font; on `-fx-code-background-color` while `:code` |
 | `chat-input-status` | the line under the text, a `Label`: *Sending ...*, or why a text was not sent while `:failed` | 12px `-fx-text-secondary-color`, padding `0 4` |
-| `chat-input-tools` | the row under it, an `HBox`: the switch, the language, the hint, the paperclip, the send button at the end | spacing 8 |
-| `chat-mode` | the switch *Text* / *Code*, an `HBox` of two joined `ToggleButton`s, always one of them chosen | one 1px `-fx-control-border` frame, radius 4 at the ends; a side 12px `-fx-text-secondary-color` on `-fx-surface-color`, padding `3 10`, `-fx-hover-color` under the pointer; the chosen side bold `-fx-text-color` on `-fx-button-color`; icons 13px in the side's text colour |
-| `chat-mode-text`, `chat-mode-code` | the sides *Text*, Bootstrap `FONTS`, and *Code*, Bootstrap `CODE_SLASH` | radius 4 on their outer corners; *Code* closes the frame on the right |
+| `chat-input-tools` | the row under it, an `HBox`: the switch, the language or the trim switch, the hint, the paperclip, the send button at the end | spacing 8 |
+| `chat-mode` | the switch *Text* / *Code* / *Secret*, an `HBox` of joined `ToggleButton`s, always one of them chosen, *Secret* only while the view's `onSendSecret` is set; `:with-secret` while it offers *Secret* | one 1px `-fx-control-border` frame, radius 4 at the ends; a side 12px `-fx-text-secondary-color` on `-fx-surface-color`, padding `3 10`, `-fx-hover-color` under the pointer; the chosen side bold `-fx-text-color` on `-fx-button-color`; icons 13px in the side's text colour |
+| `chat-mode-text`, `chat-mode-code`, `chat-mode-secret` | the sides *Text*, Bootstrap `FONTS`, *Code*, Bootstrap `CODE_SLASH`, and *Secret*, Bootstrap `KEY` | radius 4 on their outer corners; the last shown closes the frame on the right: *Code*, or *Secret* while `:with-secret` |
 | `chat-language` | the choice of the code's language, a `ComboBox`, shown while the switch is on *Code* | 12px |
+| `chat-secret-input` | the secret's fields in the text area's place while the switch is on *Secret*, a `VBox`: the label over the value's row | spacing 6 |
+| `chat-secret-label` | the secret's label, a `TextField` of one line, *Label (optional)* as its prompt | the theme's text field |
+| `chat-secret-value-row` | the value beside the eye, an `HBox` | spacing 4 |
+| `chat-secret-field` | the secret's value, a `TextArea` that wraps and shows a dot (U+2022) per character, its line breaks kept, while masked, in the font of code (set in code), *Write a secret for Anna* as its prompt | 76 high, as the text area |
+| `chat-secret-eye` | the eye, a `ToggleButton` that also carries `icon-button`, Bootstrap `EYE`, `EYE_SLASH` while the plain text shows, *Show the secret* / *Hide the secret* as tooltip and accessible text, not focus traversable | icon 14px `-fx-text-secondary-color`, `-fx-text-color` on hover and while chosen |
+| `chat-secret-trim` | the trim switch in the tools row while the switch is on *Secret*, an `HBox` of a `ToggleSwitch` and its label *Trim spaces*, the tooltip saying what it does | spacing 6; the label 12px `-fx-text-secondary-color` |
 | `chat-input-hint` | the input's keys as the window's list of keys shows them, *↵ sends, Shift+↵ makes a new line*, a `Label` | 11px `-fx-text-secondary-color` |
 | `chat-attach` | the paperclip, a `Button` beside `icon-button`, not focus traversable; disabled without `onSendFiles` | the theme's icon button |
 | `chat-attach-icon` | its icon, Bootstrap `PAPERCLIP` | 16px `-fx-text-secondary-color`, `-fx-accent-color` under the pointer |
@@ -1042,6 +1048,8 @@ The room's settings, the connection's notice and the input:
 | `:not-sent` | `chat-upload`, while its file was not sent | the bubble without fill in a dashed 1px `-fx-danger-border` frame (segments 5, 4), radius 8 |
 | `:not-saved` | `chat-file`, a file whose save failed | the line in `-fx-status-error` |
 | `:code` | `chat-input`, while its switch is on *Code* | the text area's content on `-fx-code-background-color`; the text area takes the font of code in code |
+| `:secret` | `chat-input`, while its switch is on *Secret* | the secret's fields show in the text area's place, the trim switch in the language's |
+| `:with-secret` | `chat-mode`, while it offers *Secret* | *Code* becomes a middle side, *Secret* closes the frame |
 | `:failed` | `chat-input-status`, while it says why a text was not sent | `-fx-status-error` |
 
 **Form fields** (package `org.karthu.fx.form`) — a collection of standardized form inputs that

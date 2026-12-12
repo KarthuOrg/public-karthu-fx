@@ -693,6 +693,25 @@ dependency.
   with the reason. Sending brings the list back to the newest message. Every room keeps its own
   draft: another room opens with what the reader wrote there, and a stage's outcome goes to the
   room the text was sent in.
+- **Writing a secret.** While the host sets `onSendSecret`, the switch offers a third mode,
+  *Secret*; without it the mode is not there, and taking the handler away turns the input back to
+  *Text*. In *Secret* the input holds a field for the label, one line, in which a pasted line break
+  becomes a space, and a masked field of several lines for the value: one dot per character, its
+  line breaks kept, the caret and the selection of a text area; a character of two UTF-16 units,
+  such as an emoji, shows two dots. The eye beside it shows the plain text for editing and hides it
+  again. The value never goes to the clipboard: cut and copy do nothing, the field has no context
+  menu, and undo and redo do nothing while it is masked. Where *Code* shows the language, the tools
+  row shows the switch *Trim spaces*, off for each new secret: on, the value loses the whitespace
+  and line breaks at its start and its end on sending; off, it goes as typed. An empty value, after
+  the trim while it is on, sends nothing, also with a label. Enter sends from either field,
+  Shift+Enter makes a new line in the value. `onSendSecret` receives the room and a
+  `ChatContent.Secret`, the label without the spaces at its ends, and returns a stage as `onSend`
+  does: while it runs the input is disabled and says *Sending ...*; once it completes the input
+  goes back to *Text* without the secret, its trim switch off; when it fails the secret stays and
+  the input says why. Each room keeps its secret's draft, mode, label, value and switch, in memory
+  only, and shows it masked again. Nothing of the view logs the value, and
+  `ChatContent.Secret.toString()` leaves it out; the stage's reason, which the input shows, must not
+  hold it either.
 - **Lines.** A room's `lines` (`ChatLine`, a time, a text and a note) are what happened in it
   besides the messages, in the host's words, such as *Anna invited Ben*: the view shows each
   between the messages by its time, after those sent at or before it, centred, with its time and
@@ -819,13 +838,14 @@ dependency.
   model knows the reader's `storageUsed` and `storageLimit`, a line under the table says *9.8 GB of
   50 GB used*. Every room opens on *Chat*; the input keeps its text while *Files* hides it.
 - **Handlers.** A handler not set leaves its action off: its button does not show, or is disabled.
-  The stages of `onSend` and `onLoadOlder` may complete on any thread; the view takes their outcome
+  The stages of `onSend`, `onSendSecret` and `onLoadOlder` may complete on any thread; the view takes their outcome
   onto the JavaFX Application Thread, and a handler that throws or returns no stage counts as
   failed.
 
   | Handler | Type | Called when |
   |---|---|---|
   | `onSend` | `BiFunction<ChatRoom, String, CompletionStage<?>>` | the reader sends a text, given the open room and the Markdown |
+  | `onSendSecret` | `BiFunction<ChatRoom, ChatContent.Secret, CompletionStage<?>>` | the reader sends a secret, given the open room and the secret; while it is set the input offers *Secret* |
   | `onLoadOlder` | `Function<ChatRoom, CompletionStage<?>>` | the reader comes within a screen of the oldest loaded message while the room `hasOlder`, also when the loaded messages fill less than a screen, *Try again* after a failure and the search through older messages; not again while its stage runs |
   | `onSendFiles` | `BiConsumer<ChatRoom, List<Path>>` | the reader sends files by the paperclip, a drop or *Share a file* |
   | `onSave` | `BiConsumer<ChatFile, Path>` | *Save* on a file, given the path the reader chose or the free name in the room's folder |
@@ -858,16 +878,18 @@ dependency.
 - **In the showcase.** The *Chat* page in the *Components* group: an example window with the chat
   list in a side bar tab, whose badge sums the unread counts, and the chat view beside it, open on
   *Release 1.1*, a long conversation with code and files whose older messages load as the reader
-  scrolls up; Carl's conversation holds a secret with a label and one of several lines without. A simulated host stands for the application and its backend: it sets every handler,
-  answers after simulated delays, moves files on a simulated clock without reading or writing a
-  byte, and logs what an application would do, opening a file or a link included, which it does not
-  run. Switches set the connection's state, who of the others is online, the transfers' speed,
-  uploads the backend refuses, transfers that break off, sending that fails, how long older messages
-  take and whether they fail, whether the storage use is known, and whether the window is in the
-  background, which leaves what others write in the open conversation unread until it comes back;
-  buttons send sample files, have others write in the open conversation or in another, and have
-  another device send a file into the open conversation, which arrives on the simulated clock. The
-  view's commands are in the window's command registry, which the *Shortcuts* page shares.
+  scrolls up; Carl's conversation holds a secret with a label and one of several lines without. A
+  simulated host stands for the application and its backend: it sets every handler, `onSendSecret`
+  included, so the input offers *Secret* and a sent secret arrives as the reader's, answers after
+  simulated delays, moves files on a simulated clock without reading or writing a byte, and logs
+  what an application would do, opening a file or a link included, which it does not run. Switches
+  set the connection's state, who of the others is online, the transfers' speed, uploads the backend
+  refuses, transfers that break off, sending that fails, how long older messages take and whether
+  they fail, whether the storage use is known, and whether the window is in the background, which
+  leaves what others write in the open conversation unread until it comes back; buttons send sample
+  files, have others write in the open conversation or in another, and have another device send a
+  file into the open conversation, which arrives on the simulated clock. The view's commands are in
+  the window's command registry, which the *Shortcuts* page shares.
 
 ## Icons
 
