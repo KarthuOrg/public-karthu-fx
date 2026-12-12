@@ -229,6 +229,29 @@ class ChatViewDeletingTest {
     }
 
     @Test
+    @DisplayName("a secret's context menu offers no Copy text, on the card and on its label, and Delete on the reader's"
+            + " own secret")
+    void secretsMenu() {
+        ChatTestHost host = new ChatTestHost();
+        ChatRoom room = host.direct(host.anna);
+        host.secret(room, host.anna, "WLAN", "correct horse");
+        ChatMessage mine = host.secret(room, host.me, "Bank", "battery staple");
+        host.model.setOpenRoom(room);
+        ChatView view = laidOut(deletingView(host));
+        List<Region> secrets = ChatViewSecretsTest.secretCards(view);
+
+        assertEquals(List.of(), entries(rightClick(avatar(secrets.get(0)))));
+        assertEquals(List.of("Copy"), entries(rightClick(paragraph(secrets.get(0)))), "the label's own Copy");
+        assertEquals(List.of("Copy", "", "Delete"), entries(rightClick(paragraph(secrets.get(1)))));
+        ContextMenu menu = rightClick(avatar(secrets.get(1)));
+        assertEquals(List.of("Delete"), entries(menu));
+
+        entry(menu, "Delete").fire();
+        button(confirmation(view), "Delete").fire();
+        assertEquals(List.of(mine), DELETED);
+    }
+
+    @Test
     @DisplayName("the menu key and Shift+F10 open the context menu of the card with the keyboard focus, as does the"
             + " platform's own request from the keyboard, so the keyboard deletes and copies")
     void contextMenuByKeyboard() {
@@ -381,6 +404,11 @@ class ChatViewDeletingTest {
     /** The first paragraph of the text of the card that shows the given Markdown text. */
     private static Node paragraph(ChatView view, String text) {
         return ChatTestHost.markdown(card(view, text)).lookup(".markdown-paragraph");
+    }
+
+    /** The first paragraph of the text a card shows. */
+    private static Node paragraph(Region card) {
+        return ChatTestHost.markdown(card).lookup(".markdown-paragraph");
     }
 
     /** A key pressed and released with Shift at a node that has the focus, and the scene laid out after it. */

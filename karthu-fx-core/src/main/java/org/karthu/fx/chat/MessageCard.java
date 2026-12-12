@@ -5,6 +5,7 @@ import javafx.css.PseudoClass;
 import javafx.geometry.Point2D;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
+import javafx.scene.Parent;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.control.Tooltip;
@@ -26,8 +27,9 @@ import java.util.stream.Stream;
  * The card of one message: the author's avatar beside a column of the header line (display name, time, for a message
  * with a note of the host's an icon with the note in its tooltip and, for a message that is not verified, the mark
  * <i>Not verified</i> with the verification note and the note in its tooltip) and the bubble with the message's text,
- * rendered by a {@link MarkdownView} fitted to its content that keeps the text's line breaks, or with a placeholder for
- * a deleted or unreadable message ({@code :placeholder} on the bubble). Others' cards sit on the left with the avatar
+ * rendered by a {@link MarkdownView} fitted to its content that keeps the text's line breaks, or a secret's label in
+ * that view as plain text over its {@link SecretBox}, or with a placeholder for a deleted or unreadable message
+ * ({@code :placeholder} on the bubble). Others' cards sit on the left with the avatar
  * first, the reader's own on the right with the avatar last ({@code :own}), their header line mirrored.
  *
  * <p>A card is reused for another message as the list scrolls: {@link #show(ChatMessage)} takes the new one and lets
@@ -61,8 +63,12 @@ final class MessageCard extends BubbleCard {
     private final Watch watch = new Watch(this::showContent);
     /** The card of a message's file, made for the first message with a file the card shows. */
     private FileCard fileCard;
-    /** The file's card above the text, for a message with a file and a text. */
+    /** The file's card above the text, for a message with a file and a content. */
     private final VBox fileAndText = new VBox();
+    /** A secret's stars, or its value, with <i>Show</i>; made for the first secret the card shows. */
+    private SecretBox secretBox;
+    /** A secret's label over its box, for a secret with a label. */
+    private final VBox labelAndSecret = new VBox();
     private ChatMessage message;
     /** Whether the pointer is on the card, which shows the trash. */
     private boolean pointerOn;
@@ -143,6 +149,9 @@ final class MessageCard extends BubbleCard {
         if (message == null) {
             showPerson(null, null);
             bubble.getChildren().clear();
+            if (secretBox != null) {
+                secretBox.show(null);
+            }
             showTrash();
             showSearch();
             return;
@@ -161,14 +170,11 @@ final class MessageCard extends BubbleCard {
         header.getChildren().setAll(isOwn()
                 ? List.of(notVerified, noteIcon, time, name)
                 : List.of(name, time, noteIcon, notVerified));
-        text.markdownProperty().bind(message.textProperty());
-        watch.values(message.deletedAtProperty(), message.readableProperty(), texts.deletedTextProperty(),
-                texts.unreadableTextProperty(), view.onDeleteProperty());
+        text.markdownProperty().bind(message.contentProperty().map(ChatFormat::shownMarkdown));
+        // The content's kind decides what the bubble holds.
+        watch.values(message.contentProperty(), message.deletedAtProperty(), message.readableProperty(),
+                texts.deletedTextProperty(), texts.unreadableTextProperty(), view.onDeleteProperty());
         watch.values(ChatFormat.formatTexts(texts));
-        if (message.getFile() != null) {
-            // Whether the file has a text under it.
-            watch.values(message.textProperty());
-        }
         showContent();
         showSearch();
     }
@@ -186,8 +192,8 @@ final class MessageCard extends BubbleCard {
     }
 
     /**
-     * Shows the message's text, or the placeholder of a deleted message, with the time of the deletion, or of a message
-     * the device cannot read.
+     * Shows the message's content, or the placeholder of a deleted message, with the time of the deletion, or of a
+     * message the device cannot read.
      */
     private void showContent() {
         Instant deletedAt = message.getDeletedAt();
@@ -198,6 +204,10 @@ final class MessageCard extends BubbleCard {
         } else if (!shown) {
             placeholder.setText(texts.getUnreadableText());
             placeholderIcon.setIconCode(BootstrapIcons.LOCK);
+        }
+        if (secretBox != null) {
+            // A secret's value leaves the card with its message; content() gives it the message's secret again.
+            secretBox.show(null);
         }
         bubble.getChildren().setAll(shown ? content() : placeholder);
         bubble.pseudoClassStateChanged(PLACEHOLDER, !shown);
@@ -218,24 +228,47 @@ final class MessageCard extends BubbleCard {
     }
 
     /**
-     * What the bubble of a message that can be read shows: its text; for a message with a file the file's card, with
-     * the text under it when there is one.
+     * What the bubble of a message that can be read shows: its text, or its secret; for a message with a file the
+     * file's card, with the content under it when there is one, a text only when it is not blank.
      */
     private Region content() {
+        Region content = switch (message.getContent()) {
+            case ChatContent.Text caption when message.getFile() != null && caption.markdown().isBlank() -> null;
+            case ChatContent.Text caption -> text;
+            case ChatContent.Secret secret -> secret(secret);
+            case null -> message.getFile() == null ? text : null;
+        };
         if (message.getFile() == null) {
-            return text;
+            return content;
         }
-        String caption = message.getText();
-        if (caption == null || caption.isBlank()) {
+        if (content == null) {
             return fileCard;
         }
-        fileAndText.getChildren().setAll(fileCard, text);
+        fileAndText.getChildren().setAll(fileCard, content);
         return fileAndText;
     }
 
-    /** Whether the bubble shows the message's text, alone or under its file. */
+    /** A secret's box with the message's secret, under its label when it has one, which the text view shows. */
+    private Region secret(ChatContent.Secret secret) {
+        if (secretBox == null) {
+            secretBox = new SecretBox(view);
+        }
+        secretBox.show(message);
+        if (ChatFormat.shownMarkdown(secret) == null) {
+            return secretBox;
+        }
+        labelAndSecret.getChildren().setAll(text, secretBox);
+        return labelAndSecret;
+    }
+
+    /** Whether the bubble shows the text view: a text or a secret's label, alone or with a file or a secret. */
     private boolean showsText() {
-        return bubble.getChildren().contains(text) || bubble.getChildren().contains(fileAndText);
+        for (Parent parent = text.getParent(); parent != null; parent = parent.getParent()) {
+            if (parent == bubble) {
+                return true;
+            }
+        }
+        return false;
     }
 
     // --- The search --------------------------------------------------------------------------------------------------
@@ -337,7 +370,8 @@ final class MessageCard extends BubbleCard {
     /** The bubble of a message that holds a code block, whose lines do not wrap, takes a larger share. */
     @Override
     double bubbleShare() {
-        return showsText() && ChatFormat.holdsCodeBlock(message.getText()) ? CODE_SHARE : TEXT_SHARE;
+        return showsText() && message.getContent() instanceof ChatContent.Text shown
+                && ChatFormat.holdsCodeBlock(shown.markdown()) ? CODE_SHARE : TEXT_SHARE;
     }
 
     /** The room the trash takes beside the bubble, with its gap; none while the card has no trash. */

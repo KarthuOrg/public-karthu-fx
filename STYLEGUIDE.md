@@ -821,6 +821,7 @@ not saved), `-fx-danger-border` (an upload that was not sent), `-fx-danger-text-
 trash under the pointer), `-fx-warning-bg` and `-fx-warning-text` (the connection notice; the
 mark *Not verified* in `-fx-warning-text`), `-fx-markdown-search-current-color` and
 `-fx-markdown-search-current-text-color` (a file's name that holds the search's current hit),
+`-fx-code-background-color` (a revealed secret's box),
 `-fx-hover-color` (a folder's row a drop would go into, a side of the switch under the pointer),
 `-fx-button-color` (the switch's chosen side), `-fx-selection-text-color` (a selected row of the
 files' table), `-fx-text-color` and `-fx-text-secondary-color`. The labels in the list's cells
@@ -893,7 +894,7 @@ The messages and the search:
 |---|---|---|
 | `chat-messages` | the list of the messages, a `ListView` (keeps `list-view`) | `-fx-surface-color`, no frame, no padding, also focused; its cells transparent, without padding, also under the pointer and focused |
 | `chat-message-cell` | a row of the list, a `ListCell`, a message's or after them an arriving file's or an upload's: the older row on the first, the unread line where it applies, the card; never `:selected` | no look of its own; in the focused list the card of the focused row in a 1px `-fx-accent-color` frame, radius 6 |
-| `chat-message-menu` | the cards' context menu, the list's `ContextMenu`: *Copy text*, *Delete* | the theme's context menu |
+| `chat-message-menu` | the cards' context menu, the list's `ContextMenu`: *Copy text* (none for a secret), *Delete* | the theme's context menu |
 | `chat-older` | the row above the list's first row, the oldest loaded message or, without messages, the first arriving file, else the first upload, and in an empty list, an `HBox`, centred: *Loading older messages ...*, *Could not load older messages* with *Try again*, or *This is the start of the conversation* | padding `10 16 6 16`, spacing 10 |
 | `chat-older-text` | the row's text, a `Label` | 11.5px `-fx-text-secondary-color`; italic while `:loading`, `-fx-status-error` while `:failed`, bold at `:start` |
 | `chat-older-retry` | *Try again*, a `Button`, shown while the row is `:failed` | the theme's button |
@@ -922,11 +923,16 @@ The cards:
 | `chat-note-icon` | the sign beside the time that the message has a note of the application's, a `Label` with Bootstrap `INFO_CIRCLE`, the note in its tooltip and its accessible help; shown while the message has a note that is not blank | its icon 12px `-fx-text-secondary-color` |
 | `chat-not-verified` | *Not verified*, a `Label` with the icon, the verification note and the message's note in its tooltip; shown while the message is not verified | 11px bold `-fx-warning-text`, 4px between icon and text |
 | `chat-not-verified-icon` | its icon, Bootstrap `SHIELD_EXCLAMATION` | 12px `-fx-warning-text` |
-| `chat-bubble` | the bubble, a `StackPane` holding the text, a file's card with the text under it, or the placeholder; `:placeholder` while it shows the placeholder | a 1px `-fx-control-border` frame on `-fx-raised-color`, radius 8; in an `:own` card `-fx-accent-tint-color` without frame, radius 8 |
-| `chat-text` | the message's text, a `MarkdownView` as high as its text, without zoom bar | transparent, no padding; its document padding `7 10`, spacing 6 |
+| `chat-bubble` | the bubble, a `StackPane` holding the text, a secret under its label, a file's card with the text under it, or the placeholder; `:placeholder` while it shows the placeholder | a 1px `-fx-control-border` frame on `-fx-raised-color`, radius 8; in an `:own` card `-fx-accent-tint-color` without frame, radius 8 |
+| `chat-text` | the message's text, or a secret's label as plain text on one line, a `MarkdownView` as high as its text, without zoom bar | transparent, no padding; its document padding `7 10`, spacing 6 |
 | `chat-placeholder` | the placeholder of a deleted or unreadable message, a `Label` with the icon | italic `-fx-text-secondary-color`, 6px between icon and text |
 | `chat-placeholder-icon` | its icon, Bootstrap `TRASH` for a deleted message, `LOCK` for an unreadable one | 13px `-fx-text-secondary-color` |
 | `chat-delete-button` | the trash beside the reader's bubble, a `Button` beside `icon-button`, Bootstrap `TRASH`, tooltip *Delete for everyone*, not focus traversable; shown while the pointer is on the card or the card has the keyboard focus, and the view has `onDelete` | icon 14px `-fx-text-secondary-color`, `-fx-danger-text-hover-color` under the pointer |
+| `chat-secret` | a secret's row in its bubble, under its label: the stars or the revealed value, then *Show*, an `HBox` | padding `7 10`, spacing 8 |
+| `chat-secret-stars` | exactly eight stars, whatever the value, a `Label` whose accessible text names the label and that the secret is hidden; shown while the secret is hidden | `-fx-text-secondary-color` |
+| `chat-secret-value` | the revealed value's box, a `ScrollPane` at most about 15 lines high (set in code); shown while the secret is revealed | a 1px `-fx-control-border` frame on `-fx-code-background-color`, radius 4 |
+| `chat-secret-text` | the value, a `Label` in the theme's monospaced font (set in code) that keeps line breaks and indentation and cannot be selected | `-fx-text-color`, padding `4 6` |
+| `chat-secret-show` | *Show*, then *Hide*, a `Button` with Bootstrap `EYE`, then `EYE_SLASH`, not focus traversable | padding `3 10`, 12px, 5px between icon and text |
 
 Files: a file's card, the arriving files and the uploads after the list, and the frame of a drop:
 

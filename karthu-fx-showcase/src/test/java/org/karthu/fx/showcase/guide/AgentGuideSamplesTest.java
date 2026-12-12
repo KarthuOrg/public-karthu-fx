@@ -40,6 +40,7 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.karthu.fx.chat.ChatAction;
+import org.karthu.fx.chat.ChatContent;
 import org.karthu.fx.chat.ChatFile;
 import org.karthu.fx.chat.ChatLayout;
 import org.karthu.fx.chat.ChatLine;
@@ -106,6 +107,7 @@ import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Base64;
@@ -755,10 +757,12 @@ class AgentGuideSamplesTest {
             anna.setOnline(true);
             ChatRoom withAnna = new ChatRoom("room-17", ChatRoomKind.DIRECT, "Anna");
             withAnna.getMembers().addAll(lena, anna);
-            ChatMessage plan =
-                    new ChatMessage(41, anna, Instant.parse("2026-12-08T09:15:00Z"), "The **plan** is ready.");
+            ChatMessage plan = new ChatMessage(41, anna, Instant.parse("2026-12-08T09:15:00Z"),
+                    new ChatContent.Text("The **plan** is ready."));
             plan.setNote("Sent at 09:40 by Anna's clock, 25 minutes from the server's time.");
             withAnna.getMessages().add(plan);
+            withAnna.getMessages().add(new ChatMessage(42, anna, Instant.parse("2026-12-08T09:16:00Z"),
+                    new ChatContent.Secret("WLAN Zuhause", "correct horse battery staple")));
             withAnna.setHasOlder(true);
             withAnna.setUnreadCount(1);
             model.setMe(lena);
@@ -792,6 +796,8 @@ class AgentGuideSamplesTest {
             view.setOnShowInFolder(file -> openOnDesktop(file.getSavedTo().getParent()));
             view.setOnDelete(message -> backend.delete(message));
             view.setOnOpenLink(address -> openLink(address));
+            view.setSecretShowTime(Duration.ofSeconds(15));
+            view.setSecretClipboardTime(Duration.ofSeconds(45));
 
             model.openRoomProperty().addListener((observable, before, room) -> {
                 if (room != null && room.getUnreadCount() > 0) {
@@ -834,6 +840,7 @@ class AgentGuideSamplesTest {
             window.layout();
             assertEquals("Sent at 09:40 by Anna's clock, 25 minutes from the server's time.",
                     ((Label) view.lookup(".chat-note-icon")).getTooltip().getText(), "the note beside the time");
+            assertEquals("********", ((Label) view.lookup(".chat-secret-stars")).getText(), "the secret hidden");
             assertEquals(0, chats.getBadge());
             view.getOnSend().apply(withAnna, "Thanks!");
             assertTrue(backend.calls.contains("send room-17 Thanks!"));

@@ -28,6 +28,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class ChatModelTest {
 
     private static final Instant NOON = Instant.parse("2026-12-08T12:00:00Z");
+    private static final ChatContent HI = new ChatContent.Text("Hi");
 
     @Test
     @DisplayName("a model starts without reader, rooms and open room, with English texts of its own")
@@ -193,15 +194,15 @@ class ChatModelTest {
     }
 
     @Test
-    @DisplayName("a message keeps number, author and time; with a text it is readable, verified and not deleted")
+    @DisplayName("a message keeps number, author and time; with a content it is readable, verified and not deleted")
     void message() {
         ChatPerson anna = new ChatPerson("anna", "Anna", "Anna Keller");
-        ChatMessage message = new ChatMessage(7, anna, NOON, "Hello **there**");
+        ChatMessage message = new ChatMessage(7, anna, NOON, new ChatContent.Text("Hello **there**"));
 
         assertEquals(7, message.getNumber());
         assertSame(anna, message.getAuthor());
         assertEquals(NOON, message.getSentAt());
-        assertEquals("Hello **there**", message.getText());
+        assertEquals(new ChatContent.Text("Hello **there**"), message.getContent());
         assertTrue(message.isReadable());
         assertTrue(message.isVerified());
         assertNull(message.getVerificationNote());
@@ -209,17 +210,17 @@ class ChatModelTest {
     }
 
     @Test
-    @DisplayName("a message created without a text is not readable until the host sets its text")
+    @DisplayName("a message created without a content is not readable until the host sets its content")
     void unreadableMessage() {
         ChatMessage message = new ChatMessage(8, new ChatPerson("ben", "Ben", "Ben Ott"), NOON, null);
 
         assertFalse(message.isReadable());
-        message.setText("Now it can be read.");
-        assertTrue(message.isReadable(), "the message's text does not make it readable");
+        message.setContent(new ChatContent.Text("Now it can be read."));
+        assertTrue(message.isReadable(), "the message's content does not make it readable");
         message.setVerified(false);
         message.setVerificationNote("Signed by no device of Ben's.");
         message.setDeletedAt(NOON.plusSeconds(60));
-        assertEquals("Now it can be read.", message.textProperty().get());
+        assertEquals(new ChatContent.Text("Now it can be read."), message.contentProperty().get());
         assertTrue(message.readableProperty().get());
         assertFalse(message.verifiedProperty().get());
         assertEquals("Signed by no device of Ben's.", message.verificationNoteProperty().get());
@@ -229,7 +230,8 @@ class ChatModelTest {
     @Test
     @DisplayName("a message and a line carry the host's note, none by default, and take null back for none")
     void notes() {
-        ChatMessage message = new ChatMessage(9, new ChatPerson("anna", "Anna", "Anna Keller"), NOON, "Hello");
+        ChatMessage message = new ChatMessage(9, new ChatPerson("anna", "Anna", "Anna Keller"), NOON,
+                new ChatContent.Text("Hello"));
         ChatLine line = new ChatLine(NOON, "Anna joined");
 
         assertNull(message.getNote());
@@ -344,16 +346,16 @@ class ChatModelTest {
     }
 
     @Test
-    @DisplayName("a message with a file keeps it and is readable without a text; a room starts without uploads")
+    @DisplayName("a message with a file keeps it and is readable without a content; a room starts without uploads")
     void messageWithAFile() {
         ChatPerson anna = new ChatPerson("anna", "Anna", "Anna Keller");
         ChatFile file = new ChatFile("Projektplan-v3.pdf", 18_000_000, "application/pdf", anna, NOON);
         ChatMessage message = new ChatMessage(9, anna, NOON, null, file);
 
         assertSame(file, message.getFile());
-        assertNull(message.getText());
+        assertNull(message.getContent());
         assertTrue(message.isReadable());
-        assertNull(new ChatMessage(10, anna, NOON, "Hi").getFile());
+        assertNull(new ChatMessage(10, anna, NOON, new ChatContent.Text("Hi")).getFile());
         assertTrue(new ChatRoom("anna", ChatRoomKind.DIRECT, "Anna").getUploads().isEmpty());
     }
 
@@ -362,8 +364,8 @@ class ChatModelTest {
     void messageNeedsAuthorAndTime() {
         ChatPerson anna = new ChatPerson("anna", "Anna", "Anna Keller");
 
-        assertThrows(NullPointerException.class, () -> new ChatMessage(1, null, NOON, "Hi"));
-        assertThrows(NullPointerException.class, () -> new ChatMessage(1, anna, null, "Hi"));
+        assertThrows(NullPointerException.class, () -> new ChatMessage(1, null, NOON, HI));
+        assertThrows(NullPointerException.class, () -> new ChatMessage(1, anna, null, HI));
     }
 
     @Test

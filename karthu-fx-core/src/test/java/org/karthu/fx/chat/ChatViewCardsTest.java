@@ -306,7 +306,7 @@ class ChatViewCardsTest {
         Region card = card(view, "This device cannot read this message yet.");
         assertTrue(isPlaceholder(card));
 
-        later.setText("Now **readable**");
+        later.setContent(ChatTestHost.text("Now **readable**"));
         relayOut(view);
 
         assertEquals(List.of("Now **readable**"), cardTexts(view));

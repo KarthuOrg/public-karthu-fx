@@ -28,7 +28,7 @@ import java.util.concurrent.CompletionStage;
  * view's command and closed by Escape or its close button.
  *
  * <p>It searches the loaded messages' texts as their cards show them, without the Markdown's marks
- * ({@link SearchTexts}), and the names of their files, by the rule of a Markdown view's search: the search as one
+ * ({@link SearchTexts}), a secret's label but never its value, and the names of their files, by the rule of a Markdown view's search: the search as one
  * piece, case and accents ignored. A deleted message and one the device cannot read have nothing to find. The hits
  * are numbered from the newest: the last match of the newest message first, as a conversation is read from the
  * bottom; in a message its text's matches from the last, then its file name's. Enter goes to the next older hit,
@@ -225,7 +225,7 @@ final class ConversationSearch {
         }
         messagesWatch.list(room.getMessages());
         for (ChatMessage message : room.getMessages()) {
-            messagesWatch.values(message.textProperty(), message.readableProperty(), message.deletedAtProperty());
+            messagesWatch.values(message.contentProperty(), message.readableProperty(), message.deletedAtProperty());
         }
     }
 
@@ -261,9 +261,12 @@ final class ConversationSearch {
         }
     }
 
-    /** A message's texts as its card's Markdown view searches them, read again only when its Markdown changed. */
+    /**
+     * A message's texts as its card's Markdown view searches them, read again only when its Markdown changed: a text's,
+     * or a secret's label, never its value.
+     */
     private List<String> textsOf(ChatMessage message) {
-        String markdown = message.getText();
+        String markdown = ChatFormat.shownMarkdown(message.getContent());
         Texts read = textsRead.get(message);
         if (read == null || !Objects.equals(read.markdown(), markdown)) {
             read = new Texts(markdown, SearchTexts.of(markdown));

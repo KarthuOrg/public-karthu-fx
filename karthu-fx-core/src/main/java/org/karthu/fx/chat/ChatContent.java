@@ -1,0 +1,78 @@
+package org.karthu.fx.chat;
+
+import java.util.Objects;
+
+/**
+ * What a {@link ChatMessage} holds besides its file: a {@link Text}, Markdown as the reader wrote it, or a
+ * {@link Secret}, such as a password, whose value the chat never shows unless the reader asks for it. A message
+ * without content is one the reader's device cannot read yet. Each kind is an immutable record; the chat's card, its
+ * search, its context menu and its copy of text each decide by the kind:
+ * <pre>{@code
+ * new ChatMessage(41, anna, sentAt, new ChatContent.Text("The **plan** is ready."));
+ * new ChatMessage(42, anna, sentAt, new ChatContent.Secret("WLAN Zuhause", "correct horse battery staple"));
+ * }</pre>
+ *
+ * @since 1.1.0-RC3
+ */
+public sealed interface ChatContent {
+
+    /**
+     * A text, Markdown as the reader wrote it, which the card renders: a text the reader sent from the input, code as a
+     * fenced block. The chat's search finds it as the card shows it, and the context menu's <i>Copy text</i> copies the
+     * Markdown.
+     *
+     * @param markdown the Markdown text
+     * @since 1.1.0-RC3
+     */
+    record Text(String markdown) implements ChatContent {
+
+        /**
+         * Creates a text.
+         *
+         * @param markdown the Markdown text
+         * @throws NullPointerException if the text is null
+         * @since 1.1.0-RC3
+         */
+        public Text {
+            Objects.requireNonNull(markdown, "markdown");
+        }
+    }
+
+    /**
+     * A secret, such as a password, an access token or a formatted JSON: an optional label that says what it is for,
+     * shown as plain text on one line, and a value of one or more lines, which the card hides behind eight stars
+     * whatever its length, and shows only for a while when the reader asks. The chat's search finds a secret by its
+     * label, never by its value, and no selection and no <i>Copy text</i> holds the value. Its {@link #toString()}
+     * names the label only, so that the value reaches no log.
+     *
+     * @param label what the secret is for, such as <i>WLAN Zuhause</i>; empty for none
+     * @param value the secret's value, as written, of one or more lines
+     * @since 1.1.0-RC3
+     */
+    record Secret(String label, String value) implements ChatContent {
+
+        /**
+         * Creates a secret.
+         *
+         * @param label what the secret is for; null or empty for none, which the record keeps as the empty text
+         * @param value the secret's value, as written
+         * @throws NullPointerException if the value is null
+         * @since 1.1.0-RC3
+         */
+        public Secret {
+            label = label == null ? "" : label;
+            Objects.requireNonNull(value, "value");
+        }
+
+        /**
+         * Returns a text that names the secret by its label, without its value, for logs and tests.
+         *
+         * @return the record's name and label
+         * @since 1.1.0-RC3
+         */
+        @Override
+        public String toString() {
+            return "Secret[label=" + label + "]";
+        }
+    }
+}

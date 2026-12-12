@@ -108,11 +108,30 @@ final class ChatTestHost {
         return write(room, author, text, today(9, 0).plusSeconds(60 * (number - 1)));
     }
 
-    /** A message the author writes into the room at the given time. */
+    /** A message the author writes into the room at the given time; a null text makes it one the device cannot read. */
     ChatMessage write(ChatRoom room, ChatPerson author, String text, Instant sentAt) {
-        ChatMessage message = new ChatMessage(nextNumber++, author, sentAt, text);
+        ChatMessage message = new ChatMessage(nextNumber++, author, sentAt, text(text));
         room.getMessages().add(message);
         return message;
+    }
+
+    /** A secret the author writes into the room, a minute after the message before, from 09:00 on. */
+    ChatMessage secret(ChatRoom room, ChatPerson author, String label, String value) {
+        long number = nextNumber;
+        ChatMessage message = new ChatMessage(nextNumber++, author, today(9, 0).plusSeconds(60 * (number - 1)),
+                new ChatContent.Secret(label, value));
+        room.getMessages().add(message);
+        return message;
+    }
+
+    /** A message's content of a Markdown text; null for none. */
+    static ChatContent text(String markdown) {
+        return markdown == null ? null : new ChatContent.Text(markdown);
+    }
+
+    /** A message's Markdown text; null for a secret, and for a message without content. */
+    static String textOf(ChatMessage message) {
+        return message.getContent() instanceof ChatContent.Text text ? text.markdown() : null;
     }
 
     /** A time of today in the time zone of the computer, which the cards show. */
@@ -158,7 +177,7 @@ final class ChatTestHost {
         for (int i = 0; i < texts.size(); i++) {
             int before = texts.size() - i;
             page.add(new ChatMessage(oldest.getNumber() - before, authors.get(i % authors.size()),
-                    oldest.getSentAt().minusSeconds(60L * before), texts.get(i)));
+                    oldest.getSentAt().minusSeconds(60L * before), text(texts.get(i))));
         }
         return page;
     }

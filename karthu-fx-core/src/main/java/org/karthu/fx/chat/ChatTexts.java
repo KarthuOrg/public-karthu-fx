@@ -309,6 +309,12 @@ public final class ChatTexts {
     private final StringProperty newRoomTitleText = new SimpleStringProperty(this, "newRoomTitleText", "New room");
     private final StringProperty invitePersonsText = new SimpleStringProperty(this, "invitePersonsText", "Invite");
     private final StringProperty createRoomText = new SimpleStringProperty(this, "createRoomText", "Create");
+    private final StringProperty showSecretText = new SimpleStringProperty(this, "showSecretText", "Show");
+    private final StringProperty hideSecretText = new SimpleStringProperty(this, "hideSecretText", "Hide");
+    private final StringProperty hiddenSecretText =
+            new SimpleStringProperty(this, "hiddenSecretText", "Secret, hidden");
+    private final StringProperty hiddenLabelledSecretText =
+            new SimpleStringProperty(this, "hiddenLabelledSecretText", "Secret {0}, hidden");
 
     /**
      * Created by the {@link ChatModel}, which holds the texts of its components.
@@ -5330,5 +5336,129 @@ public final class ChatTexts {
      */
     public void setCreateRoomText(String text) {
         createRoomText.set(text);
+    }
+
+    // --- Secrets ----------------------------------------------------------------------------------------------------
+
+    /**
+     * The button beside a hidden secret's stars that shows its value for a while, <i>Show</i> by default.
+     *
+     * @return the property of the text
+     * @since 1.1.0-RC3
+     */
+    public StringProperty showSecretTextProperty() {
+        return showSecretText;
+    }
+
+    /**
+     * Returns the button that shows a secret's value.
+     *
+     * @return the text
+     * @since 1.1.0-RC3
+     */
+    public String getShowSecretText() {
+        return showSecretText.get();
+    }
+
+    /**
+     * Sets the button that shows a secret's value.
+     *
+     * @param text the text
+     * @since 1.1.0-RC3
+     */
+    public void setShowSecretText(String text) {
+        showSecretText.set(text);
+    }
+
+    /**
+     * The button beside a revealed secret's value that hides it again at once, <i>Hide</i> by default.
+     *
+     * @return the property of the text
+     * @since 1.1.0-RC3
+     */
+    public StringProperty hideSecretTextProperty() {
+        return hideSecretText;
+    }
+
+    /**
+     * Returns the button that hides a secret's value.
+     *
+     * @return the text
+     * @since 1.1.0-RC3
+     */
+    public String getHideSecretText() {
+        return hideSecretText.get();
+    }
+
+    /**
+     * Sets the button that hides a secret's value.
+     *
+     * @param text the text
+     * @since 1.1.0-RC3
+     */
+    public void setHideSecretText(String text) {
+        hideSecretText.set(text);
+    }
+
+    /**
+     * What a screen reader says of a hidden secret without a label, in place of its stars, <i>Secret, hidden</i> by
+     * default.
+     *
+     * @return the property of the text
+     * @since 1.1.0-RC3
+     */
+    public StringProperty hiddenSecretTextProperty() {
+        return hiddenSecretText;
+    }
+
+    /**
+     * Returns what a screen reader says of a hidden secret without a label.
+     *
+     * @return the text
+     * @since 1.1.0-RC3
+     */
+    public String getHiddenSecretText() {
+        return hiddenSecretText.get();
+    }
+
+    /**
+     * Sets what a screen reader says of a hidden secret without a label.
+     *
+     * @param text the text
+     * @since 1.1.0-RC3
+     */
+    public void setHiddenSecretText(String text) {
+        hiddenSecretText.set(text);
+    }
+
+    /**
+     * What a screen reader says of a hidden secret with a label, in place of its stars, <i>Secret {0}, hidden</i> by
+     * default, the label for {@code {0}}. It never says the value.
+     *
+     * @return the property of the text
+     * @since 1.1.0-RC3
+     */
+    public StringProperty hiddenLabelledSecretTextProperty() {
+        return hiddenLabelledSecretText;
+    }
+
+    /**
+     * Returns what a screen reader says of a hidden secret with a label.
+     *
+     * @return the text
+     * @since 1.1.0-RC3
+     */
+    public String getHiddenLabelledSecretText() {
+        return hiddenLabelledSecretText.get();
+    }
+
+    /**
+     * Sets what a screen reader says of a hidden secret with a label.
+     *
+     * @param text the text
+     * @since 1.1.0-RC3
+     */
+    public void setHiddenLabelledSecretText(String text) {
+        hiddenLabelledSecretText.set(text);
     }
 }

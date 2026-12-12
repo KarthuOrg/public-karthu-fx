@@ -86,7 +86,15 @@ final class MessageActions {
             event.consume();
             return;
         }
-        menu.getItems().setAll(entries(message));
+        List<MenuItem> entries = entries(message);
+        menu.getItems().setAll(entries);
+        if (entries.isEmpty()) {
+            // Nothing of the card's own, as for another's secret: a text opens its own menu, the rest no menu.
+            if (!inText(event.getTarget())) {
+                event.consume();
+            }
+            return;
+        }
         if (event.isKeyboardTrigger()) {
             // At the card, not where JavaFX places a request from the keyboard: a quarter into the list, half down.
             event.consume();
@@ -144,33 +152,48 @@ final class MessageActions {
         }
         items.removeIf(item -> !(item instanceof SeparatorMenuItem)
                 && Objects.equals(item.getText(), text.getCopyMarkdownText()));
-        items.addAll(entries(message));
+        List<MenuItem> entries = entries(message);
+        if (entries.isEmpty() && !items.isEmpty() && items.getLast() instanceof SeparatorMenuItem) {
+            items.removeLast();
+        }
+        items.addAll(entries);
     }
 
     /**
-     * The entries for a message: <i>Copy text</i>, and <i>Delete</i> while the reader may delete it, set apart by a
-     * separator. Made anew for every opening, with the texts of the moment.
+     * The entries for a message: <i>Copy text</i>, never for a secret, and <i>Delete</i> while the reader may delete
+     * it, set apart by a separator. Made anew for every opening, with the texts of the moment.
      */
     private List<MenuItem> entries(ChatMessage message) {
         ChatTexts texts = view.texts();
         List<MenuItem> entries = new ArrayList<>();
-        MenuItem copy = new MenuItem(texts.getCopyMessageText());
-        copy.setDisable(!hasText(message));
-        copy.setOnAction(event -> clipboard.accept(message.getText()));
-        entries.add(copy);
+        if (!(message.getContent() instanceof ChatContent.Secret)) {
+            MenuItem copy = new MenuItem(texts.getCopyMessageText());
+            String text = textToCopy(message);
+            copy.setDisable(text == null);
+            copy.setOnAction(event -> clipboard.accept(text));
+            entries.add(copy);
+        }
         if (view.canDelete(message)) {
             MenuItem delete = new MenuItem(texts.getDeleteMessageText());
             delete.setOnAction(event -> askDelete(message));
-            entries.add(new SeparatorMenuItem());
+            if (!entries.isEmpty()) {
+                entries.add(new SeparatorMenuItem());
+            }
             entries.add(delete);
         }
         return entries;
     }
 
-    /** Whether a message has a text to copy: it is not deleted, the device reads it, and its text is not empty. */
-    private static boolean hasText(ChatMessage message) {
-        String text = message.getText();
-        return message.getDeletedAt() == null && message.isReadable() && text != null && !text.isEmpty();
+    /**
+     * The text <i>Copy text</i> copies: the Markdown of a message that is not deleted, which the device reads, and
+     * whose text is not empty; else null.
+     */
+    private static String textToCopy(ChatMessage message) {
+        if (message.getDeletedAt() == null && message.isReadable()
+                && message.getContent() instanceof ChatContent.Text text && !text.markdown().isEmpty()) {
+            return text.markdown();
+        }
+        return null;
     }
 
     /** Puts a text on the system clipboard, as plain text. */
@@ -183,6 +206,16 @@ final class MessageActions {
     /** Replaces where copied text goes: the tests' seam, so that no test touches the clipboard of its machine. */
     void setClipboard(Consumer<String> replacement) {
         clipboard = replacement;
+    }
+
+    /** Whether a node lies in a card's text, a Markdown view, which opens its own context menu. */
+    private static boolean inText(EventTarget target) {
+        for (Node node = target instanceof Node start ? start : null; node != null; node = node.getParent()) {
+            if (node instanceof MarkdownView) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /** The cell of the list around a node, null for none. */

@@ -25,6 +25,7 @@ import org.karthu.fx.command.CommandRegistry;
 import org.karthu.fx.dialog.CustomDialog;
 
 import java.nio.file.Path;
+import java.time.Duration;
 import java.util.List;
 import java.util.Objects;
 import java.util.concurrent.CompletionStage;
@@ -75,9 +76,18 @@ import java.util.function.Function;
  * blank line after the verification note. A link the reader clicks goes to {@link #onOpenLinkProperty() onOpenLink};
  * the view opens nothing by itself.
  *
+ * <p><b>Secrets.</b> A message whose {@linkplain ChatMessage#contentProperty() content} is a
+ * {@link ChatContent.Secret}, such as a password, shows its label as plain text on one line, then exactly eight stars,
+ * whatever the value's length and lines, and <i>Show</i>. <i>Show</i> puts the value in the stars' place, in a
+ * monospaced box that keeps its line breaks and indentation, scrolls beyond about 15 lines and cannot be selected,
+ * and says <i>Hide</i>. The value hides again after the view's {@linkplain #secretShowTimeProperty() show time}, at a
+ * second click and when another room opens. A screen reader hears the label and that the secret is hidden, never the
+ * value. The search finds a secret by its label, never by its value, and the context menu offers no <i>Copy
+ * text</i> for it.
+ *
  * <p><b>Deleting and copying.</b> Every card has a context menu, by a right click or, for the card with the keyboard
- * focus in the list, by the menu key or Shift+F10, with <i>Copy text</i>, which copies the message's Markdown text, and
- * <i>Delete</i> where the reader may delete. A right click on a card's text opens the text's own menu, with its
+ * focus in the list, by the menu key or Shift+F10, with <i>Copy text</i>, which copies the message's Markdown text, but
+ * for a secret, and <i>Delete</i> where the reader may delete. A right click on a card's text opens the text's own menu, with its
  * <i>Copy</i> for the selection, and the card's entries in place of <i>Copy Markdown</i>. The reader deletes their own
  * messages for everyone once the host has set {@link #onDeleteProperty() onDelete}: on the reader's card of a message
  * that is not deleted, a trash shows beside the bubble while the pointer is on the card or the card has the keyboard
@@ -215,8 +225,8 @@ import java.util.function.Function;
  *
  * <p><b>The search.</b> With the view's commands {@linkplain #registerCommands registered}, Ctrl+F opens a search
  * above the messages, and Escape or its close button closes it. It searches the loaded messages' texts as their cards
- * show them, without the Markdown's marks, so {@code report is} finds <code>**report** is</code>, and the names of
- * their files; a deleted message and one the device cannot read have nothing to find. It matches as a Markdown view's
+ * show them, without the Markdown's marks, so {@code report is} finds <code>**report** is</code>, a secret's label but
+ * never its value, and the names of their files; a deleted message and one the device cannot read have nothing to find. It matches as a Markdown view's
  * search does: the search as one piece, case and accents ignored. The hits come newest first, as a conversation is
  * read from the bottom, and the counter says which one the reader is at, <i>3 of 12</i>: Enter, or the up arrow, goes
  * to the next older hit, Shift+Enter, or the down arrow, to the next newer one, both wrapping around. The card of the
@@ -325,6 +335,9 @@ import java.util.function.Function;
  *       {@code :placeholder} while it shows a placeholder, holding the Markdown view {@code chat-text} or the label
  *       {@code chat-placeholder} with the icon {@code chat-placeholder-icon}, and {@code chat-delete-button} the
  *       trash, an {@code icon-button};</li>
+ *   <li>{@code chat-secret} a secret's row in its bubble, under its label in {@code chat-text}, holding the stars
+ *       {@code chat-secret-stars} or, while it is revealed, the box {@code chat-secret-value} with the value's label
+ *       {@code chat-secret-text}, and the button {@code chat-secret-show};</li>
  *   <li>{@code chat-file} a file's card in a bubble, {@code :waiting} while its file waits for the connection,
  *       {@code :not-sent} for an upload that was not sent, {@code :not-saved} for a file whose save failed, holding
  *       the icon {@code chat-file-icon}, {@code chat-file-lines} with the label {@code chat-file-name}, the progress
@@ -396,6 +409,11 @@ public class ChatView extends StackPane {
     private static final List<String> CODE_LANGUAGES =
             List.of("Java", "JSON", "YAML", "SQL", "XML", "HTML", "Bash", "PowerShell", "Markdown");
 
+    /** How long <i>Show</i> keeps a secret revealed unless the host sets another time. */
+    private static final Duration SECRET_SHOW_TIME = Duration.ofSeconds(10);
+    /** After how long a copied secret leaves the clipboard unless the host sets another time. */
+    private static final Duration SECRET_CLIPBOARD_TIME = Duration.ofSeconds(30);
+
     private final ChatModel model;
 
     // --- The host's handlers and choices -----------------------------------------------------------------------------
@@ -416,6 +434,11 @@ public class ChatView extends StackPane {
     private final ObjectProperty<Consumer<ChatFile>> onShowInFolder =
             new SimpleObjectProperty<>(this, "onShowInFolder");
     private final ObservableList<String> codeLanguages = FXCollections.observableArrayList(CODE_LANGUAGES);
+    // How long Show keeps a secret revealed and after how long a copied secret leaves the clipboard: set refuses a time
+    // that is not above zero. Line comments, as the properties' documentation is their methods'.
+    private final ObjectProperty<Duration> secretShowTime = new SecretTime("secretShowTime", SECRET_SHOW_TIME);
+    private final ObjectProperty<Duration> secretClipboardTime =
+            new SecretTime("secretClipboardTime", SECRET_CLIPBOARD_TIME);
 
     // --- The view's parts --------------------------------------------------------------------------------------------
 
@@ -446,6 +469,10 @@ public class ChatView extends StackPane {
     private final ChatSettings settings = new ChatSettings(this);
     /** The open room's notice in the place of the input. */
     private final RoomNotice roomNotice = new RoomNotice(this);
+    /** The secrets of the open room the reader revealed. */
+    private final SecretReveals secretReveals = new SecretReveals(this);
+    /** The clock the view's timers run on: the reveal of a secret, and the clearing of the clipboard. */
+    private ChatClock clock = ChatClock.FX;
     /** Runs the host's actions, and asks first for those that ask. */
     private final ActionDialogs actionDialogs;
     /** Whether the open room has a notice, which takes the place of the input. */
@@ -1109,6 +1136,128 @@ public class ChatView extends StackPane {
         files.focusSearch();
     }
 
+    // --- Secrets -----------------------------------------------------------------------------------------------------
+
+    /**
+     * How long <i>Show</i> keeps a secret's value in sight, 10 seconds unless the host sets another time: then the
+     * value hides again by itself, behind its eight stars. The view takes any time above zero, and the host bounds it,
+     * such as by a setting of its own; setting null, zero or a negative time is refused. A change holds for the next
+     * <i>Show</i>. A binding to a value that is no time above zero counts as the 10 seconds.
+     *
+     * @return the property of the show time
+     * @since 1.1.0-RC3
+     */
+    public final ObjectProperty<Duration> secretShowTimeProperty() {
+        return secretShowTime;
+    }
+
+    /**
+     * Returns how long <i>Show</i> keeps a secret's value in sight.
+     *
+     * @return the show time
+     * @since 1.1.0-RC3
+     */
+    public final Duration getSecretShowTime() {
+        return secretShowTime.get();
+    }
+
+    /**
+     * Sets how long <i>Show</i> keeps a secret's value in sight.
+     *
+     * @param time the show time, above zero
+     * @throws NullPointerException     when the time is null
+     * @throws IllegalArgumentException when the time is zero or negative
+     * @since 1.1.0-RC3
+     */
+    public final void setSecretShowTime(Duration time) {
+        secretShowTime.set(time);
+    }
+
+    /**
+     * After how long a secret the reader copied leaves the clipboard, 30 seconds unless the host sets another time.
+     * The view takes any time above zero, and the host bounds it, such as by a setting of its own; setting null, zero
+     * or a negative time is refused. A change holds for the next copy. A binding to a value that is no time above
+     * zero counts as the 30 seconds.
+     *
+     * @return the property of the clipboard time
+     * @since 1.1.0-RC3
+     */
+    public final ObjectProperty<Duration> secretClipboardTimeProperty() {
+        return secretClipboardTime;
+    }
+
+    /**
+     * Returns after how long a copied secret leaves the clipboard.
+     *
+     * @return the clipboard time
+     * @since 1.1.0-RC3
+     */
+    public final Duration getSecretClipboardTime() {
+        return secretClipboardTime.get();
+    }
+
+    /**
+     * Sets after how long a copied secret leaves the clipboard.
+     *
+     * @param time the clipboard time, above zero
+     * @throws NullPointerException     when the time is null
+     * @throws IllegalArgumentException when the time is zero or negative
+     * @since 1.1.0-RC3
+     */
+    public final void setSecretClipboardTime(Duration time) {
+        secretClipboardTime.set(time);
+    }
+
+    /** The show time the view keeps to: the property's, or its default where a binding gives no time above zero. */
+    Duration shownSecretShowTime() {
+        return SecretTime.orDefault(secretShowTime.get(), SECRET_SHOW_TIME);
+    }
+
+    /** The clipboard time the view keeps to: the property's, or its default where a binding gives no time above zero. */
+    Duration shownSecretClipboardTime() {
+        return SecretTime.orDefault(secretClipboardTime.get(), SECRET_CLIPBOARD_TIME);
+    }
+
+    /** The secrets of the open room the reader revealed, which the cards show. */
+    SecretReveals secretReveals() {
+        return secretReveals;
+    }
+
+    /** The clock the view's timers run on. */
+    ChatClock clock() {
+        return clock;
+    }
+
+    /**
+     * Replaces the clock the view's timers run on, the JavaFX application thread's animations by default.
+     * Package-private: the tests' seam, so that a test advances the time instead of waiting; it is no part of the API.
+     */
+    void setClock(ChatClock clock) {
+        this.clock = Objects.requireNonNull(clock, "clock");
+    }
+
+    /** A time of the secrets, whose set refuses what is no time above zero. */
+    private final class SecretTime extends SimpleObjectProperty<Duration> {
+
+        SecretTime(String name, Duration initial) {
+            super(ChatView.this, name, initial);
+        }
+
+        @Override
+        public void set(Duration time) {
+            Objects.requireNonNull(time, getName());
+            if (time.isZero() || time.isNegative()) {
+                throw new IllegalArgumentException("a time of the secrets is above zero, not " + time);
+            }
+            super.set(time);
+        }
+
+        /** The time where it is above zero, else the default. */
+        static Duration orDefault(Duration time, Duration fallback) {
+            return time == null || time.isZero() || time.isNegative() ? fallback : time;
+        }
+    }
+
     // --- Deleting ----------------------------------------------------------------------------------------------------
 
     /**
@@ -1199,6 +1348,7 @@ public class ChatView extends StackPane {
         roomPane.setVisible(room != null);
         noRoom.setVisible(room == null);
         header.show(room);
+        secretReveals.hideAll();
         input.show(room);
         noticeWatch.clear();
         if (room != null) {

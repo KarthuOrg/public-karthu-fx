@@ -194,7 +194,7 @@ class ChatViewUnreadTest {
         settle(view);
 
         ChatMessage replacement = new ChatMessage(first.getNumber(), new ChatPerson("anna", "Anna", "Anna Keller"),
-                first.getSentAt(), first.getText());
+                first.getSentAt(), first.getContent());
         room.getMessages().set(room.getMessages().indexOf(first), replacement);
         // In the same turn, before a layout, older messages arrive in front.
         room.getMessages().addAll(0, ChatTestHost.olderPage(room, List.of(host.anna, host.me),

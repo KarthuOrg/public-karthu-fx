@@ -10,6 +10,7 @@ import org.karthu.fx.chat.ChatFile;
 import org.karthu.fx.chat.ChatLayout;
 import org.karthu.fx.chat.ChatLine;
 import org.karthu.fx.chat.ChatMemberLine;
+import org.karthu.fx.chat.ChatContent;
 import org.karthu.fx.chat.ChatMessage;
 import org.karthu.fx.chat.ChatModel;
 import org.karthu.fx.chat.ChatNotice;
@@ -79,8 +80,8 @@ class ChatShowcaseViewModelTest {
         List<String> texts = new ArrayList<>();
         for (ChatRoom room : model.getRooms()) {
             for (ChatMessage message : room.getMessages()) {
-                if (message.getText() != null) {
-                    texts.add(message.getText());
+                if (message.getContent() instanceof ChatContent.Text text) {
+                    texts.add(text.markdown());
                 }
             }
         }
@@ -94,6 +95,10 @@ class ChatShowcaseViewModelTest {
         assertTrue(all.stream().anyMatch(message -> message.isVerified() && message.getNote() != null),
                 "a verified message with a note");
         assertTrue(all.stream().anyMatch(message -> !message.isReadable()), "a message the device cannot read");
+        assertTrue(all.stream().anyMatch(message -> message.getContent() instanceof ChatContent.Secret secret
+                && !secret.label().isEmpty() && !secret.value().contains("\n")), "a secret with a label");
+        assertTrue(all.stream().anyMatch(message -> message.getContent() instanceof ChatContent.Secret secret
+                && secret.label().isEmpty() && secret.value().lines().count() > 3), "a secret of lines, no label");
         assertTrue(all.stream().anyMatch(message -> message.getFile() != null
                 && message.getFile().getSize() > 1_000_000_000L), "a file of more than a gigabyte");
         assertTrue(all.stream().anyMatch(message -> message.getFile() != null
@@ -735,8 +740,7 @@ class ChatShowcaseViewModelTest {
 
     private static void assertSent(ChatRoom room, String text) {
         ChatMessage last = room.getMessages().get(room.getMessages().size() - 1);
-        assertNotNull(last.getText());
-        assertEquals(text, last.getText());
+        assertEquals(new ChatContent.Text(text), last.getContent());
         assertFalse(last.getDeletedAt() != null);
     }
 }

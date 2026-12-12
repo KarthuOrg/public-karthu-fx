@@ -585,7 +585,8 @@ dependency.
   `PERSONAL`), the open room, the connection (`ChatConnection`), the reader's switch `showMeOnline`,
   the layout of the list's folders (`ChatLayout`), the reader's storage use and limit, and the texts
   (`ChatTexts`). A room holds its members, the messages the host has loaded (`ChatMessage`, oldest
-  first, and `hasOlder` while there are more), the files the reader sends (`uploads`), the files
+  first, and `hasOlder` while there are more), each with its content (`ChatContent`: a `Text` of
+  Markdown or a `Secret`, none while the device cannot read it), the files the reader sends (`uploads`), the files
   another device uploads (`arrivingFiles`), every file of the room (`files`), the lines of its
   history (`lines`), its notice (`notice`) and mark (`mark`), its member lines and actions for its
   settings (`memberLines`, `roomActions`), its actions in the list's context menu (`listActions`),
@@ -766,8 +767,20 @@ dependency.
   lines or room actions, opens the room's settings, which hold the setting *Save files* while the
   view has `onSave`: *Ask each time*, or *Into this folder* with a folder field. Its *OK* writes the
   room's `saveMode` and `saveFolder`, its *Cancel* leaves them as they were.
+- **Secrets.** A message whose content is a `ChatContent.Secret`, such as a password or a token,
+  shows its label as plain text on one line, selectable as a text is, then exactly eight stars,
+  whatever the value's length and lines, and *Show* with the eye. *Show* puts the value in the
+  stars' place, in a monospaced box that keeps its line breaks and indentation, scrolls beyond
+  about 15 lines and cannot be selected, and says *Hide*. The value hides again after the view's
+  `secretShowTime` (10 seconds unless set), at a second click and when another room opens; the
+  times run on the view's clock, on the JavaFX Application Thread. A screen reader hears the label
+  and that the secret is hidden (*Secret WLAN Zuhause, hidden*), never the value. The search finds
+  a secret by its label, never by its value, and the context menu offers no *Copy text* for it. The
+  view takes any `secretShowTime` and `secretClipboardTime` above zero and refuses the others; the
+  host bounds them, such as by settings of its own. The reader's own secret looks the same, and
+  deleting goes as for any message.
 - **Deleting and copying.** Every card has a context menu with *Copy text*, which copies the
-  message's Markdown. With `onDelete` set, the reader's own messages that are not deleted offer
+  message's Markdown, but for a secret. With `onDelete` set, the reader's own messages that are not deleted offer
   *Delete* there and a trash beside the bubble; both ask *Delete this message for everyone?*, with
   *Cancel* the default so that Enter never deletes, and hand the message to `onDelete` once the
   reader confirms. The host deletes it in its backend and sets its `deletedAt`, which turns the card
@@ -779,8 +792,8 @@ dependency.
   line* on Shift+Enter in a context of the input, *Open context menu* on Shift+F10, and *Older
   match*, *Newer match* and *Close the search* on Enter, Shift+Enter and Escape in a context of the
   search's bar. Ctrl+F opens a
-  search above the messages that finds the loaded messages' texts as their cards show them and their
-  files' names, as a Markdown view's search does: the search as one piece, case and accents ignored.
+  search above the messages that finds the loaded messages' texts as their cards show them, a
+  secret's label but never its value, and their files' names, as a Markdown view's search does: the search as one piece, case and accents ignored.
   The hits come newest first, with a counter (*3 of 12*): Enter goes to the next older hit,
   Shift+Enter to the next newer one. At the oldest loaded hit, or without a hit, while the room
   `hasOlder`, *Search older messages* loads older pages through `onLoadOlder` until one brings a
@@ -833,7 +846,7 @@ dependency.
 - **In the showcase.** The *Chat* page in the *Components* group: an example window with the chat
   list in a side bar tab, whose badge sums the unread counts, and the chat view beside it, open on
   *Release 1.1*, a long conversation with code and files whose older messages load as the reader
-  scrolls up. A simulated host stands for the application and its backend: it sets every handler,
+  scrolls up; Carl's conversation holds a secret with a label and one of several lines without. A simulated host stands for the application and its backend: it sets every handler,
   answers after simulated delays, moves files on a simulated clock without reading or writing a
   byte, and logs what an application would do, opening a file or a link included, which it does not
   run. Switches set the connection's state, who of the others is online, the transfers' speed,

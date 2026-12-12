@@ -12,6 +12,7 @@ import javafx.collections.ObservableList;
 import org.karthu.fx.chat.ChatAction;
 import org.karthu.fx.chat.ChatArrivingFile;
 import org.karthu.fx.chat.ChatConnection;
+import org.karthu.fx.chat.ChatContent;
 import org.karthu.fx.chat.ChatFile;
 import org.karthu.fx.chat.ChatLine;
 import org.karthu.fx.chat.ChatMemberLine;
@@ -1022,7 +1023,7 @@ public class ChatShowcaseViewModel {
 
     /** A message arrives in a room, the newest. */
     private ChatMessage arrive(ChatRoom room, ChatPerson author, String markdown) {
-        ChatMessage message = new ChatMessage(nextNumber(room), author, now, markdown);
+        ChatMessage message = new ChatMessage(nextNumber(room), author, now, new ChatContent.Text(markdown));
         room.getMessages().add(message);
         return message;
     }

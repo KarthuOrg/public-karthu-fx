@@ -1,0 +1,30 @@
+package org.karthu.fx.chat;
+
+import javafx.animation.PauseTransition;
+
+import java.time.Duration;
+
+/**
+ * The clock the chat view's timers run on: how long a secret stays revealed, the countdown of a copied secret and the
+ * clearing of the clipboard. Every action runs on the JavaFX application thread. The view has one, which a test
+ * replaces with a clock it advances itself, so that no test waits.
+ */
+interface ChatClock {
+
+    /** The clock of the JavaFX application thread's animations, which the view runs on unless a test replaces it. */
+    ChatClock FX = (delay, action) -> {
+        PauseTransition pause = new PauseTransition(javafx.util.Duration.millis(delay.toMillis()));
+        pause.setOnFinished(event -> action.run());
+        pause.play();
+        return pause::stop;
+    };
+
+    /**
+     * Runs an action once after a delay, on the JavaFX application thread, unless it is cancelled first.
+     *
+     * @param delay  how long to wait
+     * @param action what to run then
+     * @return what cancels the action; nothing once it ran
+     */
+    Runnable after(Duration delay, Runnable action);
+}

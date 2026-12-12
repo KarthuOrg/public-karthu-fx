@@ -4,6 +4,7 @@ import org.karthu.fx.chat.ChatFile;
 import org.karthu.fx.chat.ChatLayout;
 import org.karthu.fx.chat.ChatLayout.Folder;
 import org.karthu.fx.chat.ChatLine;
+import org.karthu.fx.chat.ChatContent;
 import org.karthu.fx.chat.ChatMessage;
 import org.karthu.fx.chat.ChatPerson;
 import org.karthu.fx.chat.ChatRoom;
@@ -239,6 +240,13 @@ final class ChatSample {
         answer.setVerified(false);
         answer.setVerificationNote("No device Carl confirmed signed this message.");
         carl.text(lena, at(3, 9, 30), "That was it, thanks!");
+        carl.secret(this.carl, at(3, 9, 32), "WLAN Gast", "Gartenhaus-Kirsche-2026!");
+        carl.secret(this.carl, at(3, 9, 34), null, """
+                {
+                  "router": "192.168.1.1",
+                  "user": "admin",
+                  "token": "eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJhZG1pbiJ9.Qm9vdHN0cmFw"
+                }""");
         carl.text(this.carl, minutesAgo(18), "Can you bring my drill back on Sunday?");
         carl.load(1);
     }
@@ -503,14 +511,20 @@ final class ChatSample {
         }
 
         ChatMessage text(ChatPerson author, Instant when, String markdown) {
-            ChatMessage message = new ChatMessage(all.size() + 1, author, when, markdown);
+            ChatMessage message = new ChatMessage(all.size() + 1, author, when, content(markdown));
+            all.add(message);
+            return message;
+        }
+
+        ChatMessage secret(ChatPerson author, Instant when, String label, String value) {
+            ChatMessage message = new ChatMessage(all.size() + 1, author, when, new ChatContent.Secret(label, value));
             all.add(message);
             return message;
         }
 
         ChatMessage file(ChatPerson author, Instant when, String name, long size, String type, String markdown) {
             ChatFile file = new ChatFile(name, size, type, author, when);
-            ChatMessage message = new ChatMessage(all.size() + 1, author, when, markdown, file);
+            ChatMessage message = new ChatMessage(all.size() + 1, author, when, content(markdown), file);
             all.add(message);
             return message;
         }
@@ -535,6 +549,11 @@ final class ChatSample {
             room.getMessages().setAll(all.subList(from, all.size()));
             return new ArrayList<>(all.subList(0, from));
         }
+    }
+
+    /** A message's content of a Markdown text; null for none, a message the device cannot read or a bare file. */
+    private static ChatContent content(String markdown) {
+        return markdown == null ? null : new ChatContent.Text(markdown);
     }
 
     private static ChatPerson person(String id, String displayName, String fullName, boolean online) {

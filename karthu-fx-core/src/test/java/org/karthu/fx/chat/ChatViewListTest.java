@@ -136,7 +136,8 @@ class ChatViewListTest {
         relayOut(view);
         assertEquals(List.of("First", "Third"), cardTexts(view));
 
-        room.getMessages().set(0, new ChatMessage(9, host.ben, ChatTestHost.today(8, 0), "Replaced"));
+        room.getMessages().set(0, new ChatMessage(9, host.ben, ChatTestHost.today(8, 0),
+                ChatTestHost.text("Replaced")));
         relayOut(view);
         assertEquals(List.of("Replaced", "Third"), cardTexts(view));
         assertEquals("Ben", ChatTestHost.shownText(cards(view).get(0), ".chat-name"));

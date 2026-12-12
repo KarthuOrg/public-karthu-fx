@@ -813,10 +813,12 @@ ChatPerson anna = new ChatPerson("anna", "Anna", "Anna Keller");
 anna.setOnline(true);
 ChatRoom withAnna = new ChatRoom("room-17", ChatRoomKind.DIRECT, "Anna");
 withAnna.getMembers().addAll(lena, anna);
-ChatMessage plan =
-        new ChatMessage(41, anna, Instant.parse("2026-12-08T09:15:00Z"), "The **plan** is ready.");
+ChatMessage plan = new ChatMessage(41, anna, Instant.parse("2026-12-08T09:15:00Z"),
+        new ChatContent.Text("The **plan** is ready."));
 plan.setNote("Sent at 09:40 by Anna's clock, 25 minutes from the server's time.");
 withAnna.getMessages().add(plan);
+withAnna.getMessages().add(new ChatMessage(42, anna, Instant.parse("2026-12-08T09:16:00Z"),
+        new ChatContent.Secret("WLAN Zuhause", "correct horse battery staple")));
 withAnna.setHasOlder(true);
 withAnna.setUnreadCount(1);
 model.setMe(lena);
@@ -850,6 +852,8 @@ view.setOnOpenFile(file -> openOnDesktop(file.getSavedTo()));
 view.setOnShowInFolder(file -> openOnDesktop(file.getSavedTo().getParent()));
 view.setOnDelete(message -> backend.delete(message));
 view.setOnOpenLink(address -> openLink(address));
+view.setSecretShowTime(Duration.ofSeconds(15));
+view.setSecretClipboardTime(Duration.ofSeconds(45));
 
 model.openRoomProperty().addListener((observable, before, room) -> {
     if (room != null && room.getUnreadCount() > 0) {
@@ -897,6 +901,12 @@ scene.windowProperty().flatMap(Window::focusedProperty).addListener((observable,
   is far from the server's: the card shows a small icon beside the message's time with the note in
   its tooltip, and on a message that is not verified the note also in the mark's tooltip, after the
   verification note. Leave it null for a message without a hint, which then shows no icon.
+- A message's content is a `ChatContent.Text`, its Markdown, or a `ChatContent.Secret`, a label
+  and a value such as a password: the card shows the label, exactly eight stars and *Show*, which
+  reveals the value for the view's `secretShowTime`; the search finds the label, never the value.
+  A message without content is one the device cannot read yet: set its content once it can. Set
+  `secretShowTime` and `secretClipboardTime` from the application's settings, any time above zero
+  (10 and 30 seconds unless set), and bound them there.
 - The list and the view share the model: a click on a row opens its room in the view. The view's
   commands hold while the focus is in it: Ctrl+F searches the conversation, Ctrl+Shift+1 and
   Ctrl+Shift+2 show the tabs *Chat* and *Files*. The keys it handles itself (Enter, Shift+Enter,

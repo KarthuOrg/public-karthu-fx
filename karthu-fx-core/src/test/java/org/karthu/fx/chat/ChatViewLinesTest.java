@@ -210,8 +210,9 @@ class ChatViewLinesTest {
 
         assertEquals(List.of("Today's news"), rows(view));
 
-        room.getMessages().addAll(0, List.of(new ChatMessage(-1, host.me, today(8, 30), "Welcome"),
-                new ChatMessage(0, host.anna, today(9, 30), "Hello all")));
+        room.getMessages().addAll(0, List.of(new ChatMessage(-1, host.me, today(8, 30), ChatTestHost.text("Welcome")),
+                new ChatMessage(0, host.anna, today(9, 30),
+                ChatTestHost.text("Hello all"))));
         relayOut(view);
         assertEquals(List.of("Welcome", "— Anna joined —", "Hello all", "Today's news"), rows(view));
 

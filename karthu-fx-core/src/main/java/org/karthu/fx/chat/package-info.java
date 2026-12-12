@@ -5,7 +5,8 @@
  * reader's own on the right, each rendered as Markdown; and the shared model the host feeds both: the
  * {@link org.karthu.fx.chat.ChatModel} with the reader, the rooms and the open room, its
  * {@linkplain org.karthu.fx.chat.ChatPerson persons}, {@linkplain org.karthu.fx.chat.ChatRoom rooms} of a
- * {@linkplain org.karthu.fx.chat.ChatRoomKind kind}, {@linkplain org.karthu.fx.chat.ChatMessage messages}, their
+ * {@linkplain org.karthu.fx.chat.ChatRoomKind kind}, {@linkplain org.karthu.fx.chat.ChatMessage messages} with their
+ * {@linkplain org.karthu.fx.chat.ChatContent content}, a text or a secret, their
  * {@linkplain org.karthu.fx.chat.ChatFile files} with the {@linkplain org.karthu.fx.chat.ChatTransfer state} of a
  * transfer, the {@linkplain org.karthu.fx.chat.ChatArrivingFile files another device uploads}, a room's
  * {@linkplain org.karthu.fx.chat.ChatLine lines} between the messages, its

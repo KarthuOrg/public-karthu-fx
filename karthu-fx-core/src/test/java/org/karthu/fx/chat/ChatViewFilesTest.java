@@ -98,7 +98,8 @@ class ChatViewFilesTest {
         ChatTestHost host = new ChatTestHost();
         ChatRoom room = host.direct(host.anna);
         ChatFile plan = file("Projektplan-v3.pdf", 18_000_000, "application/pdf", host.anna);
-        room.getMessages().add(new ChatMessage(1, host.anna, plan.getSharedAt(), "The **new** plan", plan));
+        room.getMessages().add(new ChatMessage(1, host.anna, plan.getSharedAt(), ChatTestHost.text("The **new** plan"),
+                plan));
         host.model.setOpenRoom(room);
         ChatView view = laidOut(host.view());
 

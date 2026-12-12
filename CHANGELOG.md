@@ -63,6 +63,10 @@ someone who uses the library. The sections follow [Keep a Changelog](https://kee
   below the rows, and a command, registered while `onNewRoom` is set, whose dialog asks the name and
   the persons to invite (`onNewRoom`, `getNewRoomPersons`), and a room's actions in its context
   menu, such as *Remove from list* for a room that ended for the reader (`ChatRoom.listActions`).
+- `ChatView`: secrets, such as a password, as a message's content beside a Markdown text
+  (`ChatMessage.content`, `ChatContent.Text`, `ChatContent.Secret`): the card shows the label,
+  eight stars and *Show*, which reveals the value for the view's `secretShowTime`; the search
+  finds the label, never the value, and the context menu offers no *Copy text* for it.
 - The showcase: a page for the chat.
 
 ### Fixed

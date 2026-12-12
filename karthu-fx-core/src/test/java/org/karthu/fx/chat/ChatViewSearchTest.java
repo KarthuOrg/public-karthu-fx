@@ -293,6 +293,31 @@ class ChatViewSearchTest {
     }
 
     @Test
+    @DisplayName("a search finds a secret by its label, marked in its card, and never by its value")
+    void secretsByTheirLabel() {
+        ChatTestHost host = new ChatTestHost();
+        ChatRoom room = host.direct(host.anna);
+        host.write(room, host.anna, "The router is in the hall");
+        host.secret(room, host.anna, "Router admin", "router-pass-4711\nsecond line");
+        host.secret(room, host.me, "", "router-token-0815");
+        host.model.setOpenRoom(room);
+        ChatView view = opened(host);
+
+        search(view, "router");
+
+        assertEquals("1 of 2", counter(view));
+        assertMarked(view, "Router admin", 0);
+        press(view.getScene(), KeyCode.ENTER);
+        assertEquals("2 of 2", counter(view));
+        assertMarked(view, "The router is in the hall", 0);
+
+        for (String value : List.of("pass", "4711", "second line", "token", "0815")) {
+            search(view, value);
+            assertEquals("No matches", counter(view), value);
+        }
+    }
+
+    @Test
     @DisplayName("the hits follow the room: a new message adds its hit, keeping the current one, a deleted message and"
             + " one the device cannot read have none")
     void hitsFollowTheRoom() {

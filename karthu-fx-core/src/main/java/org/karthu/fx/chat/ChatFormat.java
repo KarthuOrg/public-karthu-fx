@@ -34,6 +34,10 @@ final class ChatFormat {
     private static final DateTimeFormatter DATE_TIME = DateTimeFormatter.ofPattern("d MMM yyyy, HH:mm");
     /** The opening line of a fenced code block: up to three spaces, then three backticks or tildes. */
     private static final Pattern FENCE = Pattern.compile("(?m)^ {0,3}(```|~~~)");
+    /** A line break of any platform. */
+    private static final Pattern LINE_BREAK = Pattern.compile("\r\n|[\r\n]");
+    /** The ASCII punctuation marks, each of which Markdown takes literally after a backslash. */
+    private static final String PUNCTUATION = "!\"#$%&'()*+,-./:;<=>?@[\\]^_`{|}~";
     /** The number of units of a size, bytes to petabytes, each a thousand of the one before. */
     private static final int SIZE_UNITS = 6;
     private static final int SECONDS_PER_MINUTE = 60;
@@ -155,6 +159,36 @@ final class ChatFormat {
     /** Whether a Markdown text holds a fenced code block. */
     static boolean holdsCodeBlock(String markdown) {
         return markdown != null && FENCE.matcher(markdown).find();
+    }
+
+    /**
+     * The Markdown a message's card renders and its search reads for a content: a text's own, a secret's label as
+     * plain text, never its value; null for a secret without a label and for no content.
+     */
+    static String shownMarkdown(ChatContent content) {
+        return switch (content) {
+            case ChatContent.Text text -> text.markdown();
+            case ChatContent.Secret secret -> secret.label().isBlank() ? null : plainMarkdown(secret.label());
+            case null -> null;
+        };
+    }
+
+    /**
+     * A plain text as Markdown that shows it as it is, on one line: every line break a space, the spaces at its ends
+     * gone, which would make an indented line code, and every ASCII punctuation mark escaped, so that none starts a
+     * heading, a list, a quote or a code span, nor marks emphasis or a link.
+     */
+    static String plainMarkdown(String text) {
+        String line = LINE_BREAK.matcher(text).replaceAll(" ").strip();
+        StringBuilder markdown = new StringBuilder(line.length() + 8);
+        for (int i = 0; i < line.length(); i++) {
+            char c = line.charAt(i);
+            if (c < 128 && PUNCTUATION.indexOf(c) >= 0) {
+                markdown.append('\\');
+            }
+            markdown.append(c);
+        }
+        return markdown.toString();
     }
 
     // --- Sizes, speeds and durations ---------------------------------------------------------------------------------
