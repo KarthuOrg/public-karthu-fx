@@ -40,7 +40,7 @@ final class SecretReveals {
             hide(message);
             return;
         }
-        hidings.put(message, view.clock().after(view.shownSecretShowTime(), () -> hide(message)));
+        hidings.put(message, view.clock().after(view.effectiveSecretShowTime(), () -> hide(message)));
         revealed.add(message);
     }
 

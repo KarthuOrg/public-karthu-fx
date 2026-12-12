@@ -92,6 +92,14 @@ final class SecretClipboard {
     }
 
     /**
+     * The whole seconds until the clipboard is cleared of a message's secret, which its card counts down: at least one
+     * while the secret waits on the clipboard, else none.
+     */
+    int secondsLeft(ChatMessage message) {
+        return message != null && copied.get() == message ? secondsLeft.get() : 0;
+    }
+
+    /**
      * Puts the secret of a message on the clipboard with its marks and starts the time until the clearing anew; nothing
      * for a message that is no secret or is deleted.
      */
@@ -108,7 +116,7 @@ final class SecretClipboard {
         stopTimers();
         view.clipboard().setContent(content);
         value = secret.value();
-        Duration time = view.shownSecretClipboardTime();
+        Duration time = view.effectiveSecretClipboardTime();
         secondsLeft.set((int) Math.max(1, (time.toMillis() + 999) / 1000));
         copied.set(message);
         cancelClearing = view.clock().after(time, this::clearIfHeld);

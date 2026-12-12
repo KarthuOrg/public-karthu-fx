@@ -309,8 +309,8 @@ public final class ChatTexts {
     private final StringProperty newRoomTitleText = new SimpleStringProperty(this, "newRoomTitleText", "New room");
     private final StringProperty invitePersonsText = new SimpleStringProperty(this, "invitePersonsText", "Invite");
     private final StringProperty createRoomText = new SimpleStringProperty(this, "createRoomText", "Create");
-    private final StringProperty showSecretText = new SimpleStringProperty(this, "showSecretText", "Show");
-    private final StringProperty hideSecretText = new SimpleStringProperty(this, "hideSecretText", "Hide");
+    private final StringProperty showSecretButtonText = new SimpleStringProperty(this, "showSecretButtonText", "Show");
+    private final StringProperty hideSecretButtonText = new SimpleStringProperty(this, "hideSecretButtonText", "Hide");
     private final StringProperty hiddenSecretText =
             new SimpleStringProperty(this, "hiddenSecretText", "Secret, hidden");
     private final StringProperty hiddenLabelledSecretText =
@@ -323,10 +323,10 @@ public final class ChatTexts {
             new SimpleStringProperty(this, "secretLabelPromptText", "Label (optional)");
     private final StringProperty secretPromptText =
             new SimpleStringProperty(this, "secretPromptText", "Write a secret for {0}");
-    private final StringProperty showSecretValueText =
-            new SimpleStringProperty(this, "showSecretValueText", "Show the secret");
-    private final StringProperty hideSecretValueText =
-            new SimpleStringProperty(this, "hideSecretValueText", "Hide the secret");
+    private final StringProperty showSecretEyeText =
+            new SimpleStringProperty(this, "showSecretEyeText", "Show the secret");
+    private final StringProperty hideSecretEyeText =
+            new SimpleStringProperty(this, "hideSecretEyeText", "Hide the secret");
     private final StringProperty trimSecretText = new SimpleStringProperty(this, "trimSecretText", "Trim spaces");
     private final StringProperty trimSecretHintText =
             new SimpleStringProperty(this, "trimSecretHintText",
@@ -5362,8 +5362,8 @@ public final class ChatTexts {
      * @return the property of the text
      * @since 1.1.0-RC3
      */
-    public StringProperty showSecretTextProperty() {
-        return showSecretText;
+    public StringProperty showSecretButtonTextProperty() {
+        return showSecretButtonText;
     }
 
     /**
@@ -5372,8 +5372,8 @@ public final class ChatTexts {
      * @return the text
      * @since 1.1.0-RC3
      */
-    public String getShowSecretText() {
-        return showSecretText.get();
+    public String getShowSecretButtonText() {
+        return showSecretButtonText.get();
     }
 
     /**
@@ -5382,8 +5382,8 @@ public final class ChatTexts {
      * @param text the text
      * @since 1.1.0-RC3
      */
-    public void setShowSecretText(String text) {
-        showSecretText.set(text);
+    public void setShowSecretButtonText(String text) {
+        showSecretButtonText.set(text);
     }
 
     /**
@@ -5392,8 +5392,8 @@ public final class ChatTexts {
      * @return the property of the text
      * @since 1.1.0-RC3
      */
-    public StringProperty hideSecretTextProperty() {
-        return hideSecretText;
+    public StringProperty hideSecretButtonTextProperty() {
+        return hideSecretButtonText;
     }
 
     /**
@@ -5402,8 +5402,8 @@ public final class ChatTexts {
      * @return the text
      * @since 1.1.0-RC3
      */
-    public String getHideSecretText() {
-        return hideSecretText.get();
+    public String getHideSecretButtonText() {
+        return hideSecretButtonText.get();
     }
 
     /**
@@ -5412,8 +5412,8 @@ public final class ChatTexts {
      * @param text the text
      * @since 1.1.0-RC3
      */
-    public void setHideSecretText(String text) {
-        hideSecretText.set(text);
+    public void setHideSecretButtonText(String text) {
+        hideSecretButtonText.set(text);
     }
 
     /**
@@ -5639,8 +5639,8 @@ public final class ChatTexts {
      * @return the property of the text
      * @since 1.1.0-RC3
      */
-    public StringProperty showSecretValueTextProperty() {
-        return showSecretValueText;
+    public StringProperty showSecretEyeTextProperty() {
+        return showSecretEyeText;
     }
 
     /**
@@ -5649,8 +5649,8 @@ public final class ChatTexts {
      * @return the text
      * @since 1.1.0-RC3
      */
-    public String getShowSecretValueText() {
-        return showSecretValueText.get();
+    public String getShowSecretEyeText() {
+        return showSecretEyeText.get();
     }
 
     /**
@@ -5659,8 +5659,8 @@ public final class ChatTexts {
      * @param text the text
      * @since 1.1.0-RC3
      */
-    public void setShowSecretValueText(String text) {
-        showSecretValueText.set(text);
+    public void setShowSecretEyeText(String text) {
+        showSecretEyeText.set(text);
     }
 
     /**
@@ -5670,8 +5670,8 @@ public final class ChatTexts {
      * @return the property of the text
      * @since 1.1.0-RC3
      */
-    public StringProperty hideSecretValueTextProperty() {
-        return hideSecretValueText;
+    public StringProperty hideSecretEyeTextProperty() {
+        return hideSecretEyeText;
     }
 
     /**
@@ -5680,8 +5680,8 @@ public final class ChatTexts {
      * @return the text
      * @since 1.1.0-RC3
      */
-    public String getHideSecretValueText() {
-        return hideSecretValueText.get();
+    public String getHideSecretEyeText() {
+        return hideSecretEyeText.get();
     }
 
     /**
@@ -5690,8 +5690,8 @@ public final class ChatTexts {
      * @param text the text
      * @since 1.1.0-RC3
      */
-    public void setHideSecretValueText(String text) {
-        hideSecretValueText.set(text);
+    public void setHideSecretEyeText(String text) {
+        hideSecretEyeText.set(text);
     }
 
     /**

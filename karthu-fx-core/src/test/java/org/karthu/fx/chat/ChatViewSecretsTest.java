@@ -237,7 +237,7 @@ class ChatViewSecretsTest {
         ChatTexts texts = host.model.getTexts();
         texts.setHiddenLabelledSecretText("Geheimnis {0}, verdeckt");
         texts.setHiddenSecretText("Geheimnis, verdeckt");
-        texts.setShowSecretText("Zeigen");
+        texts.setShowSecretButtonText("Zeigen");
         relayOut(view);
         assertEquals("Geheimnis WLAN Zuhause, verdeckt", stars(secretCards(view).get(0)).getAccessibleText());
         assertEquals("Geheimnis, verdeckt", stars(secretCards(view).get(1)).getAccessibleText());

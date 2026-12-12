@@ -28,14 +28,14 @@ import java.util.concurrent.CompletionStage;
  * view's command and closed by Escape or its close button.
  *
  * <p>It searches the loaded messages' texts as their cards show them, without the Markdown's marks
- * ({@link SearchTexts}), a secret's label but never its value, and the names of their files, by the rule of a Markdown view's search: the search as one
- * piece, case and accents ignored. A deleted message and one the device cannot read have nothing to find. The hits
- * are numbered from the newest: the last match of the newest message first, as a conversation is read from the
- * bottom; in a message its text's matches from the last, then its file name's. Enter goes to the next older hit,
- * Shift+Enter to the next newer one, and the counter says where the reader is, <i>3 of 12</i>. The card of the
- * current hit marks it, in its text with its Markdown view's search, in its file's name with the pseudo-class
- * {@code :search-current}; no other card marks anything. The hits follow the room's messages: older ones the host
- * puts in front add theirs at the end, a deleted message takes its own away.
+ * ({@link SearchTexts}), a secret's label but never its value, and the names of their files, by the rule of a Markdown
+ * view's search: the search as one piece, case and accents ignored. A deleted message and one the device cannot read
+ * have nothing to find. The hits are numbered from the newest: the last match of the newest message first, as a
+ * conversation is read from the bottom; in a message its text's matches from the last, then its file name's. Enter goes
+ * to the next older hit, Shift+Enter to the next newer one, and the counter says where the reader is, <i>3 of 12</i>.
+ * The card of the current hit marks it, in its text with its Markdown view's search, in its file's name with the
+ * pseudo-class {@code :search-current}; no other card marks anything. The hits follow the room's messages: older ones
+ * the host puts in front add theirs at the end, a deleted message takes its own away.
  *
  * <p><b>Older messages.</b> At the oldest loaded hit, and when the loaded messages hold none, while the room has older
  * messages and the view a handler to load them, the button <i>Search older messages</i> (and Enter) searches on: it

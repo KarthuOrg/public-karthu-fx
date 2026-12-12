@@ -283,9 +283,9 @@ class ChatViewSecretInputTest {
     }
 
     @Test
-    @DisplayName("each room keeps its secret's draft in memory, mode, label, value and switch, and shows it masked again;"
-            + " a failed send keeps it with the reason, a sent secret clears it and the input goes back to Text, the"
-            + " text kept")
+    @DisplayName("each room keeps its secret's draft in memory, mode, label, value and switch, and shows it masked"
+            + " again; a failed send keeps it with the reason, a sent secret clears it and the input goes back to Text,"
+            + " the text kept")
     void drafts() {
         ChatTestHost host = new ChatTestHost();
         ChatRoom anna = host.direct(host.anna);

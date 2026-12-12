@@ -1274,14 +1274,14 @@ public class ChatView extends StackPane {
     }
 
     /** The show time the view keeps to: the property's, or its default where a binding gives no time above zero. */
-    Duration shownSecretShowTime() {
+    Duration effectiveSecretShowTime() {
         return SecretTime.orDefault(secretShowTime.get(), SECRET_SHOW_TIME);
     }
 
     /**
      * The clipboard time the view keeps to: the property's, or its default where a binding gives no time above zero.
      */
-    Duration shownSecretClipboardTime() {
+    Duration effectiveSecretClipboardTime() {
         return SecretTime.orDefault(secretClipboardTime.get(), SECRET_CLIPBOARD_TIME);
     }
 

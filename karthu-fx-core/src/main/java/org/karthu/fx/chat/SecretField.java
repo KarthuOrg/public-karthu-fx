@@ -63,10 +63,6 @@ final class SecretField extends TextArea {
         return masked.get();
     }
 
-    void setMasked(boolean masked) {
-        this.masked.set(masked);
-    }
-
     /** The value, as typed. */
     String getValue() {
         return value;

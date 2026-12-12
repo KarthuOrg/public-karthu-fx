@@ -586,19 +586,19 @@ dependency.
   the layout of the list's folders (`ChatLayout`), the reader's storage use and limit, and the texts
   (`ChatTexts`). A room holds its members, the messages the host has loaded (`ChatMessage`, oldest
   first, and `hasOlder` while there are more), each with its content (`ChatContent`: a `Text` of
-  Markdown or a `Secret`, none while the device cannot read it), the files the reader sends (`uploads`), the files
-  another device uploads (`arrivingFiles`), every file of the room (`files`), the lines of its
-  history (`lines`), its notice (`notice`) and mark (`mark`), its member lines and actions for its
-  settings (`memberLines`, `roomActions`), its actions in the list's context menu (`listActions`),
-  and the unread count, which counts the messages by others that were not deleted and what the
-  host counts besides them, such as an invitation, which it states in `unreadBesidesMessages`.
-  What the components offer of their own reaches the application through their `onX` handlers;
-  what the application offers room by room it puts into the model as `ChatAction`s, in the notice,
-  the member lines and the room's actions. A file (`ChatFile`) carries the state
-  of its transfer (`ChatTransfer`: waiting, moving, waiting for the connection, done, cancelled or
-  failed) and where this device saved it (`savedTo`); an arriving file (`ChatArrivingFile`) its
-  sender, its size, when its upload was announced and the bytes arrived so far (`bytesArrived`), but
-  no name and no type.
+  Markdown or a `Secret`, none while the device cannot read it), the files the reader sends
+  (`uploads`), the files another device uploads (`arrivingFiles`), every file of the room (`files`),
+  the lines of its history (`lines`), its notice (`notice`) and mark (`mark`), its member lines and
+  actions for its settings (`memberLines`, `roomActions`), its actions in the list's context menu
+  (`listActions`), and the unread count, which counts the messages by others that were not deleted
+  and what the host counts besides them, such as an invitation, which it states in
+  `unreadBesidesMessages`. What the components offer of their own reaches the application through
+  their `onX` handlers; what the application offers room by room it puts into the model as
+  `ChatAction`s, in the notice, the member lines and the room's actions. A file (`ChatFile`) carries
+  the state of its transfer (`ChatTransfer`: waiting, moving, waiting for the connection, done,
+  cancelled or failed) and where this device saved it (`savedTo`); an arriving file
+  (`ChatArrivingFile`) its sender, its size, when its upload was announced and the bytes arrived so
+  far (`bytesArrived`), but no name and no type.
 - **Who writes what.** The host creates the model objects, one per person, room, message and file,
   and sets their properties from its backend, on the JavaFX Application Thread only. The components
   write three properties of the model and two of a room: the list the open room (`openRoom`), which
@@ -788,16 +788,16 @@ dependency.
   room's `saveMode` and `saveFolder`, its *Cancel* leaves them as they were.
 - **Secrets.** A message whose content is a `ChatContent.Secret`, such as a password or a token,
   shows its label as plain text on one line, selectable as a text is, then exactly eight stars,
-  whatever the value's length and lines, *Show* with the eye, and a copy button. *Show* puts the value in the
-  stars' place, in a monospaced box that keeps its line breaks and indentation, scrolls beyond
-  about 15 lines and cannot be selected, and says *Hide*. The value hides again after the view's
-  `secretShowTime` (10 seconds unless set), at a second click and when another room opens; the
-  times run on the view's clock, on the JavaFX Application Thread. A screen reader hears the label
-  and that the secret is hidden (*Secret WLAN Zuhause, hidden*), never the value. The search finds
-  a secret by its label, never by its value, and the context menu offers *Copy secret* in place of
-  *Copy text*. The view takes any `secretShowTime` and `secretClipboardTime` above zero and refuses
-  the others; the host bounds them, such as by settings of its own. The reader's own secret looks
-  the same, and deleting goes as for any message.
+  whatever the value's length and lines, *Show* with the eye, and a copy button. *Show* puts the
+  value in the stars' place, in a monospaced box that keeps its line breaks and indentation, scrolls
+  beyond about 15 lines and cannot be selected, and says *Hide*. The value hides again after the
+  view's `secretShowTime` (10 seconds unless set), at a second click and when another room opens;
+  the times run on the view's clock, on the JavaFX Application Thread. A screen reader hears the
+  label and that the secret is hidden (*Secret WLAN Zuhause, hidden*), never the value. The search
+  finds a secret by its label, never by its value, and the context menu offers *Copy secret* in
+  place of *Copy text*. The view takes any `secretShowTime` and `secretClipboardTime` above zero and
+  refuses the others; the host bounds them, such as by settings of its own. The reader's own secret
+  looks the same, and deleting goes as for any message.
 - **The clipboard of secrets.** The copy button and *Copy secret* put the value on the clipboard as
   plain text, beside the marks password managers set to keep it out of the clipboard histories: for
   Windows `ExcludeClipboardContentFromMonitorProcessing`, `CanIncludeInClipboardHistory` and
@@ -812,25 +812,25 @@ dependency.
   chat puts the value on the clipboard. A clearing the view does not live to do, when the
   application ends otherwise than by closing the window, leaves the value there.
 - **Deleting and copying.** Every card has a context menu with *Copy text*, which copies the
-  message's Markdown, but for a secret. With `onDelete` set, the reader's own messages that are not deleted offer
-  *Delete* there and a trash beside the bubble; both ask *Delete this message for everyone?*, with
-  *Cancel* the default so that Enter never deletes, and hand the message to `onDelete` once the
-  reader confirms. The host deletes it in its backend and sets its `deletedAt`, which turns the card
-  into its placeholder.
+  message's Markdown, but for a secret. With `onDelete` set, the reader's own messages that are not
+  deleted offer *Delete* there and a trash beside the bubble; both ask *Delete this message for
+  everyone?*, with *Cancel* the default so that Enter never deletes, and hand the message to
+  `onDelete` once the reader confirms. The host deletes it in its backend and sets its `deletedAt`,
+  which turns the card into its placeholder.
 - **Search and the tabs.** `registerCommands(registry, group, idPrefix)` adds the view's commands to
   the application's `CommandRegistry`, in a context of the view's own: *Search in conversation* on
   Ctrl+F, *Show Chat tab* on Ctrl+Shift+1 and *Show Files tab* on Ctrl+Shift+2. The keys the view
   handles itself follow as fixed commands, which the keys dialog shows: *Send* on Enter and *New
   line* on Shift+Enter in a context of the input, *Open context menu* on Shift+F10, and *Older
   match*, *Newer match* and *Close the search* on Enter, Shift+Enter and Escape in a context of the
-  search's bar. Ctrl+F opens a
-  search above the messages that finds the loaded messages' texts as their cards show them, a
-  secret's label but never its value, and their files' names, as a Markdown view's search does: the search as one piece, case and accents ignored.
-  The hits come newest first, with a counter (*3 of 12*): Enter goes to the next older hit,
-  Shift+Enter to the next newer one. At the oldest loaded hit, or without a hit, while the room
-  `hasOlder`, *Search older messages* loads older pages through `onLoadOlder` until one brings a
-  hit. Escape closes the search, and so does another room. On the tab *Files* Ctrl+F puts the focus
-  into the files' search field. Without a registry the view has no keys of its own.
+  search's bar. Ctrl+F opens a search above the messages that finds the loaded messages' texts as
+  their cards show them, a secret's label but never its value, and their files' names, as a Markdown
+  view's search does: the search as one piece, case and accents ignored. The hits come newest first,
+  with a counter (*3 of 12*): Enter goes to the next older hit, Shift+Enter to the next newer one.
+  At the oldest loaded hit, or without a hit, while the room `hasOlder`, *Search older messages*
+  loads older pages through `onLoadOlder` until one brings a hit. Escape closes the search, and so
+  does another room. On the tab *Files* Ctrl+F puts the focus into the files' search field. Without
+  a registry the view has no keys of its own.
 - **The tab Files.** The tabs *Chat* and *Files* in the header switch between the conversation with
   the input and a table of the room's `files`: the name with the type's icon, who shared it, when,
   the size, and the state or *Save*, as the file's card in the conversation shows it and through the
@@ -839,9 +839,9 @@ dependency.
   model knows the reader's `storageUsed` and `storageLimit`, a line under the table says *9.8 GB of
   50 GB used*. Every room opens on *Chat*; the input keeps its text while *Files* hides it.
 - **Handlers.** A handler not set leaves its action off: its button does not show, or is disabled.
-  The stages of `onSend`, `onSendSecret` and `onLoadOlder` may complete on any thread; the view takes their outcome
-  onto the JavaFX Application Thread, and a handler that throws or returns no stage counts as
-  failed.
+  The stages of `onSend`, `onSendSecret` and `onLoadOlder` may complete on any thread; the view
+  takes their outcome onto the JavaFX Application Thread, and a handler that throws or returns no
+  stage counts as failed.
 
   | Handler | Type | Called when |
   |---|---|---|

@@ -16,8 +16,6 @@ import javafx.scene.control.Button;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
 import javafx.scene.control.TextArea;
-import javafx.scene.control.TextField;
-import javafx.scene.control.TextFormatter;
 import javafx.scene.control.ToggleButton;
 import javafx.scene.control.ToggleGroup;
 import javafx.scene.control.Tooltip;
@@ -27,11 +25,11 @@ import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
-import org.karthu.fx.components.ToggleSwitch;
 import org.karthu.fx.font.MonospaceFont;
 import org.kordamp.ikonli.bootstrapicons.BootstrapIcons;
 import org.kordamp.ikonli.javafx.FontIcon;
 
+import java.util.EnumMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -51,8 +49,8 @@ import java.util.regex.Pattern;
  * <i>Text</i> / <i>Code</i> / <i>Secret</i>, the choice of the code's language while the switch is on <i>Code</i>, the
  * trim switch while it is on <i>Secret</i>, the hint that tells the keys and the send button.
  *
- * <p>In <i>Secret</i>, offered while the view's {@code onSendSecret} is set, the secret's label, one line, and its
- * value in a {@link SecretField}, masked, with the eye beside it, take the text area's place; Enter sends from both,
+ * <p>In <i>Secret</i>, offered while the view's {@code onSendSecret} is set, a {@link SecretInput}, the secret's label,
+ * one line, and its value, masked, with the eye beside it, takes the text area's place; Enter sends from both,
  * the label without the spaces at its ends, the value as typed or, with the trim switch on, without the whitespace at
  * its ends. A sent secret leaves the input on <i>Text</i>, the text area's text kept.
  *
@@ -75,8 +73,8 @@ final class ChatInput extends VBox {
     private static final Pattern BACKTICKS = Pattern.compile("`+");
     /** The fewest backticks of a fence. */
     private static final int FENCE_LENGTH = 3;
-    /** The rows of text the input shows; a longer text scrolls inside it. */
-    private static final int ROWS = 3;
+    /** The rows of text the input shows, also of a secret's value; a longer text scrolls inside it. */
+    static final int ROWS = 3;
     /** How far the send button's cursor icon is turned, so that it points ahead as a paper plane. */
     private static final double PLANE_ANGLE = 45;
     private static final PseudoClass CODE = PseudoClass.getPseudoClass("code");
@@ -93,14 +91,11 @@ final class ChatInput extends VBox {
     private final ToggleButton textMode = new ToggleButton();
     private final ToggleButton codeMode = new ToggleButton();
     private final ToggleButton secretMode = new ToggleButton();
-    /** The secret's label, one line. */
-    private final TextField label = new TextField();
-    /** The secret's value, masked. */
-    private final SecretField value = new SecretField();
-    /** The eye, which shows the value's plain text while it is chosen. */
-    private final ToggleButton eye = new ToggleButton();
-    /** Whether a secret loses the whitespace at its start and its end on sending. */
-    private final ToggleSwitch trim = new ToggleSwitch();
+    /** The switch's button of each mode. */
+    private final Map<Mode, ToggleButton> modeButtons = new EnumMap<>(Map.of(Mode.TEXT, textMode, Mode.CODE, codeMode,
+            Mode.SECRET, secretMode));
+    /** The secret's label, value, eye and trim switch, in the text area's place in <i>Secret</i>. */
+    private final SecretInput secretInput;
     private final ComboBox<String> language = new ComboBox<>();
     private final Label hint = new Label();
     private final Button sendButton = new Button();
@@ -134,7 +129,11 @@ final class ChatInput extends VBox {
         text.textProperty().addListener((observable, before, now) -> failure.set(null));
         text.visibleProperty().bind(secretMode.selectedProperty().not());
         text.managedProperty().bind(text.visibleProperty());
-        getChildren().addAll(text, secretFields(), status(), tools());
+        secretInput = new SecretInput(texts, roomTitle, this::keyPressed, () -> failure.set(null));
+        secretInput.visibleProperty().bind(secretMode.selectedProperty());
+        secretInput.managedProperty().bind(secretInput.visibleProperty());
+        secretInput.disableProperty().bind(off);
+        getChildren().addAll(text, secretInput, status(), tools());
         text.promptTextProperty().bind(Bindings.createStringBinding(this::prompt, roomTitle,
                 codeMode.selectedProperty(), language.valueProperty(), texts.textPromptTextProperty(),
                 texts.codePromptTextProperty()));
@@ -153,8 +152,8 @@ final class ChatInput extends VBox {
      */
     void show(ChatRoom room) {
         if (shown != null) {
-            drafts.put(shown, new Draft(text.getText(), mode(), new ChatContent.Secret(label.getText(),
-                    value.getValue()), trim.isSelected(), sending.get(), failure.get()));
+            drafts.put(shown, new Draft(text.getText(), mode(), secretInput.typed(), secretInput.isTrimmed(),
+                    sending.get(), failure.get()));
         }
         shown = room;
         Draft draft = room == null ? null : drafts.remove(room);
@@ -162,12 +161,9 @@ final class ChatInput extends VBox {
         try {
             Draft restored = draft != null ? draft : Draft.EMPTY;
             text.setText(restored.text());
-            label.setText(restored.secret().label());
-            value.setValue(restored.secret().value());
-            trim.setSelected(restored.trim());
-            eye.setSelected(false);
-            boolean secret = restored.mode() == Mode.SECRET && view.getOnSendSecret() != null;
-            (secret ? secretMode : restored.mode() == Mode.CODE ? codeMode : textMode).setSelected(true);
+            secretInput.set(restored.secret(), restored.trim());
+            boolean offered = restored.mode() != Mode.SECRET || view.getOnSendSecret() != null;
+            modeButtons.get(offered ? restored.mode() : Mode.TEXT).setSelected(true);
             sending.set(restored.sending());
             failure.set(restored.failure());
         } finally {
@@ -189,68 +185,12 @@ final class ChatInput extends VBox {
      * @return whether it could take it: not while the input is hidden or disabled
      */
     boolean focusText() {
-        TextArea field = secretMode.isSelected() ? value : text;
+        TextArea field = secretMode.isSelected() ? secretInput.valueField() : text;
         if (!isVisible() || field.isDisabled()) {
             return false;
         }
         field.requestFocus();
         return true;
-    }
-
-    /**
-     * The secret's fields, shown in <i>Secret</i> in the text area's place: the label, a line that keeps no line break,
-     * and the masked value beside the eye. Enter sends from both, Shift+Enter makes a new line in the value.
-     */
-    private VBox secretFields() {
-        label.getStyleClass().add("chat-secret-label");
-        label.setTextFormatter(new TextFormatter<String>(change -> {
-            // A label has one line: a line break of any kind becomes a space.
-            change.setText(ChatFormat.replaceLineBreaks(change.getText(), " "));
-            return change;
-        }));
-        label.promptTextProperty().bind(texts.secretLabelPromptTextProperty());
-        label.accessibleTextProperty().bind(texts.secretLabelPromptTextProperty());
-        label.addEventFilter(KeyEvent.KEY_PRESSED, this::keyPressed);
-        label.textProperty().addListener((observable, before, now) -> failure.set(null));
-        // The font of code, as the card shows the value: the family only, the size the theme's.
-        value.setStyle(MonospaceFont.style());
-        value.setWrapText(true);
-        value.setPrefRowCount(ROWS);
-        value.addEventFilter(KeyEvent.KEY_PRESSED, this::keyPressed);
-        value.revisionProperty().addListener((observable, before, now) -> failure.set(null));
-        ObservableValue<String> valuePrompt = Bindings.createStringBinding(
-                () -> ChatFormat.fill(texts.getSecretPromptText(), roomTitle.get()), roomTitle,
-                texts.secretPromptTextProperty());
-        value.promptTextProperty().bind(valuePrompt);
-        value.accessibleTextProperty().bind(valuePrompt);
-        value.maskedProperty().bind(eye.selectedProperty().not());
-        HBox.setHgrow(value, Priority.ALWAYS);
-        FontIcon eyeIcon = FontIcon.of(BootstrapIcons.EYE);
-        eye.setGraphic(eyeIcon);
-        eye.getStyleClass().addAll("icon-button", "chat-secret-eye");
-        eye.setFocusTraversable(false);
-        ObservableValue<String> eyeText = Bindings.createStringBinding(() -> eye.isSelected()
-                        ? texts.getHideSecretValueText() : texts.getShowSecretValueText(), eye.selectedProperty(),
-                texts.showSecretValueTextProperty(), texts.hideSecretValueTextProperty());
-        Tooltip eyeTooltip = new Tooltip();
-        eyeTooltip.textProperty().bind(eyeText);
-        eye.setTooltip(eyeTooltip);
-        eye.accessibleTextProperty().bind(eyeText);
-        eye.selectedProperty().addListener((observable, before, now) -> {
-            eyeIcon.setIconCode(now ? BootstrapIcons.EYE_SLASH : BootstrapIcons.EYE);
-            if (!restoring) {
-                value.requestFocus();
-            }
-        });
-        HBox valueRow = new HBox(value, eye);
-        valueRow.getStyleClass().add("chat-secret-value-row");
-        valueRow.setAlignment(Pos.TOP_LEFT);
-        VBox fields = new VBox(label, valueRow);
-        fields.getStyleClass().add("chat-secret-input");
-        fields.visibleProperty().bind(secretMode.selectedProperty());
-        fields.managedProperty().bind(fields.visibleProperty());
-        fields.disableProperty().bind(off);
-        return fields;
     }
 
     /** The line under the text: <i>Sending ...</i> while the stage runs, why the text was not sent after a failure. */
@@ -294,32 +234,14 @@ final class ChatInput extends VBox {
         hint.setMinWidth(0);
         Region grow = new Region();
         HBox.setHgrow(grow, Priority.ALWAYS);
-        HBox tools = new HBox(modeSwitch(), language, trimSwitch(), hint, paperclip(), grow, sendButton());
+        HBox trimSwitch = secretInput.trimSwitch();
+        trimSwitch.visibleProperty().bind(secretMode.selectedProperty());
+        trimSwitch.managedProperty().bind(trimSwitch.visibleProperty());
+        HBox tools = new HBox(modeSwitch(), language, trimSwitch, hint, paperclip(), grow, sendButton());
         tools.getStyleClass().add("chat-input-tools");
         tools.setAlignment(Pos.CENTER_LEFT);
         tools.disableProperty().bind(off);
         return tools;
-    }
-
-    /**
-     * The trim switch, shown in <i>Secret</i> where <i>Code</i> shows the language: whether the secret's value loses
-     * the spaces and line breaks at its start and its end on sending, off for every new secret.
-     */
-    private HBox trimSwitch() {
-        Label trimLabel = new Label();
-        trimLabel.textProperty().bind(texts.trimSecretTextProperty());
-        trimLabel.setLabelFor(trim);
-        trimLabel.setOnMouseClicked(event -> trim.setSelected(!trim.isSelected()));
-        trim.accessibleTextProperty().bind(texts.trimSecretTextProperty());
-        HBox trimSwitch = new HBox(trim, trimLabel);
-        trimSwitch.getStyleClass().add("chat-secret-trim");
-        trimSwitch.setAlignment(Pos.CENTER_LEFT);
-        Tooltip tooltip = new Tooltip();
-        tooltip.textProperty().bind(texts.trimSecretHintTextProperty());
-        Tooltip.install(trimSwitch, tooltip);
-        trimSwitch.visibleProperty().bind(secretMode.selectedProperty());
-        trimSwitch.managedProperty().bind(trimSwitch.visibleProperty());
-        return trimSwitch;
     }
 
     /**
@@ -368,10 +290,10 @@ final class ChatInput extends VBox {
         plane.setRotate(PLANE_ANGLE);
         plane.getStyleClass().add("chat-send-icon");
         sendButton.disableProperty().bind(Bindings.createBooleanBinding(() -> secretMode.isSelected()
-                        ? view.getOnSendSecret() == null || secretValue().isEmpty()
+                        ? view.getOnSendSecret() == null || secretInput.emptyProperty().get()
                         : view.getOnSend() == null || trimmed(text.getText()).isEmpty(),
                 secretMode.selectedProperty(), view.onSendSecretProperty(), view.onSendProperty(),
-                text.textProperty(), value.revisionProperty(), trim.selectedProperty()));
+                text.textProperty(), secretInput.emptyProperty()));
         sendButton.setOnAction(event -> send());
         return sendButton;
     }
@@ -408,18 +330,18 @@ final class ChatInput extends VBox {
         // The family only: the text keeps the size the theme gives it.
         text.setStyle(code ? MonospaceFont.style() : "");
         if (!restoring) {
-            (secret ? label : text).requestFocus();
+            (secret ? secretInput.labelField() : text).requestFocus();
         }
     }
 
     /** The mode the switch is on. */
     private Mode mode() {
-        return secretMode.isSelected() ? Mode.SECRET : codeMode.isSelected() ? Mode.CODE : Mode.TEXT;
-    }
-
-    /** The secret's value as it goes: without the whitespace at its start and its end while the trim switch is on. */
-    private String secretValue() {
-        return trim.isSelected() ? value.getValue().strip() : value.getValue();
+        for (Map.Entry<Mode, ToggleButton> button : modeButtons.entrySet()) {
+            if (button.getValue().isSelected()) {
+                return button.getKey();
+            }
+        }
+        return Mode.TEXT;
     }
 
     /** Keeps a language chosen: the first of the view's languages when the chosen one is not among them, or none. */
@@ -462,8 +384,9 @@ final class ChatInput extends VBox {
         if (sending.get() || !view.maySend().get() || handler == null || room == null || written.isEmpty()) {
             return;
         }
-        String markdown = codeMode.isSelected() ? fenced(written, language.getValue()) : written;
-        hand(room, false, () -> Objects.requireNonNull(handler.apply(room, markdown), "onSend returned no stage"));
+        Mode mode = mode();
+        String markdown = mode == Mode.CODE ? fenced(written, language.getValue()) : written;
+        hand(room, mode, () -> Objects.requireNonNull(handler.apply(room, markdown), "onSend returned no stage"));
     }
 
     /**
@@ -474,20 +397,19 @@ final class ChatInput extends VBox {
     private void sendSecret() {
         BiFunction<ChatRoom, ChatContent.Secret, CompletionStage<?>> handler = view.getOnSendSecret();
         ChatRoom room = shown;
-        String written = secretValue();
-        if (sending.get() || !view.maySend().get() || handler == null || room == null || written.isEmpty()) {
+        ChatContent.Secret secret = secretInput.toSend();
+        if (sending.get() || !view.maySend().get() || handler == null || room == null || secret.value().isEmpty()) {
             return;
         }
-        ChatContent.Secret secret = new ChatContent.Secret(label.getText().strip(), written);
-        hand(room, true,
+        hand(room, Mode.SECRET,
                 () -> Objects.requireNonNull(handler.apply(room, secret), "onSendSecret returned no stage"));
     }
 
     /**
-     * Hands what the input sends to the host: says <i>Sending ...</i>, shows the newest message, where the reader's
-     * will arrive, and takes the stage's outcome; a handler that throws, or returns no stage, fails the send.
+     * Hands what the input sends in a mode to the host: says <i>Sending ...</i>, shows the newest message, where the
+     * reader's will arrive, and takes the stage's outcome; a handler that throws, or returns no stage, fails the send.
      */
-    private void hand(ChatRoom room, boolean secret, Supplier<CompletionStage<?>> handler) {
+    private void hand(ChatRoom room, Mode sent, Supplier<CompletionStage<?>> handler) {
         failure.set(null);
         sending.set(true);
         view.followNewestAgain();
@@ -495,10 +417,10 @@ final class ChatInput extends VBox {
         try {
             stage = handler.get();
         } catch (RuntimeException thrown) {
-            done(room, secret, thrown);
+            done(room, sent, thrown);
             return;
         }
-        stage.whenComplete((result, thrown) -> ChatFx.onFxThread(() -> done(room, secret, thrown)));
+        stage.whenComplete((result, thrown) -> ChatFx.onFxThread(() -> done(room, sent, thrown)));
     }
 
     /**
@@ -507,21 +429,18 @@ final class ChatInput extends VBox {
      * newest message in sight; after a failure what was sent and the reason; in the room's draft while another room is
      * shown.
      */
-    private void done(ChatRoom room, boolean secret, Throwable thrown) {
+    private void done(ChatRoom room, Mode sent, Throwable thrown) {
         if (room != shown) {
             Draft draft = drafts.get(room);
             if (draft != null) {
-                drafts.put(room, thrown != null ? draft.failed(reason(thrown)) : draft.sent(secret));
+                drafts.put(room, thrown != null ? draft.failed(reason(thrown)) : draft.sent(sent));
             }
             return;
         }
         sending.set(false);
         if (thrown == null) {
-            if (secret) {
-                label.clear();
-                value.setValue("");
-                trim.setSelected(false);
-                eye.setSelected(false);
+            if (sent == Mode.SECRET) {
+                secretInput.clear();
             } else {
                 text.clear();
             }
@@ -561,9 +480,9 @@ final class ChatInput extends VBox {
         /** The draft of a room the reader has not written in. */
         static final Draft EMPTY = new Draft("", Mode.TEXT, new ChatContent.Secret("", ""), false, false, null);
 
-        /** The draft after its text, or its secret, was sent: without it, on <i>Text</i>. */
-        Draft sent(boolean secretSent) {
-            return secretSent ? new Draft(text, Mode.TEXT, EMPTY.secret(), false, false, null)
+        /** The draft after what it held in a mode was sent, its text or its secret: without it, on <i>Text</i>. */
+        Draft sent(Mode sent) {
+            return sent == Mode.SECRET ? new Draft(text, Mode.TEXT, EMPTY.secret(), false, false, null)
                     : new Draft("", Mode.TEXT, secret, trim, false, null);
         }
 

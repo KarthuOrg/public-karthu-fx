@@ -81,8 +81,8 @@ final class SecretBox extends HBox {
         watch.list(view.secretReveals().revealed());
         watch.values(view.secretClipboard().copiedProperty(), view.secretClipboard().secondsLeftProperty(),
                 texts.secretClearedInTextProperty());
-        watch.values(texts.showSecretTextProperty(), texts.hideSecretTextProperty(), texts.hiddenSecretTextProperty(),
-                texts.hiddenLabelledSecretTextProperty());
+        watch.values(texts.showSecretButtonTextProperty(), texts.hideSecretButtonTextProperty(),
+                texts.hiddenSecretTextProperty(), texts.hiddenLabelledSecretTextProperty());
         showState();
     }
 
@@ -102,12 +102,11 @@ final class SecretBox extends HBox {
         value.setText(revealed ? secret.value() : null);
         stars.setVisible(!revealed);
         valueBox.setVisible(revealed);
-        show.setText(revealed ? texts.getHideSecretText() : texts.getShowSecretText());
+        show.setText(revealed ? texts.getHideSecretButtonText() : texts.getShowSecretButtonText());
         eye.setIconCode(revealed ? BootstrapIcons.EYE_SLASH : BootstrapIcons.EYE);
-        boolean counting = message != null && view.secretClipboard().copiedProperty().get() == message;
-        copyIcon.setIconCode(counting ? BootstrapIcons.CHECK2 : BootstrapIcons.CLIPBOARD);
-        copy.setText(counting ? ChatFormat.fill(texts.getSecretClearedInText(),
-                view.secretClipboard().secondsLeftProperty().get()) : null);
+        int secondsLeft = view.secretClipboard().secondsLeft(message);
+        copyIcon.setIconCode(secondsLeft > 0 ? BootstrapIcons.CHECK2 : BootstrapIcons.CLIPBOARD);
+        copy.setText(secondsLeft > 0 ? ChatFormat.fill(texts.getSecretClearedInText(), secondsLeft) : null);
         String label = secret == null ? "" : secret.label().strip();
         stars.setAccessibleText(label.isEmpty() ? texts.getHiddenSecretText()
                 : ChatFormat.fill(texts.getHiddenLabelledSecretText(), label));

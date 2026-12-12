@@ -1,10 +1,10 @@
 package org.karthu.fx.showcase.viewmodel;
 
+import org.karthu.fx.chat.ChatContent;
 import org.karthu.fx.chat.ChatFile;
 import org.karthu.fx.chat.ChatLayout;
 import org.karthu.fx.chat.ChatLayout.Folder;
 import org.karthu.fx.chat.ChatLine;
-import org.karthu.fx.chat.ChatContent;
 import org.karthu.fx.chat.ChatMessage;
 import org.karthu.fx.chat.ChatPerson;
 import org.karthu.fx.chat.ChatRoom;

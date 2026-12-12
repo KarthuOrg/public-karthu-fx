@@ -85,15 +85,7 @@ final class MessageActions {
             event.consume();
             return;
         }
-        List<MenuItem> entries = entries(message);
-        menu.getItems().setAll(entries);
-        if (entries.isEmpty()) {
-            // Nothing of the card's own, as for another's secret: a text opens its own menu, the rest no menu.
-            if (!inText(event.getTarget())) {
-                event.consume();
-            }
-            return;
-        }
+        menu.getItems().setAll(entries(message));
         if (event.isKeyboardTrigger()) {
             // At the card, not where JavaFX places a request from the keyboard: a quarter into the list, half down.
             event.consume();
@@ -151,16 +143,13 @@ final class MessageActions {
         }
         items.removeIf(item -> !(item instanceof SeparatorMenuItem)
                 && Objects.equals(item.getText(), text.getCopyMarkdownText()));
-        List<MenuItem> entries = entries(message);
-        if (entries.isEmpty() && !items.isEmpty() && items.getLast() instanceof SeparatorMenuItem) {
-            items.removeLast();
-        }
-        items.addAll(entries);
+        items.addAll(entries(message));
     }
 
     /**
-     * The entries for a message: <i>Copy text</i>, never for a secret, and <i>Delete</i> while the reader may delete
-     * it, set apart by a separator. Made anew for every opening, with the texts of the moment.
+     * The entries for a message, never none: <i>Copy text</i>, for a secret <i>Copy secret</i> in its place, and
+     * <i>Delete</i> while the reader may delete it, set apart by a separator. Made anew for every opening, with the
+     * texts of the moment.
      */
     private List<MenuItem> entries(ChatMessage message) {
         ChatTexts texts = view.texts();
@@ -180,9 +169,7 @@ final class MessageActions {
         if (view.canDelete(message)) {
             MenuItem delete = new MenuItem(texts.getDeleteMessageText());
             delete.setOnAction(event -> askDelete(message));
-            if (!entries.isEmpty()) {
-                entries.add(new SeparatorMenuItem());
-            }
+            entries.add(new SeparatorMenuItem());
             entries.add(delete);
         }
         return entries;
@@ -198,16 +185,6 @@ final class MessageActions {
             return text.markdown();
         }
         return null;
-    }
-
-    /** Whether a node lies in a card's text, a Markdown view, which opens its own context menu. */
-    private static boolean inText(EventTarget target) {
-        for (Node node = target instanceof Node start ? start : null; node != null; node = node.getParent()) {
-            if (node instanceof MarkdownView) {
-                return true;
-            }
-        }
-        return false;
     }
 
     /** The cell of the list around a node, null for none. */
