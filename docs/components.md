@@ -710,8 +710,8 @@ dependency.
   *Sending ...*; once it completes the input goes back to *Text* without the secret, its trim switch
   off; when it fails the secret stays and the input says why. Each room keeps its secret's draft,
   mode, label, value and switch, in memory only, and shows it masked again. Nothing of the view logs
-  the value, and `ChatContent.Secret.toString()` leaves it out; the stage's reason, which the input
-  shows, must not hold it either.
+  the value, and `ChatContent.Secret.toString()` leaves it and the label out, since a label says
+  what the secret is for; the stage's reason, which the input shows, must not hold the value either.
 - **Lines.** A room's `lines` (`ChatLine`, a time, a text and a note) are what happened in it
   besides the messages, in the host's words, such as *Anna invited Ben*: the view shows each
   between the messages by its time, after those sent at or before it, centred, with its time and

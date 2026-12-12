@@ -43,7 +43,8 @@ public sealed interface ChatContent {
      * shown as plain text on one line, and a value of one or more lines, which the card hides behind eight stars
      * whatever its length, and shows only for a while when the reader asks. The chat's search finds a secret by its
      * label, never by its value, and no selection and no <i>Copy text</i> holds the value. Its {@link #toString()}
-     * names the label only, so that the value reaches no log.
+     * names neither the label nor the value: a label says what the secret is for, such as a bank's name, so a content
+     * printed into a log or an exception's message gives away neither what the secret is for nor the secret.
      *
      * @param label what the secret is for, such as <i>WLAN Zuhause</i>; empty for none
      * @param value the secret's value, as written, of one or more lines
@@ -65,14 +66,14 @@ public sealed interface ChatContent {
         }
 
         /**
-         * Returns a text that names the secret by its label, without its value, for logs and tests.
+         * Returns a text that tells a secret and nothing of it, without its label and its value, for logs and tests.
          *
-         * @return the record's name and label
+         * @return {@code Secret[hidden]}
          * @since 1.1.0-RC3
          */
         @Override
         public String toString() {
-            return "Secret[label=" + label + "]";
+            return "Secret[hidden]";
         }
     }
 }

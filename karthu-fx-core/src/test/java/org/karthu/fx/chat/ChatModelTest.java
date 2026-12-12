@@ -210,6 +210,17 @@ class ChatModelTest {
     }
 
     @Test
+    @DisplayName("a secret's text form names neither its label, which says what it is for, nor its value, so that a"
+            + " host's log gives away neither")
+    void secretTextForm() {
+        ChatContent.Secret secret = new ChatContent.Secret("Sparkasse online banking", "correct horse battery staple");
+
+        assertEquals("Secret[hidden]", secret.toString());
+        assertEquals("Secret[hidden]", new ChatContent.Secret("", "x").toString());
+        assertEquals("Sparkasse online banking", secret.label());
+    }
+
+    @Test
     @DisplayName("a message created without a content is not readable until the host sets its content")
     void unreadableMessage() {
         ChatMessage message = new ChatMessage(8, new ChatPerson("ben", "Ben", "Ben Ott"), NOON, null);
