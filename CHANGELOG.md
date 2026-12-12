@@ -69,8 +69,8 @@ someone who uses the library. The sections follow [Keep a Changelog](https://kee
   finds the label, never the value, and the context menu offers no *Copy text* for it.
 - `ChatView`: a secret's copy button and *Copy secret* put its value on the clipboard with the
   marks that keep it out of the clipboard histories of Windows and KDE, count down on the button,
-  and clear the clipboard after the view's `secretClipboardTime` and when the window is hidden, if
-  it still holds the value.
+  and clear the clipboard after the view's `secretClipboardTime` and when the window of the copy
+  is hidden, also after the view left it, if it still holds the value.
 - `ChatView`: the input's mode *Secret*, offered while `onSendSecret` is set: a label, a masked
   value of several lines with an eye that shows it, and a switch that trims the value's ends; the
   value never goes to the clipboard, and each room keeps its secret's draft in memory.

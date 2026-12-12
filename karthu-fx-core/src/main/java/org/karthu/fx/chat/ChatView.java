@@ -87,9 +87,9 @@ import java.util.function.Function;
  * <p>The secret's copy button and the context menu's <i>Copy secret</i> put the value on the clipboard as plain text,
  * with the marks that keep it out of the clipboard histories of Windows and KDE; macOS gets none. Until the clipboard
  * is cleared, the button shows a check mark and counts down, <i>Cleared in 25 s</i>. After the view's
- * {@linkplain #secretClipboardTimeProperty() clipboard time}, and when the view's window is hidden, the view clears
- * the clipboard, only while it still holds the value; a second copy starts the time anew. Nothing else of the view
- * puts the value on the clipboard.
+ * {@linkplain #secretClipboardTimeProperty() clipboard time}, and when the window the value was copied in is hidden,
+ * also after the view left it for another page in its place, the view clears the clipboard, only while it still holds
+ * the value; a second copy starts the time anew. Nothing else of the view puts the value on the clipboard.
  *
  * <p><b>Deleting and copying.</b> Every card has a context menu, by a right click or, for the card with the keyboard
  * focus in the list, by the menu key or Shift+F10, with <i>Copy text</i>, which copies the message's Markdown text, for

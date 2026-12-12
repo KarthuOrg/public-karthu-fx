@@ -803,13 +803,14 @@ dependency.
   Windows `ExcludeClipboardContentFromMonitorProcessing`, `CanIncludeInClipboardHistory` and
   `CanUploadToCloudClipboard` (four zero bytes each), which keep it out of the history of Win+V and
   the cloud clipboard; for KDE `x-kde-passwordManagerHint` with `secret`, which keeps it out of
-  Klipper's history. macOS gets no mark: JavaFX cannot write the marks its clipboard managers
-  read, so they may keep a copy of the value. Until the clipboard is cleared, the copy button shows a check
-  mark and counts down (*Cleared in 25 s*). After the view's `secretClipboardTime` (30 seconds
-  unless set), and when the view's window is hidden, the view clears the clipboard, only while it
-  still holds the value: what the reader copied meanwhile stays. A second copy starts the time anew.
-  Nothing else of the chat puts the value on the clipboard. A clearing the view does not live to do,
-  when the application ends otherwise than by closing the window, leaves the value there.
+  Klipper's history. macOS gets no mark: JavaFX cannot write the marks its clipboard managers read,
+  so they may keep a copy of the value. Until the clipboard is cleared, the copy button shows a
+  check mark and counts down (*Cleared in 25 s*). After the view's `secretClipboardTime` (30 seconds
+  unless set), and when the window the value was copied in is hidden, also after the view left it
+  for another page in its place, the view clears the clipboard, only while it still holds the value:
+  what the reader copied meanwhile stays. A second copy starts the time anew. Nothing else of the
+  chat puts the value on the clipboard. A clearing the view does not live to do, when the
+  application ends otherwise than by closing the window, leaves the value there.
 - **Deleting and copying.** Every card has a context menu with *Copy text*, which copies the
   message's Markdown, but for a secret. With `onDelete` set, the reader's own messages that are not deleted offer
   *Delete* there and a trash beside the bubble; both ask *Delete this message for everyone?*, with

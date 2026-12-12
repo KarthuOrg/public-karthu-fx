@@ -1,9 +1,11 @@
 package org.karthu.fx.chat;
 
+import javafx.scene.Scene;
 import javafx.scene.control.Button;
 import javafx.scene.control.ContextMenu;
 import javafx.scene.input.DataFormat;
 import javafx.scene.layout.Region;
+import javafx.scene.layout.StackPane;
 import javafx.stage.Stage;
 import javafx.stage.WindowEvent;
 import org.junit.jupiter.api.BeforeAll;
@@ -32,8 +34,8 @@ import static org.karthu.fx.chat.ChatViewSecretsTest.secretCards;
 /**
  * Copying a secret in the chat view through its public interface, driven by a small test host in a themed scene that is
  * never shown, with a clipboard and a clock the test holds: the value with the marks that keep it out of the clipboard
- * histories, the countdown on the copy button, and the clearing after the view's time, and when its window is hidden,
- * only while the clipboard still holds the value.
+ * histories, the countdown on the copy button, and the clearing after the view's time, and when the window of the copy
+ * is hidden, only while the clipboard still holds the value.
  */
 @ExtendWith(OnFxThread.class)
 class ChatViewSecretClipboardTest {
@@ -198,6 +200,57 @@ class ChatViewSecretClipboardTest {
         clipboard.copyElsewhere("an address");
         window.fireEvent(new WindowEvent(window, WindowEvent.WINDOW_HIDDEN));
         assertEquals("an address", clipboard.getString());
+        assertEquals(1, clipboard.clears);
+    }
+
+    @Test
+    @DisplayName("hiding the window the secret was copied in clears the clipboard also after the view left it, as when"
+            + " the window shows another page in the chat's place before it closes")
+    void windowOfTheCopyClears() {
+        ChatTestHost host = new ChatTestHost();
+        ChatRoom room = host.direct(host.anna);
+        host.secret(room, host.anna, "WLAN", PASSWORD);
+        host.model.setOpenRoom(room);
+        ChatView view = laidOut(host.view());
+        TestClipboard clipboard = TestClipboard.on(view);
+        TestClock clock = TestClock.on(view);
+        Stage window = new Stage();
+        Scene scene = view.getScene();
+        window.setScene(scene);
+        copyButton(secretCards(view).getFirst()).fire();
+
+        scene.setRoot(new StackPane());
+        assertNull(view.getScene(), "the view is still in the window");
+        window.fireEvent(new WindowEvent(window, WindowEvent.WINDOW_HIDDEN));
+
+        assertNull(clipboard.getString());
+        assertEquals(1, clipboard.clears);
+        assertEquals(0, clock.waiting(), "a timer stays");
+    }
+
+    @Test
+    @DisplayName("a copy in another window moves the clearing there: hiding the first window then leaves the clipboard")
+    void copyInAnotherWindow() {
+        ChatTestHost host = new ChatTestHost();
+        ChatRoom room = host.direct(host.anna);
+        host.secret(room, host.anna, "WLAN", PASSWORD);
+        host.model.setOpenRoom(room);
+        ChatView view = laidOut(host.view());
+        TestClipboard clipboard = TestClipboard.on(view);
+        TestClock.on(view);
+        Stage first = new Stage();
+        first.setScene(view.getScene());
+        copyButton(secretCards(view).getFirst()).fire();
+        Stage second = new Stage();
+        second.setScene(new Scene(new StackPane(view)));
+
+        copyButton(secretCards(view).getFirst()).fire();
+        first.fireEvent(new WindowEvent(first, WindowEvent.WINDOW_HIDDEN));
+
+        assertEquals(PASSWORD, clipboard.getString());
+        assertEquals(0, clipboard.clears);
+        second.fireEvent(new WindowEvent(second, WindowEvent.WINDOW_HIDDEN));
+        assertNull(clipboard.getString());
         assertEquals(1, clipboard.clears);
     }
 

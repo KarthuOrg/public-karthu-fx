@@ -6,7 +6,6 @@ import javafx.beans.property.ReadOnlyIntegerProperty;
 import javafx.beans.property.ReadOnlyObjectProperty;
 import javafx.beans.property.SimpleIntegerProperty;
 import javafx.beans.property.SimpleObjectProperty;
-import javafx.beans.value.ObservableValue;
 import javafx.event.EventHandler;
 import javafx.scene.Scene;
 import javafx.scene.input.DataFormat;
@@ -30,10 +29,11 @@ import java.util.Map;
  * mark is one. macOS gets no mark: JavaFX cannot write the marks its clipboard managers read.
  *
  * <p>It remembers the value it put, and after the view's {@linkplain ChatView#secretClipboardTimeProperty() clipboard
- * time}, on the view's clock, and when the view's window is hidden, it clears the clipboard, only while the clipboard
- * still holds that value, whatever line breaks the platform gives it back with: what the reader copied meanwhile
- * stays. Until then the copied message's card counts
- * down the seconds. A second copy starts the time anew. It writes nothing about a secret anywhere else.
+ * time}, on the view's clock, and when the window it was copied in is hidden, also after the view left that window, it
+ * clears the clipboard, only while the clipboard still holds that value, whatever line breaks the platform gives it
+ * back with: what the reader copied meanwhile stays. Until then the copied message's card counts down the seconds. A
+ * second copy starts the time anew, and follows the window it is made in. It writes nothing about a secret anywhere
+ * else.
  */
 final class SecretClipboard {
 
@@ -59,22 +59,17 @@ final class SecretClipboard {
     private String value;
     private Runnable cancelClearing = () -> { };
     private Runnable cancelTick = () -> { };
-    /** Clears the clipboard when the view's window is hidden. */
+    /** Clears the clipboard when the window the secret was copied in is hidden. */
     private final EventHandler<WindowEvent> windowHidden = event -> clearIfHeld();
-    /** The view's window, followed so that its hiding clears the clipboard. */
-    private final ObservableValue<Window> window;
+    /**
+     * The window the secret was copied in, whose hiding clears the clipboard, null while none waits: kept until the
+     * clearing, also when the view leaves it, since a program that shows another page in the chat's place still
+     * closes that window.
+     */
+    private Window copiedIn;
 
     SecretClipboard(ChatView view) {
         this.view = view;
-        window = view.sceneProperty().flatMap(Scene::windowProperty);
-        window.addListener((observable, before, after) -> {
-            if (before != null) {
-                before.removeEventHandler(WindowEvent.WINDOW_HIDDEN, windowHidden);
-            }
-            if (after != null) {
-                after.addEventHandler(WindowEvent.WINDOW_HIDDEN, windowHidden);
-            }
-        });
     }
 
     /**
@@ -118,11 +113,14 @@ final class SecretClipboard {
         copied.set(message);
         cancelClearing = view.clock().after(time, this::clearIfHeld);
         scheduleTick();
+        Scene scene = view.getScene();
+        clearWhenHidden(scene == null ? null : scene.getWindow());
     }
 
-    /** Clears the clipboard now if it still holds the secret, as when the view's window is hidden. */
+    /** Clears the clipboard now if it still holds the secret, as when the window it was copied in is hidden. */
     void clearIfHeld() {
         stopTimers();
+        clearWhenHidden(null);
         if (value != null && sameText(value, view.clipboard().getString())) {
             view.clipboard().clear();
         }
@@ -142,6 +140,17 @@ final class SecretClipboard {
     /** A text with each line break as {@code \n}. */
     private static String lines(String text) {
         return text.replace("\r\n", "\n").replace('\r', '\n');
+    }
+
+    /** Moves the clearing at a window's hiding to another window, or to none. */
+    private void clearWhenHidden(Window window) {
+        if (copiedIn != null) {
+            copiedIn.removeEventHandler(WindowEvent.WINDOW_HIDDEN, windowHidden);
+        }
+        copiedIn = window;
+        if (window != null) {
+            window.addEventHandler(WindowEvent.WINDOW_HIDDEN, windowHidden);
+        }
     }
 
     /** Counts a second down, until the last one, which the clearing ends. */
