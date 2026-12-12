@@ -74,6 +74,8 @@ someone who uses the library. The sections follow [Keep a Changelog](https://kee
 - `ChatView`: the input's mode *Secret*, offered while `onSendSecret` is set: a label, a masked
   value of several lines with an eye that shows it, and a switch that trims the value's ends; the
   value never goes to the clipboard, and each room keeps its secret's draft in memory.
+- `ChatView`: the row under the input cuts off no text in a narrow chat: the key hint hides
+  first, then the modes show their icons only, their texts as tooltips.
 - The showcase: a page for the chat.
 
 ### Fixed

@@ -692,7 +692,9 @@ dependency.
   message of the stage's exception. The view makes no size check: the host's backend fails the stage
   with the reason. Sending brings the list back to the newest message. Every room keeps its own
   draft: another room opens with what the reader wrote there, and a stage's outcome goes to the
-  room the text was sent in.
+  room the text was sent in. The row under the input cuts off none of its texts: in a narrow chat
+  the hint of the keys hides first, then the switch shows its icons only, each mode's text in its
+  tooltip; the paperclip and the send button always stay whole.
 - **Writing a secret.** While the host sets `onSendSecret`, the switch offers a third mode,
   *Secret*; without it the mode is not there, and taking the handler away turns the input back to
   *Text*. In *Secret* the input holds a field for the label, one line, in which a pasted line break

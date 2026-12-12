@@ -3,7 +3,9 @@ package org.karthu.fx.chat;
 import javafx.event.Event;
 import javafx.scene.control.Button;
 import javafx.scene.control.ComboBox;
+import javafx.scene.control.ContentDisplay;
 import javafx.scene.control.Label;
+import javafx.scene.control.Labeled;
 import javafx.scene.control.TextArea;
 import javafx.scene.control.ToggleButton;
 import javafx.scene.input.KeyCode;
@@ -591,6 +593,56 @@ class ChatViewInputTest {
         assertEquals("Nicht gesendet: zu lang", status(view));
     }
 
+    @Test
+    @DisplayName("in a chat of 580 px the tools row cuts off no text in any mode: the hint gives way first, the switch"
+            + " keeps its words, and the send button and the paperclip stay whole")
+    void toolsRowInANarrowChat() {
+        ChatView view = toolsAt(580);
+
+        for (ToggleButton mode : modes(view)) {
+            mode.setSelected(true);
+            relayOut(view);
+
+            assertNothingCutOff(view, mode.getText());
+            for (ToggleButton side : modes(view)) {
+                assertNotEquals(ContentDisplay.GRAPHIC_ONLY, side.getContentDisplay(),
+                        () -> side.getText() + " lost its word in " + mode.getText());
+            }
+        }
+    }
+
+    @Test
+    @DisplayName("in a chat narrower still the switch shows its icons only, each mode's text as its tooltip and its"
+            + " accessible text, and nothing in the row is cut off; wider again it shows its words")
+    void toolsRowInAVeryNarrowChat() {
+        ChatView view = toolsAt(400);
+        ToggleButton secret = ChatViewSecretInputTest.secretMode(view);
+
+        for (ToggleButton mode : modes(view)) {
+            mode.setSelected(true);
+            relayOut(view);
+
+            assertNothingCutOff(view, mode.getText());
+            for (ToggleButton side : modes(view)) {
+                if (side.getContentDisplay() == ContentDisplay.GRAPHIC_ONLY) {
+                    assertEquals(side.getText(), side.getTooltip().getText());
+                }
+                assertEquals(side.getText(), side.getAccessibleText());
+            }
+        }
+        assertEquals(ContentDisplay.GRAPHIC_ONLY, secret.getContentDisplay(), "Secret, the widest mode, keeps words");
+
+        ((Region) view.getScene().getRoot()).resize(800, 600);
+        relayOut(view);
+
+        assertNothingCutOff(view, "Secret at 800 px");
+        for (ToggleButton side : modes(view)) {
+            assertNotEquals(ContentDisplay.GRAPHIC_ONLY, side.getContentDisplay(), side.getText());
+            assertNull(side.getTooltip(), "a tooltip that repeats the word");
+        }
+        assertEquals("\u21B5 sends, Shift+\u21B5 makes a new line", hint(view));
+    }
+
     // --- The host's side -------------------------------------------------------------------------------------------
 
     /** One call of {@code onSend}: the room, the Markdown text and the stage the test completes or fails. */
@@ -624,6 +676,49 @@ class ChatViewInputTest {
     }
 
     // --- What the view shows and the reader does ---------------------------------------------------------------------
+
+    /**
+     * A view of a direct room with every handler of the input set, the paperclip's too, laid out at a width, as the
+     * chat beside an open list of conversations.
+     */
+    private static ChatView toolsAt(double width) {
+        ChatTestHost host = new ChatTestHost();
+        host.model.setOpenRoom(host.direct(host.anna));
+        ChatView view = laidOut(host.viewSendingFiles(), width, 600);
+        new Sends(view);
+        view.setOnSendSecret((room, secret) -> new CompletableFuture<>());
+        relayOut(view);
+        return view;
+    }
+
+    /** The switch's buttons <i>Text</i>, <i>Code</i> and <i>Secret</i>. */
+    private static List<ToggleButton> modes(ChatView view) {
+        return List.of(textMode(view), codeMode(view), ChatViewSecretInputTest.secretMode(view));
+    }
+
+    /**
+     * Asserts that no text of the tools row is cut off, the hint either whole or hidden, and that the send button and
+     * the paperclip lie whole in the row.
+     */
+    private static void assertNothingCutOff(ChatView view, String mode) {
+        Region tools = (Region) shownNode(view, ".chat-input-tools");
+        List<String> cut = new ArrayList<>();
+        for (javafx.scene.Node node : tools.lookupAll("*")) {
+            if (node instanceof Labeled labeled && ChatTestHost.shown(node, tools) && labeled.isTextTruncated()) {
+                cut.add(labeled.getText() + " (" + labeled.getStyleClass() + ")");
+            }
+        }
+        assertEquals(List.of(), cut, () -> "cut off in " + mode + " at " + tools.getWidth() + " px");
+        for (String selector : List.of(".chat-send", ".chat-attach")) {
+            Region button = (Region) shownNode(tools, selector);
+            assertNotNull(button, () -> selector + " in " + mode);
+            assertEquals(button.prefWidth(-1), button.getWidth(), 0.5, () -> selector + " shrunk in " + mode);
+            assertTrue(sceneBounds(button).getMaxX() <= sceneBounds(tools).getMaxX() + 0.5,
+                    () -> selector + " beyond the row in " + mode);
+            assertTrue(sceneBounds(button).getMaxX() <= view.getScene().getRoot().getLayoutBounds().getMaxX(),
+                    () -> selector + " beyond the chat in " + mode);
+        }
+    }
 
     /** The input's text area. */
     static TextArea input(ChatView view) {

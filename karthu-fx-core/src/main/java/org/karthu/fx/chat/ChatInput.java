@@ -207,8 +207,10 @@ final class ChatInput extends VBox {
     }
 
     /**
-     * The row under the text: the switch <i>Text</i> / <i>Code</i>, the choice of the language while the switch is on
-     * <i>Code</i>, the hint and the send button at the row's end.
+     * The row under the text: the switch <i>Text</i> / <i>Code</i> / <i>Secret</i>, the choice of the language while
+     * the switch is on <i>Code</i> or the trim switch while it is on <i>Secret</i>, the hint, the paperclip and the send
+     * button at the row's end; in a narrow chat the hint hides, then the switch shows its icons only ({@link
+     * InputTools}).
      */
     private HBox tools() {
         language.getStyleClass().add("chat-language");
@@ -231,13 +233,13 @@ final class ChatInput extends VBox {
                         || newLineKey.getValue().isEmpty() ? ""
                         : ChatFormat.fill(texts.getSendHintText(), sendKey.getValue(), newLineKey.getValue()),
                 texts.sendHintTextProperty(), sendKey, newLineKey));
-        hint.setMinWidth(0);
         Region grow = new Region();
         HBox.setHgrow(grow, Priority.ALWAYS);
         HBox trimSwitch = secretInput.trimSwitch();
         trimSwitch.visibleProperty().bind(secretMode.selectedProperty());
         trimSwitch.managedProperty().bind(trimSwitch.visibleProperty());
-        HBox tools = new HBox(modeSwitch(), language, trimSwitch, hint, paperclip(), grow, sendButton());
+        HBox tools = new InputTools(hint, List.of(textMode, codeMode, secretMode), modeSwitch(), language, trimSwitch,
+                hint, paperclip(), grow, sendButton());
         tools.getStyleClass().add("chat-input-tools");
         tools.setAlignment(Pos.CENTER_LEFT);
         tools.disableProperty().bind(off);
