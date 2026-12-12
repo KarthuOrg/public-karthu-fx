@@ -790,10 +790,12 @@ dependency.
   view has `onSave`: *Ask each time*, or *Into this folder* with a folder field. Its *OK* writes the
   room's `saveMode` and `saveFolder`, its *Cancel* leaves them as they were.
 - **Secrets.** A message whose content is a `ChatContent.Secret`, such as a password or a token,
-  shows its label as plain text on one line, selectable as a text is, then exactly eight stars,
-  whatever the value's length and lines, *Show* with the eye, and a copy button. *Show* puts the
-  value in the stars' place, in a monospaced box that keeps its line breaks and indentation, scrolls
-  beyond about 15 lines and cannot be selected, and says *Hide*. The value hides again after the
+  shows its label as plain text on one line, selectable as a text is, then *Show* with the eye and a
+  copy button, and under them exactly eight stars, whatever the value's length and lines. *Show*
+  puts the value in the stars' place, in a monospaced box that keeps its line breaks and
+  indentation, scrolls beyond about 15 lines and cannot be selected, and says *Hide*. The buttons
+  keep their place on screen through a reveal, a hide and the copy button's countdown, also in the
+  reader's own card on the right, so that a second click lands on the button the first did. The value hides again after the
   view's `secretShowTime` (10 seconds unless set), at a second click and when another room opens;
   the times run on the view's clock, on the JavaFX Application Thread. A screen reader hears the
   label and that the secret is hidden (*Secret WLAN Zuhause, hidden*), never the value. The search

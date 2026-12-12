@@ -4779,12 +4779,24 @@ Text {
     -fx-icon-color: -fx-danger-text-hover-color;
 }
 
-/* A secret under its label (chat-secret): eight stars in the secondary
-   colour, or the revealed value in the font of code (set in code) in a
-   box on the code blocks' background, and Show as a small button. */
+/* A secret under its label (chat-secret): the row of Show, a small
+   button, and the copy button, then eight stars in the secondary colour,
+   or the revealed value in the font of code (set in code) in a box on the
+   code blocks' background. The row lies at the side of the bubble that
+   stays put as the value widens it: the left, in the reader's own card
+   the right, so that the buttons keep their place. */
 .chat-view .chat-secret {
     -fx-padding: 7 10 7 10;
+    -fx-spacing: 6;
+}
+
+.chat-view .chat-secret-actions {
     -fx-spacing: 8;
+    -fx-alignment: center-left;
+}
+
+.chat-view .chat-card:own .chat-secret-actions {
+    -fx-alignment: center-right;
 }
 
 .chat-view .chat-secret .chat-secret-stars .text {

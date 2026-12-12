@@ -928,12 +928,14 @@ The cards:
 | `chat-placeholder` | the placeholder of a deleted or unreadable message, a `Label` with the icon | italic `-fx-text-secondary-color`, 6px between icon and text |
 | `chat-placeholder-icon` | its icon, Bootstrap `TRASH` for a deleted message, `LOCK` for an unreadable one | 13px `-fx-text-secondary-color` |
 | `chat-delete-button` | the trash beside the reader's bubble, a `Button` beside `icon-button`, Bootstrap `TRASH`, tooltip *Delete for everyone*, not focus traversable; shown while the pointer is on the card or the card has the keyboard focus, and the view has `onDelete` | icon 14px `-fx-text-secondary-color`, `-fx-danger-text-hover-color` under the pointer |
-| `chat-secret` | a secret's row in its bubble, under its label: the stars or the revealed value, then *Show* and the copy button, an `HBox` | padding `7 10`, spacing 8 |
+| `chat-secret` | a secret in its bubble, under its label: the row of *Show* and the copy button, then the stars or the revealed value, a `VBox` | padding `7 10`, spacing 6 |
+| `chat-secret-actions` | the row of *Show* and the copy button, an `HBox`, above the stars and the value, so that neither the value's width nor its height moves the buttons | spacing 8; at the bubble's left, in an `:own` card at its right: the side that stays put while the value widens the bubble |
 | `chat-secret-stars` | exactly eight stars, whatever the value, a `Label` whose accessible text names the label and that the secret is hidden; shown while the secret is hidden | `-fx-text-secondary-color` |
 | `chat-secret-value` | the revealed value's box, a `ScrollPane` at most about 15 lines high (set in code); shown while the secret is revealed | a 1px `-fx-control-border` frame on `-fx-code-background-color`, radius 4 |
 | `chat-secret-text` | the value, a `Label` in the theme's monospaced font (set in code) that keeps line breaks and indentation and cannot be selected | `-fx-text-color`, padding `4 6` |
-| `chat-secret-show` | *Show*, then *Hide*, a `Button` with Bootstrap `EYE`, then `EYE_SLASH`, not focus traversable | padding `3 10`, 12px, 5px between icon and text |
+| `chat-secret-show` | *Show*, then *Hide*, a `Button` with Bootstrap `EYE`, then `EYE_SLASH`, not focus traversable, as wide as the wider of its two texts (set in code) | padding `3 10`, 12px, 5px between icon and text |
 | `chat-secret-copy` | the copy button, a `Button` that also carries `icon-button`, with the Bootstrap `CLIPBOARD` icon and *Copy secret* as tooltip and accessible text; while the clipboard holds the value the `CHECK2` icon and *Cleared in 25 s* as its text | the theme's icon button, 12px, 5px between icon and text; icon 14px and text in `-fx-text-secondary-color`, `-fx-text-color` on hover |
+| `chat-secret-copy-place` | the copy button's place, a `StackPane` holding it at its start, as wide as the button with its widest countdown (set in code), so that the countdown widens nothing | none of its own |
 
 Files: a file's card, the arriving files and the uploads after the list, and the frame of a drop:
 

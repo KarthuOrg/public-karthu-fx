@@ -3,12 +3,10 @@ package org.karthu.fx.chat;
 import javafx.scene.Node;
 import javafx.scene.control.ContentDisplay;
 import javafx.scene.control.Label;
-import javafx.scene.control.Labeled;
 import javafx.scene.control.ToggleButton;
 import javafx.scene.control.Tooltip;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Region;
-import javafx.scene.text.Text;
 
 import java.util.List;
 
@@ -68,7 +66,7 @@ final class InputTools extends HBox {
         if (!iconsOnly) {
             for (ToggleButton mode : modes) {
                 if (mode.isManaged()) {
-                    width -= Math.floor(textRoom(mode, mode.getText()));
+                    width -= Math.floor(ChatFx.textRoom(mode, mode.getText()));
                 }
             }
         }
@@ -85,7 +83,7 @@ final class InputTools extends HBox {
         if (iconsOnly) {
             for (ToggleButton mode : modes) {
                 if (mode.isManaged()) {
-                    width += snapSizeX(textRoom(mode, mode.getText()));
+                    width += snapSizeX(ChatFx.textRoom(mode, mode.getText()));
                 }
             }
         }
@@ -108,19 +106,5 @@ final class InputTools extends HBox {
                 mode.setTooltip(null);
             }
         }
-    }
-
-    /**
-     * The room a text takes in a labeled beside its graphic: the text in the labeled's font, the gap and the label's
-     * padding; none for no text.
-     */
-    static double textRoom(Labeled labeled, String text) {
-        if (text == null || text.isEmpty()) {
-            return 0;
-        }
-        Text probe = new Text(text);
-        probe.setFont(labeled.getFont());
-        return probe.getLayoutBounds().getWidth() + labeled.getGraphicTextGap() + labeled.getLabelPadding().getLeft()
-                + labeled.getLabelPadding().getRight();
     }
 }

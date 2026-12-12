@@ -77,11 +77,12 @@ import java.util.function.Function;
  * the view opens nothing by itself.
  *
  * <p><b>Secrets.</b> A message whose {@linkplain ChatMessage#contentProperty() content} is a
- * {@link ChatContent.Secret}, such as a password, shows its label as plain text on one line, then exactly eight stars,
- * whatever the value's length and lines, and <i>Show</i>. <i>Show</i> puts the value in the stars' place, in a
- * monospaced box that keeps its line breaks and indentation, scrolls beyond about 15 lines and cannot be selected,
- * and says <i>Hide</i>. The value hides again after the view's {@linkplain #secretShowTimeProperty() show time}, at a
- * second click and when another room opens. A screen reader hears the label and that the secret is hidden, never the
+ * {@link ChatContent.Secret}, such as a password, shows its label as plain text on one line, then <i>Show</i> and the
+ * copy button, and under them exactly eight stars, whatever the value's length and lines. <i>Show</i> puts the value
+ * in the stars' place, in a monospaced box that keeps its line breaks and indentation, scrolls beyond about 15 lines
+ * and cannot be selected, and says <i>Hide</i>. The buttons keep their place on screen through a reveal, a hide and the
+ * copy button's countdown, so that a second click lands on the button the first did. The value hides again after the
+ * view's {@linkplain #secretShowTimeProperty() show time}, at a second click and when another room opens. A screen reader hears the label and that the secret is hidden, never the
  * value. The search finds a secret by its label, never by its value.
  *
  * <p>The secret's copy button and the context menu's <i>Copy secret</i> put the value on the clipboard as plain text,
@@ -352,10 +353,11 @@ import java.util.function.Function;
  *       {@code :placeholder} while it shows a placeholder, holding the Markdown view {@code chat-text} or the label
  *       {@code chat-placeholder} with the icon {@code chat-placeholder-icon}, and {@code chat-delete-button} the
  *       trash, an {@code icon-button};</li>
- *   <li>{@code chat-secret} a secret's row in its bubble, under its label in {@code chat-text}, holding the stars
+ *   <li>{@code chat-secret} a secret in its bubble, under its label in {@code chat-text}, holding the row
+ *       {@code chat-secret-actions} of the button {@code chat-secret-show} and the copy button {@code chat-secret-copy},
+ *       an {@code icon-button} in its place {@code chat-secret-copy-place}, and under the row the stars
  *       {@code chat-secret-stars} or, while it is revealed, the box {@code chat-secret-value} with the value's label
- *       {@code chat-secret-text}, the button {@code chat-secret-show} and the copy button {@code chat-secret-copy},
- *       an {@code icon-button};</li>
+ *       {@code chat-secret-text};</li>
  *   <li>{@code chat-file} a file's card in a bubble, {@code :waiting} while its file waits for the connection,
  *       {@code :not-sent} for an upload that was not sent, {@code :not-saved} for a file whose save failed, holding
  *       the icon {@code chat-file-icon}, {@code chat-file-lines} with the label {@code chat-file-name}, the progress

@@ -9,11 +9,13 @@ import javafx.geometry.Point2D;
 import javafx.scene.Node;
 import javafx.scene.Scene;
 import javafx.scene.control.Button;
+import javafx.scene.control.Labeled;
 import javafx.scene.control.Tooltip;
 import javafx.scene.input.ContextMenuEvent;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
 import javafx.scene.input.PickResult;
+import javafx.scene.text.Text;
 import javafx.stage.Window;
 import org.kordamp.ikonli.Ikon;
 import org.kordamp.ikonli.javafx.FontIcon;
@@ -21,8 +23,9 @@ import org.kordamp.ikonli.javafx.FontIcon;
 /**
  * What the chat's components share in dealing with JavaFX: the window a node shows in, which the chat's dialogs and the
  * platform's file dialogs open over, and nothing while there is none; running a stage's outcome on the JavaFX thread;
- * the theme's icon button; the tooltip of a sentence or two, such as a note of the host's, and when such a text is
- * none; and the menu key, which requests a context menu from the keyboard.
+ * the theme's icon button; the room a text takes beside a labeled's graphic; the tooltip of a sentence or two, such as
+ * a note of the host's, and when such a text is none; and the menu key, which requests a context menu from the
+ * keyboard.
  */
 final class ChatFx {
 
@@ -64,6 +67,21 @@ final class ChatFx {
         button.setTooltip(tooltip);
         button.accessibleTextProperty().bind(text);
         return graphic;
+    }
+
+    /**
+     * The room a text takes in a labeled beside its graphic: the text in the labeled's font, the gap and the label's
+     * padding; none for no text, which leaves the labeled its graphic only. A labeled that shows another text, or
+     * none, is as much narrower or wider as the two texts' rooms differ.
+     */
+    static double textRoom(Labeled labeled, String text) {
+        if (text == null || text.isEmpty()) {
+            return 0;
+        }
+        Text probe = new Text(text);
+        probe.setFont(labeled.getFont());
+        return probe.getLayoutBounds().getWidth() + labeled.getGraphicTextGap() + labeled.getLabelPadding().getLeft()
+                + labeled.getLabelPadding().getRight();
     }
 
     /** A tooltip for a sentence or two, such as a note of the host's: it wraps its text rather than grow wide. */

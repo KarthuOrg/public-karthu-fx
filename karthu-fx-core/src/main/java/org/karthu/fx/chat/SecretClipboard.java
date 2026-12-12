@@ -91,6 +91,11 @@ final class SecretClipboard {
         return secondsLeft;
     }
 
+    /** The whole seconds a countdown of a time starts with: the time rounded up, at least one. */
+    static int seconds(Duration time) {
+        return (int) Math.max(1, (time.toMillis() + 999) / 1000);
+    }
+
     /**
      * The whole seconds until the clipboard is cleared of a message's secret, which its card counts down: at least one
      * while the secret waits on the clipboard, else none.
@@ -117,7 +122,7 @@ final class SecretClipboard {
         view.clipboard().setContent(content);
         value = secret.value();
         Duration time = view.effectiveSecretClipboardTime();
-        secondsLeft.set((int) Math.max(1, (time.toMillis() + 999) / 1000));
+        secondsLeft.set(seconds(time));
         copied.set(message);
         cancelClearing = view.clock().after(time, this::clearIfHeld);
         scheduleTick();

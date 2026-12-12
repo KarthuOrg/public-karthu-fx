@@ -1,5 +1,6 @@
 package org.karthu.fx.chat;
 
+import javafx.geometry.Bounds;
 import javafx.scene.Node;
 import javafx.scene.Parent;
 import javafx.scene.control.Button;
@@ -258,6 +259,94 @@ class ChatViewSecretsTest {
         assertEquals("# 1. **WLAN** _Gast_ <b> [x](y) `a` \\ & > - |", label(secretCards(view).get(0)));
         assertEquals("two lines", label(secretCards(view).get(1)));
         assertEquals("a b c d e f g", label(secretCards(view).get(2)), "a line break of another kind");
+    }
+
+    @Test
+    @DisplayName("in another's card Show and Hide keep their place through a reveal, a hide and the countdown; the copy"
+            + " button never lies where they were, and the countdown moves nothing else")
+    void othersCardKeepsItsButtons() {
+        assertButtonsStay(false);
+    }
+
+    @Test
+    @DisplayName("in the reader's own card, which lies on the right, Show and Hide keep their place through a reveal, a"
+            + " hide and the countdown; the copy button never lies where they were, and the countdown moves nothing"
+            + " else")
+    void ownCardKeepsItsButtons() {
+        assertButtonsStay(true);
+    }
+
+    /**
+     * Reveals, hides, copies and reveals again a secret whose value is wider than its buttons, in a card of the
+     * reader's or of another's, and asserts after each step that Show, or Hide, lies where it lay at the start and the
+     * copy button not there, and that the countdown moves neither the label nor the stars nor the button and is not cut
+     * off.
+     */
+    private static void assertButtonsStay(boolean own) {
+        ChatTestHost host = new ChatTestHost();
+        ChatRoom room = host.direct(host.anna);
+        host.secret(room, own ? host.me : host.anna, "API", JSON);
+        host.model.setOpenRoom(room);
+        ChatView view = laidOut(host.view());
+        TestClock clock = TestClock.on(view);
+        TestClipboard.on(view);
+        Region card = secretCards(view).getFirst();
+        Bounds show = ChatTestHost.sceneBounds(showButton(card));
+        List<Double> showPlace = place(card, showButton(card));
+        List<Double> labelPlace = place(card, ChatTestHost.markdown(card));
+        List<Double> starsPlace = place(card, stars(card));
+
+        showButton(card).fire();
+        relayOut(view);
+        assertPlace(showPlace, card, showButton(card), "Hide after the reveal");
+        assertApart(show, card);
+
+        showButton(card).fire();
+        relayOut(view);
+        assertPlace(showPlace, card, showButton(card), "Show after the hide");
+        assertApart(show, card);
+
+        for (int seconds : List.of(30, 9)) {
+            if (seconds == 30) {
+                ChatViewSecretClipboardTest.copyButton(card).fire();
+            } else {
+                clock.advanceSeconds(21);
+            }
+            relayOut(view);
+            Button copy = ChatViewSecretClipboardTest.copyButton(card);
+            assertEquals("Cleared in " + seconds + " s", copy.getText());
+            assertFalse(copy.isTextTruncated(), "the countdown is cut off");
+            assertPlace(showPlace, card, showButton(card), "Show at " + seconds + " s");
+            assertPlace(labelPlace, card, ChatTestHost.markdown(card), "the label at " + seconds + " s");
+            assertPlace(starsPlace, card, stars(card), "the stars at " + seconds + " s");
+            assertApart(show, card);
+        }
+
+        showButton(card).fire();
+        relayOut(view);
+        assertPlace(showPlace, card, showButton(card), "Hide in the countdown");
+        assertApart(show, card);
+    }
+
+    /** Where a node of a card lies: its left and its right edge in the scene, and its top below the card's top. */
+    private static List<Double> place(Region card, Node node) {
+        Bounds bounds = ChatTestHost.sceneBounds(node);
+        return List.of(bounds.getMinX(), bounds.getMaxX(),
+                bounds.getMinY() - ChatTestHost.sceneBounds(card).getMinY());
+    }
+
+    /** Asserts that a node of a card lies where it lay, to half a pixel. */
+    private static void assertPlace(List<Double> before, Region card, Node node, String what) {
+        List<Double> now = place(card, node);
+        for (int i = 0; i < before.size(); i++) {
+            assertEquals(before.get(i), now.get(i), 0.5, () -> what + " moved from " + before + " to " + now);
+        }
+    }
+
+    /** Asserts that the card's copy button lies clear of where Show lay. */
+    private static void assertApart(Bounds show, Region card) {
+        Bounds copy = ChatTestHost.sceneBounds(ChatViewSecretClipboardTest.copyButton(card));
+        assertFalse(copy.intersects(show), () -> "the copy button " + copy + " lies where Show lay, " + show);
     }
 
     // --- Helpers -----------------------------------------------------------------------------------------------------
