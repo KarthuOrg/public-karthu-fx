@@ -214,12 +214,11 @@ class ChatViewDeletingTest {
         host.write(room, host.anna, null);
         host.model.setOpenRoom(room);
         ChatView view = laidOut(deletingView(host));
-        List<String> copied = new ArrayList<>();
-        view.setClipboard(copied::add);
+        TestClipboard clipboard = TestClipboard.on(view);
 
         entry(rightClick(avatar(card(view, "Hello **Lena**,\n\n- one\n- two"))), "Copy text").fire();
 
-        assertEquals(List.of("Hello **Lena**,\n\n- one\n- two"), copied);
+        assertEquals(List.of("Hello **Lena**,\n\n- one\n- two"), clipboard.texts());
 
         ContextMenu deleted = rightClick(avatar(card(view, "Deleted at 10:15")));
         assertEquals(List.of("Copy text"), entries(deleted), "no Delete for a deleted message");
@@ -229,8 +228,8 @@ class ChatViewDeletingTest {
     }
 
     @Test
-    @DisplayName("a secret's context menu offers no Copy text, on the card and on its label, and Delete on the reader's"
-            + " own secret")
+    @DisplayName("a secret's context menu offers Copy secret in place of Copy text, on the card and on its label, and"
+            + " Delete on the reader's own secret")
     void secretsMenu() {
         ChatTestHost host = new ChatTestHost();
         ChatRoom room = host.direct(host.anna);
@@ -240,11 +239,12 @@ class ChatViewDeletingTest {
         ChatView view = laidOut(deletingView(host));
         List<Region> secrets = ChatViewSecretsTest.secretCards(view);
 
-        assertEquals(List.of(), entries(rightClick(avatar(secrets.get(0)))));
-        assertEquals(List.of("Copy"), entries(rightClick(paragraph(secrets.get(0)))), "the label's own Copy");
-        assertEquals(List.of("Copy", "", "Delete"), entries(rightClick(paragraph(secrets.get(1)))));
+        assertEquals(List.of("Copy secret"), entries(rightClick(avatar(secrets.get(0)))));
+        assertEquals(List.of("Copy", "", "Copy secret"), entries(rightClick(paragraph(secrets.get(0)))),
+                "the label's own Copy");
+        assertEquals(List.of("Copy", "", "Copy secret", "", "Delete"), entries(rightClick(paragraph(secrets.get(1)))));
         ContextMenu menu = rightClick(avatar(secrets.get(1)));
-        assertEquals(List.of("Delete"), entries(menu));
+        assertEquals(List.of("Copy secret", "", "Delete"), entries(menu));
 
         entry(menu, "Delete").fire();
         button(confirmation(view), "Delete").fire();
@@ -262,8 +262,7 @@ class ChatViewDeletingTest {
         host.write(room, host.anna, "Bye");
         host.model.setOpenRoom(room);
         ChatView view = laidOut(deletingView(host));
-        List<String> copied = new ArrayList<>();
-        view.setClipboard(copied::add);
+        TestClipboard clipboard = TestClipboard.on(view);
         Node list = view.lookup(".chat-messages");
         list.requestFocus();
         press(list, KeyCode.END);
@@ -282,7 +281,7 @@ class ChatViewDeletingTest {
 
         assertEquals(List.of("Copy text"), entries(menu));
         entry(menu, "Copy text").fire();
-        assertEquals(List.of("Bye"), copied);
+        assertEquals(List.of("Bye"), clipboard.texts());
 
         press(list, KeyCode.UP);
         keyboardRequest(list);
@@ -300,15 +299,14 @@ class ChatViewDeletingTest {
         ChatMessage hi = host.write(room, host.me, "Hi **Anna**");
         host.model.setOpenRoom(room);
         ChatView view = laidOut(deletingView(host));
-        List<String> copied = new ArrayList<>();
-        view.setClipboard(copied::add);
+        TestClipboard clipboard = TestClipboard.on(view);
 
         assertEquals(List.of("Copy", "", "Copy text"), entries(rightClick(paragraph(view, "Hello **Lena**"))));
         ContextMenu menu = rightClick(paragraph(view, "Hi **Anna**"));
         assertEquals(List.of("Copy", "", "Copy text", "", "Delete"), entries(menu));
 
         entry(menu, "Copy text").fire();
-        assertEquals(List.of("Hi **Anna**"), copied);
+        assertEquals(List.of("Hi **Anna**"), clipboard.texts());
         entry(menu, "Delete").fire();
         button(confirmation(view), "Delete").fire();
         assertEquals(List.of(hi), DELETED);
@@ -434,7 +432,7 @@ class ChatViewDeletingTest {
      * A right click on a node, as the platform reports it, and the context menu it opens: JavaFX shows the menu of the
      * nearest control around the node that has one. The scene is never shown, so the menu is never on screen.
      */
-    private static ContextMenu rightClick(Node target) {
+    static ContextMenu rightClick(Node target) {
         Bounds bounds = sceneBounds(target);
         double x = bounds.getCenterX();
         double y = bounds.getCenterY();
@@ -454,7 +452,7 @@ class ChatViewDeletingTest {
     }
 
     /** The texts of a menu's entries, an empty one for a separator. */
-    private static List<String> entries(ContextMenu menu) {
+    static List<String> entries(ContextMenu menu) {
         return menu.getItems().stream()
                 .map(item -> item instanceof SeparatorMenuItem ? "" : item.getText())
                 .toList();

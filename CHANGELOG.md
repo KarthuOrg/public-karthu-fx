@@ -67,6 +67,10 @@ someone who uses the library. The sections follow [Keep a Changelog](https://kee
   (`ChatMessage.content`, `ChatContent.Text`, `ChatContent.Secret`): the card shows the label,
   eight stars and *Show*, which reveals the value for the view's `secretShowTime`; the search
   finds the label, never the value, and the context menu offers no *Copy text* for it.
+- `ChatView`: a secret's copy button and *Copy secret* put its value on the clipboard with the
+  marks that keep it out of the clipboard histories of Windows and KDE, count down on the button,
+  and clear the clipboard after the view's `secretClipboardTime` and when the window is hidden, if
+  it still holds the value.
 - The showcase: a page for the chat.
 
 ### Fixed

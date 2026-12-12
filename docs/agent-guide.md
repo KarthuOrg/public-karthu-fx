@@ -904,7 +904,8 @@ scene.windowProperty().flatMap(Window::focusedProperty).addListener((observable,
 - A message's content is a `ChatContent.Text`, its Markdown, or a `ChatContent.Secret`, a label
   and a value such as a password: the card shows the label, exactly eight stars and *Show*, which
   reveals the value for the view's `secretShowTime`; the search finds the label, never the value.
-  A message without content is one the device cannot read yet: set its content once it can. Set
+  Its copy button and *Copy secret* put the value on the clipboard and clear it after
+  `secretClipboardTime`: copy a secret no other way. A message without content is one the device cannot read yet: set its content once it can. Set
   `secretShowTime` and `secretClipboardTime` from the application's settings, any time above zero
   (10 and 30 seconds unless set), and bound them there.
 - The list and the view share the model: a click on a row opens its room in the view. The view's

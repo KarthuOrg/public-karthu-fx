@@ -235,7 +235,7 @@ class ChatViewLinesTest {
         host.model.setOpenRoom(room);
         ChatView view = laidOut(host.view());
         view.setOnDelete(message -> { });
-        view.setClipboard(copied -> { });
+        TestClipboard.on(view);
         relayOut(view);
 
         Region line = lines(view).getFirst();

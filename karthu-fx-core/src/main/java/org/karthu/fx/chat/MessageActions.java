@@ -9,9 +9,8 @@ import javafx.scene.control.ContextMenu;
 import javafx.scene.control.ListView;
 import javafx.scene.control.MenuItem;
 import javafx.scene.control.SeparatorMenuItem;
-import javafx.scene.input.Clipboard;
-import javafx.scene.input.ClipboardContent;
 import javafx.scene.input.ContextMenuEvent;
+import javafx.scene.input.DataFormat;
 import javafx.scene.input.KeyEvent;
 import javafx.stage.Stage;
 import javafx.stage.Window;
@@ -24,12 +23,14 @@ import org.karthu.fx.markdown.MarkdownView;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.function.Consumer;
 
 /**
- * What the reader does with a message of the chat view: copying its text, and deleting their own after a confirmation,
- * through the cards' context menu and the trash. The view keeps one for its cards.
+ * What the reader does with a message of the chat view: copying its text, or a secret through the view's
+ * {@link SecretClipboard}, and deleting their own after a confirmation, through the cards' context menu and the trash.
+ * The view keeps one for its cards.
  *
  * <p>The cards' context menu ({@code chat-message-menu}) is the context menu of the view's list: a right click on a card
  * fills it for that card's message before the list shows it at the pointer; a request from the keyboard fills it for
@@ -47,8 +48,6 @@ final class MessageActions {
     private final ChatView view;
     private final ListView<ConversationRow> list;
     private final ContextMenu menu = new ContextMenu();
-    /** Where a copied text goes: the system clipboard, a recorder in the tests. */
-    private Consumer<String> clipboard = MessageActions::putOnSystemClipboard;
     /** The confirmation the view asks at the moment; null while it asks none. */
     private CustomDialog confirmation;
 
@@ -170,7 +169,12 @@ final class MessageActions {
             MenuItem copy = new MenuItem(texts.getCopyMessageText());
             String text = textToCopy(message);
             copy.setDisable(text == null);
-            copy.setOnAction(event -> clipboard.accept(text));
+            copy.setOnAction(event -> view.clipboard().setContent(Map.of(DataFormat.PLAIN_TEXT, text)));
+            entries.add(copy);
+        } else {
+            MenuItem copy = new MenuItem(texts.getCopySecretText());
+            copy.setDisable(message.getDeletedAt() != null);
+            copy.setOnAction(event -> view.secretClipboard().copy(message));
             entries.add(copy);
         }
         if (view.canDelete(message)) {
@@ -194,18 +198,6 @@ final class MessageActions {
             return text.markdown();
         }
         return null;
-    }
-
-    /** Puts a text on the system clipboard, as plain text. */
-    private static void putOnSystemClipboard(String text) {
-        ClipboardContent content = new ClipboardContent();
-        content.putString(text);
-        Clipboard.getSystemClipboard().setContent(content);
-    }
-
-    /** Replaces where copied text goes: the tests' seam, so that no test touches the clipboard of its machine. */
-    void setClipboard(Consumer<String> replacement) {
-        clipboard = replacement;
     }
 
     /** Whether a node lies in a card's text, a Markdown view, which opens its own context menu. */

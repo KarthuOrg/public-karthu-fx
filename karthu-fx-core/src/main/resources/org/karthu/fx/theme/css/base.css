@@ -4816,6 +4816,28 @@ Text {
     -fx-graphic-text-gap: 5;
 }
 
+/* The secret's copy button (chat-secret-copy): the theme's icon button,
+   quiet as the code blocks' copy button; while the clipboard holds the
+   secret, a check mark and the seconds until it is cleared as its text. */
+.chat-view .chat-secret-copy {
+    -fx-font-size: 12px;
+    -fx-graphic-text-gap: 5;
+    -fx-text-fill: -fx-text-secondary-color;
+}
+
+.chat-view .chat-secret-copy .ikonli-font-icon {
+    -fx-icon-size: 14;
+    -fx-icon-color: -fx-text-secondary-color;
+}
+
+.chat-view .chat-secret-copy:hover {
+    -fx-text-fill: -fx-text-color;
+}
+
+.chat-view .chat-secret-copy:hover .ikonli-font-icon {
+    -fx-icon-color: -fx-text-color;
+}
+
 /* The card with the keyboard focus in the focused list: a 1px frame in
    the accent colour around the row, as a focused table's focused cell
    has, so that the card the menu key opens the menu of is in sight. */

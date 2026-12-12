@@ -14,10 +14,12 @@ import org.kordamp.ikonli.bootstrapicons.BootstrapIcons;
 import org.kordamp.ikonli.javafx.FontIcon;
 
 /**
- * The row of a secret in its card's bubble, under its label: exactly eight stars whatever the value, and the button
- * <i>Show</i> with the eye. <i>Show</i> puts the value in the stars' place, in a monospaced box that keeps its line
- * breaks and indentation, scrolls beyond {@value #LINES} lines and cannot be selected, and the button says
- * <i>Hide</i>; the view's {@link SecretReveals} hides it again. The value is in the row only while it is revealed.
+ * The row of a secret in its card's bubble, under its label: exactly eight stars whatever the value, the button
+ * <i>Show</i> with the eye, and the copy button, which puts the value on the clipboard through the view's {@link
+ * SecretClipboard} and shows a check mark and <i>Cleared in 25 s</i> until the clipboard is cleared. <i>Show</i> puts
+ * the value in the stars' place, in a monospaced box that keeps its line breaks and indentation, scrolls beyond {@value
+ * #LINES} lines and cannot be selected, and the button says <i>Hide</i>; the view's {@link SecretReveals} hides it
+ * again. The value is in the row only while it is revealed.
  *
  * <p>The stars tell a screen reader the label and that the secret is hidden, never the value.
  */
@@ -35,6 +37,9 @@ final class SecretBox extends HBox {
     private final ScrollPane valueBox = new ScrollPane(value);
     private final FontIcon eye = new FontIcon(BootstrapIcons.EYE);
     private final Button show = new Button(null, eye);
+    private final Button copy = new Button();
+    /** The copy button's icon: the clipboard, or the check mark while the clipboard holds the secret. */
+    private final FontIcon copyIcon;
     private final Watch watch = new Watch(this::showState);
     private ChatMessage message;
 
@@ -64,8 +69,18 @@ final class SecretBox extends HBox {
                 view.secretReveals().toggle(message);
             }
         });
-        getChildren().addAll(stars, valueBox, show);
+        copyIcon = ChatFx.iconButton(copy, "chat-secret-copy", BootstrapIcons.CLIPBOARD,
+                texts.copySecretTextProperty());
+        copy.setMinWidth(USE_PREF_SIZE);
+        copy.setOnAction(event -> {
+            if (message != null) {
+                view.secretClipboard().copy(message);
+            }
+        });
+        getChildren().addAll(stars, valueBox, show, copy);
         watch.list(view.secretReveals().revealed());
+        watch.values(view.secretClipboard().copiedProperty(), view.secretClipboard().secondsLeftProperty(),
+                texts.secretClearedInTextProperty());
         watch.values(texts.showSecretTextProperty(), texts.hideSecretTextProperty(), texts.hiddenSecretTextProperty(),
                 texts.hiddenLabelledSecretTextProperty());
         showState();
@@ -89,6 +104,10 @@ final class SecretBox extends HBox {
         valueBox.setVisible(revealed);
         show.setText(revealed ? texts.getHideSecretText() : texts.getShowSecretText());
         eye.setIconCode(revealed ? BootstrapIcons.EYE_SLASH : BootstrapIcons.EYE);
+        boolean counting = message != null && view.secretClipboard().copiedProperty().get() == message;
+        copyIcon.setIconCode(counting ? BootstrapIcons.CHECK2 : BootstrapIcons.CLIPBOARD);
+        copy.setText(counting ? ChatFormat.fill(texts.getSecretClearedInText(),
+                view.secretClipboard().secondsLeftProperty().get()) : null);
         String label = secret == null ? "" : secret.label().strip();
         stars.setAccessibleText(label.isEmpty() ? texts.getHiddenSecretText()
                 : ChatFormat.fill(texts.getHiddenLabelledSecretText(), label));

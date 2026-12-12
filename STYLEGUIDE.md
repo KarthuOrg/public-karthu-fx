@@ -894,7 +894,7 @@ The messages and the search:
 |---|---|---|
 | `chat-messages` | the list of the messages, a `ListView` (keeps `list-view`) | `-fx-surface-color`, no frame, no padding, also focused; its cells transparent, without padding, also under the pointer and focused |
 | `chat-message-cell` | a row of the list, a `ListCell`, a message's or after them an arriving file's or an upload's: the older row on the first, the unread line where it applies, the card; never `:selected` | no look of its own; in the focused list the card of the focused row in a 1px `-fx-accent-color` frame, radius 6 |
-| `chat-message-menu` | the cards' context menu, the list's `ContextMenu`: *Copy text* (none for a secret), *Delete* | the theme's context menu |
+| `chat-message-menu` | the cards' context menu, the list's `ContextMenu`: *Copy text*, for a secret *Copy secret*, *Delete* | the theme's context menu |
 | `chat-older` | the row above the list's first row, the oldest loaded message or, without messages, the first arriving file, else the first upload, and in an empty list, an `HBox`, centred: *Loading older messages ...*, *Could not load older messages* with *Try again*, or *This is the start of the conversation* | padding `10 16 6 16`, spacing 10 |
 | `chat-older-text` | the row's text, a `Label` | 11.5px `-fx-text-secondary-color`; italic while `:loading`, `-fx-status-error` while `:failed`, bold at `:start` |
 | `chat-older-retry` | *Try again*, a `Button`, shown while the row is `:failed` | the theme's button |
@@ -928,11 +928,12 @@ The cards:
 | `chat-placeholder` | the placeholder of a deleted or unreadable message, a `Label` with the icon | italic `-fx-text-secondary-color`, 6px between icon and text |
 | `chat-placeholder-icon` | its icon, Bootstrap `TRASH` for a deleted message, `LOCK` for an unreadable one | 13px `-fx-text-secondary-color` |
 | `chat-delete-button` | the trash beside the reader's bubble, a `Button` beside `icon-button`, Bootstrap `TRASH`, tooltip *Delete for everyone*, not focus traversable; shown while the pointer is on the card or the card has the keyboard focus, and the view has `onDelete` | icon 14px `-fx-text-secondary-color`, `-fx-danger-text-hover-color` under the pointer |
-| `chat-secret` | a secret's row in its bubble, under its label: the stars or the revealed value, then *Show*, an `HBox` | padding `7 10`, spacing 8 |
+| `chat-secret` | a secret's row in its bubble, under its label: the stars or the revealed value, then *Show* and the copy button, an `HBox` | padding `7 10`, spacing 8 |
 | `chat-secret-stars` | exactly eight stars, whatever the value, a `Label` whose accessible text names the label and that the secret is hidden; shown while the secret is hidden | `-fx-text-secondary-color` |
 | `chat-secret-value` | the revealed value's box, a `ScrollPane` at most about 15 lines high (set in code); shown while the secret is revealed | a 1px `-fx-control-border` frame on `-fx-code-background-color`, radius 4 |
 | `chat-secret-text` | the value, a `Label` in the theme's monospaced font (set in code) that keeps line breaks and indentation and cannot be selected | `-fx-text-color`, padding `4 6` |
 | `chat-secret-show` | *Show*, then *Hide*, a `Button` with Bootstrap `EYE`, then `EYE_SLASH`, not focus traversable | padding `3 10`, 12px, 5px between icon and text |
+| `chat-secret-copy` | the copy button, a `Button` that also carries `icon-button`, with the Bootstrap `CLIPBOARD` icon and *Copy secret* as tooltip and accessible text; while the clipboard holds the value the `CHECK2` icon and *Cleared in 25 s* as its text | the theme's icon button, 12px, 5px between icon and text; icon 14px and text in `-fx-text-secondary-color`, `-fx-text-color` on hover |
 
 Files: a file's card, the arriving files and the uploads after the list, and the frame of a drop:
 

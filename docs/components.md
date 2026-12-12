@@ -769,16 +769,28 @@ dependency.
   room's `saveMode` and `saveFolder`, its *Cancel* leaves them as they were.
 - **Secrets.** A message whose content is a `ChatContent.Secret`, such as a password or a token,
   shows its label as plain text on one line, selectable as a text is, then exactly eight stars,
-  whatever the value's length and lines, and *Show* with the eye. *Show* puts the value in the
+  whatever the value's length and lines, *Show* with the eye, and a copy button. *Show* puts the value in the
   stars' place, in a monospaced box that keeps its line breaks and indentation, scrolls beyond
   about 15 lines and cannot be selected, and says *Hide*. The value hides again after the view's
   `secretShowTime` (10 seconds unless set), at a second click and when another room opens; the
   times run on the view's clock, on the JavaFX Application Thread. A screen reader hears the label
   and that the secret is hidden (*Secret WLAN Zuhause, hidden*), never the value. The search finds
-  a secret by its label, never by its value, and the context menu offers no *Copy text* for it. The
-  view takes any `secretShowTime` and `secretClipboardTime` above zero and refuses the others; the
-  host bounds them, such as by settings of its own. The reader's own secret looks the same, and
-  deleting goes as for any message.
+  a secret by its label, never by its value, and the context menu offers *Copy secret* in place of
+  *Copy text*. The view takes any `secretShowTime` and `secretClipboardTime` above zero and refuses
+  the others; the host bounds them, such as by settings of its own. The reader's own secret looks
+  the same, and deleting goes as for any message.
+- **The clipboard of secrets.** The copy button and *Copy secret* put the value on the clipboard as
+  plain text, beside the marks password managers set to keep it out of the clipboard histories: for
+  Windows `ExcludeClipboardContentFromMonitorProcessing`, `CanIncludeInClipboardHistory` and
+  `CanUploadToCloudClipboard` (four zero bytes each), which keep it out of the history of Win+V and
+  the cloud clipboard; for KDE `x-kde-passwordManagerHint` with `secret`, which keeps it out of
+  Klipper's history. macOS gets no mark: JavaFX cannot write the marks its clipboard managers
+  read, so they may keep a copy of the value. Until the clipboard is cleared, the copy button shows a check
+  mark and counts down (*Cleared in 25 s*). After the view's `secretClipboardTime` (30 seconds
+  unless set), and when the view's window is hidden, the view clears the clipboard, only while it
+  still holds the value: what the reader copied meanwhile stays. A second copy starts the time anew.
+  Nothing else of the chat puts the value on the clipboard. A clearing the view does not live to do,
+  when the application ends otherwise than by closing the window, leaves the value there.
 - **Deleting and copying.** Every card has a context menu with *Copy text*, which copies the
   message's Markdown, but for a secret. With `onDelete` set, the reader's own messages that are not deleted offer
   *Delete* there and a trash beside the bubble; both ask *Delete this message for everyone?*, with

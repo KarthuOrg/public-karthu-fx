@@ -82,19 +82,26 @@ import java.util.function.Function;
  * monospaced box that keeps its line breaks and indentation, scrolls beyond about 15 lines and cannot be selected,
  * and says <i>Hide</i>. The value hides again after the view's {@linkplain #secretShowTimeProperty() show time}, at a
  * second click and when another room opens. A screen reader hears the label and that the secret is hidden, never the
- * value. The search finds a secret by its label, never by its value, and the context menu offers no <i>Copy
- * text</i> for it.
+ * value. The search finds a secret by its label, never by its value.
+ *
+ * <p>The secret's copy button and the context menu's <i>Copy secret</i> put the value on the clipboard as plain text,
+ * with the marks that keep it out of the clipboard histories of Windows and KDE; macOS gets none. Until the clipboard
+ * is cleared, the button shows a check mark and counts down, <i>Cleared in 25 s</i>. After the view's
+ * {@linkplain #secretClipboardTimeProperty() clipboard time}, and when the view's window is hidden, the view clears
+ * the clipboard, only while it still holds the value; a second copy starts the time anew. Nothing else of the view
+ * puts the value on the clipboard.
  *
  * <p><b>Deleting and copying.</b> Every card has a context menu, by a right click or, for the card with the keyboard
- * focus in the list, by the menu key or Shift+F10, with <i>Copy text</i>, which copies the message's Markdown text, but
- * for a secret, and <i>Delete</i> where the reader may delete. A right click on a card's text opens the text's own menu, with its
- * <i>Copy</i> for the selection, and the card's entries in place of <i>Copy Markdown</i>. The reader deletes their own
- * messages for everyone once the host has set {@link #onDeleteProperty() onDelete}: on the reader's card of a message
- * that is not deleted, a trash shows beside the bubble while the pointer is on the card or the card has the keyboard
- * focus, and the context menu has <i>Delete</i>. Both ask <i>Delete this message for everyone?</i> with <i>Delete</i>
- * and <i>Cancel</i>, <i>Cancel</i> the default, so that Enter never deletes, and hand the host's message to
- * {@code onDelete} once the reader confirms. The view deletes nothing by itself: the host deletes the message in its
- * backend and sets its deletion time, which turns the card into its placeholder.
+ * focus in the list, by the menu key or Shift+F10, with <i>Copy text</i>, which copies the message's Markdown text, for
+ * a secret <i>Copy secret</i> in its place, and <i>Delete</i> where the reader may delete. A right click on a card's
+ * text opens the text's own menu, with its <i>Copy</i> for the selection, and the card's entries in place of <i>Copy
+ * Markdown</i>. The reader deletes their own messages for everyone once the host has set {@link #onDeleteProperty()
+ * onDelete}: on the reader's card of a message that is not deleted, a trash shows beside the bubble while the pointer
+ * is on the card or the card has the keyboard focus, and the context menu has <i>Delete</i>. Both ask <i>Delete this
+ * message for everyone?</i> with <i>Delete</i> and <i>Cancel</i>, <i>Cancel</i> the default, so that Enter never
+ * deletes, and hand the host's message to {@code onDelete} once the reader confirms. The view deletes nothing by
+ * itself: the host deletes the message in its backend and sets its deletion time, which turns the card into its
+ * placeholder.
  *
  * <p><b>Where a room opens.</b> The view reads the room's {@linkplain ChatRoom#unreadCountProperty() unread count}
  * less what the host counts {@linkplain ChatRoom#unreadBesidesMessagesProperty() besides the messages}, such as an
@@ -223,21 +230,22 @@ import java.util.function.Function;
  * folder, its save folder; the host stores both per device and sets them again at the start. Its <i>Cancel</i> leaves
  * the save setting as it was.
  *
- * <p><b>The search.</b> With the view's commands {@linkplain #registerCommands registered}, Ctrl+F opens a search
- * above the messages, and Escape or its close button closes it. It searches the loaded messages' texts as their cards
- * show them, without the Markdown's marks, so {@code report is} finds <code>**report** is</code>, a secret's label but
- * never its value, and the names of their files; a deleted message and one the device cannot read have nothing to find. It matches as a Markdown view's
- * search does: the search as one piece, case and accents ignored. The hits come newest first, as a conversation is
- * read from the bottom, and the counter says which one the reader is at, <i>3 of 12</i>: Enter, or the up arrow, goes
- * to the next older hit, Shift+Enter, or the down arrow, to the next newer one, both wrapping around. The card of the
- * hit marks it, in its text with the card's Markdown view's search, and comes into view with the mark in the middle of
- * the list, unless it is in view already; there it stays while older messages arrive above it. The hits follow the
- * room: a new message adds its hits, a deleted one takes its own away. At the oldest loaded hit, and when the loaded
- * messages hold none, while the room {@linkplain ChatRoom#hasOlderProperty() has older messages}, the button
- * <i>Search older messages</i>, and Enter, searches on: it calls {@link #onLoadOlderProperty() onLoadOlder} page by
- * page, as scrolling up does, until a page brings a hit, which becomes the current one, or the room has nothing older,
- * which the bar then says. <i>Stop</i> ends it at any time; a page that fails to load ends it with <i>Could not load
- * older messages</i>, and the button tries again. Another room closes the search.
+ * <p><b>The search.</b> With the view's commands {@linkplain #registerCommands registered}, Ctrl+F opens a search above
+ * the messages, and Escape or its close button closes it. It searches the loaded messages' texts as their cards show
+ * them, without the Markdown's marks, so {@code report is} finds <code>**report** is</code>, a secret's label but never
+ * its value, and the names of their files; a deleted message and one the device cannot read have nothing to find. It
+ * matches as a Markdown view's search does: the search as one piece, case and accents ignored. The hits come newest
+ * first, as a conversation is read from the bottom, and the counter says which one the reader is at, <i>3 of 12</i>:
+ * Enter, or the up arrow, goes to the next older hit, Shift+Enter, or the down arrow, to the next newer one, both
+ * wrapping around. The card of the hit marks it, in its text with the card's Markdown view's search, and comes into
+ * view with the mark in the middle of the list, unless it is in view already; there it stays while older messages
+ * arrive above it. The hits follow the room: a new message adds its hits, a deleted one takes its own away. At the
+ * oldest loaded hit, and when the loaded messages hold none, while the room {@linkplain ChatRoom#hasOlderProperty() has
+ * older messages}, the button <i>Search older messages</i>, and Enter, searches on: it calls {@link
+ * #onLoadOlderProperty() onLoadOlder} page by page, as scrolling up does, until a page brings a hit, which becomes the
+ * current one, or the room has nothing older, which the bar then says. <i>Stop</i> ends it at any time; a page that
+ * fails to load ends it with <i>Could not load older messages</i>, and the button tries again. Another room closes the
+ * search.
  *
  * <p><b>The tabs and the files.</b> The header holds the tabs <i>Chat</i>, the conversation and the input, and
  * <i>Files</i>, a table of the room's {@linkplain ChatRoom#getFiles() files}, which the host fills, complete and
@@ -337,7 +345,8 @@ import java.util.function.Function;
  *       trash, an {@code icon-button};</li>
  *   <li>{@code chat-secret} a secret's row in its bubble, under its label in {@code chat-text}, holding the stars
  *       {@code chat-secret-stars} or, while it is revealed, the box {@code chat-secret-value} with the value's label
- *       {@code chat-secret-text}, and the button {@code chat-secret-show};</li>
+ *       {@code chat-secret-text}, the button {@code chat-secret-show} and the copy button {@code chat-secret-copy},
+ *       an {@code icon-button};</li>
  *   <li>{@code chat-file} a file's card in a bubble, {@code :waiting} while its file waits for the connection,
  *       {@code :not-sent} for an upload that was not sent, {@code :not-saved} for a file whose save failed, holding
  *       the icon {@code chat-file-icon}, {@code chat-file-lines} with the label {@code chat-file-name}, the progress
@@ -471,8 +480,12 @@ public class ChatView extends StackPane {
     private final RoomNotice roomNotice = new RoomNotice(this);
     /** The secrets of the open room the reader revealed. */
     private final SecretReveals secretReveals = new SecretReveals(this);
+    /** Puts a secret on the clipboard and clears it again. */
+    private final SecretClipboard secretClipboard = new SecretClipboard(this);
     /** The clock the view's timers run on: the reveal of a secret, and the clearing of the clipboard. */
     private ChatClock clock = ChatClock.FX;
+    /** The clipboard the view copies to. */
+    private ChatClipboard clipboard = ChatClipboard.SYSTEM;
     /** Runs the host's actions, and asks first for those that ask. */
     private final ActionDialogs actionDialogs;
     /** Whether the open room has a notice, which takes the place of the input. */
@@ -1213,7 +1226,9 @@ public class ChatView extends StackPane {
         return SecretTime.orDefault(secretShowTime.get(), SECRET_SHOW_TIME);
     }
 
-    /** The clipboard time the view keeps to: the property's, or its default where a binding gives no time above zero. */
+    /**
+     * The clipboard time the view keeps to: the property's, or its default where a binding gives no time above zero.
+     */
     Duration shownSecretClipboardTime() {
         return SecretTime.orDefault(secretClipboardTime.get(), SECRET_CLIPBOARD_TIME);
     }
@@ -1221,6 +1236,11 @@ public class ChatView extends StackPane {
     /** The secrets of the open room the reader revealed, which the cards show. */
     SecretReveals secretReveals() {
         return secretReveals;
+    }
+
+    /** The one place that puts a secret on the clipboard and clears it again. */
+    SecretClipboard secretClipboard() {
+        return secretClipboard;
     }
 
     /** The clock the view's timers run on. */
@@ -1320,12 +1340,17 @@ public class ChatView extends StackPane {
         return actions.confirmation();
     }
 
+    /** The clipboard the view copies to: the cards' <i>Copy text</i>, and a secret's copy. */
+    ChatClipboard clipboard() {
+        return clipboard;
+    }
+
     /**
-     * Replaces where the cards' <i>Copy text</i> puts the text, the system clipboard by default. Package-private: the
-     * tests' seam, so that no test touches the clipboard of the machine it runs on; it is no part of the API.
+     * Replaces the clipboard the view copies to, the system clipboard by default. Package-private: the tests' seam, so
+     * that no test touches the clipboard of the machine it runs on; it is no part of the API.
      */
-    void setClipboard(Consumer<String> clipboard) {
-        actions.setClipboard(clipboard);
+    void setClipboard(ChatClipboard clipboard) {
+        this.clipboard = Objects.requireNonNull(clipboard, "clipboard");
     }
 
     /**

@@ -315,6 +315,9 @@ public final class ChatTexts {
             new SimpleStringProperty(this, "hiddenSecretText", "Secret, hidden");
     private final StringProperty hiddenLabelledSecretText =
             new SimpleStringProperty(this, "hiddenLabelledSecretText", "Secret {0}, hidden");
+    private final StringProperty copySecretText = new SimpleStringProperty(this, "copySecretText", "Copy secret");
+    private final StringProperty secretClearedInText =
+            new SimpleStringProperty(this, "secretClearedInText", "Cleared in {0} s");
 
     /**
      * Created by the {@link ChatModel}, which holds the texts of its components.
@@ -5460,5 +5463,67 @@ public final class ChatTexts {
      */
     public void setHiddenLabelledSecretText(String text) {
         hiddenLabelledSecretText.set(text);
+    }
+
+    /**
+     * The entry of a secret's context menu, and the tooltip and accessible text of its copy button, that put the
+     * secret's value on the clipboard until it is cleared, <i>Copy secret</i> by default.
+     *
+     * @return the property of the text
+     * @since 1.1.0-RC3
+     */
+    public StringProperty copySecretTextProperty() {
+        return copySecretText;
+    }
+
+    /**
+     * Returns the entry and the button that copy a secret.
+     *
+     * @return the text
+     * @since 1.1.0-RC3
+     */
+    public String getCopySecretText() {
+        return copySecretText.get();
+    }
+
+    /**
+     * Sets the entry and the button that copy a secret.
+     *
+     * @param text the text
+     * @since 1.1.0-RC3
+     */
+    public void setCopySecretText(String text) {
+        copySecretText.set(text);
+    }
+
+    /**
+     * What a secret's copy button says while the clipboard holds the secret: <i>Cleared in {0} s</i> by default, with
+     * {@code {0}} the whole seconds until the clipboard is cleared.
+     *
+     * @return the property of the text
+     * @since 1.1.0-RC3
+     */
+    public StringProperty secretClearedInTextProperty() {
+        return secretClearedInText;
+    }
+
+    /**
+     * Returns what a secret's copy button says until the clipboard is cleared.
+     *
+     * @return the text
+     * @since 1.1.0-RC3
+     */
+    public String getSecretClearedInText() {
+        return secretClearedInText.get();
+    }
+
+    /**
+     * Sets what a secret's copy button says until the clipboard is cleared.
+     *
+     * @param text the text
+     * @since 1.1.0-RC3
+     */
+    public void setSecretClearedInText(String text) {
+        secretClearedInText.set(text);
     }
 }
