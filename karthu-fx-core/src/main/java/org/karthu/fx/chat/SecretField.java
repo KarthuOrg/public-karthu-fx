@@ -116,10 +116,21 @@ final class SecretField extends TextArea {
     /**
      * Applies a change of the text area to the value while the field is masked and hands the text area the change's
      * dots: the range widened so that it splits no character of two UTF-16 units, the inserted text with the line
-     * breaks and the characters a text area keeps, the caret after it.
+     * breaks and the characters a text area keeps, the caret after it. While it is shown, the change inserts the same
+     * text, so that a value comes out alike, masked or shown: a text area of its own would drop a lone CR, which the
+     * masked field takes as a line break.
      */
     private TextFormatter.Change filter(TextFormatter.Change change) {
-        if (setting || !isMasked() || !change.isContentChange()) {
+        if (setting || !change.isContentChange()) {
+            return change;
+        }
+        if (!isMasked()) {
+            String inserted = kept(change.getText());
+            if (!inserted.equals(change.getText())) {
+                int after = change.getRangeStart() + inserted.length();
+                change.setText(inserted);
+                change.selectRange(after, after);
+            }
             return change;
         }
         int start = change.getRangeStart();
@@ -160,11 +171,12 @@ final class SecretField extends TextArea {
     }
 
     /**
-     * What a text area keeps of an inserted text: its line breaks, of any kind, as {@code \n}, tabs, and no other
-     * control character. A line break of two characters, CR LF, becomes one, before the dots are counted.
+     * What a text area keeps of an inserted text: CR LF and CR as {@code \n}, tabs, and no other control character,
+     * so VT and FF go; every other character stays as it is, NEL, U+2028 and U+2029 among them, since the value goes
+     * as typed or pasted. A line break of two characters, CR LF, becomes one before the dots are counted.
      */
     private static String kept(String text) {
-        String lines = ChatFormat.replaceLineBreaks(text, "\n");
+        String lines = text.replace("\r\n", "\n").replace('\r', '\n');
         StringBuilder kept = new StringBuilder(lines.length());
         for (int i = 0; i < lines.length(); i++) {
             char c = lines.charAt(i);

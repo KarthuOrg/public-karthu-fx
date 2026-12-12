@@ -120,17 +120,24 @@ class ChatViewSecretInputTest {
     }
 
     @Test
-    @DisplayName("a pasted line break of any kind is a line break of the value, with one dot fewer for CR LF")
-    void lineBreaksOfAnyKind() {
+    @DisplayName("a value goes as pasted, masked or shown alike: CR and CR LF become a line break, NEL, LS and PS stay"
+            + " characters, VT and FF go, as a text area keeps them")
+    void valueAsPastedMaskedOrShown() {
+        String pasted = "a\rb\r\nc\u0085d\u2028e\u2029f\u000Bg\fh";
+        String kept = "a\nb\nc\u0085d\u2028e\u2029fgh";
         ChatView view = secretInput();
         SecretSends sends = new SecretSends(view);
         TextArea field = valueField(view);
 
-        type(view, "a\r\nb\u2028c\u000Bd\re");
+        type(view, pasted);
+        assertEquals("\u2022\n\u2022\n" + "\u2022".repeat(9), field.getText(), "masked");
+        eye(view).fire();
+        assertEquals(kept, field.getText(), "the masked value, shown");
+        type(view, pasted);
+        assertEquals(kept + kept, field.getText(), "shown");
 
-        assertEquals("\u2022\n\u2022\n\u2022\n\u2022\n\u2022", field.getText());
         press(field, KeyCode.ENTER, false);
-        assertEquals("a\nb\nc\nd\ne", sends.last().secret().value());
+        assertEquals(kept + kept, sends.last().secret().value());
     }
 
     @Test
