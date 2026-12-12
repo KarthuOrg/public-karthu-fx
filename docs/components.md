@@ -696,22 +696,22 @@ dependency.
 - **Writing a secret.** While the host sets `onSendSecret`, the switch offers a third mode,
   *Secret*; without it the mode is not there, and taking the handler away turns the input back to
   *Text*. In *Secret* the input holds a field for the label, one line, in which a pasted line break
-  becomes a space, and a masked field of several lines for the value: one dot per character, its
-  line breaks kept, the caret and the selection of a text area; a character of two UTF-16 units,
-  such as an emoji, shows two dots. The eye beside it shows the plain text for editing and hides it
-  again. The value never goes to the clipboard: cut and copy do nothing, the field has no context
-  menu, and undo and redo do nothing while it is masked. Where *Code* shows the language, the tools
-  row shows the switch *Trim spaces*, off for each new secret: on, the value loses the whitespace
-  and line breaks at its start and its end on sending; off, it goes as typed. An empty value, after
-  the trim while it is on, sends nothing, also with a label. Enter sends from either field,
-  Shift+Enter makes a new line in the value. `onSendSecret` receives the room and a
-  `ChatContent.Secret`, the label without the spaces at its ends, and returns a stage as `onSend`
-  does: while it runs the input is disabled and says *Sending ...*; once it completes the input
-  goes back to *Text* without the secret, its trim switch off; when it fails the secret stays and
-  the input says why. Each room keeps its secret's draft, mode, label, value and switch, in memory
-  only, and shows it masked again. Nothing of the view logs the value, and
-  `ChatContent.Secret.toString()` leaves it out; the stage's reason, which the input shows, must not
-  hold it either.
+  of any kind, also U+2028 or a form feed, becomes a space, and a masked field of several lines for
+  the value: one dot per character, a line break of any kind kept as a line break, the caret and the
+  selection of a text area; a character of two UTF-16 units, such as an emoji, shows two dots. The
+  eye beside it shows the plain text for editing and hides it again. The value never goes to the
+  clipboard: cut and copy do nothing, the field has no context menu, and undo and redo do nothing
+  while it is masked. Where *Code* shows the language, the tools row shows the switch *Trim spaces*,
+  off for each new secret: on, the value loses the whitespace and line breaks at its start and its
+  end on sending; off, it goes as typed. An empty value, after the trim while it is on, sends
+  nothing, also with a label. Enter sends from either field, Shift+Enter makes a new line in the
+  value. `onSendSecret` receives the room and a `ChatContent.Secret`, the label without the spaces
+  at its ends, and returns a stage as `onSend` does: while it runs the input is disabled and says
+  *Sending ...*; once it completes the input goes back to *Text* without the secret, its trim switch
+  off; when it fails the secret stays and the input says why. Each room keeps its secret's draft,
+  mode, label, value and switch, in memory only, and shows it masked again. Nothing of the view logs
+  the value, and `ChatContent.Secret.toString()` leaves it out; the stage's reason, which the input
+  shows, must not hold it either.
 - **Lines.** A room's `lines` (`ChatLine`, a time, a text and a note) are what happened in it
   besides the messages, in the host's words, such as *Anna invited Ben*: the view shows each
   between the messages by its time, after those sent at or before it, centred, with its time and

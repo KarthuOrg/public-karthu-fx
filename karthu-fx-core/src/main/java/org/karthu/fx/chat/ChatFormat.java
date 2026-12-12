@@ -15,6 +15,7 @@ import java.time.format.DateTimeFormatter;
 import java.util.Arrays;
 import java.util.Locale;
 import java.util.StringJoiner;
+import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
@@ -34,8 +35,8 @@ final class ChatFormat {
     private static final DateTimeFormatter DATE_TIME = DateTimeFormatter.ofPattern("d MMM yyyy, HH:mm");
     /** The opening line of a fenced code block: up to three spaces, then three backticks or tildes. */
     private static final Pattern FENCE = Pattern.compile("(?m)^ {0,3}(```|~~~)");
-    /** A line break of any platform. */
-    private static final Pattern LINE_BREAK = Pattern.compile("\r\n|[\r\n]");
+    /** A line break of any kind, as Unicode counts them: CR LF, LF, CR, VT, FF, NEL, U+2028 and U+2029. */
+    private static final Pattern LINE_BREAK = Pattern.compile("\\R");
     /** The ASCII punctuation marks, each of which Markdown takes literally after a backslash. */
     private static final String PUNCTUATION = "!\"#$%&'()*+,-./:;<=>?@[\\]^_`{|}~";
     /** The number of units of a size, bytes to petabytes, each a thousand of the one before. */
@@ -174,12 +175,12 @@ final class ChatFormat {
     }
 
     /**
-     * A plain text as Markdown that shows it as it is, on one line: every line break a space, the spaces at its ends
-     * gone, which would make an indented line code, and every ASCII punctuation mark escaped, so that none starts a
-     * heading, a list, a quote or a code span, nor marks emphasis or a link.
+     * A plain text as Markdown that shows it as it is, on one line: every line break, of any kind, a space, the spaces
+     * at its ends gone, which would make an indented line code, and every ASCII punctuation mark escaped, so that none
+     * starts a heading, a list, a quote or a code span, nor marks emphasis or a link.
      */
     static String plainMarkdown(String text) {
-        String line = LINE_BREAK.matcher(text).replaceAll(" ").strip();
+        String line = replaceLineBreaks(text, " ").strip();
         StringBuilder markdown = new StringBuilder(line.length() + 8);
         for (int i = 0; i < line.length(); i++) {
             char c = line.charAt(i);
@@ -189,6 +190,14 @@ final class ChatFormat {
             markdown.append(c);
         }
         return markdown.toString();
+    }
+
+    /**
+     * A text with each of its line breaks replaced, such as by a space or by {@code \n}: a line break of any kind, as
+     * Unicode counts them (CR LF, LF, CR, VT, FF, NEL, U+2028 and U+2029), CR LF as one.
+     */
+    static String replaceLineBreaks(String text, String replacement) {
+        return LINE_BREAK.matcher(text).replaceAll(Matcher.quoteReplacement(replacement));
     }
 
     // --- Sizes, speeds and durations ---------------------------------------------------------------------------------

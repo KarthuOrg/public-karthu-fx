@@ -134,12 +134,8 @@ final class SecretClipboard {
      * with, as Windows gives {@code \r\n}.
      */
     private static boolean sameText(String value, String held) {
-        return held != null && lines(value).equals(lines(held));
-    }
-
-    /** A text with each line break as {@code \n}. */
-    private static String lines(String text) {
-        return text.replace("\r\n", "\n").replace('\r', '\n');
+        return held != null
+                && ChatFormat.replaceLineBreaks(value, "\n").equals(ChatFormat.replaceLineBreaks(held, "\n"));
     }
 
     /** Moves the clearing at a window's hiding to another window, or to none. */

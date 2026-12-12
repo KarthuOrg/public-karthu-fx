@@ -21,9 +21,10 @@ import javafx.scene.input.KeyEvent;
  * selection and every change mean the same place in both. A change that would split a character of two UTF-16 units,
  * such as an emoji, takes the whole character; such a character shows two dots.
  *
- * <p>The field never puts its value on the clipboard: cut and copy do nothing, masked or not, and it has no context
- * menu. While it is masked, undo and redo do nothing either, since the text area would undo its dots past the filter.
- * Showing and masking set the text area's text anew, which also forgets what it could undo.
+ * <p>The field never puts its value on the clipboard: cut and copy do nothing but count, masked or not, by a call and
+ * by a key, and it has no context menu. While it is masked, undo and redo do nothing either, since the text area would
+ * undo its dots past the filter. Showing and masking set the text area's text anew, which also forgets what it could
+ * undo.
  */
 final class SecretField extends TextArea {
 
@@ -37,6 +38,8 @@ final class SecretField extends TextArea {
     private String value = "";
     /** Whether the field sets the text area's text itself, which the filter lets pass. */
     private boolean setting;
+    /** How often a cut or a copy reached the field's own, which do nothing. */
+    private int refusals;
 
     SecretField() {
         getStyleClass().add("chat-secret-field");
@@ -76,21 +79,29 @@ final class SecretField extends TextArea {
         positionCaret(getLength());
     }
 
+    /**
+     * How often a cut or a copy, by a call or by a key, reached the field's own, which put nothing on the clipboard:
+     * the tests' seam, since they touch no clipboard, and one that went past them would reach the system's.
+     */
+    int refusals() {
+        return refusals;
+    }
+
     /** Changes with every change of the value; it holds no part of the value. */
     ReadOnlyIntegerProperty revisionProperty() {
         return revision.getReadOnlyProperty();
     }
 
-    /** Does nothing: the field never puts its value on the clipboard. */
+    /** Does nothing but count: the field never puts its value on the clipboard, and keeps it. */
     @Override
     public void cut() {
-        // Nothing: the value never goes to the clipboard.
+        refusals++;
     }
 
-    /** Does nothing: the field never puts its value on the clipboard. */
+    /** Does nothing but count: the field never puts its value on the clipboard. */
     @Override
     public void copy() {
-        // Nothing: the value never goes to the clipboard.
+        refusals++;
     }
 
     /** Shows the value, as dots or as plain text, keeping the caret and the selection where they were. */
@@ -153,11 +164,11 @@ final class SecretField extends TextArea {
     }
 
     /**
-     * What a text area keeps of an inserted text: its line breaks as {@code \n}, tabs, and no other control
-     * character.
+     * What a text area keeps of an inserted text: its line breaks, of any kind, as {@code \n}, tabs, and no other
+     * control character. A line break of two characters, CR LF, becomes one, before the dots are counted.
      */
-    static String kept(String text) {
-        String lines = text.replace("\r\n", "\n").replace('\r', '\n');
+    private static String kept(String text) {
+        String lines = ChatFormat.replaceLineBreaks(text, "\n");
         StringBuilder kept = new StringBuilder(lines.length());
         for (int i = 0; i < lines.length(); i++) {
             char c = lines.charAt(i);

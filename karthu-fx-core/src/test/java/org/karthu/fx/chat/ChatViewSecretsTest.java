@@ -245,17 +245,19 @@ class ChatViewSecretsTest {
     }
 
     @Test
-    @DisplayName("a secret's label shows as written, also with Markdown's marks, on one line")
+    @DisplayName("a secret's label shows as written, also with Markdown's marks, on one line, whatever its line breaks")
     void plainLabel() {
         ChatTestHost host = new ChatTestHost();
         ChatRoom room = host.direct(host.anna);
         host.secret(room, host.anna, "# 1. **WLAN** _Gast_ <b> [x](y) `a` \\ & > - |", PASSWORD);
         host.secret(room, host.anna, "    two\nlines ", PASSWORD);
+        host.secret(room, host.anna, "a\u2028b\u2029c\u0085d\u000Be\ff\r\ng", PASSWORD);
         host.model.setOpenRoom(room);
         ChatView view = laidOut(host.view());
 
         assertEquals("# 1. **WLAN** _Gast_ <b> [x](y) `a` \\ & > - |", label(secretCards(view).get(0)));
         assertEquals("two lines", label(secretCards(view).get(1)));
+        assertEquals("a b c d e f g", label(secretCards(view).get(2)), "a line break of another kind");
     }
 
     // --- Helpers -----------------------------------------------------------------------------------------------------

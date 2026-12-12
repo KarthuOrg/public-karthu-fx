@@ -70,7 +70,7 @@ class ChatViewSecretInputTest {
 
     @Test
     @DisplayName("Enter in the value hands the open room, the label and the value to onSendSecret; the label keeps no"
-            + " line break, a pasted one becomes a space, and loses the spaces at its ends")
+            + " line break, a pasted one of any kind becomes a space, and loses the spaces at its ends")
     void sendsLabelAndValue() {
         ChatTestHost host = new ChatTestHost();
         ChatRoom room = host.direct(host.anna);
@@ -81,15 +81,16 @@ class ChatViewSecretInputTest {
         secretMode(view).setSelected(true);
         relayOut(view);
 
-        labelField(view).setText(" WLAN\nZuhause\r\n2 ");
+        labelField(view).setText(" WLAN\nZuhause\r\n2\u2028Gast\u2029Netz\u0085a\u000Bb\fc\rd ");
         type(view, "correct horse");
         press(valueField(view), KeyCode.ENTER, false);
 
         assertEquals(1, sends.size());
         assertSame(room, sends.last().room());
-        assertEquals("WLAN Zuhause 2", sends.last().secret().label());
+        assertEquals("WLAN Zuhause 2 Gast Netz a b c d", sends.last().secret().label());
         assertEquals("correct horse", sends.last().secret().value());
-        assertEquals(" WLAN Zuhause 2 ", labelField(view).getText(), "the label as typed until it is sent");
+        assertEquals(" WLAN Zuhause 2 Gast Netz a b c d ", labelField(view).getText(),
+                "the label as typed until it is sent");
     }
 
     @Test
@@ -116,6 +117,20 @@ class ChatViewSecretInputTest {
         press(field, KeyCode.ENTER, false);
 
         assertEquals("Xd", sends.last().secret().value());
+    }
+
+    @Test
+    @DisplayName("a pasted line break of any kind is a line break of the value, with one dot fewer for CR LF")
+    void lineBreaksOfAnyKind() {
+        ChatView view = secretInput();
+        SecretSends sends = new SecretSends(view);
+        TextArea field = valueField(view);
+
+        type(view, "a\r\nb\u2028c\u000Bd\re");
+
+        assertEquals("\u2022\n\u2022\n\u2022\n\u2022\n\u2022", field.getText());
+        press(field, KeyCode.ENTER, false);
+        assertEquals("a\nb\nc\nd\ne", sends.last().secret().value());
     }
 
     @Test
@@ -146,37 +161,57 @@ class ChatViewSecretInputTest {
     }
 
     @Test
-    @DisplayName("cut and copy never take the value, masked or shown, undo and redo do nothing while it is masked, and"
-            + " the field has no context menu")
-    void valueStaysInTheField() {
+    @DisplayName("cut and copy, by their keys and by their calls, masked and shown, end in the field's own, which put"
+            + " nothing on a clipboard and keep the value")
+    void cutAndCopyDoNothing() {
         ChatView view = secretInput();
         SecretSends sends = new SecretSends(view);
-        TestClipboard clipboard = TestClipboard.on(view);
+        SecretField field = (SecretField) valueField(view);
+        type(view, "secret");
+
+        for (String shown : List.of("\u2022".repeat(6), "secret")) {
+            field.selectAll();
+            int refused = field.refusals();
+
+            shortcut(field, KeyCode.C);
+            shortcut(field, KeyCode.INSERT);
+            press(field, KeyCode.COPY, false);
+            field.copy();
+            shortcut(field, KeyCode.X);
+            press(field, KeyCode.CUT, false);
+            field.cut();
+
+            assertEquals(refused + 7, field.refusals(), () -> "a cut or a copy went past the field's own: " + shown);
+            assertEquals(shown, field.getText());
+            assertEquals(shown, field.getSelectedText(), "the selection lost");
+            eye(view).fire();
+        }
+
+        press(field, KeyCode.ENTER, false);
+        assertEquals("secret", sends.last().secret().value());
+    }
+
+    @Test
+    @DisplayName("undo and redo do nothing while the value is masked, and the field has no context menu")
+    void noUndoAndNoMenu() {
+        ChatView view = secretInput();
+        SecretSends sends = new SecretSends(view);
         TextArea field = valueField(view);
         type(view, "secret");
 
-        field.selectAll();
-        field.copy();
-        field.cut();
-        assertEquals("\u2022".repeat(6), field.getText(), "cut while masked");
-        field.end();
         type(view, "!");
-        Event.fireEvent(field, new KeyEvent(KeyEvent.KEY_PRESSED, "", "", KeyCode.Z, false, true, false, false));
+        shortcut(field, KeyCode.Z);
         assertEquals("\u2022".repeat(7), field.getText(), "undone while masked");
+        shortcut(field, KeyCode.Y);
+        assertEquals("\u2022".repeat(7), field.getText(), "redone while masked");
         boolean[] menu = {false};
         field.addEventHandler(ContextMenuEvent.CONTEXT_MENU_REQUESTED, event -> menu[0] = true);
         Event.fireEvent(field, new ContextMenuEvent(ContextMenuEvent.CONTEXT_MENU_REQUESTED, 1, 1, 1, 1, false,
                 null));
         assertFalse(menu[0], "a context menu requested");
 
-        eye(view).fire();
-        field.selectAll();
-        field.cut();
-        assertEquals("secret!", field.getText(), "cut while shown");
-
         press(field, KeyCode.ENTER, false);
         assertEquals("secret!", sends.last().secret().value());
-        assertEquals(List.of(), clipboard.puts);
     }
 
     @Test
@@ -389,5 +424,10 @@ class ChatViewSecretInputTest {
     /** Presses the key, with Shift or without, in a field, as the scene hands it to the focus owner. */
     static void press(javafx.scene.Node field, KeyCode key, boolean shift) {
         Event.fireEvent(field, new KeyEvent(KeyEvent.KEY_PRESSED, "", "", key, shift, false, false, false));
+    }
+
+    /** Presses the key with the shortcut key, Ctrl where the tests run, in a field. */
+    private static void shortcut(javafx.scene.Node field, KeyCode key) {
+        Event.fireEvent(field, new KeyEvent(KeyEvent.KEY_PRESSED, "", "", key, false, true, false, false));
     }
 }

@@ -84,8 +84,6 @@ final class ChatInput extends VBox {
     private static final PseudoClass FAILED = PseudoClass.getPseudoClass("failed");
     /** The switch while it offers <i>Secret</i>, which then is its last button. */
     private static final PseudoClass WITH_SECRET = PseudoClass.getPseudoClass("with-secret");
-    /** A line break in a label, which becomes a space: a label has one line. */
-    private static final Pattern LINE_BREAK = Pattern.compile("\r\n|[\r\n]");
 
     private final ChatView view;
     private final ChatTexts texts;
@@ -206,7 +204,8 @@ final class ChatInput extends VBox {
     private VBox secretFields() {
         label.getStyleClass().add("chat-secret-label");
         label.setTextFormatter(new TextFormatter<String>(change -> {
-            change.setText(LINE_BREAK.matcher(change.getText()).replaceAll(" "));
+            // A label has one line: a line break of any kind becomes a space.
+            change.setText(ChatFormat.replaceLineBreaks(change.getText(), " "));
             return change;
         }));
         label.promptTextProperty().bind(texts.secretLabelPromptTextProperty());
