@@ -338,7 +338,7 @@ class MarkdownShowcaseTest {
 
     @Test
     @DisplayName("the Code colours card holds one rule for the page's view: all 23 variables, the base ones with their"
-            + " default colours, the fine ones with their own colours or references")
+            + " default colours, the fine ones with their references")
     void codeColorsCardHoldsEveryVariable() throws IOException {
         String css = codeColors(layOut()).getText();
 
@@ -348,12 +348,12 @@ class MarkdownShowcaseTest {
             assertEquals(1, occurrences(css, "    " + category.colorVariable() + ": "),
                     category.colorVariable() + " in " + css);
         }
-        // The defaults: base colours, a fine one with its own colour, one by another category, one by the plain code.
-        assertTrue(css.contains("    -fx-code-keyword-color: #00FFFF;\n"), css);
-        assertTrue(css.contains("    -fx-code-tag-color: #00FFFF;\n"), css);
-        assertTrue(css.contains("    -fx-code-annotation-color: #FF0000;\n"), css);
-        assertTrue(css.contains("    -fx-code-literal-color: -fx-code-keyword-color;\n"), css);
-        assertTrue(css.contains("    -fx-code-emphasis-color: -fx-code-block-text-color;\n"), css);
+        // The defaults: a base colour, a fine one by its fallback, one by the code text.
+        assertTrue(css.contains("    -fx-code-keyword-color: #c88bff;\n"), css);
+        assertTrue(css.contains("    -fx-code-tag-color: #ff8fa3;\n"), css);
+        assertTrue(css.contains("    -fx-code-annotation-color: -fx-code-keyword-color;\n"), css);
+        assertTrue(css.contains("    -fx-code-constant-color: -fx-code-literal-color;\n"), css);
+        assertTrue(css.contains("    -fx-code-emphasis-color: -fx-code-text-color;\n"), css);
     }
 
     @Test
@@ -364,10 +364,10 @@ class MarkdownShowcaseTest {
         List<Text> keywords = runs(view(root), "code-keyword");
         assertFalse(keywords.isEmpty(), "the sample has keywords");
         for (Text keyword : keywords) {
-            assertEquals(Color.web("#00FFFF"), keyword.getFill(), "the default, " + keyword.getText());
+            assertEquals(Color.web("#c88bff"), keyword.getFill(), "the default, " + keyword.getText());
         }
 
-        css.setText(css.getText().replace("-fx-code-keyword-color: #00FFFF;", "-fx-code-keyword-color: #ff0000;"));
+        css.setText(css.getText().replace("-fx-code-keyword-color: #c88bff;", "-fx-code-keyword-color: #ff0000;"));
         root.applyCss();
 
         for (Text keyword : keywords) {
@@ -381,16 +381,16 @@ class MarkdownShowcaseTest {
         Parent root = layOut();
         TextArea css = codeColors(root);
         Text keyword = runs(view(root), "code-keyword").get(0);
-        Text literal = runs(view(root), "code-literal").get(0);
+        Text annotation = runs(view(root), "code-annotation").get(0);
 
-        css.setText(css.getText().replace("-fx-code-keyword-color: #00FFFF;", "-fx-code-keyword-color: #ff0000;"));
+        css.setText(css.getText().replace("-fx-code-keyword-color: #c88bff;", "-fx-code-keyword-color: #ff0000;"));
         root.applyCss();
-        assertEquals(Color.web("#ff0000"), literal.getFill(), "the literal follows the keyword");
+        assertEquals(Color.web("#ff0000"), annotation.getFill(), "the annotation follows the keyword");
 
-        css.setText(css.getText().replace("-fx-code-literal-color: -fx-code-keyword-color;",
-                "-fx-code-literal-color: #00ff00;"));
+        css.setText(css.getText().replace("-fx-code-annotation-color: -fx-code-keyword-color;",
+                "-fx-code-annotation-color: #00ff00;"));
         root.applyCss();
-        assertEquals(Color.web("#00ff00"), literal.getFill(), "set itself");
+        assertEquals(Color.web("#00ff00"), annotation.getFill(), "set itself");
         assertEquals(Color.web("#ff0000"), keyword.getFill(), "the keyword unchanged");
     }
 
@@ -441,7 +441,7 @@ class MarkdownShowcaseTest {
             MarkdownView view = view(root);
             TextArea css = codeColors(root);
             String light = css.getText();
-            assertTrue(light.contains("    -fx-code-keyword-color: #000000;\n"), light);
+            assertTrue(light.contains("    -fx-code-keyword-color: #7F0055;\n"), light);
             assertTrue(light.contains("    -fx-code-literal-color: -fx-code-keyword-color;\n"), light);
             Map<CodeCategory, Paint> withCard = fills(view);
             List<String> sheets = new ArrayList<>(view.getStylesheets());
@@ -453,10 +453,10 @@ class MarkdownShowcaseTest {
 
             ThemeManager.setAppearance(Appearance.DARK);
             root.applyCss();
-            assertTrue(css.getText().contains("    -fx-code-keyword-color: #00FFFF;\n"), css.getText());
-            assertEquals(Color.web("#00FFFF"), fills(view).get(CodeCategory.KEYWORD), "the dark keyword");
+            assertTrue(css.getText().contains("    -fx-code-keyword-color: #c88bff;\n"), css.getText());
+            assertEquals(Color.web("#c88bff"), fills(view).get(CodeCategory.KEYWORD), "the dark keyword");
 
-            css.setText(css.getText().replace("-fx-code-keyword-color: #00FFFF;", "-fx-code-keyword-color: #ff0000;"));
+            css.setText(css.getText().replace("#c88bff", "#ff0000"));
             ThemeManager.setAppearance(Appearance.LIGHT);
             root.applyCss();
             assertTrue(css.getText().contains("    -fx-code-keyword-color: #ff0000;\n"), "a changed card stays");

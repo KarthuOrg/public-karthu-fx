@@ -326,88 +326,85 @@ import java.util.function.Consumer;
  * a very long block cannot make the view slow.
  *
  * <p><b>Categories.</b> Every piece belongs to one of 23 categories ({@link CodeCategory}). Nine base categories have
- * a colour of their own, so nine colours colour every language completely. The fourteen fine ones fall back to
- * another category, whose style class their runs carry too, and take a colour of their own or another category's.
- * The colours follow the editor of Lazarus: Nebula Dark its colour scheme Twilight on a black block, Nebula Light its
- * default scheme on a white one, plain code white and black. Each category is a CSS variable of the theme, with a
- * colour in each of its two colour schemes, Nebula Dark and Nebula Light ({@link org.karthu.fx.theme.ThemeManager}),
- * and a style class:
+ * a colour of their own, so nine colours colour every language completely. The fourteen fine ones take the colour of
+ * the category they fall back to until they are set themselves, three of them the code colour
+ * {@code -fx-code-text-color}. Nebula Light follows the default colours of Eclipse's light editors: some of its
+ * fine categories have a colour of their own there, and plain code in a block is black. Each category is a CSS variable of the theme, with a colour in each of its two colour
+ * schemes, Nebula Dark and Nebula Light ({@link org.karthu.fx.theme.ThemeManager}), and a style class:
  * <table>
  *   <caption>Categories of coloured code</caption>
  *   <tr><th>Category</th><th>Marks</th><th>Variable</th><th>Nebula Dark</th><th>Nebula Light</th>
  *       <th>Style classes of its runs</th></tr>
- *   <tr><td>comment</td><td>comments</td><td>{@code -fx-code-comment-color}</td><td>{@code #808080}</td>
- *       <td>{@code #0000FF}</td><td>{@code code-comment}</td></tr>
+ *   <tr><td>comment</td><td>comments</td><td>{@code -fx-code-comment-color}</td><td>{@code #8a90a8}</td>
+ *       <td>{@code #3F7F5F}</td><td>{@code code-comment}</td></tr>
  *   <tr><td>keyword</td><td>keywords of a language</td><td>{@code -fx-code-keyword-color}</td>
- *       <td>{@code #00FFFF}</td><td>{@code #000000}</td><td>{@code code-keyword}</td></tr>
- *   <tr><td>string</td><td>text in quotes</td><td>{@code -fx-code-string-color}</td><td>{@code #FFFF00}</td>
- *       <td>{@code #0000FF}</td><td>{@code code-string}</td></tr>
- *   <tr><td>number</td><td>numbers</td><td>{@code -fx-code-number-color}</td><td>{@code #FF00FF}</td>
- *       <td>{@code #000080}</td><td>{@code code-number}</td></tr>
- *   <tr><td>type</td><td>type names</td><td>{@code -fx-code-type-color}</td><td>{@code #FFFFFF}</td>
+ *       <td>{@code #c88bff}</td><td>{@code #7F0055}</td><td>{@code code-keyword}</td></tr>
+ *   <tr><td>string</td><td>text in quotes</td><td>{@code -fx-code-string-color}</td><td>{@code #e0a84c}</td>
+ *       <td>{@code #2A00FF}</td><td>{@code code-string}</td></tr>
+ *   <tr><td>number</td><td>numbers</td><td>{@code -fx-code-number-color}</td><td>{@code #ff9e64}</td>
+ *       <td>{@code #000000}</td><td>{@code code-number}</td></tr>
+ *   <tr><td>type</td><td>type names</td><td>{@code -fx-code-type-color}</td><td>{@code #4cd38a}</td>
  *       <td>{@code #000000}</td><td>{@code code-type}</td></tr>
  *   <tr><td>function</td><td>a name followed by {@code (}, PowerShell commands such as {@code Get-ChildItem}</td>
- *       <td>{@code -fx-code-function-color}</td><td>{@code #FFFFFF}</td><td>{@code #000000}</td>
+ *       <td>{@code -fx-code-function-color}</td><td>{@code #5d9bff}</td><td>{@code #000000}</td>
  *       <td>{@code code-function}</td></tr>
  *   <tr><td>variable</td><td>Bash and PowerShell variables, SQL parameters, YAML anchors and aliases</td>
- *       <td>{@code -fx-code-variable-color}</td><td>{@code #FFFFFF}</td><td>{@code #000000}</td>
+ *       <td>{@code -fx-code-variable-color}</td><td>{@code #ff8fa3}</td><td>{@code #000000}</td>
  *       <td>{@code code-variable}</td></tr>
  *   <tr><td>property</td><td>keys in JSON and YAML</td><td>{@code -fx-code-property-color}</td>
- *       <td>{@code #FFFFFF}</td><td>{@code #000000}</td><td>{@code code-property}</td></tr>
- *   <tr><td>tag</td><td>XML and HTML tags</td><td>{@code -fx-code-tag-color}</td><td>{@code #00FFFF}</td>
- *       <td>{@code #000000}</td><td>{@code code-tag}</td></tr>
+ *       <td>{@code #7b8cff}</td><td>{@code #0000C0}</td><td>{@code code-property}</td></tr>
+ *   <tr><td>tag</td><td>XML and HTML tags</td><td>{@code -fx-code-tag-color}</td><td>{@code #ff8fa3}</td>
+ *       <td>{@code #3F7F7F}</td><td>{@code code-tag}</td></tr>
  *   <tr><td>doc</td><td>documentation comments such as Javadoc</td><td>{@code -fx-code-doc-color}</td>
- *       <td>as comment</td><td>as comment</td><td>{@code code-doc}, {@code code-comment}</td></tr>
+ *       <td>as comment</td><td>{@code #3F5FBF}</td><td>{@code code-doc}, {@code code-comment}</td></tr>
  *   <tr><td>annotation</td><td>Java annotations, PowerShell attributes</td><td>{@code -fx-code-annotation-color}</td>
- *       <td>{@code #FF0000}</td><td>{@code #FF0000}</td><td>{@code code-annotation}, {@code code-keyword}</td></tr>
+ *       <td>as keyword</td><td>{@code #646464}</td><td>{@code code-annotation}, {@code code-keyword}</td></tr>
  *   <tr><td>literal</td><td>{@code true}, {@code false}, {@code null}, SQL's {@code NULL}, PowerShell's
  *       {@code $true}, {@code $false} and {@code $null}</td>
- *       <td>{@code -fx-code-literal-color}</td><td>as keyword</td><td>as keyword</td>
+ *       <td>{@code -fx-code-literal-color}</td><td>as number</td><td>as keyword</td>
  *       <td>{@code code-literal}, {@code code-number}</td></tr>
  *   <tr><td>constant</td><td>Java names in capitals only, at least two characters</td>
- *       <td>{@code -fx-code-constant-color}</td><td>as plain code</td><td>as plain code</td>
+ *       <td>{@code -fx-code-constant-color}</td><td>as literal</td><td>as property</td>
  *       <td>{@code code-constant}, {@code code-literal}, {@code code-number}</td></tr>
  *   <tr><td>escape</td><td>escapes in strings, XML entities</td><td>{@code -fx-code-escape-color}</td>
  *       <td>as string</td><td>as string</td><td>{@code code-escape}, {@code code-string}</td></tr>
  *   <tr><td>attribute</td><td>XML and HTML attribute names, PowerShell parameters</td>
- *       <td>{@code -fx-code-attribute-color}</td><td>as number</td><td>as number</td>
+ *       <td>{@code -fx-code-attribute-color}</td><td>as number</td><td>{@code #7F007F}</td>
  *       <td>{@code code-attribute}, {@code code-number}</td></tr>
- *   <tr><td>operator</td><td>operators</td><td>{@code -fx-code-operator-color}</td><td>{@code #00FFFF}</td>
- *       <td>{@code #FF0000}</td><td>{@code code-operator}</td></tr>
+ *   <tr><td>operator</td><td>operators</td><td>{@code -fx-code-operator-color}</td><td>the code colour</td>
+ *       <td>the block's code colour</td><td>{@code code-operator}</td></tr>
  *   <tr><td>punctuation</td><td>brackets, separators</td><td>{@code -fx-code-punctuation-color}</td>
- *       <td>{@code #00FFFF}</td><td>{@code #FF0000}</td><td>{@code code-punctuation}</td></tr>
- *   <tr><td>heading</td><td>Markdown headings</td><td>{@code -fx-code-heading-color}</td><td>as keyword</td>
- *       <td>as keyword</td><td>{@code code-heading}, {@code code-function}</td></tr>
- *   <tr><td>link</td><td>Markdown links and addresses</td><td>{@code -fx-code-link-color}</td><td>as string</td>
- *       <td>as string</td><td>{@code code-link}, {@code code-property}</td></tr>
- *   <tr><td>code</td><td>Markdown inline code and fences</td><td>{@code -fx-code-code-color}</td>
- *       <td>{@code #00FF00}</td><td>{@code #008000}</td><td>{@code code-code}, {@code code-string}</td></tr>
+ *       <td>the code colour</td><td>{@code #008080}</td><td>{@code code-punctuation}</td></tr>
+ *   <tr><td>heading</td><td>Markdown headings</td><td>{@code -fx-code-heading-color}</td><td>as function</td>
+ *       <td>as function</td><td>{@code code-heading}, {@code code-function}</td></tr>
+ *   <tr><td>link</td><td>Markdown links and addresses</td><td>{@code -fx-code-link-color}</td><td>as property</td>
+ *       <td>as property</td><td>{@code code-link}, {@code code-property}</td></tr>
+ *   <tr><td>code</td><td>Markdown inline code and fences</td><td>{@code -fx-code-code-color}</td><td>as string</td>
+ *       <td>as string</td><td>{@code code-code}, {@code code-string}</td></tr>
  *   <tr><td>list</td><td>Markdown list markers</td><td>{@code -fx-code-list-color}</td><td>as keyword</td>
  *       <td>as keyword</td><td>{@code code-list}, {@code code-keyword}</td></tr>
  *   <tr><td>quote</td><td>Markdown quote lines</td><td>{@code -fx-code-quote-color}</td><td>as comment</td>
  *       <td>as comment</td><td>{@code code-quote}, {@code code-comment}</td></tr>
  *   <tr><td>emphasis</td><td>Markdown emphasis and strong emphasis</td><td>{@code -fx-code-emphasis-color}</td>
- *       <td>as plain code</td><td>as plain code</td><td>{@code code-emphasis}</td></tr>
+ *       <td>the code colour</td><td>the block's code colour</td><td>{@code code-emphasis}</td></tr>
  * </table>
  *
  * <p><b>Changing colours.</b> The variables are defined at the theme's root, in the stylesheet of each scheme, a base
- * one with the scheme's colour, a fine one with a colour of its own or as a reference to another variable
- * ({@code -fx-code-doc-color: -fx-code-comment-color}). An application changes them as any colour of the theme, for one
- * view with {@code setStyle} or for all views with a stylesheet, and the view shows the change at once, without a new
- * text. JavaFX resolves a reference from the coloured run upwards, so a base colour set on one view also changes that
- * view's fine categories that refer to it, and a fine category set alone changes only its own runs. The theme's rules
- * colour each {@code code-} class from its variable, under {@code .markdown-view .markdown-code-block}, so they
- * outweigh a plain rule such as {@code .code-keyword { -fx-fill: red; }}: colours change through the variables. A
- * coloured block inside a quote keeps its colours.
+ * one with the scheme's colour, a fine one in both schemes as a reference to the variable it falls back to
+ * ({@code -fx-code-annotation-color: -fx-code-keyword-color}). An
+ * application changes them as any colour of the theme, for one view with {@code setStyle} or for all views with a
+ * stylesheet, and the view shows the change at once, without a new text. JavaFX resolves a reference from the
+ * coloured run upwards, so a base colour set on one view also changes that view's fine categories that still fall back
+ * to it, and a fine category set alone changes only its own runs. The theme's rules colour each {@code code-} class
+ * from its variable, under {@code .markdown-view .markdown-code-block}, so they outweigh a plain rule such as
+ * {@code .code-keyword { -fx-fill: red; }}: colours change through the variables. A coloured block inside a quote
+ * keeps its colours.
  *
- * <p><b>Style classes and fonts.</b> Each piece's run carries the style class of its category and of every category its
- * fallback chain passes, as the table shows, so an own rule for {@code code-keyword} also reaches annotations and list
- * markers, and one for {@code code-annotation} only annotations. The theme makes some classes bold as Lazarus does,
- * {@code code-keyword}, {@code code-tag} and {@code code-heading} in both schemes and {@code code-comment} in Nebula
- * Light, under {@code .markdown-view .markdown-code-block} as its colours: an own rule takes the weight away with as
- * many classes, after the theme. An own rule may make a category bold or italic, which shows only when the code font
- * has those faces: JavaFX finds no bold or italic face of a variable font such as "Cascadia Mono", while an underline
- * always shows.
+ * <p><b>Style classes and fonts.</b> Each piece's run carries the style class of its category and of every category
+ * its fallback chain passes, as the table shows, so an own rule for {@code code-keyword} also reaches annotations and
+ * list markers, and one for {@code code-annotation} only annotations. The defaults are colours only, no bold and no
+ * italic. An own rule may make a category bold or italic, which shows only when the code font has those faces: JavaFX
+ * finds no bold or italic face of a variable font such as "Cascadia Mono", while an underline always shows.
  *
  * <h2>Tables</h2>
  *
@@ -921,23 +918,23 @@ import java.util.function.Consumer;
  * </table>
  *
  * <p>Colours come from the theme's tokens, some of them the view's own: {@code -fx-code-text-color}, the colour of
- * inline code, {@code -fx-code-block-text-color}, the colour of plain code in code blocks (white in Nebula Dark, black
- * in Nebula Light), {@code -fx-code-block-background-color}, the background of code and source blocks and of their copy
- * buttons (black in Nebula Dark, white in Nebula Light), {@code -fx-code-background-color}, that of the image
- * placeholders, error boxes and open button, {@code -fx-markdown-table-row-odd}, the colour of a table's odd rows, the
- * colours of coloured code, one per {@link CodeCategory category} (see <em>Code colours</em>), and the colours of the
- * search's marks: {@code -fx-markdown-search-color} and {@code -fx-markdown-search-text-color}, the highlight and the
- * characters of every match but the current one, a quiet amber behind the text colour (muted in Nebula Dark, pale in
- * Nebula Light), and {@code -fx-markdown-search-current-color} and {@code -fx-markdown-search-current-text-color},
- * those of the current match, a full amber behind a dark text, both apart from the blue of the selection. Links take
- * the theme's {@code -fx-link-color}. A selection, of characters or of table cells, takes the theme's
- * {@code -fx-selection-color} and {@code -fx-selection-text-color}, as a selected row of a list does. The view's
- * content lies on the theme's raised surface, {@code -fx-raised-color}. A table's rows take the field colour of the
- * theme's tables, {@code -fx-field-color}, the odd ones too: inside the view the theme's {@code -fx-table-row-odd} is
- * {@code -fx-markdown-table-row-odd}, which the theme sets to the rows' colour. Images add no token: an image's
- * placeholder and error box and the open button take {@code -fx-code-background-color} and
- * {@code -fx-text-secondary-color}, an image in a table cell {@code -fx-link-color}, and the full size window
- * {@code -fx-canvas-color} and, for its bar, {@code -fx-surface-color}.
+ * inline code, {@code -fx-code-block-text-color}, the colour of plain code in code blocks (the code colour in Nebula
+ * Dark, black in Nebula Light), {@code -fx-code-background-color}, the background of code and source blocks and of
+ * the copy buttons, {@code -fx-markdown-table-row-odd}, the colour of a table's odd rows, the colours of coloured
+ * code, one per {@link CodeCategory category} (see <em>Code colours</em>), and the colours of the search's marks:
+ * {@code -fx-markdown-search-color} and {@code -fx-markdown-search-text-color}, the highlight and the characters of
+ * every match but the current one, a quiet amber behind the text colour (muted in Nebula Dark, pale in Nebula Light),
+ * and {@code -fx-markdown-search-current-color} and {@code -fx-markdown-search-current-text-color}, those of the
+ * current match, a full amber behind a dark text, both apart from the blue of the selection. Links take the theme's
+ * {@code -fx-link-color}. A selection, of
+ * characters or of table cells, takes the theme's {@code -fx-selection-color} and {@code -fx-selection-text-color},
+ * as a selected row of a list does. The view's content lies on the theme's raised surface,
+ * {@code -fx-raised-color}. A table's rows take the field colour of the theme's tables, {@code -fx-field-color}, the
+ * odd ones too: inside the view the theme's {@code -fx-table-row-odd} is {@code -fx-markdown-table-row-odd}, which
+ * the theme sets to the rows' colour. Images add no token: an image's placeholder and error box and the open button
+ * take {@code -fx-code-background-color} and {@code -fx-text-secondary-color}, an image in a table cell
+ * {@code -fx-link-color}, and the full size window {@code -fx-canvas-color} and, for its bar,
+ * {@code -fx-surface-color}.
  *
  * <p>Code is shown in the first installed of "JetBrains Mono NL", "Cascadia Mono" and "Consolas", families that draw
  * no ligatures, else in JavaFX's {@code Monospaced} font: JavaFX CSS cannot fall back from one font family to the

@@ -55,65 +55,63 @@ public class MarkdownShowcaseController {
 
     /**
      * The text of the <i>Code colours</i> card in Nebula Dark, at first and after <i>Defaults</i>: one rule for the
-     * page's view with the 23 colour variables of coloured code as the theme sets them, after Lazarus' dark colour
-     * scheme Twilight: the nine base ones with their colours, the fourteen fine ones with a colour of their own or the
-     * variable they refer to. Applied, it changes nothing.
+     * page's view with the 23 colour variables of coloured code as the theme sets them, the nine base ones with their
+     * colours, the fourteen fine ones with the variable they fall back to. Applied, it changes nothing.
      */
     static final String DARK_CODE_COLORS = """
             .markdown-view {
-                -fx-code-comment-color: #808080;
-                -fx-code-keyword-color: #00FFFF;
-                -fx-code-string-color: #FFFF00;
-                -fx-code-number-color: #FF00FF;
-                -fx-code-type-color: #FFFFFF;
-                -fx-code-function-color: #FFFFFF;
-                -fx-code-variable-color: #FFFFFF;
-                -fx-code-property-color: #FFFFFF;
-                -fx-code-tag-color: #00FFFF;
+                -fx-code-comment-color: #8a90a8;
+                -fx-code-keyword-color: #c88bff;
+                -fx-code-string-color: #e0a84c;
+                -fx-code-number-color: #ff9e64;
+                -fx-code-type-color: #4cd38a;
+                -fx-code-function-color: #5d9bff;
+                -fx-code-variable-color: #ff8fa3;
+                -fx-code-property-color: #7b8cff;
+                -fx-code-tag-color: #ff8fa3;
                 -fx-code-doc-color: -fx-code-comment-color;
-                -fx-code-annotation-color: #FF0000;
-                -fx-code-literal-color: -fx-code-keyword-color;
-                -fx-code-constant-color: -fx-code-block-text-color;
+                -fx-code-annotation-color: -fx-code-keyword-color;
+                -fx-code-literal-color: -fx-code-number-color;
+                -fx-code-constant-color: -fx-code-literal-color;
                 -fx-code-escape-color: -fx-code-string-color;
                 -fx-code-attribute-color: -fx-code-number-color;
-                -fx-code-operator-color: #00FFFF;
-                -fx-code-punctuation-color: #00FFFF;
-                -fx-code-heading-color: -fx-code-keyword-color;
-                -fx-code-link-color: -fx-code-string-color;
-                -fx-code-code-color: #00FF00;
+                -fx-code-operator-color: -fx-code-text-color;
+                -fx-code-punctuation-color: -fx-code-text-color;
+                -fx-code-heading-color: -fx-code-function-color;
+                -fx-code-link-color: -fx-code-property-color;
+                -fx-code-code-color: -fx-code-string-color;
                 -fx-code-list-color: -fx-code-keyword-color;
                 -fx-code-quote-color: -fx-code-comment-color;
-                -fx-code-emphasis-color: -fx-code-block-text-color;
+                -fx-code-emphasis-color: -fx-code-text-color;
             }
             """;
 
     /**
-     * The text of the <i>Code colours</i> card in Nebula Light: the same rule with the light scheme's colours, after
-     * Lazarus' default colour scheme.
+     * The text of the <i>Code colours</i> card in Nebula Light: the same rule with the light scheme's colours, after Eclipse's light editors.
      * Applied, it changes nothing either.
      */
     static final String LIGHT_CODE_COLORS = """
             .markdown-view {
-                -fx-code-comment-color: #0000FF;
-                -fx-code-keyword-color: #000000;
-                -fx-code-string-color: #0000FF;
-                -fx-code-number-color: #000080;
+                -fx-code-comment-color: #3F7F5F;
+                -fx-code-keyword-color: #7F0055;
+                -fx-code-string-color: #2A00FF;
+                -fx-code-number-color: #000000;
                 -fx-code-type-color: #000000;
                 -fx-code-function-color: #000000;
                 -fx-code-variable-color: #000000;
-                -fx-code-property-color: #000000;
-                -fx-code-tag-color: #000000;
-                -fx-code-doc-color: -fx-code-comment-color;
-                -fx-code-annotation-color: #FF0000;
+                -fx-code-property-color: #0000C0;
+                -fx-code-tag-color: #3F7F7F;
+                -fx-code-doc-color: #3F5FBF;
+                -fx-code-annotation-color: #646464;
                 -fx-code-literal-color: -fx-code-keyword-color;
-                -fx-code-constant-color: -fx-code-block-text-color;
+                -fx-code-constant-color: -fx-code-property-color;
                 -fx-code-escape-color: -fx-code-string-color;
-                -fx-code-attribute-color: -fx-code-number-color;
-                -fx-code-operator-color: #FF0000;
-                -fx-code-punctuation-color: #FF0000;
-                -fx-code-heading-color: -fx-code-keyword-color;
-                -fx-code-link-color: -fx-code-string-color;
-                -fx-code-code-color: #008000;
+                -fx-code-attribute-color: #7F007F;
+                -fx-code-operator-color: -fx-code-block-text-color;
+                -fx-code-punctuation-color: #008080;
+                -fx-code-heading-color: -fx-code-function-color;
+                -fx-code-link-color: -fx-code-property-color;
+                -fx-code-code-color: -fx-code-string-color;
                 -fx-code-list-color: -fx-code-keyword-color;
                 -fx-code-quote-color: -fx-code-comment-color;
                 -fx-code-emphasis-color: -fx-code-block-text-color;

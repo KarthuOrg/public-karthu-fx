@@ -132,11 +132,9 @@ require `javafx.web`, so no browser engine ships with the application.
   Keywords, strings, comments, types and the other pieces each take the colour of one of 23
   categories (`CodeCategory`), nine base ones and fourteen fine ones that fall back to them, every
   colour a theme token (`-fx-code-keyword-color` and so on) with a value in each scheme, which an
-  application changes with CSS at runtime, and every piece a `code-` style class. The colours follow
-  the editor of Lazarus, Nebula Dark its scheme Twilight on a black block and Nebula Light its
-  default scheme on a white one, with reserved words bold, and in light comments too. A block
-  longer than `codeHighlightLineLimitProperty()` (500 lines by default) stays in one colour, so a
-  very long block cannot make the view slow.
+  application changes with CSS at runtime, and every piece a `code-` style class. A block longer than
+  `codeHighlightLineLimitProperty()` (500 lines by default) stays in one colour, so a very long
+  block cannot make the view slow.
 - **Zoom.** The whole document zooms from 50 to 200 % as a browser zooms a page, the text wrapping
   to the view's width at every zoom and the place the reader is reading kept in view: a zoom bar on
   top of the view (minus and plus to the next of the presets 50, 75, 100, 125, 150 and 200 %, a

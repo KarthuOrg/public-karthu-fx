@@ -489,15 +489,15 @@ class MarkdownViewMarkupAndShellColorsTest {
         Map<String, Text> bash = codeRunsByText(blocks.get(1));
         Map<String, Text> markdown = codeRunsByText(blocks.get(2));
 
-        assertEquals(Color.web("#00FFFF"), html.get("<a").getFill(), "tag");
-        assertEquals(Color.web("#FF00FF"), html.get("href").getFill(), "attribute, as number");
-        assertEquals(Color.web("#FFFF00"), html.get("\"x\"").getFill(), "string");
-        assertEquals(Color.web("#FFFFFF"), bash.get("$HOME").getFill(), "variable");
-        assertEquals(Color.web("#00FFFF"), markdown.get("# Head").getFill(), "heading, as keyword");
-        assertEquals(Color.web("#00FFFF"), markdown.get("-").getFill(), "list, as keyword");
-        assertEquals(Color.web("#FFFF00"), markdown.get("[l](u)").getFill(), "link, as string");
-        assertEquals(Color.web("#00FF00"), markdown.get("`c`").getFill(), "code, as assembler");
-        assertEquals(Color.web("#808080"), markdown.get("> q").getFill(), "quote, as comment");
-        assertEquals(markdown.get(" x\n").getFill(), markdown.get("*e*").getFill(), "emphasis, as plain code");
+        assertEquals(Color.web("#ff8fa3"), html.get("<a").getFill(), "tag");
+        assertEquals(Color.web("#ff9e64"), html.get("href").getFill(), "attribute, as number");
+        assertEquals(Color.web("#e0a84c"), html.get("\"x\"").getFill(), "string");
+        assertEquals(Color.web("#ff8fa3"), bash.get("$HOME").getFill(), "variable");
+        assertEquals(Color.web("#5d9bff"), markdown.get("# Head").getFill(), "heading, as function");
+        assertEquals(Color.web("#c88bff"), markdown.get("-").getFill(), "list, as keyword");
+        assertEquals(Color.web("#7b8cff"), markdown.get("[l](u)").getFill(), "link, as property");
+        assertEquals(Color.web("#e0a84c"), markdown.get("`c`").getFill(), "code, as string");
+        assertEquals(Color.web("#8a90a8"), markdown.get("> q").getFill(), "quote, as comment");
+        assertEquals(markdown.get(" x\n").getFill(), markdown.get("*e*").getFill(), "emphasis, as code text");
     }
 }

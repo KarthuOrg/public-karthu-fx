@@ -203,38 +203,34 @@ class MarkdownViewCodeColorsTest {
     }
 
     @Test
-    @DisplayName("by default the pieces take the colours of Lazarus' Twilight on a black block, plain code white")
+    @DisplayName("by default a base piece takes its base colour, a fine one the colour it falls back to, plain code the"
+            + " code colour")
     void defaultColors() {
         MarkdownView view = layOut(new MarkdownView(COLORED));
-        Region block = (Region) view.lookup(".markdown-code-block");
-        Map<String, Text> runs = codeRunsByText(block);
+        Map<String, Text> runs = codeRunsByText(view.lookup(".markdown-code-block"));
 
-        assertEquals(Color.web("#000000"), block.getBackground().getFills().getFirst().getFill(),
-                "the block's background");
-        assertEquals(Color.web("#00FFFF"), runs.get("int").getFill(), "keyword");
-        assertEquals(Color.web("#FF0000"), runs.get("@Override").getFill(), "annotation, as a directive");
-        assertEquals(Color.web("#FF00FF"), runs.get("1").getFill(), "number");
-        assertEquals(Color.web("#FFFFFF"), runs.get("MAX").getFill(), "constant, as plain code");
-        assertEquals(Color.web("#00FFFF"), runs.get("null").getFill(), "literal, as keyword");
-        assertEquals(Color.web("#808080"), runs.get("// done").getFill(), "comment");
-        assertEquals(Color.web("#808080"), runs.get("/** Doc. */").getFill(), "doc, as comment");
-        assertEquals(Color.web("#FFFF00"), runs.get("\"a").getFill(), "string");
-        assertEquals(Color.web("#FFFF00"), runs.get("\\t").getFill(), "escape, as string");
-        assertEquals(Color.web("#FFFFFF"), runs.get("Row").getFill(), "type, as plain code");
-        assertEquals(Color.web("#FFFFFF"), runs.get("run").getFill(), "function, as plain code");
-        assertEquals(Color.web("#00FFFF"), runs.get("=").getFill(), "operator, as a symbol");
-        assertEquals(Color.web("#00FFFF"), runs.get(";").getFill(), "punctuation, as a symbol");
-        assertEquals(Color.web("#FFFFFF"), runs.get(" x ").getFill(), "plain code");
-        assertEquals(themeColor(view, "-fx-code-block-text-color"), runs.get(" x ").getFill(), "the block's text");
+        assertEquals(Color.web("#c88bff"), runs.get("int").getFill(), "keyword");
+        assertEquals(Color.web("#c88bff"), runs.get("@Override").getFill(), "annotation, as keyword");
+        assertEquals(Color.web("#ff9e64"), runs.get("1").getFill(), "number");
+        assertEquals(Color.web("#ff9e64"), runs.get("MAX").getFill(), "constant, as literal, as number");
+        assertEquals(Color.web("#ff9e64"), runs.get("null").getFill(), "literal, as number");
+        assertEquals(Color.web("#8a90a8"), runs.get("// done").getFill(), "comment");
+        assertEquals(Color.web("#8a90a8"), runs.get("/** Doc. */").getFill(), "doc, as comment");
+        assertEquals(Color.web("#e0a84c"), runs.get("\"a").getFill(), "string");
+        assertEquals(Color.web("#e0a84c"), runs.get("\\t").getFill(), "escape, as string");
+        assertEquals(Color.web("#4cd38a"), runs.get("Row").getFill(), "type");
+        assertEquals(Color.web("#5d9bff"), runs.get("run").getFill(), "function");
+        assertEquals(themeColor(view, "-fx-code-text-color"), runs.get("=").getFill(), "operator, as code text");
+        assertEquals(themeColor(view, "-fx-code-text-color"), runs.get(";").getFill(), "punctuation, as code text");
+        assertEquals(themeColor(view, "-fx-code-text-color"), runs.get(" x ").getFill(), "plain code");
     }
 
     /**
-     * Nebula Light colours code after Lazarus' default colour scheme on its white code background: each piece takes
-     * its light colour, plain code and the categories Lazarus leaves uncoloured black.
+     * Nebula Light colours code after Eclipse's light editors on its white code background: each piece takes its
+     * light colour, plain code and the categories Eclipse leaves uncoloured black.
      */
     @Test
-    @DisplayName("in Light the pieces take the colours of Lazarus' default scheme on the white code background, plain"
-            + " code black")
+    @DisplayName("in Light the pieces take Eclipse's colours on the white code background, plain code black")
     void lightColors() {
         ThemeManager.setAppearance(Appearance.LIGHT);
         try {
@@ -244,28 +240,18 @@ class MarkdownViewCodeColorsTest {
 
             assertEquals(Color.web("#FFFFFF"), block.getBackground().getFills().getFirst().getFill(),
                     "the code background");
-            assertEquals(Color.web("#000000"), runs.get("int").getFill(), "keyword");
-            assertEquals(Color.web("#FF0000"), runs.get("@Override").getFill(), "annotation, as a directive");
-            assertEquals(Color.web("#000080"), runs.get("1").getFill(), "number");
-            assertEquals(Color.web("#000000"), runs.get("MAX").getFill(), "constant, black");
-            assertEquals(Color.web("#0000FF"), runs.get("// done").getFill(), "comment");
-            assertEquals(Color.web("#0000FF"), runs.get("\"a").getFill(), "string");
+            assertEquals(Color.web("#7F0055"), runs.get("int").getFill(), "keyword");
+            assertEquals(Color.web("#646464"), runs.get("@Override").getFill(), "annotation, its own grey");
+            assertEquals(Color.web("#000000"), runs.get("1").getFill(), "number, black");
+            assertEquals(Color.web("#0000C0"), runs.get("MAX").getFill(), "constant, as property");
+            assertEquals(Color.web("#3F7F5F"), runs.get("// done").getFill(), "comment");
+            assertEquals(Color.web("#2A00FF"), runs.get("\"a").getFill(), "string");
             assertEquals(Color.web("#000000"), runs.get("Row").getFill(), "type, black");
             assertEquals(Color.web("#000000"), runs.get("run").getFill(), "function, black");
-            assertEquals(Color.web("#FF0000"), runs.get("=").getFill(), "operator, as a symbol");
-            assertEquals(Color.web("#FF0000"), runs.get(";").getFill(), "punctuation, as a symbol");
             assertEquals(Color.web("#000000"), runs.get(" x ").getFill(), "plain code, black");
             assertEquals(Color.web("#000000"), themeColor(view, "-fx-code-variable-color"), "variable");
-            assertEquals(Color.web("#000000"), themeColor(view, "-fx-code-property-color"), "property");
-            assertEquals(Color.web("#000000"), themeColor(view, "-fx-code-tag-color"), "tag");
-            assertEquals(Color.web("#008000"), themeColor(view, "-fx-code-code-color"),
-                    "Markdown's code, as assembler");
-            assertBold(runs.get("int"), true, "keyword");
-            assertBold(runs.get("@Override"), true, "annotation");
-            assertBold(runs.get("// done"), true, "comment");
-            assertBold(runs.get("/** Doc. */"), true, "doc, through code-comment");
-            assertBold(runs.get("\"a"), false, "string");
-            assertBold(runs.get(" x "), false, "plain code");
+            assertEquals(Color.web("#0000C0"), themeColor(view, "-fx-code-property-color"), "property");
+            assertEquals(Color.web("#3F7F7F"), themeColor(view, "-fx-code-tag-color"), "tag");
         } finally {
             ThemeManager.setAppearance(Appearance.DARK);
         }
@@ -276,21 +262,21 @@ class MarkdownViewCodeColorsTest {
     void otherBaseColors() {
         MarkdownView view = layOut(new MarkdownView("Text."));
 
-        assertEquals(Color.web("#FFFFFF"), themeColor(view, "-fx-code-variable-color"));
-        assertEquals(Color.web("#FFFFFF"), themeColor(view, "-fx-code-property-color"));
-        assertEquals(Color.web("#00FFFF"), themeColor(view, "-fx-code-tag-color"));
-        assertEquals(Color.web("#FF00FF"), themeColor(view, "-fx-code-attribute-color"), "as number");
-        assertEquals(Color.web("#00FFFF"), themeColor(view, "-fx-code-heading-color"), "as keyword");
-        assertEquals(Color.web("#FFFF00"), themeColor(view, "-fx-code-link-color"), "as string");
-        assertEquals(Color.web("#00FF00"), themeColor(view, "-fx-code-code-color"), "as assembler");
-        assertEquals(Color.web("#00FFFF"), themeColor(view, "-fx-code-list-color"), "as keyword");
-        assertEquals(Color.web("#808080"), themeColor(view, "-fx-code-quote-color"), "as comment");
-        assertEquals(themeColor(view, "-fx-code-block-text-color"), themeColor(view, "-fx-code-emphasis-color"),
-                "as plain code");
+        assertEquals(Color.web("#ff8fa3"), themeColor(view, "-fx-code-variable-color"));
+        assertEquals(Color.web("#7b8cff"), themeColor(view, "-fx-code-property-color"));
+        assertEquals(Color.web("#ff8fa3"), themeColor(view, "-fx-code-tag-color"));
+        assertEquals(Color.web("#ff9e64"), themeColor(view, "-fx-code-attribute-color"), "as number");
+        assertEquals(Color.web("#5d9bff"), themeColor(view, "-fx-code-heading-color"), "as function");
+        assertEquals(Color.web("#7b8cff"), themeColor(view, "-fx-code-link-color"), "as property");
+        assertEquals(Color.web("#e0a84c"), themeColor(view, "-fx-code-code-color"), "as string");
+        assertEquals(Color.web("#c88bff"), themeColor(view, "-fx-code-list-color"), "as keyword");
+        assertEquals(Color.web("#8a90a8"), themeColor(view, "-fx-code-quote-color"), "as comment");
+        assertEquals(themeColor(view, "-fx-code-text-color"), themeColor(view, "-fx-code-emphasis-color"),
+                "as code text");
     }
 
     @Test
-    @DisplayName("setStyle on the view changes a base colour at once, and a fine piece that refers to it follows")
+    @DisplayName("setStyle on the view changes a base colour at once, and a fine piece that falls back to it follows")
     void baseColorOnTheView() {
         MarkdownView view = layOut(new MarkdownView(COLORED));
         Map<String, Text> runs = codeRunsByText(view.lookup(".markdown-code-block"));
@@ -299,10 +285,9 @@ class MarkdownViewCodeColorsTest {
         relayOut(view);
 
         assertEquals(Color.web("#ff0000"), runs.get("int").getFill(), "keyword");
-        assertEquals(Color.web("#ff0000"), runs.get("null").getFill(), "literal follows keyword");
-        assertEquals(Color.web("#00ff00"), runs.get("1").getFill(), "number");
-        assertEquals(Color.web("#FFFF00"), runs.get("\"a").getFill(), "string unchanged");
-        assertEquals(Color.web("#FF0000"), runs.get("@Override").getFill(), "annotation, a colour of its own");
+        assertEquals(Color.web("#ff0000"), runs.get("@Override").getFill(), "annotation follows keyword");
+        assertEquals(Color.web("#00ff00"), runs.get("MAX").getFill(), "constant follows number through literal");
+        assertEquals(Color.web("#e0a84c"), runs.get("\"a").getFill(), "string unchanged");
     }
 
     @Test
@@ -312,51 +297,41 @@ class MarkdownViewCodeColorsTest {
         Map<String, Text> runs = codeRunsByText(view.lookup(".markdown-code-block"));
 
         view.setStyle("-fx-code-annotation-color: #00ff00; -fx-code-literal-color: #0000ff;"
-                + " -fx-code-constant-color: #ff8000; -fx-code-operator-color: #808000;");
+                + " -fx-code-operator-color: #ffffff;");
         relayOut(view);
 
         assertEquals(Color.web("#00ff00"), runs.get("@Override").getFill(), "annotation");
-        assertEquals(Color.web("#00FFFF"), runs.get("int").getFill(), "keyword unchanged");
+        assertEquals(Color.web("#c88bff"), runs.get("int").getFill(), "keyword unchanged");
         assertEquals(Color.web("#0000ff"), runs.get("null").getFill(), "literal");
-        assertEquals(Color.web("#ff8000"), runs.get("MAX").getFill(), "constant");
-        assertEquals(Color.web("#FF00FF"), runs.get("1").getFill(), "number unchanged");
-        assertEquals(Color.web("#808000"), runs.get("=").getFill(), "operator");
-        assertEquals(Color.web("#00FFFF"), runs.get(";").getFill(), "punctuation unchanged");
+        assertEquals(Color.web("#0000ff"), runs.get("MAX").getFill(), "constant follows literal");
+        assertEquals(Color.web("#ff9e64"), runs.get("1").getFill(), "number unchanged");
+        assertEquals(Color.web("#ffffff"), runs.get("=").getFill(), "operator");
+        assertEquals(themeColor(view, "-fx-code-text-color"), runs.get(";").getFill(), "punctuation unchanged");
     }
 
     @Test
-    @DisplayName("the theme makes keywords and annotations bold, an application's rule makes another class bold, and"
-            + " one with the theme's three classes takes the weight away")
+    @DisplayName("an application stylesheet rule on code-keyword makes keywords and annotations bold, one on"
+            + " code-annotation only annotations")
     void boldByStyleClass() {
-        MarkdownView theme = layOut(new MarkdownView(COLORED));
-        Map<String, Text> runs = codeRunsByText(theme.lookup(".markdown-code-block"));
+        MarkdownView keywords = layOut(new MarkdownView(COLORED));
+        Map<String, Text> runs = codeRunsByText(keywords.lookup(".markdown-code-block"));
+        keywords.getScene().getStylesheets().add(stylesheet(BOLD.formatted("code-keyword")));
+        relayOut(keywords);
 
         assertBold(runs.get("int"), true, "keyword");
         assertBold(runs.get("@Override"), true, "annotation, through code-keyword");
         assertBold(runs.get("Row"), false, "type");
-        assertBold(runs.get("// done"), false, "comment, regular in dark");
         assertBold(runs.get(" x "), false, "plain code");
         assertTrue(isMonospaced(runs.get("int")), "still monospaced");
-        assertEquals(Color.web("#00FFFF"), runs.get("int").getFill(), "and still in its colour");
+        assertEquals(Color.web("#c88bff"), runs.get("int").getFill(), "and still in its colour");
 
-        MarkdownView types = layOut(new MarkdownView(COLORED));
-        runs = codeRunsByText(types.lookup(".markdown-code-block"));
-        types.getScene().getStylesheets().add(stylesheet(BOLD.formatted("code-type")));
-        relayOut(types);
+        MarkdownView annotations = layOut(new MarkdownView(COLORED));
+        runs = codeRunsByText(annotations.lookup(".markdown-code-block"));
+        annotations.getScene().getStylesheets().add(stylesheet(BOLD.formatted("code-annotation")));
+        relayOut(annotations);
 
-        assertBold(runs.get("Row"), true, "type");
-        assertTrue(runs.get("Row").isUnderline(), "type underlined: the rule reached it, whatever the font's faces");
-        assertBold(runs.get(" x "), false, "plain code");
-        assertFalse(runs.get(" x ").isUnderline(), "plain code not underlined");
-
-        MarkdownView regular = layOut(new MarkdownView(COLORED));
-        runs = codeRunsByText(regular.lookup(".markdown-code-block"));
-        regular.getScene().getStylesheets().add(stylesheet(
-                ".markdown-view .markdown-code-block .code-keyword { -fx-font-weight: normal; }"));
-        relayOut(regular);
-
+        assertBold(runs.get("@Override"), true, "annotation");
         assertBold(runs.get("int"), false, "keyword");
-        assertBold(runs.get("@Override"), false, "annotation");
     }
 
     @Test
@@ -367,11 +342,11 @@ class MarkdownViewCodeColorsTest {
         Map<String, Text> runs = codeRunsByText(block);
 
         assertTrue(block.getParent().getStyleClass().contains("markdown-quote"), "in the quote");
-        assertEquals(Color.web("#00FFFF"), runs.get("int").getFill(), "keyword");
-        assertEquals(Color.web("#FF0000"), runs.get("@Override").getFill(), "annotation");
-        assertEquals(Color.web("#FF00FF"), runs.get("1").getFill(), "number");
-        assertEquals(themeColor(view, "-fx-code-block-text-color"), runs.get(" x ").getFill(), "plain code");
-        assertEquals(Color.web("#00FFFF"), runs.get("=").getFill(), "operator");
+        assertEquals(Color.web("#c88bff"), runs.get("int").getFill(), "keyword");
+        assertEquals(Color.web("#c88bff"), runs.get("@Override").getFill(), "annotation");
+        assertEquals(Color.web("#ff9e64"), runs.get("1").getFill(), "number");
+        assertEquals(themeColor(view, "-fx-code-text-color"), runs.get(" x ").getFill(), "plain code");
+        assertEquals(themeColor(view, "-fx-code-text-color"), runs.get("=").getFill(), "operator");
     }
 
     @Test
@@ -484,11 +459,12 @@ class MarkdownViewCodeColorsTest {
     }
 
     /**
-     * Asserts that a run is bold or not, the theme's weight or an application's rule from {@link #BOLD}, where the
-     * code's family has a bold face. JavaFX finds no bold face of a variable font: "Cascadia Mono", the code's family
+     * Asserts that an application's rule from {@link #BOLD} reached a run or not: its underline, and its bold face
+     * where the code's family has one. JavaFX finds no bold face of a variable font: "Cascadia Mono", the code's family
      * on a Windows machine without "JetBrains Mono NL", gives its regular face for bold (seen with JavaFX 25.0.2).
      */
     private static void assertBold(Text run, boolean expected, String what) {
+        assertEquals(expected, run.isUnderline(), what + " underlined");
         Font font = run.getFont();
         if (isBold(Font.font(font.getFamily(), FontWeight.BOLD, font.getSize()))) {
             assertEquals(expected, isBold(font), what + " bold: " + font);
