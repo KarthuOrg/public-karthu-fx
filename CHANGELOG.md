@@ -86,6 +86,8 @@ someone who uses the library. The sections follow [Keep a Changelog](https://kee
 
 ### Fixed
 
+- Chat: Enter in *New room*, *Invite* and a room's settings presses the default button also while a
+  person's check box or a save choice has the focus, instead of ticking or picking it.
 - `SettingsDialog` shows the given title when no resource bundle holds it, not "Settings".
 - The agent guide's settings sample stores only in `onApply`, not again after OK.
 - `SettingsDialog`: the first change turns Apply on, and a change back turns it off.

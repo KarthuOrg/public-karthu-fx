@@ -5,6 +5,7 @@ import javafx.scene.Scene;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.control.RadioButton;
+import javafx.scene.input.KeyCode;
 import javafx.stage.Stage;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.DisplayName;
@@ -142,6 +143,23 @@ class ChatViewSettingsTest {
 
         assertEquals(ChatSaveMode.ASK, room.getSaveMode());
         assertEquals(temp, room.getSaveFolder());
+    }
+
+    @Test
+    @DisplayName("Enter on a choice of the setting presses OK, which writes the setting as it is, instead of picking"
+            + " the choice")
+    void enterOnAChoicePressesOk() {
+        ChatTestHost host = new ChatTestHost();
+        ChatRoom room = host.direct(host.anna);
+        ChatView view = settingsOf(host, room);
+        settingsButton(view).fire();
+        Scene dialog = dialog(view);
+
+        ChatViewMembersTest.press(intoFolder(dialog), KeyCode.ENTER);
+
+        assertFalse(intoFolder(dialog).isSelected(), "Enter picked Into this folder");
+        assertEquals(ChatSaveMode.ASK, room.getSaveMode());
+        assertNull(view.settingsDialog(), "the dialog stays");
     }
 
     @Test

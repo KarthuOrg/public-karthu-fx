@@ -1,5 +1,6 @@
 package org.karthu.fx.chat;
 
+import javafx.event.Event;
 import javafx.scene.Node;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
@@ -7,6 +8,8 @@ import javafx.scene.control.Button;
 import javafx.scene.control.CheckBox;
 import javafx.scene.control.Label;
 import javafx.scene.control.TextField;
+import javafx.scene.input.KeyCode;
+import javafx.scene.input.KeyEvent;
 import javafx.stage.Stage;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.DisplayName;
@@ -387,6 +390,42 @@ class ChatViewMembersTest {
         person(actionDialog(view), "Carl").setSelected(true);
         button(actionDialog(view), "Cancel").fire();
         assertEquals(1, invited.size(), "the host got persons the reader cancelled");
+    }
+
+    @Test
+    @DisplayName("Enter on a person's choice presses the dialog's default button instead of ticking the person, and"
+            + " does nothing while that button is disabled; Space still ticks")
+    void enterOnAChoicePressesTheDefaultButton() {
+        ChatTestHost host = new ChatTestHost();
+        ChatRoom room = host.group("Family", host.anna);
+        List<List<ChatPerson>> invited = new ArrayList<>();
+        room.getRoomActions().add(new ChatAction.AskPersons("Invite", List.of(host.ben, host.carl),
+                persons -> {
+                    invited.add(persons);
+                    return null;
+                }));
+        host.model.setOpenRoom(room);
+        ChatView view = laidOut(host.view());
+        settingsButton(view).fire();
+        roomAction(dialog(view), "Invite").fire();
+        Scene asked = actionDialog(view);
+        CheckBox ben = person(asked, "Ben");
+
+        press(ben, KeyCode.ENTER);
+        assertFalse(ben.isSelected(), "Enter ticked Ben");
+        assertTrue(invited.isEmpty(), "Enter pressed the disabled Invite");
+        press(ben, KeyCode.SPACE);
+        assertTrue(ben.isSelected(), "Space did not tick Ben");
+        press(ben, KeyCode.ENTER);
+        assertTrue(ben.isSelected(), "Enter unticked Ben");
+        assertEquals(List.of(List.of(host.ben)), invited);
+        assertNull(view.actionDialog(), "the dialog stays");
+    }
+
+    /** Presses and releases a key on a node, as the keyboard does on the node that has the focus. */
+    static void press(Node node, KeyCode key) {
+        Event.fireEvent(node, new KeyEvent(KeyEvent.KEY_PRESSED, "", "", key, false, false, false, false));
+        Event.fireEvent(node, new KeyEvent(KeyEvent.KEY_RELEASED, "", "", key, false, false, false, false));
     }
 
     @Test
