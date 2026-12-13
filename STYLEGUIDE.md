@@ -1031,8 +1031,9 @@ The room's settings, the connection's notice and the input:
 | `chat-secret-eye` | the eye, a `ToggleButton` that also carries `icon-button`, Bootstrap `EYE`, `EYE_SLASH` while the plain text shows, *Show the secret* / *Hide the secret* as tooltip and accessible text, not focus traversable | icon 14px `-fx-text-secondary-color`, `-fx-text-color` on hover and while chosen |
 | `chat-secret-trim` | the trim switch in the tools row while the switch is on *Secret*, an `HBox` of a `ToggleSwitch` and its label *Trim spaces*, the tooltip saying what it does | spacing 6; the label 12px `-fx-text-secondary-color` |
 | `chat-input-hint` | the input's keys as the window's list of keys shows them, *↵ sends, Shift+↵ makes a new line*, a `Label`; shown only while it fits whole | 11px `-fx-text-secondary-color` |
-| `chat-attach` | the paperclip, a `Button` beside `icon-button`, not focus traversable; disabled without `onSendFiles` | the theme's icon button |
+| `chat-attach` | the paperclip, a `Button` beside `icon-button`, not focus traversable; disabled without `onSendFiles`; with further sources of files (`getFileSources()`) it opens `chat-attach-menu` | the theme's icon button |
 | `chat-attach-icon` | its icon, Bootstrap `PAPERCLIP` | 16px `-fx-text-secondary-color`, `-fx-accent-color` under the pointer |
+| `chat-attach-menu` | the paperclip's menu above it, a `ContextMenu`: *From this computer...* (`chat-attach-computer`), then an entry per source with the application's text (`chat-attach-source`), each a `MenuItem`, disabled while the reader may not send files | the theme's context menu |
 | `chat-send` | the send button, a `Button` beside `icon-button`, not focus traversable; disabled without `onSend` or a text | `-fx-accent-color`, `-fx-accent-hover-color` under the pointer, radius 6, padding `5 12` |
 | `chat-send-icon` | its icon, the Bootstrap `CURSOR_FILL` turned to a paper plane | 15px `-fx-accent-text-color` |
 

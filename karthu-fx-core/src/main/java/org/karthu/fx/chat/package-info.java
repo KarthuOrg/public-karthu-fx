@@ -12,8 +12,8 @@
  * {@linkplain org.karthu.fx.chat.ChatLine lines} between the messages, its
  * {@linkplain org.karthu.fx.chat.ChatNotice notice} in the input's place and its
  * {@linkplain org.karthu.fx.chat.ChatMemberLine member lines}, the {@linkplain org.karthu.fx.chat.ChatAction actions}
- * the host offers in them, the
- * {@linkplain org.karthu.fx.chat.ChatConnection connection} to the host's backend, the
+ * the host offers in them, the further {@linkplain org.karthu.fx.chat.ChatFileSource sources of files} the host offers
+ * at the view's paperclip, the {@linkplain org.karthu.fx.chat.ChatConnection connection} to the host's backend, the
  * {@linkplain org.karthu.fx.chat.ChatLayout layout} of the list's folders, and
  * {@linkplain org.karthu.fx.chat.ChatTexts every text} the components show.
  *

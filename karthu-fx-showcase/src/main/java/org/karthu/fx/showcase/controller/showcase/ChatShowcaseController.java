@@ -17,12 +17,16 @@ import javafx.scene.layout.VBox;
 import javafx.stage.Window;
 import javafx.util.StringConverter;
 import org.karthu.fx.chat.ChatConnection;
+import org.karthu.fx.chat.ChatFileSource;
 import org.karthu.fx.chat.ChatList;
 import org.karthu.fx.chat.ChatModel;
 import org.karthu.fx.chat.ChatPerson;
+import org.karthu.fx.chat.ChatRoom;
 import org.karthu.fx.chat.ChatView;
 import org.karthu.fx.command.CommandGroup;
 import org.karthu.fx.command.CommandRegistry;
+import org.karthu.fx.dialog.CustomDialog;
+import org.karthu.fx.dialog.CustomDialog.DefaultButton;
 import org.karthu.fx.showcase.viewmodel.ChatShowcaseViewModel;
 import org.karthu.fx.showcase.viewmodel.ChatShowcaseViewModel.LoadDelay;
 import org.karthu.fx.showcase.viewmodel.ChatShowcaseViewModel.TransferSpeed;
@@ -118,8 +122,8 @@ public class ChatShowcaseController {
     }
 
     /**
-     * Every handler of the view and of the list, each the host's answer to what the reader does; the list offers the
-     * others as the persons of a new room.
+     * Every handler of the view and of the list, each the host's answer to what the reader does, and a source of files
+     * of the page's own at the paperclip; the list offers the others as the persons of a new room.
      */
     private void setHandlers() {
         view.setOnSend(host::send);
@@ -134,8 +138,27 @@ public class ChatShowcaseController {
         view.setOnShowInFolder(host::showInFolder);
         view.setOnDelete(host::delete);
         view.setOnOpenLink(host::openLink);
+        view.getFileSources().add(new ChatFileSource("From my files...", this::fromMyFiles));
         list.getNewRoomPersons().setAll(host.getOthers());
         list.setOnNewRoom(host::createRoom);
+    }
+
+    /**
+     * The page's own source of files, as an application offers the files its backend keeps already: it asks in a
+     * dialog of its own, here whether to send the file the host offers, and has the host share what the reader chose.
+     * The chat view only hands it the open room.
+     */
+    private void fromMyFiles(ChatRoom room) {
+        Window owner = page.getScene() == null ? null : page.getScene().getWindow();
+        if (owner == null || !owner.isShowing()) {
+            return;
+        }
+        boolean send = CustomDialog.confirm(owner, "From my files", "Send " + host.getOwnFile() + " from your files"
+                + " to " + room.getTitle() + "? It lies on the server already, so nothing is uploaded.", "Send",
+                "Cancel", DefaultButton.CONFIRM);
+        if (send) {
+            host.shareOwnFile(room);
+        }
     }
 
     /** Registers the view's and the list's commands in the window's registry, the first time the page enters it. */

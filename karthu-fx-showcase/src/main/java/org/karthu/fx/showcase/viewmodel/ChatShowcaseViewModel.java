@@ -117,6 +117,15 @@ public class ChatShowcaseViewModel {
     /** The next of {@link #FROM_ANOTHER_DEVICE}. */
     private int nextFromAnotherDevice;
 
+    /** The reader's files the backend keeps already, which the page's own source of files offers, in turn. */
+    private static final List<SampleFile> OWN_FILES = List.of(
+            new SampleFile("packing-list-ski-trip.pdf", 240_000, "application/pdf"),
+            new SampleFile("ben-birthday-invitation.jpg", 3_600_000, "image/jpeg"),
+            new SampleFile("road-trip-2026.gpx", 120_000, "application/gpx+xml"));
+
+    /** The next of {@link #OWN_FILES}. */
+    private int nextOwnFile;
+
     /** How many bytes the reader's files take on the backend, shown while the storage is known. */
     private long storage = STORAGE_USED;
 
@@ -736,6 +745,38 @@ public class ChatShowcaseViewModel {
         upload(room, "holiday-video-4k.mp4", 1_400_000_000L, "video/mp4");
         upload(room, "minutes-2026-12-08.pdf", 2_300_000, "application/pdf");
         upload(room, "climbing-photos.zip", 64_000_000, "application/zip");
+    }
+
+    /**
+     * Returns the name of the reader's file the backend keeps already that the page's own source of files offers next,
+     * as an application's dialog of the reader's files would list it.
+     *
+     * @return the file's name
+     */
+    public String getOwnFile() {
+        return OWN_FILES.get(nextOwnFile % OWN_FILES.size()).name();
+    }
+
+    /**
+     * Shares the reader's file of {@link #getOwnFile()} into the room, as an application does with a file the reader
+     * chose in the dialog of its own source of files: after a moment it arrives as the reader's message with the file,
+     * without an upload, since the backend keeps its bytes already, and without counting for the storage again. The
+     * next file is offered then. While {@link #failSendingProperty() failSending} is on it is not shared.
+     *
+     * @param room the room
+     */
+    public void shareOwnFile(ChatRoom room) {
+        SampleFile own = OWN_FILES.get(nextOwnFile++ % OWN_FILES.size());
+        later(SENDING, () -> {
+            if (failSending.get()) {
+                log("Could not share a file to " + room.getTitle());
+                return;
+            }
+            ChatFile file = new ChatFile(own.name(), own.size(), own.type(), model.getMe(), now);
+            room.getMessages().add(new ChatMessage(nextNumber(room), model.getMe(), now, null, file));
+            room.getFiles().add(file);
+            log("Shared " + own.name() + " from the reader's files to " + room.getTitle());
+        });
     }
 
     /**

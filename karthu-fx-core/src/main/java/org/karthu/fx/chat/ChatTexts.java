@@ -154,6 +154,8 @@ public final class ChatTexts {
             new SimpleStringProperty(this, "sendFilesText", "Send files");
     private final StringProperty sendFilesTitleText =
             new SimpleStringProperty(this, "sendFilesTitleText", "Send files to {0}");
+    private final StringProperty fromThisComputerText =
+            new SimpleStringProperty(this, "fromThisComputerText", "From this computer...");
     private final StringProperty dropFileText =
             new SimpleStringProperty(this, "dropFileText", "Drop to send the file to {0}");
     private final StringProperty dropFilesText =
@@ -2927,8 +2929,8 @@ public final class ChatTexts {
     // --- Files -------------------------------------------------------------------------------------------------------
 
     /**
-     * The tooltip and accessible text of the paperclip beside the input, which chooses files to send, <i>Send files</i>
-     * by default.
+     * The tooltip and accessible text of the paperclip beside the input, which chooses files to send, or opens the menu
+     * of the view's further {@linkplain ChatView#getFileSources() sources of files}, <i>Send files</i> by default.
      *
      * @return the property of the text
      * @since 1.1.0-RC3
@@ -2986,6 +2988,38 @@ public final class ChatTexts {
      */
     public void setSendFilesTitleText(String text) {
         sendFilesTitleText.set(text);
+    }
+
+    /**
+     * The first entry of the paperclip's menu, which chooses files of the computer to send, <i>From this
+     * computer...</i> by default. The paperclip opens the menu while the view has further
+     * {@linkplain ChatView#getFileSources() sources of files}, whose entries follow with the host's texts.
+     *
+     * @return the property of the text
+     * @since 1.1.0-RC3
+     */
+    public StringProperty fromThisComputerTextProperty() {
+        return fromThisComputerText;
+    }
+
+    /**
+     * Returns the entry of the paperclip's menu that chooses files of the computer.
+     *
+     * @return the text
+     * @since 1.1.0-RC3
+     */
+    public String getFromThisComputerText() {
+        return fromThisComputerText.get();
+    }
+
+    /**
+     * Sets the entry of the paperclip's menu that chooses files of the computer.
+     *
+     * @param text the text
+     * @since 1.1.0-RC3
+     */
+    public void setFromThisComputerText(String text) {
+        fromThisComputerText.set(text);
     }
 
     /**

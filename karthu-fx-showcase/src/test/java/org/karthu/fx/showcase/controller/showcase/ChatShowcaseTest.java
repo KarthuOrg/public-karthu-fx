@@ -24,6 +24,7 @@ import org.junit.jupiter.api.extension.ExtensionContext;
 import org.junit.jupiter.api.extension.InvocationInterceptor;
 import org.junit.jupiter.api.extension.ReflectiveInvocationContext;
 import org.karthu.fx.chat.ChatConnection;
+import org.karthu.fx.chat.ChatFileSource;
 import org.karthu.fx.chat.ChatList;
 import org.karthu.fx.chat.ChatModel;
 import org.karthu.fx.chat.ChatPerson;
@@ -105,8 +106,9 @@ class ChatShowcaseTest {
     }
 
     @Test
-    @DisplayName("every handler of the view and of the list is set, and what the host does shows in the page's log, "
-            + "newest first; opening a link or a file is logged, not run")
+    @DisplayName("every handler of the view and of the list is set, the paperclip offers a source of files of the "
+            + "page's own, and what the host does shows in the page's log, newest first; opening a link or a file is "
+            + "logged, not run")
     void everyHandlerIsSet() throws IOException {
         Parent root = layOut(load());
         ChatView view = view(root);
@@ -123,6 +125,8 @@ class ChatShowcaseTest {
         assertNotNull(view.getOnShowInFolder(), "onShowInFolder");
         assertNotNull(view.getOnDelete(), "onDelete");
         assertNotNull(view.getOnOpenLink(), "onOpenLink");
+        assertEquals(List.of("From my files..."), view.getFileSources().stream().map(ChatFileSource::text).toList(),
+                "the page's own source of files at the paperclip");
         BorderPane window = assertInstanceOf(BorderPane.class, root.lookup("#exampleWindow"));
         ChatList list = (ChatList) ((SideBar) window.getLeft()).getTabs().getFirst().getContent();
         assertNotNull(list.getOnNewRoom(), "onNewRoom");

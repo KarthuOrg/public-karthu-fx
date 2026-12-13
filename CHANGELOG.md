@@ -77,6 +77,11 @@ someone who uses the library. The sections follow [Keep a Changelog](https://kee
   value never goes to the clipboard, and each room keeps its secret's draft in memory.
 - `ChatView`: the row under the input cuts off no text in a narrow chat: the key hint hides
   first, then the modes show their icons only, their texts as tooltips.
+- `ChatView`: further sources of files at the paperclip, such as the files the application's
+  backend keeps already (`getFileSources`, `ChatFileSource`): with one, the paperclip opens a
+  menu, *From this computer...* first (`ChatTexts.fromThisComputerText`), then the application's
+  entries, each of which hands the open room to the application's own dialog; without, the
+  paperclip chooses files of the computer at once, as before.
 - The showcase: a page for the chat.
 
 ### Fixed

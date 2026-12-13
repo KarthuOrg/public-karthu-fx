@@ -1,7 +1,13 @@
 package org.karthu.fx.chat;
 
+import javafx.beans.binding.Bindings;
+import javafx.beans.binding.BooleanBinding;
 import javafx.geometry.Pos;
+import javafx.geometry.Side;
+import javafx.scene.Node;
+import javafx.scene.control.ContextMenu;
 import javafx.scene.control.Label;
+import javafx.scene.control.MenuItem;
 import javafx.scene.input.DragEvent;
 import javafx.scene.input.Dragboard;
 import javafx.scene.input.TransferMode;
@@ -27,13 +33,16 @@ import java.util.stream.Collectors;
  * How the reader sends files to the open room: by the paperclip, which chooses several files in the platform's dialog,
  * and by dragging files onto the view, which shows a frame over the conversation that says what the drop does and
  * names the folders a drop leaves out. Both hand the room and the files to the view's {@code onSendFiles} in one call,
- * and leave the input's text as it is. Both are off while no room is open, without the handler, and while the
- * connection is not there.
+ * and leave the input's text as it is. While the view has further {@linkplain ChatView#getFileSources() sources of
+ * files}, the paperclip opens a menu instead: <i>From this computer...</i>, which chooses as the paperclip does without,
+ * then the host's sources, each of which gets the open room. All of it is off while no room is open, without the
+ * handler, while the connection is not there and while the room has a notice.
  *
  * <p>The drag event handlers on the view only unpack the dragged files and call {@link #dragOver(List)},
  * {@link #dragExited()} and {@link #drop(List)}, which hold the drop's behaviour; the paperclip calls
- * {@link #choose()}, which asks the chooser of {@link #setChooser(BiFunction)}. They are package-private: the tests'
- * seam, since a test can neither make a drag gesture nor answer a file dialog.
+ * {@link #paperclip(Node)}, which opens the menu or calls {@link #choose()}, which asks the chooser of
+ * {@link #setChooser(BiFunction)}. They are package-private, and so is the {@link #menu()}: the tests' seam, since a
+ * test can neither make a drag gesture nor answer a file dialog, and sees no menu of a window that does not show.
  */
 final class FileSending {
 
@@ -51,6 +60,13 @@ final class FileSending {
      * none; null or empty when they chose none.
      */
     private BiFunction<String, Window, List<Path>> chooser = FileSending::showChooser;
+    /** The paperclip's menu while the view has further sources of files, filled each time it opens. */
+    private final ContextMenu menu = new ContextMenu();
+    /**
+     * Whether the paperclip's menu is off: without an open room, without the handler, and while the reader may not
+     * send; its entries are disabled meanwhile, and a menu that shows closes.
+     */
+    private final BooleanBinding menuOff;
 
     FileSending(ChatView view) {
         this.view = view;
@@ -75,6 +91,14 @@ final class FileSending {
         view.addEventHandler(DragEvent.DRAG_OVER, this::onDragOver);
         view.addEventHandler(DragEvent.DRAG_EXITED, event -> dragExited());
         view.addEventHandler(DragEvent.DRAG_DROPPED, this::onDragDropped);
+        menu.getStyleClass().add("chat-attach-menu");
+        menuOff = Bindings.createBooleanBinding(() -> !canSend(), view.getModel().openRoomProperty(),
+                view.onSendFilesProperty(), view.maySend());
+        menuOff.addListener((observable, before, off) -> {
+            if (off && menu.isShowing()) {
+                menu.hide();
+            }
+        });
     }
 
     /** The frame over the conversation while files are dragged onto it. */
@@ -92,7 +116,66 @@ final class FileSending {
 
     // --- The paperclip -----------------------------------------------------------------------------------------------
 
-    /** The paperclip: asks the reader for files and sends those they chose. */
+    /**
+     * The paperclip: without further sources of files it asks the reader for files of the computer at once; with
+     * them it opens its menu above the anchor, when the view is in a shown window, and elsewhere fills it without
+     * showing. Nothing while the reader may not send files.
+     *
+     * @param anchor the paperclip, above which the menu opens
+     */
+    void paperclip(Node anchor) {
+        if (!canSend()) {
+            return;
+        }
+        if (view.getFileSources().isEmpty()) {
+            choose();
+            return;
+        }
+        fillMenu();
+        if (ChatFx.showingWindow(view) != null) {
+            menu.show(anchor, Side.TOP, 0, 0);
+        }
+    }
+
+    /** The paperclip's menu, as it was filled the last time it opened: the tests' seam. */
+    ContextMenu menu() {
+        return menu;
+    }
+
+    /**
+     * Fills the paperclip's menu: <i>From this computer...</i> in the text of the view's texts, then an entry per
+     * source of the view with the source's text, every entry disabled while the menu is off.
+     */
+    private void fillMenu() {
+        List<MenuItem> items = new ArrayList<>();
+        MenuItem computer = new MenuItem();
+        computer.getStyleClass().add("chat-attach-computer");
+        computer.textProperty().bind(texts.fromThisComputerTextProperty());
+        computer.setOnAction(event -> choose());
+        items.add(computer);
+        for (ChatFileSource source : view.getFileSources()) {
+            MenuItem item = new MenuItem(source.text());
+            item.getStyleClass().add("chat-attach-source");
+            item.setOnAction(event -> chooseFrom(source));
+            items.add(item);
+        }
+        for (MenuItem item : items) {
+            item.disableProperty().bind(menuOff);
+        }
+        menu.getItems().setAll(items);
+    }
+
+    /**
+     * A source's entry of the menu: hands the open room to the source's handler, which opens the host's own dialog and
+     * sends what the reader chose; nothing while the reader may not send files.
+     */
+    private void chooseFrom(ChatFileSource source) {
+        if (canSend()) {
+            source.action().accept(view.getModel().getOpenRoom());
+        }
+    }
+
+    /** The paperclip, or its menu's first entry: asks the reader for files and sends those they chose. */
     void choose() {
         if (!canSend()) {
             return;

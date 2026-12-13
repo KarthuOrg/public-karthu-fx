@@ -149,6 +149,10 @@ Keep these; most mistakes come from breaking one of them.
       `hasOlder`, then complete the stage.
     - `onSendFiles`: send each path as a message of its own, its `ChatFile` in the room's `uploads`
       with its transfer while it moves.
+    - `getFileSources()`: a `ChatFileSource` per further source of files, such as the files the
+      backend keeps already; its handler gets the open room, opens the application's own dialog and
+      sends what the reader chose there. With a source the paperclip opens a menu, *From this
+      computer...* first; without, it chooses files of the computer at once.
     - `onCancel` and `onRetry`: stop a file's upload or save, or start it again.
     - `onDismiss`: take a file that was not sent out of the room's `uploads`.
     - `onSave`: save the file to the path, its transfer set while it moves, `savedTo` once saved.
@@ -169,7 +173,8 @@ Keep these; most mistakes come from breaking one of them.
     name, the room's settings, the questions of the `ChatAction`s `Confirm`, `AskName` and
     `AskPersons`, and *New room* open with `show()` over the components' window, and not while the
     components lie in no showing window; the save dialog and the choice of files are the platform's,
-    modal to that window, and open only while it shows too.
+    modal to that window, and open only while it shows too, as does the paperclip's menu. A source
+    of files opens the application's own dialog: open it over the same window.
 27. **A chat room's state is in the application's words.** Set a room's `mark` for its row of the
     list (*Invitation*, *Removed*), its `notice` in the input's place with the `ChatAction`s the
     reader may take, null once the reader writes there again, and its `lines` for what happened
@@ -846,6 +851,7 @@ view.setOnSend((room, markdown) -> backend.send(room, markdown));
 view.setOnSendSecret((room, secret) -> backend.sendSecret(room, secret));
 view.setOnLoadOlder(room -> backend.loadOlder(room));
 view.setOnSendFiles((room, paths) -> paths.forEach(path -> backend.upload(room, path)));
+view.getFileSources().add(new ChatFileSource("From my files...", room -> openOwnFilesDialog(room)));
 view.setOnCancel(file -> backend.cancel(file));
 view.setOnRetry(file -> backend.retry(file));
 view.setOnDismiss(file -> model.getOpenRoom().getUploads().remove(file));
@@ -892,7 +898,9 @@ scene.windowProperty().flatMap(Window::focusedProperty).addListener((observable,
   (the messages by others that were not deleted) while the room is not open, a file's transfer and
   `savedTo`, a message's `deletedAt`, a person's `online`, the model's `connection`, and a file
   another device uploads into the room's `arrivingFiles`. `storedChatLayout`, `storeChatLayout`,
-  `openOnDesktop` and `openLink` stand for the application's own settings and the desktop.
+  `openOnDesktop` and `openLink` stand for the application's own settings and the desktop, and
+  `openOwnFilesDialog` for a dialog of the application's own, such as of the files its backend
+  keeps already.
 - While the window is in the background, the backend leaves what arrives in the open room unread.
   When the window comes back, the last listener calls `model.readerReturns()` and only then marks
   the room read: the model reads the count first, and the view draws *New messages* above what
