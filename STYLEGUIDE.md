@@ -220,7 +220,8 @@ A language may have colours of its own, which reach its blocks alone: a coloured
 class `code-language-` and its language's first name, and the language's rules in `base.css`
 outweigh the categories' rules with that fourth class. Pascal takes the colours of the editor of
 Lazarus, dark those of its colour scheme Twilight and light those of its default scheme, each on the
-code background and without Lazarus' bold. Contrast 5.2:1 or more in dark but for Lazarus' grey of
+code background, its reserved words bold as in Lazarus (the rule of `code-keyword`, taken back for
+the directives' `code-annotation`). Contrast 5.2:1 or more in dark but for Lazarus' grey of
 comments and red of directives (4.1:1), 8.6:1 or more in light but for its red (4.0:1).
 
 | Token | Use | Dark | Light | Contrast | Rationale |

@@ -3638,7 +3638,8 @@ Text {
  * on the block's class code-language-pascal, so they reach Pascal's
  * blocks alone. Four classes in each selector outweigh the rules above,
  * the plain code's first, the directive (code-annotation) after the
- * reserved word it falls back to. Colour only, as above. */
+ * reserved word it falls back to. The reserved words are bold, as in
+ * Lazarus, the directives, which carry code-keyword too, not. */
 .markdown-view .markdown-code-block.code-language-pascal .markdown-code {
     -fx-fill: -fx-code-pascal-text-color;
 }
@@ -3649,6 +3650,7 @@ Text {
 
 .markdown-view .markdown-code-block.code-language-pascal .code-keyword {
     -fx-fill: -fx-code-pascal-keyword-color;
+    -fx-font-weight: bold;
 }
 
 .markdown-view .markdown-code-block.code-language-pascal .code-string {
@@ -3661,6 +3663,7 @@ Text {
 
 .markdown-view .markdown-code-block.code-language-pascal .code-annotation {
     -fx-fill: -fx-code-pascal-directive-color;
+    -fx-font-weight: normal;
 }
 
 .markdown-view .markdown-code-block.code-language-pascal .code-operator,

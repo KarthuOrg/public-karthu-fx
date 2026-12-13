@@ -398,7 +398,8 @@ import java.util.function.Consumer;
  * {@code -fx-code-pascal-text-color} for its plain code, and {@code -fx-code-pascal-comment-color},
  * {@code -fx-code-pascal-keyword-color}, {@code -fx-code-pascal-string-color}, {@code -fx-code-pascal-number-color},
  * {@code -fx-code-pascal-directive-color} (its {@code code-annotation}) and {@code -fx-code-pascal-symbol-color} (its
- * {@code code-operator} and {@code code-punctuation}), so the category variables do not reach Pascal's blocks.
+ * {@code code-operator} and {@code code-punctuation}), so the category variables do not reach Pascal's blocks, and
+ * makes its reserved words bold, as Lazarus does.
  *
  * <p><b>Changing colours.</b> The variables are defined at the theme's root, in the stylesheet of each scheme, a base
  * one with the scheme's colour, a fine one in both schemes as a reference to the variable it falls back to
@@ -411,11 +412,12 @@ import java.util.function.Consumer;
  * {@code .code-keyword { -fx-fill: red; }}: colours change through the variables. A coloured block inside a quote
  * keeps its colours.
  *
- * <p><b>Style classes and fonts.</b> Each piece's run carries the style class of its category and of every category
- * its fallback chain passes, as the table shows, so an own rule for {@code code-keyword} also reaches annotations and
- * list markers, and one for {@code code-annotation} only annotations. The defaults are colours only, no bold and no
- * italic. An own rule may make a category bold or italic, which shows only when the code font has those faces: JavaFX
- * finds no bold or italic face of a variable font such as "Cascadia Mono", while an underline always shows.
+ * <p><b>Style classes and fonts.</b> Each piece's run carries the style class of its category and of every category its
+ * fallback chain passes, as the table shows, so an own rule for {@code code-keyword} also reaches annotations and list
+ * markers, and one for {@code code-annotation} only annotations. The defaults are colours only, no bold and no italic,
+ * but for Pascal's reserved words, which are bold. An own rule may make a category bold or italic, which shows only
+ * when the code font has those faces: JavaFX finds no bold or italic face of a variable font such as "Cascadia Mono",
+ * while an underline always shows.
  *
  * <h2>Tables</h2>
  *

@@ -3,6 +3,8 @@ package org.karthu.fx.markdown;
 import javafx.scene.Node;
 import javafx.scene.layout.Region;
 import javafx.scene.paint.Color;
+import javafx.scene.text.Font;
+import javafx.scene.text.FontWeight;
 import javafx.scene.text.Text;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.DisplayName;
@@ -16,6 +18,7 @@ import org.karthu.fx.theme.ThemeManager;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.stream.Stream;
 
@@ -158,6 +161,21 @@ class MarkdownViewPascalColorsTest {
     }
 
     @Test
+    @DisplayName("Pascal's reserved words are bold, its other pieces and Java's keywords not")
+    void boldReservedWords() {
+        MarkdownView view = layOut(new MarkdownView(blocks()));
+        List<Node> blocks = new ArrayList<>(view.lookupAll(".markdown-code-block"));
+        Map<String, Text> pascal = codeRunsByText(blocks.get(0));
+        Map<String, Text> java = codeRunsByText(blocks.get(1));
+
+        assertBold(pascal.get("begin"), true, "reserved word");
+        assertBold(pascal.get("{$H+}"), false, "directive");
+        assertBold(pascal.get("'a'"), false, "string");
+        assertBold(pascal.get(" x "), false, "plain code");
+        assertBold(java.get("int"), false, "Java's keyword");
+    }
+
+    @Test
     @DisplayName("a Pascal token set on one view changes that view's Pascal blocks")
     void pascalTokenOnTheView() {
         MarkdownView view = layOut(new MarkdownView(blocks()));
@@ -167,6 +185,21 @@ class MarkdownViewPascalColorsTest {
         MarkdownTestSupport.relayOut(view);
 
         assertEquals(Color.web("#ff8000"), pascal.get("begin").getFill());
+    }
+
+    /**
+     * Asserts that a run is bold or not, where the code's family has a bold face: JavaFX finds none of a variable font
+     * such as "Cascadia Mono", the code's family on a Windows machine without "JetBrains Mono NL".
+     */
+    private static void assertBold(Text run, boolean expected, String what) {
+        Font font = run.getFont();
+        if (isBold(Font.font(font.getFamily(), FontWeight.BOLD, font.getSize()))) {
+            assertEquals(expected, isBold(font), what + " bold: " + font);
+        }
+    }
+
+    private static boolean isBold(Font font) {
+        return font.getStyle().toLowerCase(Locale.ROOT).contains("bold");
     }
 
     /**
