@@ -445,7 +445,7 @@ public class ChatView extends StackPane {
      * first: the input's choice of languages until the host changes it.
      */
     private static final List<String> CODE_LANGUAGES =
-            List.of("Java", "JSON", "YAML", "SQL", "XML", "HTML", "Bash", "PowerShell", "Markdown");
+            List.of("Java", "Pascal", "JSON", "YAML", "SQL", "XML", "HTML", "Bash", "PowerShell", "Markdown");
 
     /** How long <i>Show</i> keeps a secret revealed unless the host sets another time. */
     private static final Duration SECRET_SHOW_TIME = Duration.ofSeconds(10);
@@ -741,7 +741,7 @@ public class ChatView extends StackPane {
     /**
      * The languages the input offers for code, in the order of its choice, the first chosen at the start: every
      * language the {@link org.karthu.fx.markdown.MarkdownView} colours, by the names a reader knows, <i>Java</i>,
-     * <i>JSON</i>, <i>YAML</i>, <i>SQL</i>, <i>XML</i>, <i>HTML</i>, <i>Bash</i>, <i>PowerShell</i> and
+     * <i>Pascal</i>, <i>JSON</i>, <i>YAML</i>, <i>SQL</i>, <i>XML</i>, <i>HTML</i>, <i>Bash</i>, <i>PowerShell</i> and
      * <i>Markdown</i>. A host shortens the list, orders it or adds a language of its own, such as
      * {@code view.getCodeLanguages().setAll("Java", "SQL")}; the input follows at once, keeps the chosen language
      * while it is in the list and chooses the first when it is taken out. Code goes as a fenced block that names its

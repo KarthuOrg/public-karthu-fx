@@ -89,6 +89,11 @@ someone who uses the library. The sections follow [Keep a Changelog](https://kee
   entries, each of which hands the open room to the application's own dialog; without, the
   paperclip chooses files of the computer at once, as before.
 - The showcase: a page for the chat.
+- `MarkdownView`: Pascal code colours (`pascal`, `delphi`, `objectpascal`, `lazarus`, `pas`), in
+  the colours of the editor of Lazarus and its reserved words bold, which reach Pascal's blocks
+  alone, through their own tokens `-fx-code-pascal-*-color`. `ChatView` offers Pascal for code.
+- `MarkdownView`: a coloured code block carries the class `code-language-` and its language's
+  first name, such as `code-language-java`, so a stylesheet colours one language apart.
 
 ### Fixed
 

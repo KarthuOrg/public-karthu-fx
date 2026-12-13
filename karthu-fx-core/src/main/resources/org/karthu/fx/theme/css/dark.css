@@ -168,6 +168,17 @@
     -fx-code-quote-color: -fx-code-comment-color;
     -fx-code-emphasis-color: -fx-code-text-color;
 
+    /* Pascal's code blocks alone (base.css): the colours of Lazarus' dark colour scheme Twilight, on the code
+     * background in place of Twilight's black. Contrast 5.2:1 or more, but for the comments' grey and the directives'
+     * red (4.1:1), which stay as Lazarus has them. */
+    -fx-code-pascal-text-color: #FFFFFF;
+    -fx-code-pascal-comment-color: #808080;
+    -fx-code-pascal-keyword-color: #00FFFF;
+    -fx-code-pascal-string-color: #FFFF00;
+    -fx-code-pascal-number-color: #FF00FF;
+    -fx-code-pascal-directive-color: #FF0000;
+    -fx-code-pascal-symbol-color: #00FFFF;
+
     /* Chat: the avatars' circles, one of eight colours chosen by the person's id, each with white initials on it
      * (contrast 5.0:1 or more); the same colours in both schemes, so that a person keeps their colour. */
     -fx-chat-avatar-1-color: #4F5BD5;

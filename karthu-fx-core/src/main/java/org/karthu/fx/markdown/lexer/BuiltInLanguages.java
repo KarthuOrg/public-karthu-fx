@@ -25,6 +25,7 @@ public final class BuiltInLanguages {
 
         // Programming languages.
         add(languages, new JavaLexer(), "java");
+        add(languages, new PascalLexer(), "pascal", "delphi", "objectpascal", "lazarus", "pas");
 
         // Data languages: JSON, YAML and SQL.
         add(languages, new JsonLexer(), "json");

@@ -216,6 +216,24 @@ Eclipse's bold keywords are left out.
 | `-fx-code-quote-color` | Markdown quote lines (fine) | `-fx-code-comment-color` | `-fx-code-comment-color` | — | as its fallback |
 | `-fx-code-emphasis-color` | Markdown emphasis and strong emphasis (fine) | `-fx-code-text-color` | `-fx-code-block-text-color` | — | black, as the plain code |
 
+A language may have colours of its own, which reach its blocks alone: a coloured block carries the
+class `code-language-` and its language's first name, and the language's rules in `base.css`
+outweigh the categories' rules with that fourth class. Pascal takes the colours of the editor of
+Lazarus, dark those of its colour scheme Twilight and light those of its default scheme, each on the
+code background, its reserved words bold as in Lazarus (the rule of `code-keyword`, taken back for
+the directives' `code-annotation`). Contrast 5.2:1 or more in dark but for Lazarus' grey of
+comments and red of directives (4.1:1), 8.6:1 or more in light but for its red (4.0:1).
+
+| Token | Use | Dark | Light | Contrast | Rationale |
+|---|---|---|---|---|---|
+| `-fx-code-pascal-text-color` | Pascal's plain code and names | `#FFFFFF` | `#000000` | — | Lazarus' text |
+| `-fx-code-pascal-comment-color` | Pascal's comments (`code-comment`) | `#808080` | `#0000FF` | — | Lazarus' comment |
+| `-fx-code-pascal-keyword-color` | Pascal's reserved words (`code-keyword`) | `#00FFFF` | `#000000` | — | Lazarus' reserved word |
+| `-fx-code-pascal-string-color` | Pascal's strings and character codes (`code-string`) | `#FFFF00` | `#0000FF` | — | Lazarus' string |
+| `-fx-code-pascal-number-color` | Pascal's numbers (`code-number`) | `#FF00FF` | `#000080` | — | Lazarus' number |
+| `-fx-code-pascal-directive-color` | Pascal's compiler directives (`code-annotation`) | `#FF0000` | `#FF0000` | — | Lazarus' directive |
+| `-fx-code-pascal-symbol-color` | Pascal's symbols (`code-operator`, `code-punctuation`) | `#00FFFF` | `#FF0000` | — | Lazarus' symbol |
+
 ### Chat
 A person's avatar in the chat is a circle in one of eight colours, chosen by the person's id, with
 the initials in white. The colours are the same in both schemes, so that a person keeps their colour
@@ -450,7 +468,7 @@ Images add no token. Two pseudo-classes: `:loose` on a list, `:focus-within` on 
 | `markdown-task-box` | a task's check box in place of the bullet, or right of the number in an ordered list (the number's right edge, with its 6px padding, at the box), a `Region` with a region `mark` inside for the tick; `:checked` while the task is done | drawn from the check box tokens like the theme's `CheckBox` box: 14 x 14, radius 3, 1px `-fx-checkbox-border` on `-fx-checkbox-bg`; `:checked` background and border `-fx-accent-color`, the tick (the check box's shape, 10 x 10, lifted 1px like the check box's) in `-fx-checkbox-mark`; no hover rule, the default cursor, never focused, the same colours inside a quote. Right-aligned 4px from the item's blocks, so box and gap fill a bullet item's 18px indent, its middle a quarter of the font size above the first line's baseline (the middle of the lowercase letters) |
 | `markdown-quote` | a block quote: a box of the quote's blocks | 3px `-fx-accent-color` bar on the left (a border), blocks 12px beyond it and 8px apart; text and list markers in `-fx-text-secondary-color`, code keeps `-fx-code-text-color`, links `-fx-link-color` |
 | `markdown-separator` | a thematic break, a horizontal `Separator` | the theme's separator line (1px `-fx-control-border`), padding `4 0` |
-| `markdown-code-block` | a fenced code block: a box with a `ScrollPane` of its own | `-fx-code-background-color`, radius 4; the scroll pane and its viewport transparent, a horizontal bar (thumb only, no track) at the bottom edge when a line is wider than the block, never a vertical one; a copy button over its top right corner |
+| `markdown-code-block` | a fenced code block: a box with a `ScrollPane` of its own; a coloured one also carries `code-language-` and its language's first name, such as `code-language-pascal` for `delphi` too | `-fx-code-background-color`, radius 4; the scroll pane and its viewport transparent, a horizontal bar (thumb only, no track) at the bottom edge when a line is wider than the block, never a vertical one; a copy button over its top right corner |
 | `markdown-code-copy` | a code block's copy button, a `Button` that also carries `icon-button`, with the Bootstrap clipboard icon | the theme's icon button (padding 4, radius 3, hand cursor), 4px from the block's top and right edges; background `-fx-code-background-color` (masks the code under it), hover adds `-fx-hover-color`, pressed `-fx-button-pressed-color`; icon 14px in `-fx-text-secondary-color`, `-fx-text-color` on hover |
 | `markdown-table` | a GFM table, a `TableView`: a column per table column, a row per body row; each header and body cell a `TextFlow` of `Text` runs with the classes above | the theme's table rules (`.table-view`: border, header, hover, selection, sort arrow) plus, inside the view: rows and cells in 13px like the body text (the theme's rows are 11.5px), no zebra stripes, cell padding `4 8` with the text at the top, header labels padded `4 8` and showing the header's formatted text (`-fx-content-display: graphic-only`), `-fx-cell-size: 24px` as the floor of a row's height; the theme's sort arrow and menu button in the header (§4, TableView); selected cells in the theme's cell selection rules (`-fx-selection-color`, the focused cell's accent frame), their runs in `-fx-selection-text-color`, code and links too; with the pseudo-class `:selected-whole` while the text selection passes over the table: every body cell and column header in `-fx-selection-color`, all runs in `-fx-selection-text-color` |
 | `markdown-source-block` | a source block: a block the view does not render (an HTML block, indented code) shown as its source lines | like `markdown-code-block`: `-fx-code-background-color`, radius 4, the same scroll pane and bar; no copy button |

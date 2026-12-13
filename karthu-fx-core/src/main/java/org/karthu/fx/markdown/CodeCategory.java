@@ -21,15 +21,16 @@ import java.util.Optional;
  * ({@link #colorVariable()}): {@code -fx-code-keyword-color}, {@code -fx-code-annotation-color} and so on, defined at
  * the theme's root. A base variable holds its colour, a fine one refers to the variable it falls back to
  * ({@code -fx-code-annotation-color: -fx-code-keyword-color}), so a base colour set on one view with {@code setStyle}
- * also changes the fine categories of that view that still fall back to it. Each piece's text node carries the
- * style class of its category ({@link #styleClass()}, {@code code-keyword}) and the classes of every category its
- * fallback chain passes: an annotation carries {@code code-annotation} and {@code code-keyword}, a constant
+ * also changes the fine categories of that view that still fall back to it. Each piece's text node carries the style
+ * class of its category ({@link #styleClass()}, {@code code-keyword}) and the classes of every category its fallback
+ * chain passes: an annotation carries {@code code-annotation} and {@code code-keyword}, a constant
  * {@code code-constant}, {@code code-literal} and {@code code-number}. So an own rule for {@code code-keyword} (an
  * underline, say) also reaches annotations, and one for {@code code-annotation} only them. The defaults are colours
- * only, no bold, no italic, each readable on the code background {@code -fx-code-background-color}. Each colour
- * scheme of the theme, Nebula Dark and Nebula Light, has base colours of its own. In Nebula Dark every fine variable
- * refers to its fallback. Nebula Light follows the default colours of Eclipse's light editors, and some of its fine
- * variables hold a colour of their own or refer to another category's variable. Bold and italic from an own rule show only when the code font has those faces: JavaFX finds none
+ * only, no bold, no italic (but for Pascal's reserved words, see {@link MarkdownView}), each readable on the code
+ * background {@code -fx-code-background-color}. Each colour scheme of the theme, Nebula Dark and Nebula Light, has base
+ * colours of its own. In Nebula Dark every fine variable refers to its fallback. Nebula Light follows the default
+ * colours of Eclipse's light editors, and some of its fine variables hold a colour of their own or refer to another
+ * category's variable. Bold and italic from an own rule show only when the code font has those faces: JavaFX finds none
  * of a variable font such as "Cascadia Mono".
  *
  * <p>Categories are never removed; new fine categories with a fallback may be added.
@@ -100,9 +101,9 @@ public enum CodeCategory {
     DOC(false, COMMENT),
 
     /**
-     * Java annotations, PowerShell attributes. Falls back to {@link #KEYWORD}. Style classes {@code code-annotation}
-     * and {@code code-keyword}, variable {@code -fx-code-annotation-color}, default {@code -fx-code-keyword-color} in
-     * Nebula Dark, {@code #646464} in Nebula Light.
+     * Java annotations, PowerShell attributes, Pascal compiler directives. Falls back to {@link #KEYWORD}. Style
+     * classes {@code code-annotation} and {@code code-keyword}, variable {@code -fx-code-annotation-color}, default
+     * {@code -fx-code-keyword-color} in Nebula Dark, {@code #646464} in Nebula Light.
      */
     ANNOTATION(false, KEYWORD),
 
