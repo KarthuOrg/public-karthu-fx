@@ -4160,7 +4160,9 @@ Text {
  * key-value editor's lock: no frame, the icon 16px in the secondary
  * text colour, the open tab's (:selected) in the accent colour on the
  * raised grey of a button; a tab's badge a small round count in the
- * accent colour on the button's top right corner. The header's title
+ * accent colour on the button's top right corner. An action's button
+ * at the stripe's foot looks like a tab's at rest and is never
+ * selected. The header's title
  * in regular weight, its icon buttons (the side bar's, the tab's and
  * the content's) 14px in the secondary text colour. The style classes
  * are a documented contract (SideBar's JavaDoc); colours are the
@@ -4178,9 +4180,11 @@ Text {
     -fx-border-width: 0 0 0 1;
 }
 
-/* A toggle button without the theme's frame and accent fill: these rules are more specific than .toggle-button's. */
+/* A toggle button without the theme's frame and accent fill: these rules are more specific than .toggle-button's. An
+   action's button looks like a tab's at rest, without the theme's button frame; it is never selected. */
 .side-bar-stripe .side-bar-tab,
-.side-bar-stripe .side-bar-tab:selected {
+.side-bar-stripe .side-bar-tab:selected,
+.side-bar-stripe .side-bar-action {
     -fx-background-color: transparent;
     -fx-background-insets: 0;
     -fx-background-radius: 3;
@@ -4196,7 +4200,8 @@ Text {
     -fx-cursor: hand;
 }
 
-.side-bar-stripe .side-bar-tab:hover {
+.side-bar-stripe .side-bar-tab:hover,
+.side-bar-stripe .side-bar-action:hover {
     -fx-background-color: -fx-hover-color;
 }
 
@@ -4208,12 +4213,14 @@ Text {
     -fx-background-color: -fx-button-hover-color;
 }
 
-.side-bar-stripe .side-bar-tab .ikonli-font-icon {
+.side-bar-stripe .side-bar-tab .ikonli-font-icon,
+.side-bar-stripe .side-bar-action .ikonli-font-icon {
     -fx-icon-size: 16;
     -fx-icon-color: -fx-text-secondary-color;
 }
 
-.side-bar-stripe .side-bar-tab:hover .ikonli-font-icon {
+.side-bar-stripe .side-bar-tab:hover .ikonli-font-icon,
+.side-bar-stripe .side-bar-action:hover .ikonli-font-icon {
     -fx-icon-color: -fx-text-color;
 }
 

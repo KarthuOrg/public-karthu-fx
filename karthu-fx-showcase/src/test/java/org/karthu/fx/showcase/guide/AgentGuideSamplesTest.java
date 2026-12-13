@@ -4,7 +4,9 @@ import javafx.application.ColorScheme;
 import javafx.application.Platform;
 import javafx.beans.InvalidationListener;
 import javafx.beans.binding.Bindings;
+import javafx.beans.property.BooleanProperty;
 import javafx.beans.property.IntegerProperty;
+import javafx.beans.property.SimpleBooleanProperty;
 import javafx.beans.property.SimpleIntegerProperty;
 import javafx.beans.property.SimpleStringProperty;
 import javafx.beans.value.ChangeListener;
@@ -17,6 +19,7 @@ import javafx.scene.Scene;
 import javafx.scene.canvas.Canvas;
 import javafx.scene.canvas.GraphicsContext;
 import javafx.scene.control.Button;
+import javafx.scene.control.ButtonBase;
 import javafx.scene.control.CheckMenuItem;
 import javafx.scene.control.Label;
 import javafx.scene.control.ListView;
@@ -97,6 +100,7 @@ import org.karthu.fx.settings.SettingsModel;
 import org.karthu.fx.sidebar.NavigationTree;
 import org.karthu.fx.sidebar.OpenMode;
 import org.karthu.fx.sidebar.SideBar;
+import org.karthu.fx.sidebar.SideBarAction;
 import org.karthu.fx.sidebar.SideBarTab;
 import org.karthu.fx.theme.Appearance;
 import org.karthu.fx.theme.ThemeManager;
@@ -680,6 +684,14 @@ class AgentGuideSamplesTest {
         CommandRegistry registry = new CommandRegistry(scene);
         sideBar.registerCommands(registry, registry.addGroup("view", "View"), "sidebar");
 
+        BooleanProperty canLock = new SimpleBooleanProperty(true);
+        Command lockCommand = registry.addCommand(registry.addGroup("window", "Window"), "window.lock", "Lock Window",
+                Shortcut.of(KeyCode.L, Shortcut.Modifier.CTRL), this::lockWindow);
+        lockCommand.disabledProperty().bind(canLock.not());
+        SideBarAction lockAction = new SideBarAction("Lock", BootstrapIcons.LOCK, lockCommand);
+        lockAction.visibleProperty().bind(canLock);
+        sideBar.getActions().add(lockAction);
+
         sideBar.setContentWidth(storedWidth());
         for (SideBarTab tab : sideBar.getTabs()) {
             if (tab.getId().equals(storedTabId())) {
@@ -700,8 +712,8 @@ class AgentGuideSamplesTest {
         for (Command command : registry.getCommands()) {
             commandIds.add(command.getId());
         }
-        assertEquals(List.of("sidebar.show.guide", "sidebar.show.notes", "sidebar.hide", "sidebar.search"),
-                commandIds);
+        assertEquals(List.of("sidebar.show.guide", "sidebar.show.notes", "sidebar.hide", "sidebar.search",
+                "window.lock"), commandIds);
         newNote.fire();
         assertEquals(List.of("Call the printer service", "A new note"), notes.getItems());
         clearNotes.fire();
@@ -713,10 +725,27 @@ class AgentGuideSamplesTest {
         unreadNotes.set(0);
         assertEquals(0, notesTab.getBadge(), "the badge follows the application's count");
         assertEquals("Notes", notesButton.getAccessibleText());
+        ButtonBase lockButton = (ButtonBase) sideBar.lookup(".side-bar-action");
+        assertEquals("Lock", lockButton.getAccessibleText());
+        assertEquals("Lock (Ctrl+L)", lockButton.getTooltip().getText(), "the tooltip names the command's key");
+        lockButton.fire();
+        assertTrue(windowLocked, "the button ran the command");
+        assertSame(notesTab, sideBar.getSelectedTab(), "and opened no tab");
+        canLock.set(false);
+        assertNull(sideBar.lookup(".side-bar-action"), "no button while the window cannot lock");
+        assertTrue(lockCommand.isDisabled(), "and no key");
         sideBar.setCollapsed(true);
         assertEquals("notes", keptTabId, "the application heard the change and kept the layout");
         assertTrue(keptCollapsed);
         assertEquals(300, keptWidth);
+    }
+
+    /** Whether the application's own action ran, by {@link #lockWindow()}. */
+    private boolean windowLocked;
+
+    /** Stands for the application's own action that the side bar's action button and its key run. */
+    private void lockWindow() {
+        windowLocked = true;
     }
 
     /** Stands for the application's own storage of the side bar's width. */

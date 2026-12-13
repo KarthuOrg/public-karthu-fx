@@ -55,9 +55,9 @@ import java.util.Set;
 
 /**
  * A side bar for the left or right edge of a window, like the tool window bar of an IDE: a narrow stripe with one
- * button per {@linkplain SideBarTab tab} and, while it is expanded, the open tab's panel between the stripe and the
- * application's content. The application places it beside its content like any node, for example in the left region
- * of a border pane:
+ * button per {@linkplain SideBarTab tab}, and below them a button per {@linkplain SideBarAction action}, and, while it
+ * is expanded, the open tab's panel between the stripe and the application's content. The application places it
+ * beside its content like any node, for example in the left region of a border pane:
  * <pre>{@code
  * NavigationTree<Page> pages = new NavigationTree<>(root);
  * SideBarTab pagesTab = new SideBarTab("pages", "Pages", BootstrapIcons.BOOK, pages);
@@ -75,6 +75,15 @@ import java.util.Set;
  * the button's top right corner, collapsed too, and its {@linkplain SideBarTab#badgeTextFormatProperty() text} joins
  * the tooltip and the accessible text: <i>Chats, 3 new (Alt+1)</i>. The stripe is no stop of the Tab key, and a click
  * on it leaves the focus where opening a tab puts it.
+ *
+ * <p><b>Actions.</b> {@link #getActions()} holds the actions, buttons at the foot of the stripe below the tabs, in
+ * the order of the list, that run an action of the application, such as <i>Lock</i>, and never become the selected
+ * tab: a click runs the action and leaves the selected tab, the collapsed flag and the focus as they were. An action's
+ * button shows its icon, its text as tooltip and as accessible text, and, for an action made from a
+ * {@linkplain SideBarAction#getCommand() command}, the command's key in the tooltip, such as <i>Lock (Ctrl+L)</i>. It
+ * keeps its place while the side bar is collapsed, as the stripe does, and a hidden action has no button and takes no
+ * room, so that the application shows an action only while it applies. As the tabs' buttons, the actions' are no stop
+ * of the Tab key: the keyboard reaches an action through its command's key.
  *
  * <p><b>Open tab and collapsing.</b> The {@linkplain #selectedTabProperty() selected tab} is the one the panel shows,
  * and the {@linkplain #collapsedProperty() collapsed} flag hides the panel, so that only the stripe shows. At most one
@@ -136,9 +145,9 @@ import java.util.Set;
  * <p><b>Style classes</b>, a public contract: renaming one is a breaking change. The theme draws the stripe on the
  * surface with a 1 px line towards the panel, its buttons flat and square with the icon 16 px in the secondary text
  * colour, the open tab's in the accent colour on the raised grey of a button, a badge round and small in the accent
- * colour with its count in the accent's text colour; the panel on the surface, its resize edge continuing it with a
- * 1 px line towards the content, the header's title in regular weight and its icon buttons 14 px in the secondary text
- * colour.
+ * colour with its count in the accent's text colour, an action's button as a tab's at rest; the panel on the surface,
+ * its resize edge continuing it with a 1 px line towards the content, the header's title in regular weight and its
+ * icon buttons 14 px in the secondary text colour.
  * <ul>
  *   <li>{@code side-bar}: the side bar, an {@link HBox}, with the pseudo-class {@code :left} or {@code :right} of its
  *       side</li>
@@ -147,6 +156,8 @@ import java.util.Set;
  *       open</li>
  *   <li>{@code side-bar-badge}: a tab's badge on its stripe button's top right corner, a {@link Label} inside the
  *       button, shown while the tab's count is positive</li>
+ *   <li>{@code side-bar-action}: an action's button at the stripe's foot, a {@link Button}, drawn as a tab's stripe
+ *       button at rest and never selected</li>
  *   <li>{@code side-bar-panel}: the panel, a {@link VBox} of the header and the content</li>
  *   <li>{@code side-bar-header}: the header row, an {@link HBox}</li>
  *   <li>{@code side-bar-title}: the title, a {@link Label}</li>
@@ -177,6 +188,7 @@ public class SideBar extends HBox {
     private static final int MAX_BADGE_COUNT = 99;
 
     private final ObservableList<SideBarTab> tabs = FXCollections.observableArrayList();
+    private final ObservableList<SideBarAction> actions = FXCollections.observableArrayList();
     // LEFT or RIGHT: set refuses any other, so a refused side never reaches the listeners. A line comment, as the
     // property's documentation is its method's.
     private final ObjectProperty<Side> side = new SimpleObjectProperty<>(this, "side", Side.LEFT) {
@@ -237,6 +249,16 @@ public class SideBar extends HBox {
     private final VBox panel = new VBox(header, contentHolder);
     /** The stripe button of each tab among the tabs, by identity. */
     private final Map<SideBarTab, StripeButton> stripeButtons = new IdentityHashMap<>();
+    /** The button of each action among the actions, by identity. */
+    private final Map<SideBarAction, ActionButton> actionButtons = new IdentityHashMap<>();
+    /** The room between the tabs' buttons and the actions' at the stripe's foot; in the stripe while it has actions. */
+    private final Region stripeGap = new Region();
+    /** The actions whose visible flag the side bar listens to: the actions of the list. */
+    private final Set<SideBarAction> watchedActions = Collections.newSetFromMap(new IdentityHashMap<>());
+    private final InvalidationListener actionVisibilityChanged = observable -> updateStripe();
+    /** Held weakly by the actions, so that an action outliving the side bar never keeps it alive. */
+    private final WeakInvalidationListener weakActionVisibilityChanged =
+            new WeakInvalidationListener(actionVisibilityChanged);
     /** The tabs whose visible flag the side bar listens to: the tabs of the list. */
     private final Set<SideBarTab> watchedTabs = Collections.newSetFromMap(new IdentityHashMap<>());
     private final InvalidationListener tabVisibilityChanged = this::tabVisibilityChanged;
@@ -273,6 +295,7 @@ public class SideBar extends HBox {
     public SideBar() {
         getStyleClass().add("side-bar");
         stripe.getStyleClass().add("side-bar-stripe");
+        VBox.setVgrow(stripeGap, Priority.ALWAYS);
         panel.getStyleClass().add("side-bar-panel");
         panel.minWidthProperty().bind(shownContentWidth);
         panel.prefWidthProperty().bind(shownContentWidth);
@@ -291,6 +314,7 @@ public class SideBar extends HBox {
         arrange();
         side.addListener(observable -> arrange());
         tabs.addListener(this::tabsChanged);
+        actions.addListener(this::actionsChanged);
         selectedTab.addListener(observable -> updatePanel());
         collapsed.addListener(observable -> updatePanel());
         menuButtonVisible.addListener(observable -> updateHeader());
@@ -306,6 +330,17 @@ public class SideBar extends HBox {
      */
     public final ObservableList<SideBarTab> getTabs() {
         return tabs;
+    }
+
+    /**
+     * Returns the actions, in the order of their buttons, at the foot of the stripe below the tabs. A change shows at
+     * once. An action belongs to one side bar and appears at most once.
+     *
+     * @return the live list of the actions
+     * @since 1.1.0-RC3
+     */
+    public final ObservableList<SideBarAction> getActions() {
+        return actions;
     }
 
     /**
@@ -893,13 +928,48 @@ public class SideBar extends HBox {
         selectedTab.set(null);
     }
 
-    /** Shows one stripe button per visible tab, in the order of the tabs. */
+    /**
+     * The list of actions changed: the side bar listens to the actions now in it, and to no other, and the buttons of
+     * the actions that left it go.
+     */
+    private void actionsChanged(ListChangeListener.Change<? extends SideBarAction> change) {
+        Set<SideBarAction> current = Collections.newSetFromMap(new IdentityHashMap<>());
+        current.addAll(actions);
+        for (SideBarAction action : new ArrayList<>(watchedActions)) {
+            if (!current.contains(action)) {
+                action.visibleProperty().removeListener(weakActionVisibilityChanged);
+                watchedActions.remove(action);
+                actionButtons.remove(action);
+            }
+        }
+        for (SideBarAction action : current) {
+            if (watchedActions.add(action)) {
+                action.visibleProperty().addListener(weakActionVisibilityChanged);
+            }
+        }
+        updateStripe();
+    }
+
+    /**
+     * Shows one stripe button per visible tab, in the order of the tabs, and below them, at the stripe's foot, one
+     * button per action, in the order of the actions.
+     */
     private void updateStripe() {
         List<Node> buttons = new ArrayList<>();
         for (SideBarTab tab : tabs) {
             if (tab.isVisible()) {
                 buttons.add(stripeButtons.computeIfAbsent(tab, StripeButton::new));
             }
+        }
+        List<Node> actionNodes = new ArrayList<>();
+        for (SideBarAction action : actions) {
+            if (action.isVisible()) {
+                actionNodes.add(actionButtons.computeIfAbsent(action, ActionButton::new));
+            }
+        }
+        if (!actionNodes.isEmpty()) {
+            buttons.add(stripeGap);
+            buttons.addAll(actionNodes);
         }
         setChildren(stripe.getChildren(), buttons);
         updatePanel();
@@ -1301,6 +1371,38 @@ public class SideBar extends HBox {
             } else {
                 shortcutText.bind(command.shortcutDisplayTextProperty());
             }
+        }
+    }
+
+    /**
+     * An action's button on the stripe: its icon, its text as tooltip and accessible text, the tooltip with the key of
+     * the action's command; a click runs the action and selects no tab. The button of a command is disabled while the
+     * command is.
+     */
+    private static final class ActionButton extends Button {
+
+        /** The display text of the current key of the action's command; empty while there is none or no command. */
+        private final StringProperty shortcutText = new SimpleStringProperty(this, "shortcutText", "");
+
+        private ActionButton(SideBarAction action) {
+            getStyleClass().add("side-bar-action");
+            setContentDisplay(ContentDisplay.GRAPHIC_ONLY);
+            // As the tabs' buttons: the Tab key passes the stripe, and a click leaves the focus where it is. The
+            // keyboard reaches the action through its command's key.
+            setFocusTraversable(false);
+            graphicProperty().bind(Bindings.createObjectBinding(() -> iconNode(action.getIcon()),
+                    action.iconProperty()));
+            Command command = action.getCommand();
+            if (command != null) {
+                shortcutText.bind(command.shortcutDisplayTextProperty());
+                disableProperty().bind(command.disabledProperty());
+            }
+            Tooltip tooltip = new Tooltip();
+            tooltip.textProperty().bind(Bindings.createStringBinding(
+                    () -> tooltipText(action.getText(), shortcutText.get()), action.textProperty(), shortcutText));
+            setTooltip(tooltip);
+            accessibleTextProperty().bind(action.textProperty());
+            setOnAction(event -> action.run());
         }
     }
 }

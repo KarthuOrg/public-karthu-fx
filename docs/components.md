@@ -489,6 +489,18 @@ dependency.
   application sets the count or binds it to its own. The tab's `badgeTextFormat` (*{0} new*) says
   what the count counts: the stripe button's tooltip and accessible text add it with the whole
   count, *Chats, 3 new (Alt+1)*, so that a screen reader names it too.
+- **Actions.** A `SideBarAction` (from 1.1.0-RC3) is a button at the foot of the stripe, below
+  the tabs, that runs an action of the application, such as *Lock*, and never becomes the selected
+  tab: a click runs it and leaves the open tab, the collapsed flag and the focus as they were.
+  `getActions()` holds them in the order of their buttons. An action has a text, its button's
+  tooltip and accessible text, and an Ikonli icon, drawn as a tab's button at rest in both schemes;
+  its button keeps its place while the side bar is collapsed. An action runs a `Runnable`, or a
+  `Command` of the application's `CommandRegistry`: then a click runs the command as a bound
+  button does, the button is disabled while the command is, and its tooltip names the command's
+  key, *Lock (Ctrl+L)*, following every change. As the tabs' buttons, the actions' are no stop of
+  the Tab key; the command's key is how the keyboard reaches the action. A hidden action
+  (`visible` false) has no button and takes no room, so an application shows an action only while
+  it applies, and disables its command too when the key should not run either.
 - **Header and menu.** The panel's header is one row: the tab's title, the tab's own buttons, the
   content's buttons, the three-dot menu button and the hide button. The menu, which the menu button
   opens and a right click on the header or on a stripe button too, lists the tab's items, the
@@ -558,17 +570,18 @@ dependency.
   places itself.
 - **Texts and styling.** Every text is a property with an English default: *More*, *Hide*, the
   names of the commands and of their context (*Show {0}*, *Hide Side Bar*, *Search in Side Bar*,
-  *Side Bar*), a tab's badge text (*{0} new*), *Expand All*, *Collapse All* and *No matches*.
-  Colours come from the theme's tokens, in both schemes; the style classes (`side-bar`,
-  `side-bar-tab`, `navigation-tree` and their parts) are listed in
+  *Side Bar*), a tab's badge text (*{0} new*), *Expand All*, *Collapse All* and *No matches*; an
+  action's text is the application's. Colours come from the theme's tokens, in both schemes; the
+  style classes (`side-bar`, `side-bar-tab`, `side-bar-action`, `navigation-tree` and their parts) are listed in
   [`STYLEGUIDE.md`](../STYLEGUIDE.md) (*Side bar and navigation tree*).
 - **In the showcase.** The *Side Bar* page in the *Components* group: an example window with a
   side bar of three tabs, a project's files in a navigation tree that opens a file on a double
   click or Enter and finds a file by its kind too, a guide in a navigation tree that opens a page
   as soon as it is selected, its stripe button's badge counting the pages not opened yet, and
   notes, a list of the application's own with a *New Note* button in its header and *Clear Notes*
-  in its menu; a switch puts the side bar on the left or the right, and read-outs name what was
-  opened and the state an application would keep. The page's side bar registers no commands: their
+  in its menu, and below the tabs the action *Settings*, which a check box hides and shows again;
+  a switch puts the side bar on the left or the right, and read-outs name what was opened or run
+  and the state an application would keep. The page's side bar registers no commands: their
   keys would hold in the whole showcase window, on every page. The
   window's own navigation is a side bar as well: its one tab, *Components*, is a navigation tree
   of the showcase's sections, groups and pages that opens a page as soon as it is selected. When a

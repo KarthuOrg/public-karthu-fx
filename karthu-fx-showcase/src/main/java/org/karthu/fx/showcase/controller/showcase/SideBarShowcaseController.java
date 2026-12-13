@@ -7,6 +7,7 @@ import javafx.collections.FXCollections;
 import javafx.fxml.FXML;
 import javafx.geometry.Side;
 import javafx.scene.control.Button;
+import javafx.scene.control.CheckBox;
 import javafx.scene.control.Label;
 import javafx.scene.control.ListView;
 import javafx.scene.control.MenuItem;
@@ -19,6 +20,7 @@ import javafx.scene.layout.HBox;
 import org.karthu.fx.sidebar.NavigationTree;
 import org.karthu.fx.sidebar.OpenMode;
 import org.karthu.fx.sidebar.SideBar;
+import org.karthu.fx.sidebar.SideBarAction;
 import org.karthu.fx.sidebar.SideBarTab;
 import org.kordamp.ikonli.Ikon;
 import org.kordamp.ikonli.bootstrapicons.BootstrapIcons;
@@ -32,8 +34,9 @@ import java.util.Set;
  * <i>Project</i> is a navigation tree of a project's files that opens a file on a double click or Enter, <i>Guide</i>
  * a navigation tree of a guide's chapters and pages that opens a page when the user selects it, its stripe button's
  * badge counting the pages not opened yet, and <i>Notes</i> a list of the application's own with a header button and a
- * menu item of its tab. A switch moves the side bar to the other side of the content, and read-outs name what was
- * opened and the state an application would keep.
+ * menu item of its tab. Below the tabs the action <i>Settings</i> runs without opening a tab, and a check box hides it
+ * and shows it again. A switch moves the side bar to the other side of the content, and read-outs name what was
+ * opened or run and the state an application would keep.
  */
 public class SideBarShowcaseController {
 
@@ -43,6 +46,9 @@ public class SideBarShowcaseController {
     @FXML private Label stateLabel;
 
     private final SideBar sideBar = new SideBar();
+    /** The action below the tabs, which opens no tab: the application's settings, here a read-out. */
+    private final SideBarAction settings = new SideBarAction("Settings", BootstrapIcons.GEAR,
+            () -> openedLabel.setText("Ran: Settings, no tab opened"));
     /** The guide's pages the user has opened, by name: read, so that the guide's badge no longer counts them. */
     private final Set<String> readGuidePages = new HashSet<>();
     /** The guide's pages the user has not opened yet, the count of the guide tab's badge. */
@@ -73,6 +79,7 @@ public class SideBarShowcaseController {
         clearNotes.setOnAction(event -> notesList.getItems().clear());
         notes.getMenuItems().add(clearNotes);
         sideBar.getTabs().addAll(project, guide, notes);
+        sideBar.getActions().add(settings);
         sideBar.setSelectedTab(project);
     }
 
@@ -97,7 +104,11 @@ public class SideBarShowcaseController {
                 exampleWindow.setLeft(sideBar);
             }
         });
-        sideSwitch.getChildren().addAll(new Label("Side:"), left, right);
+        // An application shows an action only while it applies: hidden, it takes no room on the stripe.
+        CheckBox settingsShown = new CheckBox("Settings button");
+        settingsShown.setSelected(true);
+        settings.visibleProperty().bind(settingsShown.selectedProperty());
+        sideSwitch.getChildren().addAll(new Label("Side:"), left, right, settingsShown);
     }
 
     /** The read-out of the state an application keeps: the selected tab's id, collapsed and the content width. */

@@ -723,9 +723,10 @@ renaming one is a breaking change.
 | `:refused` | `shortcuts-recorder`, while it shows why the last key was refused | the message in `-fx-status-error` |
 | `:selected`, `:hover` | `shortcuts-row`, `shortcuts-group-row` (the list cell's own) | the list's selection and hover; the row's pencil and × show |
 
-**Side bar and navigation tree** (`SideBar`, `SideBarTab`, `NavigationTree`, package
-`org.karthu.fx.sidebar`) — a side bar at the window's left or right edge, like the tool window bar
-of an IDE: a narrow stripe of icon buttons, one per tab, and, while a tab is open, its panel beside
+**Side bar and navigation tree** (`SideBar`, `SideBarTab`, `SideBarAction`, `NavigationTree`,
+package `org.karthu.fx.sidebar`) — a side bar at the window's left or right edge, like the tool
+window bar of an IDE: a narrow stripe of icon buttons, one per tab and, at its foot below the tabs,
+one per action that runs an action of the application, and, while a tab is open, its panel beside
 the application's content, a header row over the tab's content, with a resize edge on the panel's
 inner side. The panel lies beside the content and makes it narrower, never over it, and opens and
 closes at once, without animation. On the right (`:right`) the stripe, the panel and the edge are
@@ -734,13 +735,13 @@ and a tree without border or background of its own, so it lies on the panel. Rul
 under *Side bar* and *Navigation tree*, colours through the theme's tokens only, no token of its
 own: `-fx-surface-color` (the stripe, the panel, the resize edge), `-fx-control-border` (the
 stripe's line towards the panel, the edge's line towards the content), `-fx-hover-color` (a stripe
-button and a tree row under the pointer), `-fx-button-color` and `-fx-button-hover-color` (the open
-tab's stripe button), `-fx-accent-color` (the open tab's icon, a tab's badge, the selected row's
-bar, icon and text), `-fx-accent-text-color` (the badge's count), `-fx-selection-color` (the
-selected row), `-fx-text-color` (the title, an icon under the pointer, the entries' text) and
-`-fx-text-secondary-color` (the icons at rest, the disclosure arrows, the placeholder and *No
-matches*). The style classes are a public contract, also listed in the classes' JavaDoc: renaming
-one is a breaking change.
+button, a tab's or an action's, and a tree row under the pointer), `-fx-button-color` and
+`-fx-button-hover-color` (the open tab's stripe button), `-fx-accent-color` (the open tab's icon, a
+tab's badge, the selected row's bar, icon and text), `-fx-accent-text-color` (the badge's count),
+`-fx-selection-color` (the selected row), `-fx-text-color` (the title, an icon under the pointer,
+the entries' text) and `-fx-text-secondary-color` (the icons at rest, an action's too, the
+disclosure arrows, the placeholder and *No matches*). The style classes are a public contract, also
+listed in the classes' JavaDoc: renaming one is a breaking change.
 
 The header follows the toolbar rule of IntelliJ's tool windows: left to right, actions first (the
 tab's own buttons, such as *New*), view options next (the content's buttons, *Expand All* and
@@ -754,9 +755,10 @@ stripe button opens too. A side bar whose menus hold only *Hide* leaves the menu
 | Style class | On | Look |
 |---|---|---|
 | `side-bar` | the side bar, an `HBox`: the stripe, the panel and the resize edge, the panel's inner side towards the content | no look of its own; `:left` or `:right`, its side |
-| `side-bar-stripe` | the stripe at the window's edge, a `VBox` of the stripe buttons | `-fx-surface-color`, padding 4, 4px between the buttons, a 1px `-fx-control-border` line towards the panel (on its right on the left side, on its left on the right side) |
+| `side-bar-stripe` | the stripe at the window's edge, a `VBox` of the tabs' buttons and, at its foot, the actions' | `-fx-surface-color`, padding 4, 4px between the buttons, a 1px `-fx-control-border` line towards the panel (on its right on the left side, on its left on the right side) |
 | `side-bar-tab` | a tab's stripe button, a `ToggleButton` with the tab's icon only, the title as tooltip and accessible text, followed by the text of the badge's whole count while the tab shows one (*Chats, 3 new*), the tooltip with the key of the tab's command once the commands are registered (*Files (Alt+1)*); not focus traversable; `:selected` while its tab is open | flat like the key-value editor's lock: 28 x 28, radius 3, no frame, transparent, `-fx-hover-color` under the pointer, hand cursor; icon 16px in `-fx-text-secondary-color`, `-fx-text-color` under the pointer; `:selected` the icon in `-fx-accent-color` on `-fx-button-color` (`-fx-button-hover-color` under the pointer). Collapsed, no button is selected |
 | `side-bar-badge` | a tab's badge, a `Label` inside its stripe button, on the button's top right corner over the icon, placed in code; shown while the tab's count is positive, a count above 99 as *99+*; the button keeps its size | 9px bold `-fx-accent-text-color` on `-fx-accent-color`, at least 14 x 14 and 14 high, radius 7, padding `0 3`, centred: round for one figure, wider for two and *99+*; the same in every state of the button |
+| `side-bar-action` | an action's button, a `Button` with the action's icon only, at the stripe's foot below the tabs' buttons, the text as tooltip and accessible text, the tooltip with the key of the action's command (*Lock (Ctrl+L)*); not focus traversable; never selected; disabled while the action's command is; a hidden action has none | as a tab's stripe button at rest: 28 x 28, radius 3, no frame, transparent, `-fx-hover-color` under the pointer, hand cursor; icon 16px in `-fx-text-secondary-color`, `-fx-text-color` under the pointer; disabled at the theme's half opacity of a disabled button |
 | `side-bar-panel` | the open tab's panel, a `VBox` of the header and the content, as wide as the content width (260px by default) | `-fx-surface-color` |
 | `side-bar-header` | the header row, an `HBox`: the title, the tab's buttons, the content's buttons, the menu button, the hide button | padding `4 4 4 8`, 2px between its parts, centred vertically |
 | `side-bar-title` | the tab's title, a `Label` that takes the room left of the buttons | 13px, regular weight, `-fx-text-color` |

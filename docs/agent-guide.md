@@ -44,7 +44,7 @@ Only these packages are API. Anything else in the jar is internal and not export
 | `org.karthu.fx.form` | form inputs, the form row, search fields |
 | `org.karthu.fx.markdown` | `MarkdownView` and what an application plugs into it |
 | `org.karthu.fx.command` | `CommandRegistry`, `Command`, `Shortcut`, the `ShortcutsDialog` and `ShortcutsEditor` (from 1.1.0-RC2) |
-| `org.karthu.fx.sidebar` | `SideBar`, `SideBarTab`, `NavigationTree`, `OpenMode`, `SideBarContent` (from 1.1.0-RC2) |
+| `org.karthu.fx.sidebar` | `SideBar`, `SideBarTab`, `NavigationTree`, `OpenMode`, `SideBarContent` (from 1.1.0-RC2), `SideBarAction` (from 1.1.0-RC3) |
 | `org.karthu.fx.chat` | `ChatList`, `ChatView` and their `ChatModel` of people, rooms, messages and files (from 1.1.0-RC3) |
 | `org.karthu.fx.dialog` | `CustomDialog` |
 | `org.karthu.fx.settings` | settings dialog and its model |
@@ -118,7 +118,9 @@ Keep these; most mistakes come from breaking one of them.
     `NavigationTree`.** Do not build a collapsible panel, a tree with a search field of its own, or
     Expand All and Collapse All yourself. Give the tree the application's own `TreeItem`s: its
     open handler and its cells receive the application's values, also during a search, and the
-    user's folding comes back after it.
+    user's folding comes back after it. A button on the stripe that runs an action and opens no
+    panel, such as *Lock*, is a `SideBarAction`: one with a key is made from that key's `Command`,
+    and one that applies only at times is hidden meanwhile, its command disabled with it.
 19. **The side bar stores nothing, and its keys are commands of the window's registry.** Keep
     `contentWidth`, the selected tab's id and `collapsed` with the application's settings and set
     them again at start. Hand the side bar the window's `CommandRegistry` with `registerCommands`,
@@ -222,6 +224,7 @@ Keep these; most mistakes come from breaking one of them.
 | A dialog in which the user changes the keys | `ShortcutsDialog` |
 | The same on a settings page of the application's own | `ShortcutsEditor` |
 | Panels at the left or right edge of a window, one open at a time, collapsed to a stripe, as an IDE's tool windows | `SideBar` with `SideBarTab`s |
+| A button on the side bar's stripe below the tabs that runs an action and opens no panel, such as *Lock* | `SideBarAction` in the side bar's `getActions()` |
 | A tree of the application's entries with a search field, to open one, in a side bar or alone | `NavigationTree<T>` |
 | Header buttons, menu items or the focus of a panel's own content | `SideBarContent` |
 | A chat's conversations in the reader's folders, with unread counts, in a side bar tab | `ChatList` on a `ChatModel` |
@@ -762,6 +765,14 @@ ThemeManager.apply(scene);
 CommandRegistry registry = new CommandRegistry(scene);
 sideBar.registerCommands(registry, registry.addGroup("view", "View"), "sidebar");
 
+BooleanProperty canLock = new SimpleBooleanProperty(true);
+Command lockCommand = registry.addCommand(registry.addGroup("window", "Window"), "window.lock", "Lock Window",
+        Shortcut.of(KeyCode.L, Shortcut.Modifier.CTRL), this::lockWindow);
+lockCommand.disabledProperty().bind(canLock.not());
+SideBarAction lockAction = new SideBarAction("Lock", BootstrapIcons.LOCK, lockCommand);
+lockAction.visibleProperty().bind(canLock);
+sideBar.getActions().add(lockAction);
+
 sideBar.setContentWidth(storedWidth());
 for (SideBarTab tab : sideBar.getTabs()) {
     if (tab.getId().equals(storedTabId())) {
@@ -795,6 +806,15 @@ sideBar.collapsedProperty().addListener(keepLayout);
 - A side bar whose menus hold only *Hide* leaves the menu button out with
   `sideBar.setMenuButtonVisible(false)` (from 1.1.0-RC3): the hide button does the same, and a right
   click on the header still opens the menu.
+- From 1.1.0-RC3 on, `getActions()` takes buttons at the foot of the stripe, below the tabs, that
+  run an action and open no tab: a `SideBarAction` has a text, its button's tooltip and accessible
+  text, an icon, and a `Runnable` or, for an action with a key, that key's `Command`, which a click
+  runs and whose key the tooltip names, *Lock (Ctrl+L)*. A click leaves the open tab, the collapsed
+  flag and the focus as they were. As the tabs' buttons, an action's is no stop of the Tab key: the
+  command's key reaches it. Hide an action while it does not apply, here while `canLock` is false,
+  and disable its command with it, so that neither the button nor the key runs; a hidden action
+  takes no room. `lockWindow` stands for the application's own action. Put no button of your own
+  beside the stripe.
 - `registerCommands` adds *Show Guide* and *Show Notes* on Alt+1 and Alt+2, *Hide Side Bar* on
   Shift+Escape while the focus is in the side bar, and *Search in Side Bar* without a key; the
   stripe's tooltips name the keys. Register once, before `registry.setChangedShortcuts(...)`

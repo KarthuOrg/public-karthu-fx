@@ -15,6 +15,9 @@ someone who uses the library. The sections follow [Keep a Changelog](https://kee
   look, and tells a screen reader its role, text and state.
 - `SideBarTab.badge`, a count on the tab's stripe button, and `SideBar.menuButtonVisible`, which
   leaves out the header's menu button.
+- `SideBarAction` in `SideBar.getActions()`: a button at the foot of the stripe, below the tabs,
+  that runs an action of the application and never becomes the selected tab, made from a
+  `Runnable` or from a `Command`, whose key its tooltip names; a hidden action takes no room.
 - `MarkdownView.fitToContent`: the view sizes itself to its text, without scroll bars; a code
   block's copy button covers no code.
 - `MarkdownView.keepLineBreaks`: a single line break in a paragraph shows as a line break, as in a
