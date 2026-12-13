@@ -79,6 +79,15 @@ someone who uses the library. The sections follow [Keep a Changelog](https://kee
   first, then the modes show their icons only, their texts as tooltips.
 - The showcase: a page for the chat.
 
+### Changed
+
+- `MarkdownView`: coloured code follows the editor of Lazarus. Nebula Dark takes its scheme
+  Twilight on a black code block, Nebula Light its default scheme in place of Eclipse's colours,
+  and keywords, tags and headings are bold, in Nebula Light comments too. The token
+  `-fx-code-block-background-color` is the background of code and source blocks and their copy
+  button, and `-fx-code-block-text-color` is white in Nebula Dark. An application's rule takes the
+  bold away with `.markdown-view .markdown-code-block .code-keyword`, after the theme.
+
 ### Fixed
 
 - `SettingsDialog` shows the given title when no resource bundle holds it, not "Settings".

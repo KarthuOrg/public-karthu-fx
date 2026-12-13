@@ -127,8 +127,10 @@
     /* Markdown view colors: code, and the odd rows of tables (the surface: no zebra stripes) */
     -fx-code-text-color: #8fd6c8;
     -fx-code-background-color: #1d1f33;
-    /* The plain code between the coloured pieces of a code block: the code colour, as inline code */
-    -fx-code-block-text-color: -fx-code-text-color;
+    /* Code and source blocks: black, as the editor of Lazarus' dark colour scheme (Twilight), the plain code between
+     * the coloured pieces in its white (21:1) */
+    -fx-code-block-background-color: #000000;
+    -fx-code-block-text-color: #FFFFFF;
     -fx-markdown-table-row-odd: -fx-surface-color;
 
     /* Markdown view: the marks of the search. Every match in a muted amber behind the text colour, the
@@ -140,33 +142,35 @@
     -fx-markdown-search-current-text-color: #1b1d2d;
 
     /* Markdown view: the colours of code blocks coloured by their language, one per category
-     * (CodeCategory). The nine base categories have colours of their own, each readable on
-     * -fx-code-background-color (contrast 5.1:1 or more). The fourteen fine ones refer to the
-     * variable they fall back to, which JavaFX resolves at the coloured node, so a base colour
-     * set on one view also changes the fine ones there that still fall back to it. */
-    -fx-code-comment-color: #8a90a8;
-    -fx-code-keyword-color: #c88bff;
-    -fx-code-string-color: #e0a84c;
-    -fx-code-number-color: #ff9e64;
-    -fx-code-type-color: #4cd38a;
-    -fx-code-function-color: #5d9bff;
-    -fx-code-variable-color: #ff8fa3;
-    -fx-code-property-color: #7b8cff;
-    -fx-code-tag-color: #ff8fa3;
+     * (CodeCategory), after Lazarus' dark colour scheme Twilight: reserved words and symbols an aqua, strings a
+     * yellow, numbers a fuchsia, comments a grey, directives a red, assembler a lime, identifiers white as the plain
+     * code. Annotations take the directives' red, operators and punctuation the symbols' aqua, Markdown's code the
+     * assembler's lime. Each readable on -fx-code-block-background-color (contrast 5.3:1 or more, the comments' grey
+     * and the directives' red the lowest). Reserved words, tags and headings are bold, as Lazarus' reserved words (the
+     * rules below). */
+    -fx-code-comment-color: #808080;
+    -fx-code-keyword-color: #00FFFF;
+    -fx-code-string-color: #FFFF00;
+    -fx-code-number-color: #FF00FF;
+    -fx-code-type-color: #FFFFFF;
+    -fx-code-function-color: #FFFFFF;
+    -fx-code-variable-color: #FFFFFF;
+    -fx-code-property-color: #FFFFFF;
+    -fx-code-tag-color: #00FFFF;
     -fx-code-doc-color: -fx-code-comment-color;
-    -fx-code-annotation-color: -fx-code-keyword-color;
-    -fx-code-literal-color: -fx-code-number-color;
-    -fx-code-constant-color: -fx-code-literal-color;
+    -fx-code-annotation-color: #FF0000;
+    -fx-code-literal-color: -fx-code-keyword-color;
+    -fx-code-constant-color: -fx-code-block-text-color;
     -fx-code-escape-color: -fx-code-string-color;
     -fx-code-attribute-color: -fx-code-number-color;
-    -fx-code-operator-color: -fx-code-text-color;
-    -fx-code-punctuation-color: -fx-code-text-color;
-    -fx-code-heading-color: -fx-code-function-color;
-    -fx-code-link-color: -fx-code-property-color;
-    -fx-code-code-color: -fx-code-string-color;
+    -fx-code-operator-color: #00FFFF;
+    -fx-code-punctuation-color: #00FFFF;
+    -fx-code-heading-color: -fx-code-keyword-color;
+    -fx-code-link-color: -fx-code-string-color;
+    -fx-code-code-color: #00FF00;
     -fx-code-list-color: -fx-code-keyword-color;
     -fx-code-quote-color: -fx-code-comment-color;
-    -fx-code-emphasis-color: -fx-code-text-color;
+    -fx-code-emphasis-color: -fx-code-block-text-color;
 
     /* Chat: the avatars' circles, one of eight colours chosen by the person's id, each with white initials on it
      * (contrast 5.0:1 or more); the same colours in both schemes, so that a person keeps their colour. */
@@ -195,4 +199,18 @@
 .detail-prod-badge {
     -fx-background-color: #362f24;
     -fx-text-fill: #e0a84c;
+}
+
+/* Code blocks coloured by their language: bold as Lazarus' Twilight, its reserved words, and with them tags and
+ * headings (annotations and list markers too, which carry code-keyword). After base.css, whose code- rules have the
+ * same three classes, so an application's rule takes the weight away only with as many classes, after the theme. */
+.markdown-view .markdown-code-block .code-keyword,
+.markdown-view .markdown-code-block .code-tag,
+.markdown-view .markdown-code-block .code-heading {
+    -fx-font-weight: bold;
+}
+
+/* Comments: regular in Twilight, bold in Lazarus' default scheme (light.css). */
+.markdown-view .markdown-code-block .code-comment {
+    -fx-font-weight: normal;
 }

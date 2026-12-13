@@ -3504,7 +3504,7 @@ Text {
  * markdown-text run, so it keeps the text colour and reads as source, not as code. */
 .markdown-view .markdown-code-block,
 .markdown-view .markdown-source-block {
-    -fx-background-color: -fx-code-background-color;
+    -fx-background-color: -fx-code-block-background-color;
     -fx-background-radius: 4;
 }
 
@@ -3527,7 +3527,7 @@ Text {
 }
 
 /* The plain code of a code block, between its coloured pieces: the
- * block text colour (the code colour in dark, black in light). Before
+ * block text colour (white in dark, black in light). Before
  * the category rules, which outweigh it on a coloured piece. */
 .markdown-view .markdown-code-block .markdown-code {
     -fx-fill: -fx-code-block-text-color;
@@ -3540,8 +3540,10 @@ Text {
  * classes come first and the fine ones after them, a fine class after
  * the one it falls back to, so the finest class of a run wins. Three
  * classes in each selector and their place after the quote rules: a
- * coloured block inside a quote keeps its colours. Colour only, no
- * weight or style: an application's own rule on a class may add them. */
+ * coloured block inside a quote keeps its colours. Colour only here:
+ * the scheme's stylesheet makes some classes bold (dark.css or
+ * light.css), and an application's own rule on a class may add or
+ * take away weight and style. */
 .markdown-view .markdown-code-block .code-comment {
     -fx-fill: -fx-code-comment-color;
 }
@@ -3670,15 +3672,15 @@ Text {
  * not show through the icon; the hover tint lies on top of it. The
  * icon is quiet at rest and takes the text colour under the pointer. */
 .markdown-view .markdown-code-copy {
-    -fx-background-color: -fx-code-background-color;
+    -fx-background-color: -fx-code-block-background-color;
 }
 
 .markdown-view .markdown-code-copy:hover {
-    -fx-background-color: -fx-code-background-color, -fx-hover-color;
+    -fx-background-color: -fx-code-block-background-color, -fx-hover-color;
 }
 
 .markdown-view .markdown-code-copy:pressed {
-    -fx-background-color: -fx-code-background-color, -fx-button-pressed-color;
+    -fx-background-color: -fx-code-block-background-color, -fx-button-pressed-color;
 }
 
 .markdown-view .markdown-code-copy .ikonli-font-icon {

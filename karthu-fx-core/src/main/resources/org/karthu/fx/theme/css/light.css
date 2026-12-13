@@ -151,8 +151,9 @@
      * them, and the odd rows of tables (the field surface of the even rows: no zebra stripes) */
     -fx-code-text-color: #0F6E5C;
     -fx-code-background-color: #FFFFFF;
-    /* The plain code between the coloured pieces of a code block: black, as in Eclipse's light editor (21:1 on the
-     * code background); inline code keeps the deep teal, apart from the text around it */
+    /* Code and source blocks: white, as the editor of Lazarus' default colour scheme, the plain code between the
+     * coloured pieces in its black (21:1); inline code keeps the deep teal, apart from the text around it */
+    -fx-code-block-background-color: -fx-code-background-color;
     -fx-code-block-text-color: #000000;
     -fx-markdown-table-row-odd: -fx-field-color;
 
@@ -165,32 +166,32 @@
     -fx-markdown-search-current-text-color: #1F2230;
 
     /* Markdown view: the colours of code blocks coloured by their language, one per category
-     * (CodeCategory), after the default colours of Eclipse's light editors (the owner's choice, 2026-11-19): keyword
-     * a wine red, string a blue, comment a green, Javadoc a slate blue, fields and constants a deep blue, annotations
-     * a grey; numbers, types, method names and variables stay black as in Eclipse. XML takes Eclipse's own: tags a
-     * teal grey, attribute names a purple, brackets and separators a teal. Each readable on
-     * -fx-code-background-color (contrast 4.6:1 or more, the tags' teal grey the lowest). Colours only: Eclipse's bold keywords are left out, as
-     * base.css colours the categories and nothing else. */
-    -fx-code-comment-color: #3F7F5F;
-    -fx-code-keyword-color: #7F0055;
-    -fx-code-string-color: #2A00FF;
-    -fx-code-number-color: #000000;
+     * (CodeCategory), after Lazarus' default colour scheme: reserved words black,
+     * comments and strings a blue, numbers a navy, symbols and directives a red, assembler a green, identifiers black
+     * as the plain code. Annotations take the directives' red, operators and punctuation the symbols' red, Markdown's
+     * code the assembler's green. Contrast on -fx-code-block-background-color 5.1:1 or more, but for Lazarus' own
+     * red (4.0:1), which stays as Lazarus has it. Reserved words, tags, headings, comments and annotations are bold,
+     * as Lazarus' reserved words, comments and directives (the rules below). */
+    -fx-code-comment-color: #0000FF;
+    -fx-code-keyword-color: #000000;
+    -fx-code-string-color: #0000FF;
+    -fx-code-number-color: #000080;
     -fx-code-type-color: #000000;
     -fx-code-function-color: #000000;
     -fx-code-variable-color: #000000;
-    -fx-code-property-color: #0000C0;
-    -fx-code-tag-color: #3F7F7F;
-    -fx-code-doc-color: #3F5FBF;
-    -fx-code-annotation-color: #646464;
+    -fx-code-property-color: #000000;
+    -fx-code-tag-color: #000000;
+    -fx-code-doc-color: -fx-code-comment-color;
+    -fx-code-annotation-color: #FF0000;
     -fx-code-literal-color: -fx-code-keyword-color;
-    -fx-code-constant-color: -fx-code-property-color;
+    -fx-code-constant-color: -fx-code-block-text-color;
     -fx-code-escape-color: -fx-code-string-color;
-    -fx-code-attribute-color: #7F007F;
-    -fx-code-operator-color: -fx-code-block-text-color;
-    -fx-code-punctuation-color: #008080;
-    -fx-code-heading-color: -fx-code-function-color;
-    -fx-code-link-color: -fx-code-property-color;
-    -fx-code-code-color: -fx-code-string-color;
+    -fx-code-attribute-color: -fx-code-number-color;
+    -fx-code-operator-color: #FF0000;
+    -fx-code-punctuation-color: #FF0000;
+    -fx-code-heading-color: -fx-code-keyword-color;
+    -fx-code-link-color: -fx-code-string-color;
+    -fx-code-code-color: #008000;
     -fx-code-list-color: -fx-code-keyword-color;
     -fx-code-quote-color: -fx-code-comment-color;
     -fx-code-emphasis-color: -fx-code-block-text-color;
@@ -225,4 +226,19 @@
 .detail-prod-badge {
     -fx-background-color: #F6E6C1;
     -fx-text-fill: #875A10;
+}
+
+/* Code blocks coloured by their language: bold as Lazarus' default scheme, its reserved words, and with them tags and
+ * headings (annotations, its directives, and list markers too, which carry code-keyword). After base.css, whose code-
+ * rules have the same three classes, so an application's rule takes the weight away only with as many classes, after
+ * the theme. */
+.markdown-view .markdown-code-block .code-keyword,
+.markdown-view .markdown-code-block .code-tag,
+.markdown-view .markdown-code-block .code-heading {
+    -fx-font-weight: bold;
+}
+
+/* Comments: bold in Lazarus' default scheme, doc comments and Markdown quotes with them, which carry code-comment. */
+.markdown-view .markdown-code-block .code-comment {
+    -fx-font-weight: bold;
 }

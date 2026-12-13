@@ -771,7 +771,7 @@ class MarkdownViewTest {
 
     @Test
     @DisplayName("a fenced code block in a language the view does not colour shows its code as written, monospace, in"
-            + " the code colour on the code background, one run")
+            + " the block's text colour on the block's background, one run")
     void codeBlock() {
         MarkdownView view = layOut(new MarkdownView(
                 "Before.\n\n```text\nint x = 1;\n    **not bold** \\* `tick`\n\n// after a blank line\n```\n\nAfter."));
@@ -784,8 +784,9 @@ class MarkdownViewTest {
         assertEquals("int x = 1;\n    **not bold** \\* `tick`\n\n// after a blank line", code.getText());
         assertTrue(code.getStyleClass().containsAll(List.of("markdown-text", "markdown-code")), "" + code.getStyleClass());
         assertTrue(isMonospaced(code.getFont()), () -> "not monospaced: " + code.getFont());
-        assertEquals(themeColor(view, "-fx-code-text-color"), code.getFill());
-        assertEquals(themeColor(view, "-fx-code-background-color"), block.getBackground().getFills().get(0).getFill());
+        assertEquals(themeColor(view, "-fx-code-block-text-color"), code.getFill());
+        assertEquals(themeColor(view, "-fx-code-block-background-color"),
+                block.getBackground().getFills().get(0).getFill());
         assertTrue(block.getParent().getStyleClass().contains("markdown-document"));
         assertEquals(List.of("Before.", "After."), texts(view, ".markdown-document > .markdown-paragraph"));
         List<TextFlow> paragraphs = textFlows(view, ".markdown-paragraph");
@@ -793,8 +794,8 @@ class MarkdownViewTest {
     }
 
     @Test
-    @DisplayName("a code or source block's text is a text flow of runs, the box that pads it: plain code runs in the code"
-            + " colour, source runs in the text colour, all monospace in the theme's LCD smoothing, coloured ones too")
+    @DisplayName("a code or source block's text is a text flow of runs, the box that pads it: plain code runs in the block's"
+            + " text colour, source runs in the text colour, all monospace in the theme's LCD smoothing, coloured ones too")
     void blockTextIsATextFlowOfRuns() {
         MarkdownView view = layOut(new MarkdownView("```java\nint x = 1;\n\nreturn x;\n```\n\n<div>\nName INT64\n</div>"));
         Region code = (Region) view.lookup(".markdown-code-block");
@@ -808,7 +809,8 @@ class MarkdownViewTest {
             assertTrue(run.getStyleClass().containsAll(List.of("markdown-text", "markdown-code")), "" + run.getStyleClass());
             assertTrue(isMonospaced(run.getFont()), () -> "not monospaced: " + run.getFont());
             if (run.getStyleClass().size() == 2) {
-                assertEquals(themeColor(view, "-fx-code-text-color"), run.getFill(), "plain code: " + run.getText());
+                assertEquals(themeColor(view, "-fx-code-block-text-color"), run.getFill(),
+                        "plain code: " + run.getText());
             }
             assertEquals(FontSmoothingType.LCD, run.getFontSmoothingType());
         }
@@ -954,15 +956,16 @@ class MarkdownViewTest {
     }
 
     @Test
-    @DisplayName("a code block in a quote keeps the code colour and its background")
+    @DisplayName("a code block in a quote keeps the block's text colour and its background")
     void codeBlockInQuote() {
         MarkdownView view = layOut(new MarkdownView("> Quoted:\n>\n> ```\n> code();\n> ```"));
 
         Region block = (Region) view.lookup(".markdown-code-block");
         assertTrue(block.getParent().getStyleClass().contains("markdown-quote"));
         assertEquals("code();", codeText(block).getText());
-        assertEquals(themeColor(view, "-fx-code-text-color"), codeText(block).getFill());
-        assertEquals(themeColor(view, "-fx-code-background-color"), block.getBackground().getFills().get(0).getFill());
+        assertEquals(themeColor(view, "-fx-code-block-text-color"), codeText(block).getFill());
+        assertEquals(themeColor(view, "-fx-code-block-background-color"),
+                block.getBackground().getFills().get(0).getFill());
     }
 
     @Test
@@ -1050,8 +1053,8 @@ class MarkdownViewTest {
         FontIcon icon = (FontIcon) button.getGraphic();
         assertEquals(BootstrapIcons.CLIPBOARD, icon.getIconCode());
         assertEquals(themeColor(view, "-fx-text-secondary-color"), icon.getIconColor(), "a quiet icon at rest");
-        assertEquals(themeColor(view, "-fx-code-background-color"), button.getBackground().getFills().get(0).getFill(),
-                "the code's background, so code under the button does not show through");
+        assertEquals(themeColor(view, "-fx-code-block-background-color"),
+                button.getBackground().getFills().get(0).getFill(), "the code's background, so code under the button does not show through");
 
         Bounds blockBounds = block.localToScene(block.getLayoutBounds());
         Bounds buttonBounds = button.localToScene(button.getLayoutBounds());
