@@ -78,6 +78,11 @@ someone who uses the library. The sections follow [Keep a Changelog](https://kee
 - `ChatView`: the row under the input cuts off no text in a narrow chat: the key hint hides
   first, then the modes show their icons only, their texts as tooltips.
 - The showcase: a page for the chat.
+- `MarkdownView`: Pascal code colours (`pascal`, `delphi`, `objectpascal`, `lazarus`, `pas`), in
+  the colours of the editor of Lazarus, which reach Pascal's blocks alone, through their own
+  tokens `-fx-code-pascal-*-color`. `ChatView` offers Pascal for code.
+- `MarkdownView`: a coloured code block carries the class `code-language-` and its language's
+  first name, such as `code-language-java`, so a stylesheet colours one language apart.
 
 ### Fixed
 

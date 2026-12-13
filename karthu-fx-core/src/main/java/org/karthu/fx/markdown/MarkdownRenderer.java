@@ -301,6 +301,10 @@ final class MarkdownRenderer {
         MonospaceBlock block = new MonospaceBlock(text, coloring.pieces(code.info(), text), documentSelection,
                 containers, new MonospaceBlock.Lines(code.line(), code.codeLine(0)), "markdown-code-block",
                 RunStyle.CODE.styleClass());
+        String language = coloring.styleClass(code.info());
+        if (language != null) {
+            block.getStyleClass().add(language);
+        }
         block.overlayTopRight(copyButton(text), fitted);
         documentSelection.add(block);
         return block;

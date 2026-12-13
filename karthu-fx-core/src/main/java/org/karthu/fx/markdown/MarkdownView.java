@@ -302,6 +302,7 @@ import java.util.function.Consumer;
  * languages built into the view, under their names and short names:
  * <ul>
  *   <li>Java: {@code java};</li>
+ *   <li>Pascal: {@code pascal}, {@code delphi}, {@code objectpascal}, {@code lazarus} and {@code pas};</li>
  *   <li>JSON: {@code json};</li>
  *   <li>YAML: {@code yaml} and {@code yml};</li>
  *   <li>SQL: {@code sql};</li>
@@ -388,6 +389,16 @@ import java.util.function.Consumer;
  *   <tr><td>emphasis</td><td>Markdown emphasis and strong emphasis</td><td>{@code -fx-code-emphasis-color}</td>
  *       <td>the code colour</td><td>the block's code colour</td><td>{@code code-emphasis}</td></tr>
  * </table>
+ *
+ * <p><b>Colours of one language.</b> A coloured block carries the style class {@code code-language-} and the first name
+ * its lexer stands under in the map, which all its names share: a block named {@code delphi} carries
+ * {@code code-language-pascal}, one named {@code yml} {@code code-language-yaml}. A rule under
+ * {@code .markdown-view .markdown-code-block.code-language-pascal} outweighs the categories' rules and colours one
+ * language apart. The theme does so for Pascal, in the colours of the editor of Lazarus, from tokens of its own:
+ * {@code -fx-code-pascal-text-color} for its plain code, and {@code -fx-code-pascal-comment-color},
+ * {@code -fx-code-pascal-keyword-color}, {@code -fx-code-pascal-string-color}, {@code -fx-code-pascal-number-color},
+ * {@code -fx-code-pascal-directive-color} (its {@code code-annotation}) and {@code -fx-code-pascal-symbol-color} (its
+ * {@code code-operator} and {@code code-punctuation}), so the category variables do not reach Pascal's blocks.
  *
  * <p><b>Changing colours.</b> The variables are defined at the theme's root, in the stylesheet of each scheme, a base
  * one with the scheme's colour, a fine one in both schemes as a reference to the variable it falls back to

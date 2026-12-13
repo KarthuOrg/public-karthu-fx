@@ -195,6 +195,16 @@
     -fx-code-quote-color: -fx-code-comment-color;
     -fx-code-emphasis-color: -fx-code-block-text-color;
 
+    /* Pascal's code blocks alone (base.css): the colours of Lazarus' default colour scheme, on white. Contrast
+     * 8.6:1 or more, but for Lazarus' red of symbols and directives (4.0:1), which stays as Lazarus has it. */
+    -fx-code-pascal-text-color: #000000;
+    -fx-code-pascal-comment-color: #0000FF;
+    -fx-code-pascal-keyword-color: #000000;
+    -fx-code-pascal-string-color: #0000FF;
+    -fx-code-pascal-number-color: #000080;
+    -fx-code-pascal-directive-color: #FF0000;
+    -fx-code-pascal-symbol-color: #FF0000;
+
     /* Chat: the avatars' circles, one of eight colours chosen by the person's id, each with white initials on it
      * (contrast 5.0:1 or more); the same colours in both schemes, so that a person keeps their colour. */
     -fx-chat-avatar-1-color: #4F5BD5;

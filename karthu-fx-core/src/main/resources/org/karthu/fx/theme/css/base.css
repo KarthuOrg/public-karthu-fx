@@ -3634,6 +3634,40 @@ Text {
     -fx-fill: -fx-code-emphasis-color;
 }
 
+/* Pascal: the colours of the editor of Lazarus (dark.css or light.css),
+ * on the block's class code-language-pascal, so they reach Pascal's
+ * blocks alone. Four classes in each selector outweigh the rules above,
+ * the plain code's first, the directive (code-annotation) after the
+ * reserved word it falls back to. Colour only, as above. */
+.markdown-view .markdown-code-block.code-language-pascal .markdown-code {
+    -fx-fill: -fx-code-pascal-text-color;
+}
+
+.markdown-view .markdown-code-block.code-language-pascal .code-comment {
+    -fx-fill: -fx-code-pascal-comment-color;
+}
+
+.markdown-view .markdown-code-block.code-language-pascal .code-keyword {
+    -fx-fill: -fx-code-pascal-keyword-color;
+}
+
+.markdown-view .markdown-code-block.code-language-pascal .code-string {
+    -fx-fill: -fx-code-pascal-string-color;
+}
+
+.markdown-view .markdown-code-block.code-language-pascal .code-number {
+    -fx-fill: -fx-code-pascal-number-color;
+}
+
+.markdown-view .markdown-code-block.code-language-pascal .code-annotation {
+    -fx-fill: -fx-code-pascal-directive-color;
+}
+
+.markdown-view .markdown-code-block.code-language-pascal .code-operator,
+.markdown-view .markdown-code-block.code-language-pascal .code-punctuation {
+    -fx-fill: -fx-code-pascal-symbol-color;
+}
+
 /* A selection in a heading, a paragraph, a code or a source block: a
  * highlight (markdown-selection, a Path in a layer the view lays over
  * the text's runs) in the theme's selection colour, and the selected

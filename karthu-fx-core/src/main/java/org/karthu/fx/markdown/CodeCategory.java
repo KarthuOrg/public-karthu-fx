@@ -100,9 +100,9 @@ public enum CodeCategory {
     DOC(false, COMMENT),
 
     /**
-     * Java annotations, PowerShell attributes. Falls back to {@link #KEYWORD}. Style classes {@code code-annotation}
-     * and {@code code-keyword}, variable {@code -fx-code-annotation-color}, default {@code -fx-code-keyword-color} in
-     * Nebula Dark, {@code #646464} in Nebula Light.
+     * Java annotations, PowerShell attributes, Pascal compiler directives. Falls back to {@link #KEYWORD}. Style
+     * classes {@code code-annotation} and {@code code-keyword}, variable {@code -fx-code-annotation-color}, default
+     * {@code -fx-code-keyword-color} in Nebula Dark, {@code #646464} in Nebula Light.
      */
     ANNOTATION(false, KEYWORD),
 

@@ -7,6 +7,7 @@ import org.slf4j.LoggerFactory;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.regex.Pattern;
 
 /**
  * Which pieces of a code block the view colours: those the lexer of the block's language cuts its code into, by the
@@ -16,6 +17,12 @@ import java.util.Map;
  * shows in one colour while the rest of the document renders.
  */
 final class CodeColoring {
+
+    /**
+     * A name a style class may carry and a CSS selector can name: lower-case letters, digits, {@code -} and
+     * {@code _}, a letter first.
+     */
+    private static final Pattern CSS_NAME = Pattern.compile("[a-z][a-z0-9_-]*");
 
     /**
      * The view's languages, by their lower-case names, read at each block.
@@ -81,6 +88,27 @@ final class CodeColoring {
             return List.of();
         }
         return List.copyOf(pieces);
+    }
+
+    /**
+     * The style class of a code block in a language the view knows: {@code code-language-} and the first name in the
+     * view's map under which its lexer stands, which all its names share, so a block named {@code delphi} carries
+     * {@code code-language-pascal}. None for a language the view does not know, or whose first name is no CSS name.
+     *
+     * @param info the block's info string
+     * @return the style class, or {@code null}
+     */
+    String styleClass(String info) {
+        CodeLexer lexer = languages.get(language(info));
+        if (lexer == null) {
+            return null;
+        }
+        for (Map.Entry<String, CodeLexer> language : languages.entrySet()) {
+            if (language.getValue() == lexer) {
+                return CSS_NAME.matcher(language.getKey()).matches() ? "code-language-" + language.getKey() : null;
+            }
+        }
+        return null;
     }
 
     /**
