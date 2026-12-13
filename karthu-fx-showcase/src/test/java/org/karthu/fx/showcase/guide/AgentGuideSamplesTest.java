@@ -42,6 +42,7 @@ import org.junit.jupiter.api.Test;
 import org.karthu.fx.chat.ChatAction;
 import org.karthu.fx.chat.ChatContent;
 import org.karthu.fx.chat.ChatFile;
+import org.karthu.fx.chat.ChatFileSource;
 import org.karthu.fx.chat.ChatLayout;
 import org.karthu.fx.chat.ChatLine;
 import org.karthu.fx.chat.ChatList;
@@ -789,6 +790,7 @@ class AgentGuideSamplesTest {
             view.setOnSendSecret((room, secret) -> backend.sendSecret(room, secret));
             view.setOnLoadOlder(room -> backend.loadOlder(room));
             view.setOnSendFiles((room, paths) -> paths.forEach(path -> backend.upload(room, path)));
+            view.getFileSources().add(new ChatFileSource("From my files...", room -> openOwnFilesDialog(room)));
             view.setOnCancel(file -> backend.cancel(file));
             view.setOnRetry(file -> backend.retry(file));
             view.setOnDismiss(file -> model.getOpenRoom().getUploads().remove(file));
@@ -847,6 +849,8 @@ class AgentGuideSamplesTest {
             assertTrue(backend.calls.contains("send room-17 Thanks!"));
             view.getOnSendSecret().apply(withAnna, new ChatContent.Secret("WLAN", "correct horse"));
             assertTrue(backend.calls.contains("secret room-17 WLAN"));
+            view.getFileSources().getFirst().action().accept(withAnna);
+            assertTrue(backend.calls.contains("own files for room-17"), "the application's own dialog of files");
             model.setShowMeOnline(true);
             assertTrue(backend.calls.contains("online true"), "the application sent the reader's switch");
             model.getTexts().setUnreadText("{0} ungelesen");
@@ -966,6 +970,14 @@ class AgentGuideSamplesTest {
     /** Stands for the desktop opening a link, after the application's own checks. */
     private void openLink(String address) {
         backend.calls.add("link " + address);
+    }
+
+    /**
+     * Stands for the application's own dialog of the files its backend keeps already, which sends what the reader
+     * chose into the room.
+     */
+    private void openOwnFilesDialog(ChatRoom room) {
+        backend.calls.add("own files for " + room.getId());
     }
 
     /** A chat server's connection, as the sample calls it: each call is noted, the stages complete at once. */

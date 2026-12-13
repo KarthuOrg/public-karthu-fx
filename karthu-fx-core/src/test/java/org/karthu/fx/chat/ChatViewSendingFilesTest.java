@@ -1,6 +1,9 @@
 package org.karthu.fx.chat;
 
+import javafx.scene.Node;
 import javafx.scene.control.Button;
+import javafx.scene.control.ContextMenu;
+import javafx.scene.control.MenuItem;
 import javafx.scene.layout.Region;
 import javafx.stage.Stage;
 import javafx.stage.Window;
@@ -18,28 +21,34 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.function.BiConsumer;
+import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.fail;
 import static org.karthu.fx.chat.ChatTestHost.laidOut;
 import static org.karthu.fx.chat.ChatTestHost.relayOut;
 import static org.karthu.fx.chat.ChatTestHost.sceneBounds;
 import static org.karthu.fx.chat.ChatTestHost.shownNode;
+import static org.karthu.fx.chat.ChatViewDeletingTest.entries;
 import static org.karthu.fx.chat.ChatViewFilesTest.text;
 import static org.karthu.fx.chat.ChatViewInputTest.input;
 import static org.karthu.fx.chat.ChatViewInputTest.type;
 
 /**
  * Sending files through the chat view's public interface, driven by a small test host in a themed scene that is never
- * shown: the paperclip, which chooses several files, and files dragged onto the conversation, with the frame that says
- * what a drop does and that folders are not sent. A test cannot answer a file dialog, so the tests answer the file
- * chooser through the view's seam. Nor can a test make a drag gesture: JavaFX gives no {@code DragEvent} whose
- * {@code Dragboard} holds files without a real drag, so the drop tests hand the dragged files to the view's
- * package-private drop handling ({@code fileSending().dragOver}, {@code dragExited} and {@code drop}), which the view's
- * drag handlers call with the dragboard's files; that is the one place these tests reach past the public interface.
+ * shown: the paperclip, which chooses several files, or with the host's further sources opens a menu of them after
+ * <i>From this computer...</i>, and files dragged onto the conversation, with the frame that says what a drop does and
+ * that folders are not sent. A test cannot answer a file dialog, so the tests answer the file chooser through the
+ * view's seam. The view shows the paperclip's menu only in a shown window, so the tests read the menu the paperclip
+ * filled through the seam {@code fileSending().menu()}. Nor can a test make a drag gesture: JavaFX gives no
+ * {@code DragEvent} whose {@code Dragboard} holds files without a real drag, so the drop tests hand the dragged files to
+ * the view's package-private drop handling ({@code fileSending().dragOver}, {@code dragExited} and {@code drop}), which
+ * the view's drag handlers call with the dragboard's files. Besides these seams the tests stay on the public interface.
  * The tests run on the JavaFX thread, as the host drives the view there.
  */
 @ExtendWith(OnFxThread.class)
@@ -146,6 +155,174 @@ class ChatViewSendingFilesTest {
         paperclip(view).fire();
         assertTrue(view.fileSending().drop(List.of(plan)));
         assertEquals(List.of(List.of(room, plan), List.of(room, plan)), host.sentFiles);
+    }
+
+    // --- Further sources of files ------------------------------------------------------------------------------------
+
+    @Test
+    @DisplayName("with further sources the paperclip opens a menu: From this computer... first, which chooses files as"
+            + " the paperclip does without, then the host's items in their order, each handing the open room to its"
+            + " handler; a text in the input stays")
+    void paperclipMenu() throws IOException {
+        ChatTestHost host = new ChatTestHost();
+        ChatRoom room = host.direct(host.anna);
+        host.model.setOpenRoom(room);
+        ChatView view = laidOut(host.viewSendingFiles());
+        Path plan = Files.createFile(folder.resolve("Plan.pdf"));
+        List<String> titles = new ArrayList<>();
+        view.fileSending().setChooser((title, owner) -> {
+            titles.add(title);
+            return List.of(plan);
+        });
+        List<Object> handed = new ArrayList<>();
+        view.getFileSources().addAll(
+                new ChatFileSource("From my files...", chosen -> handed.add("files " + chosen.getTitle())),
+                new ChatFileSource("From the scanner...", chosen -> handed.add("scanner " + chosen.getTitle())));
+        type(view, "See the *plan*");
+
+        paperclip(view).fire();
+
+        ContextMenu menu = paperclipMenu(view);
+        assertEquals(List.of("From this computer...", "From my files...", "From the scanner..."), entries(menu));
+        assertTrue(menu.getStyleClass().contains("chat-attach-menu"));
+        assertTrue(menu.getItems().getFirst().getStyleClass().contains("chat-attach-computer"));
+        assertTrue(menu.getItems().get(1).getStyleClass().contains("chat-attach-source"));
+        assertEquals(List.of(), titles, "the paperclip chose files before the reader chose the menu's entry");
+
+        entry(menu, "From this computer...").fire();
+        assertEquals(List.of("Send files to Anna"), titles);
+        assertEquals(List.of(List.of(room, plan)), host.sentFiles);
+
+        entry(menu, "From the scanner...").fire();
+        entry(menu, "From my files...").fire();
+        assertEquals(List.of("scanner Anna", "files Anna"), handed);
+        assertEquals(List.of(List.of(room, plan)), host.sentFiles, "a host's source sent through onSendFiles");
+        assertEquals(List.of("Send files to Anna"), titles, "a host's source asked the computer's chooser");
+        assertEquals("See the *plan*", input(view).getText());
+    }
+
+    @Test
+    @DisplayName("the menu holds the sources as they are when it opens; once the host takes them all away the paperclip"
+            + " chooses files at once again")
+    void sourcesWhenTheMenuOpens() {
+        ChatTestHost host = new ChatTestHost();
+        ChatRoom room = host.group("Family", host.anna);
+        host.model.setOpenRoom(room);
+        ChatView view = laidOut(host.viewSendingFiles());
+        List<String> titles = new ArrayList<>();
+        view.fileSending().setChooser((title, owner) -> {
+            titles.add(title);
+            return null;
+        });
+        List<ChatRoom> handed = new ArrayList<>();
+        view.getFileSources().add(new ChatFileSource("From my files...", handed::add));
+
+        paperclip(view).fire();
+        assertEquals(List.of("From this computer...", "From my files..."), entries(paperclipMenu(view)));
+
+        view.getFileSources().add(new ChatFileSource("From the scanner...", handed::add));
+        paperclip(view).fire();
+        assertEquals(List.of("From this computer...", "From my files...", "From the scanner..."),
+                entries(paperclipMenu(view)));
+
+        view.getFileSources().clear();
+        paperclip(view).fire();
+        assertEquals(List.of("Send files to Family"), titles);
+        assertEquals(List.of(), handed);
+    }
+
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("paperclipOff")
+    @DisplayName("the menu is off while the paperclip is: the paperclip is disabled or gone, an open menu's entries"
+            + " are disabled and call neither the chooser nor a source, the paperclip opens no menu, and all works"
+            + " again once the reader may send")
+    void menuOffWithThePaperclip(String why) {
+        ChatTestHost host = new ChatTestHost();
+        ChatRoom room = host.direct(host.anna);
+        host.model.setOpenRoom(room);
+        ChatView view = laidOut(host.viewSendingFiles());
+        BiConsumer<ChatRoom, List<Path>> onSendFiles = view.getOnSendFiles();
+        List<String> titles = new ArrayList<>();
+        view.fileSending().setChooser((title, owner) -> {
+            titles.add(title);
+            return null;
+        });
+        List<ChatRoom> handed = new ArrayList<>();
+        view.getFileSources().add(new ChatFileSource("From my files...", handed::add));
+        paperclip(view).fire();
+        ContextMenu menu = paperclipMenu(view);
+        assertTrue(menu.getItems().stream().noneMatch(MenuItem::isDisable), "an entry is off while the reader sends");
+
+        Runnable back = switch (why) {
+            case "no open room" -> {
+                host.model.setOpenRoom(null);
+                yield () -> host.model.setOpenRoom(room);
+            }
+            case "no onSendFiles" -> {
+                view.setOnSendFiles(null);
+                yield () -> view.setOnSendFiles(onSendFiles);
+            }
+            case "a notice" -> {
+                room.setNotice(new ChatNotice("You left this room."));
+                yield () -> room.setNotice(null);
+            }
+            case "no connection" -> {
+                host.model.setConnection(ChatConnection.notConnected());
+                yield () -> host.model.setConnection(ChatConnection.connected());
+            }
+            default -> fail("no case " + why);
+        };
+        relayOut(view);
+
+        Node shownPaperclip = shownNode(view, ".chat-attach");
+        assertTrue(shownPaperclip == null || shownPaperclip.isDisabled(), "the paperclip is on: " + why);
+        assertTrue(menu.getItems().stream().allMatch(MenuItem::isDisable), "an entry stays on: " + why);
+        menu.getItems().forEach(MenuItem::fire);
+        view.fileSending().paperclip(view.lookup(".chat-attach"));
+        assertEquals(List.of(), titles, "the chooser was asked: " + why);
+        assertEquals(List.of(), handed, "a source was called: " + why);
+
+        back.run();
+        relayOut(view);
+
+        assertTrue(menu.getItems().stream().noneMatch(MenuItem::isDisable), "an entry stays off");
+        paperclip(view).fire();
+        entry(paperclipMenu(view), "From my files...").fire();
+        entry(paperclipMenu(view), "From this computer...").fire();
+        assertEquals(List.of(room), handed);
+        assertEquals(List.of("Send files to Anna"), titles);
+    }
+
+    /** Why the reader may not send files, each a case of {@link #menuOffWithThePaperclip(String)}. */
+    static Stream<String> paperclipOff() {
+        return Stream.of("no open room", "no onSendFiles", "a notice", "no connection");
+    }
+
+    @Test
+    @DisplayName("the menu's first entry comes from ChatTexts, the host's entries from their sources")
+    void menuTextReplaced() {
+        ChatTestHost host = new ChatTestHost();
+        host.model.setOpenRoom(host.direct(host.anna));
+        ChatView view = laidOut(host.viewSendingFiles());
+        view.getFileSources().add(new ChatFileSource("Aus meinen Dateien...", chosen -> { }));
+        paperclip(view).fire();
+
+        host.model.getTexts().setFromThisComputerText("Von diesem Computer...");
+
+        assertEquals(List.of("Von diesem Computer...", "Aus meinen Dateien..."), entries(paperclipMenu(view)));
+        assertEquals("Von diesem Computer...", host.model.getTexts().getFromThisComputerText());
+    }
+
+    @Test
+    @DisplayName("a source refuses a null text or handler, and the view's list refuses a null source")
+    void sourceRefusesNull() {
+        ChatTestHost host = new ChatTestHost();
+        ChatView view = host.view();
+
+        assertThrows(NullPointerException.class, () -> new ChatFileSource(null, room -> { }));
+        assertThrows(NullPointerException.class, () -> new ChatFileSource("From my files...", null));
+        assertThrows(NullPointerException.class, () -> view.getFileSources().add(null));
+        assertEquals(List.of(), view.getFileSources());
     }
 
     // --- Dropping ----------------------------------------------------------------------------------------------------
@@ -372,6 +549,22 @@ class ChatViewSendingFilesTest {
     /** The paperclip beside the input. */
     static Button paperclip(ChatView view) {
         return shownNode(view, ".chat-attach") instanceof Button button ? button : fail("no paperclip shown");
+    }
+
+    /**
+     * The paperclip's menu of the further sources as the paperclip filled it the last time it opened it; the view shows
+     * it only in a shown window, so a test reads its entries here.
+     */
+    static ContextMenu paperclipMenu(ChatView view) {
+        return view.fileSending().menu();
+    }
+
+    /** The menu's entry of the given text. */
+    private static MenuItem entry(ContextMenu menu, String text) {
+        return menu.getItems().stream()
+                .filter(item -> text.equals(item.getText()))
+                .findFirst()
+                .orElseThrow(() -> new AssertionError("no entry " + text + " in " + entries(menu)));
     }
 
     /** The frame over the conversation while files are dragged onto it, null while none shows. */

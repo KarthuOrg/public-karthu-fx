@@ -503,6 +503,40 @@ class ChatShowcaseViewModelTest {
     }
 
     @Test
+    @DisplayName("the page's own source of files shares the reader's file the backend keeps already: after a moment it"
+            + " arrives as the reader's message with the file, without an upload and without counting for the storage"
+            + " again, and the next file is offered; while failSending is on it is not shared")
+    void sharingAnOwnFile() {
+        ChatShowcaseViewModel host = new ChatShowcaseViewModel(START);
+        ChatRoom dora = room(host, "dora");
+        long storage = host.getModel().getStorageUsed();
+        int messages = dora.getMessages().size();
+        String offered = host.getOwnFile();
+
+        host.shareOwnFile(dora);
+        assertEquals(messages, dora.getMessages().size(), "shared before the backend took it");
+        assertEquals(List.of(), dora.getUploads(), "a file the backend keeps is uploaded");
+        assertNotEquals(offered, host.getOwnFile(), "the same file is offered again");
+
+        host.advance(Duration.ofSeconds(1));
+        assertEquals(messages + 1, dora.getMessages().size());
+        ChatMessage shared = dora.getMessages().get(messages);
+        assertEquals(offered, shared.getFile().getName());
+        assertSame(host.getModel().getMe(), shared.getAuthor());
+        assertSame(host.getModel().getMe(), shared.getFile().getSender());
+        assertTrue(dora.getFiles().contains(shared.getFile()));
+        assertEquals(storage, host.getModel().getStorageUsed(), "a shared file counts again");
+        assertTrue(host.getLog().getFirst().endsWith("Shared " + offered + " from the reader's files to Dora"),
+                host.getLog()::toString);
+
+        host.failSendingProperty().set(true);
+        host.shareOwnFile(dora);
+        host.advance(Duration.ofSeconds(1));
+        assertEquals(messages + 1, dora.getMessages().size(), "shared while sending fails");
+        assertTrue(host.getLog().getFirst().endsWith("Could not share a file to Dora"), host.getLog()::toString);
+    }
+
+    @Test
     @DisplayName("another device sends a file into the open room: one of the room's others announces it, its bytes "
             + "arrive on the simulated clock while connected, and once all are there it turns into the sender's "
             + "message with the file; in the personal room it comes from the reader's own device; with Transfers "

@@ -754,11 +754,13 @@ dependency.
   command `<prefix>.new.room`, without a key, registered when `onNewRoom` is set before
   `registerCommands`, open a dialog that asks the name, required, and the persons to invite from
   `getNewRoomPersons()`; *Create* hands both to the host. A folder's menu has no *New room...*,
-  since the room would not land in the folder. The rooms' order and unread counts stay the host's. A
-  text the chat's new types cannot do without (a line's, a notice's, an action's) refuses null; one
-  they can do without (a member line's state, an `AskName`'s start, a room's mark) takes null or
-  blank for none. The lists of lines, member lines and actions and the persons of a new room refuse
-  a null element.
+  since the room would not land in the folder. In these dialogs and the room's settings Enter
+  presses the default button also while a person's check box or a save choice has the focus, which
+  JavaFX would tick or pick on Windows and Linux; Space ticks and picks. The rooms' order and unread
+  counts stay the host's. A text the chat's new types cannot do without (a line's, a notice's, an
+  action's) refuses null; one they can do without (a member line's state, an `AskName`'s start, a
+  room's mark) takes null or blank for none. The lists of lines, member lines and actions and the
+  persons of a new room refuse a null element.
 - **The connection.** While the model's `connection` is not `CONNECTED` (reconnecting with the next
   try, not connected, waiting for the admin's confirmation, or stopped), a notice above the input
   says so with the reason, and the input is disabled, keeping what the reader typed. Sending files
@@ -767,7 +769,13 @@ dependency.
   size and type. The reader sends files with the paperclip beside the input, by dropping them onto
   the conversation, which shows a frame that says what a drop does, or with *Share a file* in the
   tab *Files*; each hands the open room and the files' paths to `onSendFiles` in one call, folders
-  left out. The host sends each file as a message of its own and puts it into the room's `uploads`
+  left out. A host with further sources of files, such as the files its backend keeps already,
+  adds a `ChatFileSource` for each to `getFileSources()`, its text and a handler that gets the open
+  room: the paperclip then opens a menu above it, *From this computer...* first, which chooses as
+  before, then the sources' entries in the host's order. The host opens its own dialog there and
+  sends what the reader chose itself. Without sources the paperclip chooses at once, as before; the
+  menu is off whenever the paperclip is, and a drop and *Share a file* stay with the computer's
+  files. The host sends each file as a message of its own and puts it into the room's `uploads`
   meanwhile, which show as the reader's own cards in rows of the list after the messages, scrolling
   with them, with the state of the transfer: the place in the host's queue, the progress with the
   speed and the time left, the next try while it waits for the connection, or why it was not sent,
@@ -857,7 +865,7 @@ dependency.
   | `onSend` | `BiFunction<ChatRoom, String, CompletionStage<?>>` | the reader sends a text, given the open room and the Markdown |
   | `onSendSecret` | `BiFunction<ChatRoom, ChatContent.Secret, CompletionStage<?>>` | the reader sends a secret, given the open room and the secret; while it is set the input offers *Secret* |
   | `onLoadOlder` | `Function<ChatRoom, CompletionStage<?>>` | the reader comes within a screen of the oldest loaded message while the room `hasOlder`, also when the loaded messages fill less than a screen, *Try again* after a failure and the search through older messages; not again while its stage runs |
-  | `onSendFiles` | `BiConsumer<ChatRoom, List<Path>>` | the reader sends files by the paperclip, a drop or *Share a file* |
+  | `onSendFiles` | `BiConsumer<ChatRoom, List<Path>>` | the reader sends files by the paperclip, its entry *From this computer...*, a drop or *Share a file* |
   | `onSave` | `BiConsumer<ChatFile, Path>` | *Save* on a file, given the path the reader chose or the free name in the room's folder |
   | `onCancel` | `Consumer<ChatFile>` | *Cancel* on a file whose transfer waits or moves |
   | `onRetry` | `Consumer<ChatFile>` | *Try again* after a failed upload or save |
@@ -872,7 +880,7 @@ dependency.
   the list's *New room* are dialogs in their look. Every one opens with `show()`, so nothing waits
   for the answer, and only while the component lies in a window that is showing. The
   save dialog and the choice of files to send are the platform's dialogs, modal to the view's
-  window, and open only while it shows too.
+  window, and open only while it shows too, as does the paperclip's menu of further sources.
 - **Texts and styling.** Every text the components show is a property of the model's `ChatTexts`
   with an English default, so a host translates the chat in one place
   (`model.getTexts().setChooseConversationText(...)`). A text with a value holds `{0}`, and `{1}`
@@ -892,7 +900,9 @@ dependency.
   simulated host stands for the application and its backend: it sets every handler, `onSendSecret`
   included, so the input offers *Secret* and a sent secret arrives as the reader's, answers after
   simulated delays, moves files on a simulated clock without reading or writing a byte, and logs
-  what an application would do, opening a file or a link included, which it does not run. Switches
+  what an application would do, opening a file or a link included, which it does not run. Its
+  paperclip offers a source of files of the host's own, *From my files...*, which asks in a dialog
+  of its own and shares a file the backend keeps already, without an upload. Switches
   set the connection's state, who of the others is online, the transfers' speed, uploads the backend
   refuses, transfers that break off, sending that fails, how long older messages take and whether
   they fail, whether the storage use is known, and whether the window is in the background, which

@@ -301,15 +301,16 @@ final class ChatInput extends VBox {
     }
 
     /**
-     * The paperclip, which chooses files to send: an icon button out of the tab order, off without the view's
-     * {@code onSendFiles}, and with the row while the input is off. The input's text stays as it is.
+     * The paperclip, which chooses files to send, or opens the menu of the view's further sources of files: an icon
+     * button out of the tab order, off without the view's {@code onSendFiles}, and with the row while the input is off.
+     * The input's text stays as it is.
      */
     private Button paperclip() {
         Button paperclip = new Button();
         ChatFx.iconButton(paperclip, "chat-attach", BootstrapIcons.PAPERCLIP, texts.sendFilesTextProperty())
                 .getStyleClass().add("chat-attach-icon");
         paperclip.disableProperty().bind(view.onSendFilesProperty().isNull());
-        paperclip.setOnAction(event -> view.fileSending().choose());
+        paperclip.setOnAction(event -> view.fileSending().paperclip(paperclip));
         return paperclip;
     }
 

@@ -193,6 +193,14 @@ import java.util.function.Function;
  * view.setOnRetry(file -> backend.sendAgain(file));
  * view.setOnDismiss(file -> model.getOpenRoom().getUploads().remove(file));
  * }</pre>
+ * A host that offers further {@linkplain #getFileSources() sources of files}, such as the files its backend keeps
+ * already, adds a {@link ChatFileSource} for each. The paperclip then opens a menu above it: <i>From this
+ * computer...</i>, which chooses files of the computer as the paperclip does without, then an entry per source with the
+ * host's text, which hands the open room to the source's handler; the host opens its own dialog and sends what the
+ * reader chose itself:
+ * <pre>{@code
+ * view.getFileSources().add(new ChatFileSource("From my files...", room -> ownFilesDialog.open(room)));
+ * }</pre>
  * Every file the reader sends, an {@linkplain ChatRoom#getUploads() upload} of the room, shows as the reader's own
  * card in a row of the list after the messages, with the state of its {@linkplain ChatFile#transferProperty()
  * transfer}: its place in the host's queue, its progress with the size done, the speed and the time left, the next try
@@ -202,8 +210,8 @@ import java.util.function.Function;
  * uploads scroll with the messages, and a message that arrives goes before them: the newest row of the list is the
  * last upload, at which a room opens without unread messages, and to which sending files brings the list back, so
  * that the reader sees the cards of the files they send. An upload's card has no context menu. The view formats the
- * sizes, speeds and times itself. While the connection is not there, the paperclip is disabled, a drop is refused
- * and <i>Try again</i> is disabled; <i>Cancel</i> and the close button stay.
+ * sizes, speeds and times itself. While the connection is not there, the paperclip and its menu are disabled, a drop is
+ * refused and <i>Try again</i> is disabled; <i>Cancel</i> and the close button stay.
  *
  * <p><b>Arriving files.</b> A file another device uploads into the open room, an
  * {@linkplain ChatRoom#getArrivingFiles() arriving file} of the room, shows as a card in a row of the list after the
@@ -417,7 +425,10 @@ import java.util.function.Function;
  *       {@code chat-language}, the trim switch {@code chat-secret-trim}, the hint
  *       {@code chat-input-hint}, the paperclip {@code chat-attach}, an {@code icon-button} with the icon
  *       {@code chat-attach-icon}, and the send button {@code chat-send}, an {@code icon-button} with the icon
- *       {@code chat-send-icon}.</li>
+ *       {@code chat-send-icon};</li>
+ *   <li>{@code chat-attach-menu} the paperclip's menu while the view has further sources of files, a
+ *       {@code ContextMenu} of the entry {@code chat-attach-computer}, <i>From this computer...</i>, and the
+ *       sources' entries, each a {@code chat-attach-source}.</li>
  * </ul>
  * The avatars' colours are the theme's tokens {@code -fx-chat-avatar-1-color} to {@code -fx-chat-avatar-8-color} and
  * {@code -fx-chat-avatar-text-color} for the initials.
@@ -452,6 +463,7 @@ public class ChatView extends StackPane {
             new SimpleObjectProperty<>(this, "onSendSecret");
     private final ObjectProperty<BiConsumer<ChatRoom, List<Path>>> onSendFiles =
             new SimpleObjectProperty<>(this, "onSendFiles");
+    private final ObservableList<ChatFileSource> fileSources = new NonNullList<>("file sources");
     private final ObjectProperty<Consumer<ChatFile>> onCancel = new SimpleObjectProperty<>(this, "onCancel");
     private final ObjectProperty<Consumer<ChatFile>> onRetry = new SimpleObjectProperty<>(this, "onRetry");
     private final ObjectProperty<Consumer<ChatFile>> onDismiss = new SimpleObjectProperty<>(this, "onDismiss");
@@ -841,7 +853,8 @@ public class ChatView extends StackPane {
      * conversation, given the room and the files' paths in the order the reader chose them; folders are left out. The
      * host sends each file as a message of its own, and puts each into the room's
      * {@linkplain ChatRoom#getUploads() uploads} meanwhile. A text in the input stays there. Null, the default, leaves
-     * sending files off: the paperclip is disabled and a drop is refused.
+     * sending files off: the paperclip is disabled, also with further {@linkplain #getFileSources() sources of files},
+     * and a drop is refused.
      *
      * @return the property of the handler of the files the reader sends
      * @since 1.1.0-RC3
@@ -868,6 +881,29 @@ public class ChatView extends StackPane {
      */
     public final void setOnSendFiles(BiConsumer<ChatRoom, List<Path>> handler) {
         onSendFiles.set(handler);
+    }
+
+    /**
+     * Returns the further sources of files the reader sends from, beside the files of the computer, in the host's order,
+     * such as <i>From my files...</i> for the files the host's backend keeps already; empty, the default, for none.
+     * While the list is empty the paperclip chooses files of the computer at once. With sources it opens a menu above
+     * it: first <i>From this computer...</i> ({@link ChatTexts#fromThisComputerTextProperty()}), which chooses files
+     * of the computer as the paperclip does without and hands them to {@link #onSendFilesProperty() onSendFiles}, then
+     * an entry per source with its text, which hands the open room to the source's handler. The host opens its own
+     * dialog there and sends what the reader chose itself; the view sends nothing for it. The menu is off while the
+     * paperclip is: without an open room, without {@code onSendFiles}, while the connection is not there and while the
+     * room has a {@linkplain ChatRoom#noticeProperty() notice}. It shows the list as it is when it opens. A drop and
+     * <i>Share a file</i> of the tab <i>Files</i> choose from the computer alone. The list refuses a null source with
+     * a {@link NullPointerException}.
+     * <pre>{@code
+     * view.getFileSources().add(new ChatFileSource("From my files...", room -> ownFilesDialog.open(room)));
+     * }</pre>
+     *
+     * @return the live list of the further sources of files
+     * @since 1.1.0-RC3
+     */
+    public final ObservableList<ChatFileSource> getFileSources() {
+        return fileSources;
     }
 
     /**

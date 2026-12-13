@@ -5,7 +5,11 @@ import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.Scene;
 import javafx.scene.control.Button;
+import javafx.scene.control.CheckBox;
 import javafx.scene.control.Label;
+import javafx.scene.control.ToggleButton;
+import javafx.scene.input.KeyCode;
+import javafx.scene.input.KeyEvent;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
@@ -25,6 +29,11 @@ import org.kordamp.ikonli.javafx.FontIcon;
  * content ({@code custom-dialog-content}) that the dialog fills, and the button bar ({@code custom-dialog-button-bar})
  * with its buttons at the right. The window's title and the header's follow the same text. The room's settings and
  * the dialogs of persons share it, so they look and behave alike.
+ *
+ * <p>Enter presses the default button of the button bar also while a choice has the focus, a check box or a radio
+ * button: on Windows and Linux JavaFX gives such a control the Enter, which ticks or picks it, so a reader who clicked
+ * a choice and pressed Enter to confirm, or to cancel where <i>Cancel</i> is the default, would change the choice
+ * instead. Space stays the choices' key, and a disabled default button does nothing, as its own Enter does.
  */
 final class DialogFrame {
 
@@ -73,6 +82,7 @@ final class DialogFrame {
         root.setPrefWidth(width);
         Scene scene = new Scene(root);
         ThemeManager.apply(scene);
+        scene.addEventFilter(KeyEvent.KEY_PRESSED, this::enterOnAChoice);
         stage.setScene(scene);
     }
 
@@ -89,6 +99,25 @@ final class DialogFrame {
     /** Puts buttons at the right of the button bar, after those there. */
     void addButtons(Button... added) {
         buttons.getChildren().addAll(added);
+    }
+
+    /**
+     * Presses the default button of the button bar for Enter without a modifier on a check box or a radio button,
+     * which would otherwise tick or pick itself. A focused button and a text field keep their own Enter.
+     */
+    private void enterOnAChoice(KeyEvent event) {
+        boolean onAChoice = event.getTarget() instanceof CheckBox || event.getTarget() instanceof ToggleButton;
+        if (event.getCode() != KeyCode.ENTER || !onAChoice || event.isShiftDown() || event.isControlDown()
+                || event.isAltDown() || event.isMetaDown()) {
+            return;
+        }
+        event.consume();
+        buttons.getChildren().stream()
+                .filter(node -> node instanceof Button button && button.isDefaultButton())
+                .map(Button.class::cast)
+                .findFirst()
+                // A disabled button does not fire.
+                .ifPresent(Button::fire);
     }
 
     /** A button of the button bar, also {@code custom-dialog-button}, with its text when it follows one. */
