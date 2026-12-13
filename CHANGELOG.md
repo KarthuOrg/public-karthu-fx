@@ -78,6 +78,9 @@ someone who uses the library. The sections follow [Keep a Changelog](https://kee
 - `ChatView`: the input's mode *Secret*, offered while `onSendSecret` is set: a label, a masked
   value of several lines with an eye that shows it, and a switch that trims the value's ends; the
   value never goes to the clipboard, and each room keeps its secret's draft in memory.
+- `ChatView.concealSecrets()`: hides every revealed secret at once, masks the value of a secret
+  being written again, and clears the clipboard while it holds a secret the view copied, for an
+  application whose window locks.
 - `ChatView`: the row under the input cuts off no text in a narrow chat: the key hint hides
   first, then the modes show their icons only, their texts as tooltips.
 - `ChatView`: further sources of files at the paperclip, such as the files the application's

@@ -179,6 +179,16 @@ final class SecretInput extends VBox {
         }
     }
 
+    /** Masks the value again, as the eye turned off does, but nothing takes the focus; the label and the value stay. */
+    void mask() {
+        setting = true;
+        try {
+            eye.setSelected(false);
+        } finally {
+            setting = false;
+        }
+    }
+
     /** Empties the fields for the next secret, its trim switch off, its value masked. */
     void clear() {
         set(new ChatContent.Secret("", ""), false);

@@ -908,6 +908,11 @@ scene.windowProperty().flatMap(Window::focusedProperty).addListener((observable,
         room.setUnreadCount(0);
     }
 });
+registry.addCommand(registry.addGroup("window", "Window"), "window.lock", "Lock Window",
+        Shortcut.of(KeyCode.L, Shortcut.Modifier.CTRL), () -> {
+            view.concealSecrets();
+            lockWindow();
+        });
 ```
 
 - From 1.1.0-RC3 on. `backend` stands for the application's connection to its chat server. It
@@ -941,6 +946,11 @@ scene.windowProperty().flatMap(Window::focusedProperty).addListener((observable,
   without content is one the device cannot read yet: set its content once it can. Set
   `secretShowTime` and `secretClipboardTime` from the application's settings, any time above zero
   (10 and 30 seconds unless set), and bound them there.
+- When the application locks its window or otherwise takes the chat out of the reader's sight,
+  call `view.concealSecrets()` first (from 1.1.0-RC3), as the command *Lock Window* does here:
+  every revealed value hides, the value of a secret being written masks again, and the clipboard
+  is cleared while it still holds a secret the view copied, its countdown ending; the drafts and the
+  open room stay. `lockWindow` stands for the application's own lock, which covers the window.
 - The list and the view share the model: a click on a row opens its room in the view. The view's
   commands hold while the focus is in it: Ctrl+F searches the conversation, Ctrl+Shift+1 and
   Ctrl+Shift+2 show the tabs *Chat* and *Files*. The keys it handles itself (Enter, Shift+Enter,

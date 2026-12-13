@@ -92,6 +92,9 @@ import java.util.function.Function;
  * also after the view left it for another page in its place, the view clears the clipboard, only while it still holds
  * the value; a second copy starts the time anew. Nothing else of the view puts the value on the clipboard.
  *
+ * <p>A host whose window locks calls {@link #concealSecrets()}: every revealed value hides at once, the value of a
+ * secret being written masks again, and the clipboard is cleared while it holds a secret the view copied.
+ *
  * <p><b>Deleting and copying.</b> Every card has a context menu, by a right click or, for the card with the keyboard
  * focus in the list, by the menu key or Shift+F10, with <i>Copy text</i>, which copies the message's Markdown text, for
  * a secret <i>Copy secret</i> in its place, and <i>Delete</i> where the reader may delete. A right click on a card's
@@ -1309,6 +1312,23 @@ public class ChatView extends StackPane {
      */
     public final void setSecretClipboardTime(Duration time) {
         secretClipboardTime.set(time);
+    }
+
+    /**
+     * Conceals every secret of the view at once, for a host whose window locks or otherwise leaves the reader's sight:
+     * each revealed value hides again behind its stars, as after the {@linkplain #secretShowTimeProperty() show time};
+     * the value of a secret being written masks again where its eye shows it, its label and value staying in the
+     * input; and the clipboard is cleared if it still holds a secret the view copied, as at the end of the
+     * {@linkplain #secretClipboardTimeProperty() clipboard time}, the copy button's countdown ending with it, while
+     * what the reader copied since stays. Nothing else changes: the open room, the drafts, the input's text and the
+     * focus stay as they are, and a call with nothing revealed or copied does nothing.
+     *
+     * @since 1.1.0-RC3
+     */
+    public final void concealSecrets() {
+        secretReveals.hideAll();
+        input.maskSecret();
+        secretClipboard.clearIfHeld();
     }
 
     /** The show time the view keeps to: the property's, or its default where a binding gives no time above zero. */

@@ -841,6 +841,13 @@ dependency.
   what the reader copied meanwhile stays. A second copy starts the time anew. Nothing else of the
   chat puts the value on the clipboard. A clearing the view does not live to do, when the
   application ends otherwise than by closing the window, leaves the value there.
+- **Concealing the secrets at once.** `concealSecrets()` (from 1.1.0-RC3) is for an application
+  whose window locks or otherwise leaves the reader's sight: every revealed value hides behind its
+  stars, as after its show time; the value of a secret being written masks again if its eye showed
+  it, its label and value staying in the input; and the clipboard is cleared if it still holds a
+  secret the view copied, as at the end of the clipboard time, the copy button's countdown ending
+  with it, while what the reader copied since stays. Nothing else changes, the drafts and the open
+  room stay, and a call with nothing revealed or copied does nothing.
 - **Deleting and copying.** Every card has a context menu with *Copy text*, which copies the
   message's Markdown, but for a secret. With `onDelete` set, the reader's own messages that are not
   deleted offer *Delete* there and a trash beside the bubble; both ask *Delete this message for

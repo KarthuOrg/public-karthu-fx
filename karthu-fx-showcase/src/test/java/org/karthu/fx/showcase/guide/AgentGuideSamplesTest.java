@@ -856,6 +856,11 @@ class AgentGuideSamplesTest {
                     room.setUnreadCount(0);
                 }
             });
+            registry.addCommand(registry.addGroup("window", "Window"), "window.lock", "Lock Window",
+                    Shortcut.of(KeyCode.L, Shortcut.Modifier.CTRL), () -> {
+                        view.concealSecrets();
+                        lockWindow();
+                    });
 
             window.applyCss();
             window.layout();
@@ -864,7 +869,7 @@ class AgentGuideSamplesTest {
             assertEquals("Chats, 1 unread", chatsButton.getAccessibleText(), "the badge's count for a screen reader");
             assertEquals(List.of("chat.search", "chat.show.chat", "chat.show.files", "chat.send", "chat.new.line",
                     "chat.context.menu", "chat.search.older", "chat.search.newer", "chat.search.close",
-                    "chats.context.menu"),
+                    "chats.context.menu", "window.lock"),
                     registry.getCommands().stream().map(Command::getId).toList(), "no New room without onNewRoom");
             model.setOpenRoom(withAnna);
             assertTrue(backend.calls.contains("read room-17"), "the application marked the opened room read");
@@ -873,6 +878,18 @@ class AgentGuideSamplesTest {
             assertEquals("Sent at 09:40 by Anna's clock, 25 minutes from the server's time.",
                     ((Label) view.lookup(".chat-note-icon")).getTooltip().getText(), "the note beside the time");
             assertEquals("********", ((Label) view.lookup(".chat-secret-stars")).getText(), "the secret hidden");
+            ((Button) view.lookup(".chat-secret-show")).fire();
+            window.applyCss();
+            window.layout();
+            assertTrue(view.lookup(".chat-secret-value").isVisible(), "the reader revealed the secret");
+            MenuItem lockItem = new MenuItem();
+            registry.getCommands().getLast().bind(lockItem);
+            lockItem.fire();
+            window.applyCss();
+            window.layout();
+            assertTrue(windowLocked, "the application locked its window");
+            assertFalse(view.lookup(".chat-secret-value").isVisible(), "and the view concealed the secret first");
+            assertTrue(view.lookup(".chat-secret-stars").isVisible());
             assertEquals(0, chats.getBadge());
             view.getOnSend().apply(withAnna, "Thanks!");
             assertTrue(backend.calls.contains("send room-17 Thanks!"));

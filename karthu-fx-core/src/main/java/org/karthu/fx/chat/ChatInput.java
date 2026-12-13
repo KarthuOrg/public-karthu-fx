@@ -180,6 +180,14 @@ final class ChatInput extends VBox {
     }
 
     /**
+     * Masks the secret's value again if its eye is on, as a room's draft is masked when the room opens: the label, the
+     * value and the focus stay.
+     */
+    void maskSecret() {
+        secretInput.mask();
+    }
+
+    /**
      * Gives the text area the keyboard focus, as when the search closes, or the secret's value in <i>Secret</i>.
      *
      * @return whether it could take it: not while the input is hidden or disabled
