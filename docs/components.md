@@ -61,6 +61,10 @@ the resources it includes one by one names all three stylesheets.
 
 `ConfigService` persists window state and locale via the Java Preferences API; `AppConfig` and
 `WindowState` are the immutable config records.
+`WindowState.applyTo` restores a place only where the window's title bar can be grabbed on a
+screen and a size of at least 100 in each direction: otherwise the window opens centred on the
+primary screen, with the default size for a size it refuses, as after a monitor was removed or a
+window was closed while minimized on Windows.
 
 ## Dialogs
 

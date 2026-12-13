@@ -246,7 +246,8 @@ stage.show();
 ```
 
 `config` is a `ConfigService` the application creates once and starts with `initialize()`. Leave
-it out if the window's place need not be kept.
+it out if the window's place need not be kept. A stored place that no screen shows, as of a window
+closed while minimized, opens centred on the primary screen: the application checks nothing.
 
 ### Colour scheme
 

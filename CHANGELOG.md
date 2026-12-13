@@ -90,6 +90,9 @@ someone who uses the library. The sections follow [Keep a Changelog](https://kee
   leaves it as it was.
 - `CustomDialog`: closing a dialog shown again answers Cancel, not the earlier answer.
 - A label in a `TreeView` cell keeps its own text colour in the theme.
+- `WindowState.applyTo` opens a window whose stored place no screen shows, such as one closed
+  while minimized on Windows at -32000, -32000, centred on the primary screen, and one of size 0
+  with the default size, instead of out of sight with only its taskbar button.
 
 ## [1.1.0-RC2] - 2026-12-08
 
