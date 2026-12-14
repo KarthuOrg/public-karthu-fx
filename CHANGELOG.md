@@ -105,6 +105,9 @@ someone who uses the library. The sections follow [Keep a Changelog](https://kee
   under *Save files*, while the model has sounds. Choosing plays the sound, so the choice is made
   by ear, and *OK* writes it into the chat as it writes the save setting. The gear appears for the
   sound setting alone in a view that saves no files.
+- `ChatList`: the switch *All sounds off* under *Show me online*, bound to `ChatModel.soundsOff`,
+  while the model has sounds. It leaves every chat's own sound as it is, so turning the sounds back
+  on brings them all back as they were, and the connection does not disable it.
 - `MarkdownView`: Pascal code colours (`pascal`, `delphi`, `objectpascal`, `lazarus`, `pas`), in
   the colours of the editor of Lazarus and its reserved words bold, which reach Pascal's blocks
   alone, through their own tokens `-fx-code-pascal-*-color`. `ChatView` offers Pascal for code.

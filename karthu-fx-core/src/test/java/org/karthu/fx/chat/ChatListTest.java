@@ -40,6 +40,7 @@ import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -499,6 +500,60 @@ class ChatListTest {
     }
 
     @Test
+    @DisplayName("the switch All sounds off stands with Show me online while the model has sounds, and the model and"
+            + " the switch follow each other")
+    void soundsSwitch() {
+        ChatTestHost host = new ChatTestHost();
+        host.model.getSounds().setAll(new ChatSound("ping", "Ping", "file:/ping.wav"));
+        ChatList list = laidOut(new ChatList(host.model));
+
+        assertEquals("All sounds off", shownText(list, ".chat-sounds-off"));
+        assertEquals("All sounds off", soundsSwitch(list).getAccessibleText());
+        assertFalse(soundsSwitch(list).isSelected());
+        assertTrue(sceneBounds(soundsSwitch(list)).getMinY() >= sceneBounds(onlineSwitch(list)).getMaxY() - 0.5,
+                "the sounds switch under the online switch");
+
+        click(soundsSwitch(list));
+        assertTrue(host.model.isSoundsOff());
+
+        host.model.setSoundsOff(false);
+        assertFalse(soundsSwitch(list).isSelected());
+    }
+
+    @Test
+    @DisplayName("without sounds in the model the list has no switch for them, and it comes when the sounds do")
+    void noSoundsNoSwitch() {
+        ChatTestHost host = new ChatTestHost();
+        ChatList list = laidOut(new ChatList(host.model));
+
+        assertNull(soundsSwitch(list), "a switch for sounds the model has none of");
+        assertNull(shownNode(list, ".chat-sounds-off"));
+
+        host.model.getSounds().setAll(new ChatSound("ping", "Ping", "file:/ping.wav"));
+        relayOut(list);
+        assertNotNull(soundsSwitch(list), "no switch once the model has sounds");
+    }
+
+    @Test
+    @DisplayName("the switch for the sounds leaves every chat's own sound as it was")
+    void soundsSwitchLeavesTheRooms() {
+        ChatTestHost host = new ChatTestHost();
+        ChatSound ping = new ChatSound("ping", "Ping", "file:/ping.wav");
+        ChatRoom room = host.direct(host.anna);
+        room.setNotificationSound(ping);
+        room.setVolume(0.3);
+        host.model.getSounds().setAll(ping);
+        ChatList list = laidOut(new ChatList(host.model));
+
+        click(soundsSwitch(list));
+        click(soundsSwitch(list));
+
+        assertFalse(host.model.isSoundsOff());
+        assertSame(ping, room.getNotificationSound());
+        assertEquals(0.3, room.getVolume());
+    }
+
+    @Test
     @DisplayName("the switch is named Show me online by its label and for a screen reader, as the texts say")
     void switchTexts() {
         ChatTestHost host = new ChatTestHost();
@@ -700,6 +755,11 @@ class ChatListTest {
     /** The switch Show me online at the bottom of the list. */
     static ToggleSwitch onlineSwitch(ChatList list) {
         return (ToggleSwitch) list.lookup(".chat-online-switch");
+    }
+
+    /** The switch All sounds off at the bottom of the list while one shows, else null. */
+    static ToggleSwitch soundsSwitch(ChatList list) {
+        return shownNode(list, ".chat-sounds-switch") instanceof ToggleSwitch found ? found : null;
     }
 
     /** The list's search field. */

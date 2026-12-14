@@ -57,6 +57,7 @@ import java.util.function.Function;
  * sideBar.setMenuButtonVisible(false);
  * model.openRoomProperty().addListener((observable, before, room) -> backend.markRead(room));
  * model.showMeOnlineProperty().addListener((observable, before, show) -> backend.showMeOnline(show));
+ * model.soundsOffProperty().addListener((observable, before, off) -> settings.storeSoundsOff(off));
  * model.layoutProperty().addListener((observable, before, layout) -> backend.storeLayout(layout));
  * }</pre>
  *
@@ -142,6 +143,12 @@ import java.util.function.Function;
  * {@linkplain ChatModel#connectionProperty() connection} is not {@linkplain ChatConnection#isConnected() there}, in
  * every state but {@link ChatConnection.State#CONNECTED CONNECTED}, and while the {@linkplain ChatModel#meProperty()
  * reader} is not known, when the avatar and the name do not show either.
+ *
+ * <p>Under it stands the switch <i>All sounds off</i>, bound to the model's
+ * {@linkplain ChatModel#soundsOffProperty() soundsOff} both ways in the same way, while the model has
+ * {@linkplain ChatModel#getSounds() sounds}: the reader's one switch over every chat, which leaves each chat's own
+ * {@linkplain ChatRoom#notificationSoundProperty() sound} as it is, so that turning the sounds back on brings every
+ * chat back as it was. It belongs to the reader's own computer, so the connection does not disable it.
  *
  * <p><b>Side bar content.</b> The {@linkplain #getHeaderButtons() header buttons} are the folder button, then the
  * tree's <i>Expand all</i> and <i>Collapse all</i>, which unfold and fold every folder, the layout keeping it: one

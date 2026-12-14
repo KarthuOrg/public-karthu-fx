@@ -1,5 +1,6 @@
 package org.karthu.fx.chat;
 
+import javafx.beans.binding.Bindings;
 import javafx.beans.binding.BooleanBinding;
 import javafx.geometry.Pos;
 import javafx.scene.control.Label;
@@ -11,13 +12,16 @@ import javafx.scene.layout.VBox;
 import org.karthu.fx.components.ToggleSwitch;
 
 /**
- * The reader at the bottom of the chat list: the reader's avatar with the presence dot, the display name, and the
- * switch <i>Show me online</i> with its label, bound to the model's {@linkplain ChatModel#showMeOnlineProperty()
- * switch}. The switch is disabled while the connection is not there or the reader is not known; while the reader is
- * not known the avatar and the name do not show. It follows the reader, their name and presence and the texts through
- * bindings and weak listeners, so the model never holds on to it.
+ * The reader at the bottom of the chat list: a row of the reader's avatar with the presence dot, the display name,
+ * and the switch <i>Show me online</i> with its label, bound to the model's
+ * {@linkplain ChatModel#showMeOnlineProperty() switch}, and under it the switch <i>All sounds off</i> with its label,
+ * bound to the model's {@linkplain ChatModel#soundsOffProperty() switch}, which is there only while the model has
+ * {@linkplain ChatModel#getSounds() sounds}. The switch of the presence is disabled while the connection is not there
+ * or the reader is not known; while the reader is not known the avatar and the name do not show. The switch of the
+ * sounds belongs to the reader's own computer, so nothing of the connection disables it. The bar follows the reader,
+ * their name and presence and the texts through bindings and weak listeners, so the model never holds on to it.
  */
-final class MeBar extends HBox {
+final class MeBar extends VBox {
 
     /** The diameter of the reader's avatar. */
     static final double AVATAR_SIZE = 32;
@@ -28,6 +32,7 @@ final class MeBar extends HBox {
     private final StackPane picture = RoomRow.picture(avatar, presence);
     private final Label name = new Label();
     private final ToggleSwitch onlineSwitch = new ToggleSwitch();
+    private final ToggleSwitch soundsSwitch = new ToggleSwitch();
     /** Off while the connection is not there or the reader is not known; held here, as the model holds it weakly. */
     private final BooleanBinding off;
     /** Watches the model's reader: another reader is watched instead. */
@@ -58,9 +63,34 @@ final class MeBar extends HBox {
         off = model.connectedProperty().not().or(model.meProperty().isNull());
         onlineSwitch.disableProperty().bind(off);
         showMeOnline.disableProperty().bind(off);
-        getChildren().addAll(picture, names, onlineSwitch);
+        HBox reader = new HBox(picture, names, onlineSwitch);
+        reader.getStyleClass().add("chat-me-reader");
+        reader.setAlignment(Pos.CENTER_LEFT);
+        getChildren().addAll(reader, soundsRow(texts));
         meWatch.values(model.meProperty());
         rewatch();
+    }
+
+    /**
+     * The switch <i>All sounds off</i> with its label, under the reader's row and there only while the model has
+     * sounds: a reader who hears nothing needs no switch for it.
+     */
+    private HBox soundsRow(ChatTexts texts) {
+        Label soundsOff = new Label();
+        soundsOff.getStyleClass().add("chat-sounds-off");
+        soundsOff.textProperty().bind(texts.allSoundsOffTextProperty());
+        soundsOff.setLabelFor(soundsSwitch);
+        soundsOff.setMinWidth(0);
+        HBox.setHgrow(soundsOff, Priority.ALWAYS);
+        soundsSwitch.getStyleClass().add("chat-sounds-switch");
+        soundsSwitch.accessibleTextProperty().bind(texts.allSoundsOffTextProperty());
+        soundsSwitch.selectedProperty().bindBidirectional(model.soundsOffProperty());
+        HBox row = new HBox(soundsOff, soundsSwitch);
+        row.getStyleClass().add("chat-me-sounds");
+        row.setAlignment(Pos.CENTER_LEFT);
+        row.visibleProperty().bind(Bindings.isEmpty(model.getSounds()).not());
+        row.managedProperty().bind(row.visibleProperty());
+        return row;
     }
 
     /** Shows another reader, or none, and watches their presence. */

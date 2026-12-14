@@ -259,6 +259,8 @@ public final class ChatTexts {
             new SimpleStringProperty(this, "volumeText", "Volume");
     private final StringProperty soundsOffText =
             new SimpleStringProperty(this, "soundsOffText", "Every sound is off at the moment.");
+    private final StringProperty allSoundsOffText =
+            new SimpleStringProperty(this, "allSoundsOffText", "All sounds off");
     private final StringProperty saveFolderPromptText =
             new SimpleStringProperty(this, "saveFolderPromptText", "Choose a folder");
     private final StringProperty browseFolderText =
@@ -4588,6 +4590,37 @@ public final class ChatTexts {
      */
     public void setSoundsOffText(String text) {
         soundsOffText.set(text);
+    }
+
+    /**
+     * The text of the switch in the chat list that turns every sound off ({@link ChatModel#soundsOffProperty()}),
+     * <i>All sounds off</i> by default.
+     *
+     * @return the property of the text
+     * @since 1.1.0-RC3
+     */
+    public StringProperty allSoundsOffTextProperty() {
+        return allSoundsOffText;
+    }
+
+    /**
+     * Returns the text of the switch that turns every sound off.
+     *
+     * @return the text
+     * @since 1.1.0-RC3
+     */
+    public String getAllSoundsOffText() {
+        return allSoundsOffText.get();
+    }
+
+    /**
+     * Sets the text of the switch that turns every sound off.
+     *
+     * @param text the text
+     * @since 1.1.0-RC3
+     */
+    public void setAllSoundsOffText(String text) {
+        allSoundsOffText.set(text);
     }
 
     /**
