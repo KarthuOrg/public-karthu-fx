@@ -26,6 +26,12 @@
             <groupId>org.openjfx</groupId>
             <artifactId>javafx-graphics</artifactId>
         </dependency>
+        <!-- Sound: required statically, so an application without it hears nothing and pays nothing for it -->
+        <dependency>
+            <groupId>org.openjfx</groupId>
+            <artifactId>javafx-media</artifactId>
+            <scope>provided</scope>
+        </dependency>
         <!-- Ikonli Icons -->
         <dependency>
             <groupId>org.kordamp.ikonli</groupId>

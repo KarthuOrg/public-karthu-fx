@@ -81,6 +81,11 @@
                 <artifactId>javafx-graphics</artifactId>
                 <version>${javafx.version}</version>
             </dependency>
+            <dependency>
+                <groupId>org.openjfx</groupId>
+                <artifactId>javafx-media</artifactId>
+                <version>${javafx.version}</version>
+            </dependency>
             <!-- Ikonli -->
             <dependency>
                 <groupId>org.kordamp.ikonli</groupId>

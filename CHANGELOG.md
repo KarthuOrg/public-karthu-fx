@@ -89,6 +89,11 @@ someone who uses the library. The sections follow [Keep a Changelog](https://kee
   entries, each of which hands the open room to the application's own dialog; without, the
   paperclip chooses files of the computer at once, as before.
 - The showcase: a page for the chat.
+- `ChatSound` and `ChatSoundPlayer`: the sounds a chat plays when a message arrives, four of them
+  shipped with the library and named in `ChatTexts` (`ChatSound.standard`), and a player of the
+  application's own in place of the standard one. The library now requires `javafx.media`
+  statically: an application that leaves it off the module path hears nothing and needs nothing
+  of it.
 - `MarkdownView`: Pascal code colours (`pascal`, `delphi`, `objectpascal`, `lazarus`, `pas`), in
   the colours of the editor of Lazarus and its reserved words bold, which reach Pascal's blocks
   alone, through their own tokens `-fx-code-pascal-*-color`. `ChatView` offers Pascal for code.

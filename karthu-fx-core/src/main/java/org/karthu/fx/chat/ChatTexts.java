@@ -243,6 +243,14 @@ public final class ChatTexts {
             new SimpleStringProperty(this, "askEachTimeText", "Ask each time");
     private final StringProperty intoFolderText =
             new SimpleStringProperty(this, "intoFolderText", "Into this folder");
+    private final StringProperty pingSoundText =
+            new SimpleStringProperty(this, "pingSoundText", "Ping");
+    private final StringProperty bellSoundText =
+            new SimpleStringProperty(this, "bellSoundText", "Bell");
+    private final StringProperty knockSoundText =
+            new SimpleStringProperty(this, "knockSoundText", "Knock");
+    private final StringProperty dropSoundText =
+            new SimpleStringProperty(this, "dropSoundText", "Drop");
     private final StringProperty saveFolderPromptText =
             new SimpleStringProperty(this, "saveFolderPromptText", "Choose a folder");
     private final StringProperty browseFolderText =
@@ -4328,6 +4336,130 @@ public final class ChatTexts {
      */
     public void setIntoFolderText(String text) {
         intoFolderText.set(text);
+    }
+
+    /**
+     * The name of the sound <i>Ping</i>, which the reader chooses in the dialog of a room's settings, <i>Ping</i>
+     * by default.
+     *
+     * @return the property of the text
+     * @since 1.1.0-RC3
+     */
+    public StringProperty pingSoundTextProperty() {
+        return pingSoundText;
+    }
+
+    /**
+     * Returns the name of the sound <i>Ping</i>.
+     *
+     * @return the text
+     * @since 1.1.0-RC3
+     */
+    public String getPingSoundText() {
+        return pingSoundText.get();
+    }
+
+    /**
+     * Sets the name of the sound <i>Ping</i>.
+     *
+     * @param text the text
+     * @since 1.1.0-RC3
+     */
+    public void setPingSoundText(String text) {
+        pingSoundText.set(text);
+    }
+
+    /**
+     * The name of the sound <i>Bell</i>, which the reader chooses in the dialog of a room's settings, <i>Bell</i>
+     * by default.
+     *
+     * @return the property of the text
+     * @since 1.1.0-RC3
+     */
+    public StringProperty bellSoundTextProperty() {
+        return bellSoundText;
+    }
+
+    /**
+     * Returns the name of the sound <i>Bell</i>.
+     *
+     * @return the text
+     * @since 1.1.0-RC3
+     */
+    public String getBellSoundText() {
+        return bellSoundText.get();
+    }
+
+    /**
+     * Sets the name of the sound <i>Bell</i>.
+     *
+     * @param text the text
+     * @since 1.1.0-RC3
+     */
+    public void setBellSoundText(String text) {
+        bellSoundText.set(text);
+    }
+
+    /**
+     * The name of the sound <i>Knock</i>, which the reader chooses in the dialog of a room's settings, <i>Knock</i>
+     * by default.
+     *
+     * @return the property of the text
+     * @since 1.1.0-RC3
+     */
+    public StringProperty knockSoundTextProperty() {
+        return knockSoundText;
+    }
+
+    /**
+     * Returns the name of the sound <i>Knock</i>.
+     *
+     * @return the text
+     * @since 1.1.0-RC3
+     */
+    public String getKnockSoundText() {
+        return knockSoundText.get();
+    }
+
+    /**
+     * Sets the name of the sound <i>Knock</i>.
+     *
+     * @param text the text
+     * @since 1.1.0-RC3
+     */
+    public void setKnockSoundText(String text) {
+        knockSoundText.set(text);
+    }
+
+    /**
+     * The name of the sound <i>Drop</i>, which the reader chooses in the dialog of a room's settings, <i>Drop</i>
+     * by default.
+     *
+     * @return the property of the text
+     * @since 1.1.0-RC3
+     */
+    public StringProperty dropSoundTextProperty() {
+        return dropSoundText;
+    }
+
+    /**
+     * Returns the name of the sound <i>Drop</i>.
+     *
+     * @return the text
+     * @since 1.1.0-RC3
+     */
+    public String getDropSoundText() {
+        return dropSoundText.get();
+    }
+
+    /**
+     * Sets the name of the sound <i>Drop</i>.
+     *
+     * @param text the text
+     * @since 1.1.0-RC3
+     */
+    public void setDropSoundText(String text) {
+        dropSoundText.set(text);
     }
 
     /**

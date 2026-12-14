@@ -32,11 +32,15 @@
  * the model its host feeds both ({@link org.karthu.fx.chat.ChatModel}).
  *
  * <p>The module requires only {@code slf4j-api} for logging; the consuming application provides
- * the binding.
+ * the binding. It requires {@code javafx.media} statically, for the chat's notification sounds alone
+ * ({@link org.karthu.fx.chat.ChatSoundPlayer}): an application that leaves the module out hears nothing and needs
+ * nothing of it.
  */
 module org.karthu.fx {
     requires javafx.controls;
     requires javafx.graphics;
+    // Static: only the chat's standard sound player needs it. Without it on the module path the chat stays silent.
+    requires static javafx.media;
     requires org.slf4j;
     // Transitive: DirectoryMemory.preferences(Preferences) takes a node of java.prefs in its exported signature.
     requires transitive java.prefs;
