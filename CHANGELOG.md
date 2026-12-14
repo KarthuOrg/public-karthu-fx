@@ -101,6 +101,10 @@ someone who uses the library. The sections follow [Keep a Changelog](https://kee
   own, which the host stores per device as it stores the save setting. A room's rising unread count
   rings it, so a chat the reader is looking at stays silent by itself, and a burst of messages
   rings once.
+- `ChatView`: the reader chooses a chat's sound and its volume in the dialog behind the gear,
+  under *Save files*, while the model has sounds. Choosing plays the sound, so the choice is made
+  by ear, and *OK* writes it into the chat as it writes the save setting. The gear appears for the
+  sound setting alone in a view that saves no files.
 - `MarkdownView`: Pascal code colours (`pascal`, `delphi`, `objectpascal`, `lazarus`, `pas`), in
   the colours of the editor of Lazarus and its reserved words bold, which reach Pascal's blocks
   alone, through their own tokens `-fx-code-pascal-*-color`. `ChatView` offers Pascal for code.

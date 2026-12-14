@@ -251,6 +251,14 @@ public final class ChatTexts {
             new SimpleStringProperty(this, "knockSoundText", "Knock");
     private final StringProperty dropSoundText =
             new SimpleStringProperty(this, "dropSoundText", "Drop");
+    private final StringProperty notificationSoundText =
+            new SimpleStringProperty(this, "notificationSoundText", "Notification sound");
+    private final StringProperty noSoundText =
+            new SimpleStringProperty(this, "noSoundText", "No sound");
+    private final StringProperty volumeText =
+            new SimpleStringProperty(this, "volumeText", "Volume");
+    private final StringProperty soundsOffText =
+            new SimpleStringProperty(this, "soundsOffText", "Every sound is off at the moment.");
     private final StringProperty saveFolderPromptText =
             new SimpleStringProperty(this, "saveFolderPromptText", "Choose a folder");
     private final StringProperty browseFolderText =
@@ -4460,6 +4468,126 @@ public final class ChatTexts {
      */
     public void setDropSoundText(String text) {
         dropSoundText.set(text);
+    }
+
+    /**
+     * The text of the heading of the block in the dialog of a room's settings that holds the room's sound and its volume, <i>Notification sound</i> by default.
+     *
+     * @return the property of the text
+     * @since 1.1.0-RC3
+     */
+    public StringProperty notificationSoundTextProperty() {
+        return notificationSoundText;
+    }
+
+    /**
+     * Returns the text of the heading of the block in the dialog of a room's settings that holds the room's sound and its volume.
+     *
+     * @return the text
+     * @since 1.1.0-RC3
+     */
+    public String getNotificationSoundText() {
+        return notificationSoundText.get();
+    }
+
+    /**
+     * Sets the text of the heading of the block in the dialog of a room's settings that holds the room's sound and its volume.
+     *
+     * @param text the text
+     * @since 1.1.0-RC3
+     */
+    public void setNotificationSoundText(String text) {
+        notificationSoundText.set(text);
+    }
+
+    /**
+     * The text of the entry of the dropdown in the dialog of a room's settings that keeps the room silent ({@link ChatSound#NONE}), <i>No sound</i> by default.
+     *
+     * @return the property of the text
+     * @since 1.1.0-RC3
+     */
+    public StringProperty noSoundTextProperty() {
+        return noSoundText;
+    }
+
+    /**
+     * Returns the text of the entry of the dropdown in the dialog of a room's settings that keeps the room silent ({@link ChatSound#NONE}).
+     *
+     * @return the text
+     * @since 1.1.0-RC3
+     */
+    public String getNoSoundText() {
+        return noSoundText.get();
+    }
+
+    /**
+     * Sets the text of the entry of the dropdown in the dialog of a room's settings that keeps the room silent ({@link ChatSound#NONE}).
+     *
+     * @param text the text
+     * @since 1.1.0-RC3
+     */
+    public void setNoSoundText(String text) {
+        noSoundText.set(text);
+    }
+
+    /**
+     * The text of the label of the volume in the dialog of a room's settings, <i>Volume</i> by default.
+     *
+     * @return the property of the text
+     * @since 1.1.0-RC3
+     */
+    public StringProperty volumeTextProperty() {
+        return volumeText;
+    }
+
+    /**
+     * Returns the text of the label of the volume in the dialog of a room's settings.
+     *
+     * @return the text
+     * @since 1.1.0-RC3
+     */
+    public String getVolumeText() {
+        return volumeText.get();
+    }
+
+    /**
+     * Sets the text of the label of the volume in the dialog of a room's settings.
+     *
+     * @param text the text
+     * @since 1.1.0-RC3
+     */
+    public void setVolumeText(String text) {
+        volumeText.set(text);
+    }
+
+    /**
+     * The text of the line in the dialog of a room's settings that says that the reader has turned every sound off ({@link ChatModel#soundsOffProperty()}), <i>Every sound is off at the moment.</i> by default.
+     *
+     * @return the property of the text
+     * @since 1.1.0-RC3
+     */
+    public StringProperty soundsOffTextProperty() {
+        return soundsOffText;
+    }
+
+    /**
+     * Returns the text of the line in the dialog of a room's settings that says that the reader has turned every sound off ({@link ChatModel#soundsOffProperty()}).
+     *
+     * @return the text
+     * @since 1.1.0-RC3
+     */
+    public String getSoundsOffText() {
+        return soundsOffText.get();
+    }
+
+    /**
+     * Sets the text of the line in the dialog of a room's settings that says that the reader has turned every sound off ({@link ChatModel#soundsOffProperty()}).
+     *
+     * @param text the text
+     * @since 1.1.0-RC3
+     */
+    public void setSoundsOffText(String text) {
+        soundsOffText.set(text);
     }
 
     /**

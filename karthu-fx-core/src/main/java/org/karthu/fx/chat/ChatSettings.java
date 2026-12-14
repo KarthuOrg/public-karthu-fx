@@ -4,24 +4,32 @@ import javafx.beans.binding.Bindings;
 import javafx.beans.binding.StringBinding;
 import javafx.beans.value.ObservableValue;
 import javafx.geometry.Insets;
+import javafx.geometry.Pos;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.control.RadioButton;
+import javafx.scene.control.Slider;
 import javafx.scene.control.ToggleGroup;
+import javafx.scene.layout.HBox;
+import javafx.scene.layout.Priority;
 import javafx.scene.layout.VBox;
 import javafx.stage.Stage;
 import javafx.stage.Window;
 import javafx.stage.WindowEvent;
+import org.karthu.fx.form.ComboInput;
 import org.karthu.fx.form.PathInput;
 import org.karthu.fx.form.PathMode;
 import org.kordamp.ikonli.bootstrapicons.BootstrapIcons;
 
 import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Optional;
 
 /**
  * The small dialog of a room's settings, which the settings button in the chat view's header opens, in the chat's
- * {@link DialogFrame}. While the view saves files, it holds the setting <i>Save files</i>, and after it the
+ * {@link DialogFrame}. While the view saves files, it holds the setting <i>Save files</i>; while the model has
+ * {@linkplain ChatModel#getSounds() sounds}, the setting of the room's sound after it; and after both the
  * {@linkplain SettingsActions room's actions}: the members while the room has member lines, and the room's own actions
  * in a group of their own while it has room actions.
  *
@@ -33,6 +41,13 @@ import java.util.Optional;
  * button leave the save setting as it was. The members' and the room's actions apply at once, as the reader chooses
  * them: <i>Cancel</i> takes none of them back. Without the save setting the dialog has one button, <i>Close</i>, the
  * default, which Escape presses too.
+ *
+ * <p>The setting of the sound: the dropdown of the model's sounds, whose empty entry <i>No sound</i> keeps the room
+ * silent, and the volume. Choosing a sound or letting go of the volume plays it, through the model's
+ * {@linkplain ChatModel#getSoundPlayer() player} and also while every sound is
+ * {@linkplain ChatModel#soundsOffProperty() off}, which the block says in a line of its own. <i>OK</i> writes both
+ * into the room, the empty entry as {@link ChatSound#NONE}; <i>Cancel</i>, Escape and the window's close button leave
+ * both as they were, as they leave the save setting.
  *
  * <p>The dialog belongs to its room: it closes when the room is no longer the open room, when it leaves the model's
  * rooms, and when it has nothing left to show, no save setting and neither member lines nor room actions, such as
@@ -58,6 +73,8 @@ final class ChatSettings {
     private boolean listed;
     /** Whether the dialog shown holds the save setting. */
     private boolean saving;
+    /** Whether the dialog shown holds the setting of the room's sound. */
+    private boolean sounding;
     /**
      * The room's actions in the dialog shown, null while none: held here while the dialog shows, since their listeners
      * on the room's lists live only as long as they do.
@@ -90,15 +107,22 @@ final class ChatSettings {
         Stage dialog = frame.stage();
         VBox content = frame.content();
         boolean withSaveSetting = view.getOnSave() != null;
-        SettingsActions groups = new SettingsActions(view, room, withSaveSetting, this::closeWhenGone);
-        if (withSaveSetting) {
-            saveSetting(frame, room, dialog);
-        } else {
+        boolean withSoundSetting = !view.getModel().getSounds().isEmpty();
+        SettingsActions groups =
+                new SettingsActions(view, room, withSaveSetting || withSoundSetting, this::closeWhenGone);
+        List<Runnable> writes = new ArrayList<>();
+        ObservableValue<Boolean> incomplete = withSaveSetting ? saveSetting(frame, room, writes) : null;
+        if (withSoundSetting) {
+            soundSetting(frame, room, writes);
+        }
+        if (writes.isEmpty()) {
             Button close = DialogFrame.button("chat-settings-close", texts.closeSettingsTextProperty());
             close.setDefaultButton(true);
             close.setCancelButton(true);
             close.setOnAction(event -> close(dialog));
             frame.addButtons(close);
+        } else {
+            writeButtons(frame, dialog, writes, incomplete);
         }
         content.getChildren().addAll(groups.members(), groups.roomGroup());
         dialog.addEventHandler(WindowEvent.WINDOW_HIDDEN, event -> forget(dialog));
@@ -106,6 +130,7 @@ final class ChatSettings {
         this.room = room;
         listed = view.getModel().getRooms().contains(room);
         saving = withSaveSetting;
+        sounding = withSoundSetting;
         actions = groups;
         roomWatch.values(view.getModel().openRoomProperty());
         roomWatch.list(view.getModel().getRooms());
@@ -115,10 +140,11 @@ final class ChatSettings {
     }
 
     /**
-     * Puts the setting <i>Save files</i> into the dialog, with <i>Cancel</i> and <i>OK</i>, which writes it into the
-     * room.
+     * Puts the setting <i>Save files</i> into the dialog and adds what writes it into the room.
+     *
+     * @return whether the setting is unfinished, which keeps <i>OK</i> disabled
      */
-    private void saveSetting(DialogFrame frame, ChatRoom room, Stage dialog) {
+    private ObservableValue<Boolean> saveSetting(DialogFrame frame, ChatRoom room, List<Runnable> writes) {
         ChatTexts texts = view.texts();
         ToggleGroup choice = new ToggleGroup();
         RadioButton ask = choice(choice, "chat-settings-ask", texts.askEachTimeTextProperty());
@@ -138,36 +164,124 @@ final class ChatSettings {
         setting.textProperty().bind(texts.saveFilesTextProperty());
         frame.content().getChildren().addAll(setting, ask, intoFolder, folder);
 
-        Button cancel = DialogFrame.button("chat-settings-cancel", texts.cancelSettingsTextProperty());
-        cancel.setCancelButton(true);
-        cancel.setOnAction(event -> close(dialog));
-        Button ok = DialogFrame.button("chat-settings-ok", texts.applySettingsTextProperty());
-        ok.getStyleClass().add("primary-button");
-        ok.setDefaultButton(true);
-        ok.disableProperty().bind(Bindings.createBooleanBinding(
-                () -> intoFolder.isSelected() && absolute(folder).isEmpty(),
-                intoFolder.selectedProperty(), folder.valueProperty()));
-        ok.setOnAction(event -> {
+        writes.add(() -> {
             if (intoFolder.isSelected()) {
                 room.setSaveFolder(absolute(folder).orElseThrow());
                 room.setSaveMode(ChatSaveMode.FOLDER);
             } else {
                 room.setSaveMode(ChatSaveMode.ASK);
             }
+        });
+        return Bindings.createBooleanBinding(() -> intoFolder.isSelected() && absolute(folder).isEmpty(),
+                intoFolder.selectedProperty(), folder.valueProperty());
+    }
+
+    /**
+     * Puts the setting of the room's sound into the dialog and adds what writes it into the room: the dropdown of the
+     * model's sounds with its empty entry for silence, the volume, and the line that says that every sound is off.
+     */
+    private void soundSetting(DialogFrame frame, ChatRoom room, List<Runnable> writes) {
+        ChatTexts texts = view.texts();
+        ChatModel model = view.getModel();
+        Label setting = new Label();
+        setting.getStyleClass().addAll("custom-dialog-header-text", "chat-settings-label", "chat-settings-sound-label");
+        setting.textProperty().bind(texts.notificationSoundTextProperty());
+
+        ComboInput<ChatSound> sound = new ComboInput<>();
+        sound.getStyleClass().add("chat-settings-sound");
+        sound.getItems().setAll(model.getSounds());
+        sound.setDisplayText(ChatSound::name);
+        sound.setEmptyAllowed(true);
+        sound.emptyTextProperty().bind(texts.noSoundTextProperty());
+        sound.setValue(shown(room, model));
+
+        Slider volume = new Slider(0, 100, room.getVolume() * 100);
+        volume.getStyleClass().add("chat-settings-volume");
+        volume.disableProperty().bind(sound.valueProperty().isNull());
+        HBox.setHgrow(volume, Priority.ALWAYS);
+        Label volumeName = new Label();
+        volumeName.getStyleClass().add("chat-settings-volume-label");
+        volumeName.textProperty().bind(texts.volumeTextProperty());
+        Label percentage = new Label();
+        percentage.getStyleClass().add("chat-settings-volume-value");
+        percentage.textProperty().bind(Bindings.createStringBinding(
+                () -> Math.round(volume.getValue()) + "%", volume.valueProperty()));
+        HBox row = new HBox(volumeName, volume, percentage);
+        row.getStyleClass().add("chat-settings-volume-row");
+        row.setAlignment(Pos.CENTER_LEFT);
+
+        Label off = new Label();
+        off.getStyleClass().add("chat-settings-sounds-off");
+        off.textProperty().bind(texts.soundsOffTextProperty());
+        off.visibleProperty().bind(model.soundsOffProperty());
+        off.managedProperty().bind(off.visibleProperty());
+
+        sound.valueProperty().addListener((observable, was, now) -> preview(now, volume));
+        volume.valueChangingProperty().addListener((observable, was, changing) -> {
+            if (!changing) {
+                preview(sound.getValue(), volume);
+            }
+        });
+        volume.setOnKeyReleased(event -> preview(sound.getValue(), volume));
+        frame.content().getChildren().addAll(setting, sound, row, off);
+        writes.add(() -> {
+            ChatSound chosen = sound.getValue();
+            room.setNotificationSound(chosen == null ? ChatSound.NONE : chosen);
+            room.setVolume(volume.getValue() / 100);
+        });
+    }
+
+    /**
+     * The sound the dropdown shows for a room: none for a room set to silence, and the first of the model's sounds,
+     * the one that rings for it, for a room whose reader has chosen none or one the model no longer offers.
+     */
+    private static ChatSound shown(ChatRoom room, ChatModel model) {
+        ChatSound chosen = room.getNotificationSound();
+        if (ChatSound.NONE.equals(chosen)) {
+            return null;
+        }
+        return model.getSounds().contains(chosen) ? chosen : model.getSounds().getFirst();
+    }
+
+    /** Plays a sound at the volume shown, as a trial run that writes nothing, also while every sound is off. */
+    private void preview(ChatSound sound, Slider volume) {
+        if (sound != null) {
+            view.getModel().getSoundPlayer().play(sound, volume.getValue() / 100);
+        }
+    }
+
+    /** Puts <i>Cancel</i> and <i>OK</i> under the dialog, where <i>OK</i> writes every setting it holds. */
+    private void writeButtons(DialogFrame frame, Stage dialog, List<Runnable> writes,
+            ObservableValue<Boolean> incomplete) {
+        ChatTexts texts = view.texts();
+        Button cancel = DialogFrame.button("chat-settings-cancel", texts.cancelSettingsTextProperty());
+        cancel.setCancelButton(true);
+        cancel.setOnAction(event -> close(dialog));
+        Button ok = DialogFrame.button("chat-settings-ok", texts.applySettingsTextProperty());
+        ok.getStyleClass().add("primary-button");
+        ok.setDefaultButton(true);
+        if (incomplete != null) {
+            ok.disableProperty().bind(incomplete);
+        }
+        ok.setOnAction(event -> {
+            writes.forEach(Runnable::run);
             close(dialog);
         });
         frame.addButtons(cancel, ok);
     }
 
     /**
-     * Whether the dialog of a room's settings has something to show: the save setting, or the room's member lines or
-     * room actions. The header shows the settings button for it, and the dialog closes without it.
+     * Whether the dialog of a room's settings has something to show: the save setting, the setting of the room's
+     * sound, or the room's member lines or room actions. The header shows the settings button for it, and the dialog
+     * closes without it.
      *
-     * @param saveSetting whether the dialog holds the save setting
-     * @param room        the room, null for none
+     * @param saveSetting  whether the dialog holds the save setting
+     * @param soundSetting whether the dialog holds the setting of the room's sound
+     * @param room         the room, null for none
      */
-    static boolean hasSomethingToShow(boolean saveSetting, ChatRoom room) {
-        return saveSetting || room != null && (!room.getMemberLines().isEmpty() || !room.getRoomActions().isEmpty());
+    static boolean hasSomethingToShow(boolean saveSetting, boolean soundSetting, ChatRoom room) {
+        return saveSetting || soundSetting
+                || room != null && (!room.getMemberLines().isEmpty() || !room.getRoomActions().isEmpty());
     }
 
     /**
@@ -180,7 +294,7 @@ final class ChatSettings {
         }
         ChatModel model = view.getModel();
         boolean gone = model.getOpenRoom() != room || listed && !model.getRooms().contains(room);
-        if (gone || !hasSomethingToShow(saving, room)) {
+        if (gone || !hasSomethingToShow(saving, sounding, room)) {
             close(stage);
         }
     }

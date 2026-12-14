@@ -94,7 +94,8 @@ final class ChatHeader extends HBox {
     /**
      * The settings button at the header's end, which opens the dialog of the room's settings: an icon button out of the
      * tab order, its tooltip and accessible text bound to the same text, shown while the view saves files, since one
-     * setting is how the room saves them, and while the room has member lines or room actions.
+     * setting is how the room saves them, while the model has sounds, since another is the room's sound, and while
+     * the room has member lines or room actions.
      */
     private Button settingsButton() {
         settings = new Button();
@@ -105,9 +106,13 @@ final class ChatHeader extends HBox {
         return settings;
     }
 
-    /** Shows the settings button while the dialog has something to show: the save setting or the room's actions. */
+    /**
+     * Shows the settings button while the dialog has something to show: the save setting, the room's sound or the
+     * room's actions.
+     */
     private void showSettingsButton() {
-        settings.setVisible(ChatSettings.hasSomethingToShow(view.getOnSave() != null, room));
+        settings.setVisible(ChatSettings.hasSomethingToShow(view.getOnSave() != null,
+                !model.getSounds().isEmpty(), room));
     }
 
     /** Shows another room, or none. */
@@ -117,6 +122,7 @@ final class ChatHeader extends HBox {
         title.textProperty().unbind();
         this.room = room;
         settingsWatch.values(view.onSaveProperty());
+        settingsWatch.list(model.getSounds());
         if (room != null) {
             title.textProperty().bind(room.titleProperty());
             roomWatch.list(room.getMembers());
