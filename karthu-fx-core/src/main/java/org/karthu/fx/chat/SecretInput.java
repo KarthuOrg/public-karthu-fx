@@ -41,8 +41,8 @@ final class SecretInput extends VBox {
     private final HBox trimSwitch = new HBox();
     /** Whether the value as it goes is empty, which sends nothing. */
     private final BooleanBinding empty;
-    /** Whether the fields are being set, which then take no focus. */
-    private boolean setting;
+    /** Whether the input turns the eye off, not the reader: the value then takes no focus. */
+    private boolean masking;
 
     /**
      * Makes the fields.
@@ -103,7 +103,7 @@ final class SecretInput extends VBox {
         eye.accessibleTextProperty().bind(eyeText);
         eye.selectedProperty().addListener((observable, before, now) -> {
             eyeIcon.setIconCode(now ? BootstrapIcons.EYE_SLASH : BootstrapIcons.EYE);
-            if (!setting) {
+            if (!masking) {
                 value.requestFocus();
             }
         });
@@ -168,24 +168,19 @@ final class SecretInput extends VBox {
 
     /** Puts a secret as typed and the trim switch into the fields, the value masked; nothing takes the focus. */
     void set(ChatContent.Secret secret, boolean trimmed) {
-        setting = true;
-        try {
-            label.setText(secret.label());
-            value.setValue(secret.value());
-            trim.setSelected(trimmed);
-            eye.setSelected(false);
-        } finally {
-            setting = false;
-        }
+        label.setText(secret.label());
+        value.setValue(secret.value());
+        trim.setSelected(trimmed);
+        mask();
     }
 
     /** Masks the value again, as the eye turned off does, but nothing takes the focus; the label and the value stay. */
     void mask() {
-        setting = true;
+        masking = true;
         try {
             eye.setSelected(false);
         } finally {
-            setting = false;
+            masking = false;
         }
     }
 
