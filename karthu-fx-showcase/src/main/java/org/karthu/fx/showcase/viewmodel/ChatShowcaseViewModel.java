@@ -23,6 +23,7 @@ import org.karthu.fx.chat.ChatPerson;
 import org.karthu.fx.chat.ChatRoom;
 import org.karthu.fx.chat.ChatRoomKind;
 import org.karthu.fx.chat.ChatSaveMode;
+import org.karthu.fx.chat.ChatSound;
 import org.karthu.fx.chat.ChatTransfer;
 
 import java.io.IOException;
@@ -168,7 +169,16 @@ public class ChatShowcaseViewModel {
         now = start;
         sample = new ChatSample(start);
         model.setMe(sample.lena);
-        model.getRooms().setAll(sample.rooms());
+        List<ChatRoom> rooms = sample.rooms();
+        Map<ChatRoom, Integer> unread = new IdentityHashMap<>();
+        for (ChatRoom room : rooms) {
+            unread.put(room, room.getUnreadCount());
+            room.setUnreadCount(0);
+        }
+        model.getRooms().setAll(rooms);
+        // A backend reports the unread counts once it has listed the rooms, at its catch-up, which is where the chat
+        // learns each room's count for the first time, and for which it rings nothing.
+        unread.forEach(ChatRoom::setUnreadCount);
         model.setLayout(sample.layout());
         invite(sample.invitation());
         sample.removed().setNotice(new ChatNotice("Carl removed you from this room. You can still read what was"
@@ -191,8 +201,14 @@ public class ChatShowcaseViewModel {
                     + room.getTitle() + ": " + (mode == ChatSaveMode.ASK ? "ask each time" : "into a folder")));
             room.saveFolderProperty().addListener((observable, before, folder) -> log("Stored the save folder of "
                     + room.getTitle() + ": " + folder));
+            room.notificationSoundProperty().addListener((observable, before, sound) -> log("Stored the sound of "
+                    + room.getTitle() + ": " + (sound == null || sound.equals(ChatSound.NONE) ? "none" : sound.name())
+                    + " at " + Math.round(room.getVolume() * 100) + "%"));
         }
         sumUnread();
+        // The reader's one switch over every chat, which the host stores per device as it stores the save setting.
+        model.soundsOffProperty().addListener((observable, before, off) ->
+                log("Stored the switch of the sounds: " + (off ? "every sound off" : "sounds on")));
         // The folders the reader makes and moves, the host stores account-wide.
         model.layoutProperty().addListener(observable -> log("Stored the layout of the folders"));
         // The reader shows as online while the backend has a connection and the reader's switch is on.

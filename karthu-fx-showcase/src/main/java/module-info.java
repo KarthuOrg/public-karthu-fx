@@ -3,6 +3,7 @@ module org.karthu.fx.showcase {
     requires javafx.controls;
     requires javafx.fxml;
     requires javafx.graphics;
+    requires javafx.media;
     requires org.kordamp.ikonli.javafx;
     requires org.kordamp.ikonli.bootstrapicons;
     requires org.kordamp.ikonli.core;

@@ -27,6 +27,7 @@ import org.karthu.fx.chat.ChatConnection;
 import org.karthu.fx.chat.ChatFileSource;
 import org.karthu.fx.chat.ChatList;
 import org.karthu.fx.chat.ChatModel;
+import org.karthu.fx.chat.ChatSound;
 import org.karthu.fx.chat.ChatPerson;
 import org.karthu.fx.chat.ChatView;
 import org.karthu.fx.command.Command;
@@ -38,6 +39,7 @@ import org.karthu.fx.theme.ThemeManager;
 import java.io.IOException;
 import java.lang.reflect.Method;
 import java.net.URL;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CountDownLatch;
@@ -191,6 +193,24 @@ class ChatShowcaseTest {
     }
 
     @Test
+    @DisplayName("the page offers the library's four sounds, with the switch in the list, and a message in a room"
+            + " that is not open rings")
+    void theSoundsOfThePage() throws IOException {
+        Parent root = layOut(load());
+        ChatModel model = view(root).getModel();
+        List<String> played = new ArrayList<>();
+        model.setSoundPlayer((sound, volume) -> played.add(sound.id() + " at " + volume));
+
+        assertEquals(List.of("ping", "bell", "knock", "drop"),
+                model.getSounds().stream().map(ChatSound::id).toList());
+        assertNotNull(root.lookup(".chat-sounds-switch"), "no switch for the sounds in the list");
+
+        button(root, "#messageElsewhereButton").fire();
+
+        assertEquals(List.of("ping at 0.5"), played);
+    }
+
+    @Test
     @DisplayName("the switches drive the host: the connection's state, who of the others is online, a message in "
             + "another room raising the badge, the storage line known or not, the window in the background")
     void switchesDriveTheHost() throws IOException {
@@ -247,8 +267,14 @@ class ChatShowcaseTest {
         return FXMLLoader.load(url);
     }
 
-    /** Puts the page into a scene that is never shown, with the theme, and lays it out. */
+    /**
+     * Puts the page into a scene that is never shown, with the theme, and lays it out. The page's sounds go to a
+     * player that plays nothing: no test of the showcase makes a sound.
+     */
     private static Parent layOut(Parent root) {
+        if (root.lookup(".chat-view") instanceof ChatView chat) {
+            chat.getModel().setSoundPlayer((sound, volume) -> { });
+        }
         if (root.getScene() == null) {
             Scene scene = new Scene(root, 1400, 900);
             ThemeManager.apply(scene);

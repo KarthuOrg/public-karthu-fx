@@ -20,6 +20,7 @@ import org.karthu.fx.chat.ChatConnection;
 import org.karthu.fx.chat.ChatFileSource;
 import org.karthu.fx.chat.ChatList;
 import org.karthu.fx.chat.ChatModel;
+import org.karthu.fx.chat.ChatSound;
 import org.karthu.fx.chat.ChatPerson;
 import org.karthu.fx.chat.ChatRoom;
 import org.karthu.fx.chat.ChatView;
@@ -79,6 +80,9 @@ public class ChatShowcaseController {
     @FXML
     private void initialize() {
         ChatModel model = host.getModel();
+        // The sounds an arriving message rings with: the library's four, which also put the setting into the gear's
+        // dialog and the switch into the list. An application that adds none hears none.
+        model.getSounds().setAll(ChatSound.standard(model.getTexts()));
         exampleWindow.setLeft(sideBar(model));
         exampleWindow.setCenter(view);
         setHandlers();

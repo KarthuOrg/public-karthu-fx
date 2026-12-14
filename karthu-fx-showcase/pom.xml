@@ -40,6 +40,11 @@
             <groupId>org.openjfx</groupId>
             <artifactId>javafx-graphics</artifactId>
         </dependency>
+        <!-- Sound: the chat's standard sound player needs it, which karthu-fx requires statically -->
+        <dependency>
+            <groupId>org.openjfx</groupId>
+            <artifactId>javafx-media</artifactId>
+        </dependency>
         <!-- Ikonli Icons -->
         <dependency>
             <groupId>org.kordamp.ikonli</groupId>
