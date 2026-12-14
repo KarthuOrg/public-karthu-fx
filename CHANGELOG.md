@@ -99,8 +99,8 @@ someone who uses the library. The sections follow [Keep a Changelog](https://kee
   default, so nothing rings until an application fills it; `ChatModel.soundsOff` is the reader's
   one switch over all rooms, and `ChatRoom.notificationSound` and `ChatRoom.volume` are the room's
   own, which the host stores per device as it stores the save setting. A room's rising unread count
-  rings it, so a chat the reader is looking at stays silent by itself, and a burst of messages
-  rings once.
+  rings it, so a chat the reader is looking at stays silent by itself, a room brings what it
+  already has into the model in silence, and a burst of messages rings once.
 - `ChatView`: the reader chooses a chat's sound and its volume in the dialog behind the gear,
   under *Save files*, while the model has sounds. Choosing plays the sound, so the choice is made
   by ear, and *OK* writes it into the chat as it writes the save setting. The gear appears for the

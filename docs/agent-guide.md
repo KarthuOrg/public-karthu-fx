@@ -38,7 +38,9 @@ An application that names icons itself, such as the icons of a side bar's tabs, 
 
 An application whose chat is to make a sound adds the dependency `org.openjfx:javafx-media` and
 `requires javafx.media;`. karthu-fx requires the module statically, so an application that leaves
-it out needs nothing of it, and its chat stays silent.
+it out needs nothing of it, and its chat stays silent. An application that lists the modules of its
+runtime by hand, for `jlink` or an app image, names `javafx.media` there too, and one that lists
+the resources of a native image names the sounds, which `docs/components.md` gives by path.
 
 Only these packages are API. Anything else in the jar is internal and not exported:
 
@@ -206,9 +208,9 @@ Keep these; most mistakes come from breaking one of them.
     URL of its file as text. The list, empty by default, is the switch of the whole feature: while
     it is empty nothing rings, a room's settings offer no sound and the list shows no switch. The
     list takes the names from the texts as they stand, so build it again after changing them. The
-    chat rings when a room's `unreadCount` rises, so a room the reader is looking at, whose count
-    the application keeps at 0, stays silent by itself, and so do a room's first count, a model
-    that is not connected and two seconds after a sound.
+    chat rings when a room's `unreadCount` rises above what the room brought into the model, so a
+    room the reader is looking at, whose count the application keeps at 0, stays silent by itself,
+    and so do a model that is not connected and two seconds after a sound.
 
 ## 3. Which component for what
 

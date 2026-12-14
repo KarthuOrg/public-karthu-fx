@@ -4473,7 +4473,8 @@ public final class ChatTexts {
     }
 
     /**
-     * The text of the heading of the block in the dialog of a room's settings that holds the room's sound and its volume, <i>Notification sound</i> by default.
+     * The text of the heading of the block in the dialog of a room's settings that holds the room's sound and its
+     * volume, <i>Notification sound</i> by default.
      *
      * @return the property of the text
      * @since 1.1.0-RC3
@@ -4483,7 +4484,8 @@ public final class ChatTexts {
     }
 
     /**
-     * Returns the text of the heading of the block in the dialog of a room's settings that holds the room's sound and its volume.
+     * Returns the text of the heading of the block in the dialog of a room's settings that holds the room's sound and
+     * its volume.
      *
      * @return the text
      * @since 1.1.0-RC3
@@ -4493,7 +4495,8 @@ public final class ChatTexts {
     }
 
     /**
-     * Sets the text of the heading of the block in the dialog of a room's settings that holds the room's sound and its volume.
+     * Sets the text of the heading of the block in the dialog of a room's settings that holds the room's sound and its
+     * volume.
      *
      * @param text the text
      * @since 1.1.0-RC3
@@ -4503,7 +4506,8 @@ public final class ChatTexts {
     }
 
     /**
-     * The text of the entry of the dropdown in the dialog of a room's settings that keeps the room silent ({@link ChatSound#NONE}), <i>No sound</i> by default.
+     * The text of the entry of the dropdown in the dialog of a room's settings that keeps the room silent ({@link
+     * ChatSound#NONE}), <i>No sound</i> by default.
      *
      * @return the property of the text
      * @since 1.1.0-RC3
@@ -4513,7 +4517,8 @@ public final class ChatTexts {
     }
 
     /**
-     * Returns the text of the entry of the dropdown in the dialog of a room's settings that keeps the room silent ({@link ChatSound#NONE}).
+     * Returns the text of the entry of the dropdown in the dialog of a room's settings that keeps the room silent
+     * ({@link ChatSound#NONE}).
      *
      * @return the text
      * @since 1.1.0-RC3
@@ -4523,7 +4528,8 @@ public final class ChatTexts {
     }
 
     /**
-     * Sets the text of the entry of the dropdown in the dialog of a room's settings that keeps the room silent ({@link ChatSound#NONE}).
+     * Sets the text of the entry of the dropdown in the dialog of a room's settings that keeps the room silent ({@link
+     * ChatSound#NONE}).
      *
      * @param text the text
      * @since 1.1.0-RC3
@@ -4563,7 +4569,8 @@ public final class ChatTexts {
     }
 
     /**
-     * The text of the line in the dialog of a room's settings that says that the reader has turned every sound off ({@link ChatModel#soundsOffProperty()}), <i>Every sound is off at the moment.</i> by default.
+     * The text of the line in the dialog of a room's settings that says that the reader has turned every sound off
+     * ({@link ChatModel#soundsOffProperty()}), <i>Every sound is off at the moment.</i> by default.
      *
      * @return the property of the text
      * @since 1.1.0-RC3
@@ -4573,7 +4580,8 @@ public final class ChatTexts {
     }
 
     /**
-     * Returns the text of the line in the dialog of a room's settings that says that the reader has turned every sound off ({@link ChatModel#soundsOffProperty()}).
+     * Returns the text of the line in the dialog of a room's settings that says that the reader has turned every sound
+     * off ({@link ChatModel#soundsOffProperty()}).
      *
      * @return the text
      * @since 1.1.0-RC3
@@ -4583,7 +4591,8 @@ public final class ChatTexts {
     }
 
     /**
-     * Sets the text of the line in the dialog of a room's settings that says that the reader has turned every sound off ({@link ChatModel#soundsOffProperty()}).
+     * Sets the text of the line in the dialog of a room's settings that says that the reader has turned every sound off
+     * ({@link ChatModel#soundsOffProperty()}).
      *
      * @param text the text
      * @since 1.1.0-RC3

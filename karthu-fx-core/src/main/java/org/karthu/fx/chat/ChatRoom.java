@@ -548,7 +548,7 @@ public class ChatRoom {
         saveFolder.set(folder);
     }
 
-    // --- The sound of an arriving message -----------------------------------------------------------------------------
+    // --- The sound of an arriving message ----------------------------------------------------------------------------
 
     /**
      * The sound the chat plays when something new arrives in this room, null, the default, while the reader has not

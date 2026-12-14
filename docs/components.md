@@ -667,8 +667,9 @@ dependency.
   room silent. The model's `sounds`, empty by default, are the switch of the whole feature: an
   application fills them with `ChatSound.standard(ChatTexts)`, the library's four, with sounds of
   its own, or with neither, and while they are empty nothing rings, the settings offer no sound and
-  the list shows no switch. A room's first count, a model that is not connected, the switch *All
-  sounds off* and two seconds after a sound keep it silent, so a burst of messages rings once.
+  the list shows no switch. A room brings whatever it has unread into the model in silence, and a
+  model that is not connected, the switch *All sounds off* and two seconds after a sound keep it
+  silent too, so a burst of messages rings once.
   `ChatSoundPlayer.standard()` plays through `javafx.media`, which the library requires statically:
   an application that leaves the module out hears nothing and needs nothing of it, and one that has
   a sound system of its own puts its own player into the model.

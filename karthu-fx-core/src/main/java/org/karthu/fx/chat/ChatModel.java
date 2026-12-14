@@ -67,7 +67,7 @@ public class ChatModel {
     private static final Duration QUIET = Duration.ofSeconds(2);
 
     /** Whether a player that threw has been logged: once a program run is enough. */
-    private static boolean playerLogged;
+    private boolean playerLogged;
 
     private final ObjectProperty<ChatPerson> me = new SimpleObjectProperty<>(this, "me");
     private final ObservableList<ChatRoom> rooms = FXCollections.observableArrayList();
@@ -479,7 +479,7 @@ public class ChatModel {
         return texts;
     }
 
-    // --- The sound of an arriving message -----------------------------------------------------------------------------
+    // --- The sound of an arriving message ----------------------------------------------------------------------------
 
     /**
      * The sounds the reader chooses from, empty by default, which the host fills, in the order the reader sees them:
@@ -571,17 +571,21 @@ public class ChatModel {
         this.clock = Objects.requireNonNull(clock, "clock");
     }
 
-    /** Watches a room of the model for its unread count, from which the ringing comes. */
+    /**
+     * Watches a room of the model for its unread count, from which the ringing comes, and takes the count the room
+     * brings with it: a room that joins the model rings nothing, whatever it has already.
+     */
     private void watch(ChatRoom room) {
         if (watchers.containsKey(room)) {
             return;
         }
+        counts.put(room, room.getUnreadCount());
         ChangeListener<Number> watcher = (observable, was, now) -> countReported(room, now.intValue());
         watchers.put(room, watcher);
         room.unreadCountProperty().addListener(watcher);
     }
 
-    /** Forgets a room that left the model, so that it is silent for its first count when it comes back. */
+    /** Forgets a room that left the model, so that it brings its count anew when it comes back. */
     private void forget(ChatRoom room) {
         ChangeListener<Number> watcher = watchers.remove(room);
         if (watcher != null) {
@@ -591,8 +595,8 @@ public class ChatModel {
     }
 
     /**
-     * Takes a room's unread count. The first count a room reports rings nothing, whatever it is: the host writes it
-     * as it fills the room, and what the reader has not seen before is not news.
+     * Takes a room's unread count and rings for a rise above the count the model last saw, which is the count the
+     * room brought when it joined until the host writes another.
      */
     private void countReported(ChatRoom room, int now) {
         Integer earlier = counts.put(room, now);
@@ -614,7 +618,7 @@ public class ChatModel {
         clock.after(QUIET, () -> quiet = false);
         try {
             soundPlayer.get().play(chosen == null ? sounds.getFirst() : chosen, room.getVolume());
-        } catch (RuntimeException failure) {
+        } catch (RuntimeException | LinkageError failure) {
             if (!playerLogged) {
                 playerLogged = true;
                 log.warn("The chat's sound player failed; the chat goes on without the sound.", failure);

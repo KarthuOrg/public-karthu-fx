@@ -46,8 +46,8 @@ class ChatRingingTest {
     /** A room of the model that has reported a count once, so that the next one is no longer its first. */
     private ChatRoom settled(String id) {
         ChatRoom room = new ChatRoom(id, ChatRoomKind.GROUP, id);
-        model.getRooms().add(room);
         room.setUnreadCount(1);
+        model.getRooms().add(room);
         return room;
     }
 
@@ -98,15 +98,29 @@ class ChatRingingTest {
     }
 
     @Test
-    @DisplayName("the first count a room ever reports is silent, whatever it is")
-    void theFirstCountIsSilent() {
+    @DisplayName("a room brings its unread count into the model in silence, and its next message rings")
+    void aRoomBringsItsCount() {
+        ringing();
+        ChatRoom room = new ChatRoom("family", ChatRoomKind.GROUP, "Family");
+        room.setUnreadCount(7);
+        model.getRooms().add(room);
+        assertEquals(List.of(), recorder.played, "the room rang as it joined the model");
+
+        room.setUnreadCount(8);
+
+        assertEquals(List.of("ping at 0.5"), recorder.played);
+    }
+
+    @Test
+    @DisplayName("the first message in a room that had nothing unread rings")
+    void theFirstMessageOfAQuietRoomRings() {
         ringing();
         ChatRoom room = new ChatRoom("family", ChatRoomKind.GROUP, "Family");
         model.getRooms().add(room);
 
-        room.setUnreadCount(7);
+        room.setUnreadCount(1);
 
-        assertEquals(List.of(), recorder.played);
+        assertEquals(List.of("ping at 0.5"), recorder.played);
     }
 
     @Test
@@ -203,16 +217,16 @@ class ChatRingingTest {
     }
 
     @Test
-    @DisplayName("a room that leaves the model and comes back is silent for its first count again")
+    @DisplayName("a room that leaves the model and comes back is judged by the count it brings back")
     void aRoomThatComesBackStartsAgain() {
         ringing();
         ChatRoom room = settled("family");
         model.getRooms().remove(room);
+        room.setUnreadCount(9);
         model.getRooms().add(room);
+        assertEquals(List.of(), recorder.played, "the room rang for what arrived while it was away");
 
-        room.setUnreadCount(2);
-        clock.advanceSeconds(3);
-        room.setUnreadCount(3);
+        room.setUnreadCount(10);
 
         assertEquals(List.of("ping at 0.5"), recorder.played);
     }

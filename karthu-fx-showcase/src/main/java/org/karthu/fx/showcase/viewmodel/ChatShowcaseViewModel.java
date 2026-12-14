@@ -169,16 +169,7 @@ public class ChatShowcaseViewModel {
         now = start;
         sample = new ChatSample(start);
         model.setMe(sample.lena);
-        List<ChatRoom> rooms = sample.rooms();
-        Map<ChatRoom, Integer> unread = new IdentityHashMap<>();
-        for (ChatRoom room : rooms) {
-            unread.put(room, room.getUnreadCount());
-            room.setUnreadCount(0);
-        }
-        model.getRooms().setAll(rooms);
-        // A backend reports the unread counts once it has listed the rooms, at its catch-up, which is where the chat
-        // learns each room's count for the first time, and for which it rings nothing.
-        unread.forEach(ChatRoom::setUnreadCount);
+        model.getRooms().setAll(sample.rooms());
         model.setLayout(sample.layout());
         invite(sample.invitation());
         sample.removed().setNotice(new ChatNotice("Carl removed you from this room. You can still read what was"
