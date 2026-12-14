@@ -56,6 +56,7 @@ import org.karthu.fx.chat.ChatNotice;
 import org.karthu.fx.chat.ChatPerson;
 import org.karthu.fx.chat.ChatRoom;
 import org.karthu.fx.chat.ChatRoomKind;
+import org.karthu.fx.chat.ChatSound;
 import org.karthu.fx.chat.ChatView;
 import org.karthu.fx.command.Command;
 import org.karthu.fx.command.CommandContext;
@@ -798,6 +799,10 @@ class AgentGuideSamplesTest {
             model.setMe(lena);
             model.getRooms().add(withAnna);
             model.setLayout(storedChatLayout());
+            model.getSounds().setAll(ChatSound.standard(model.getTexts()));
+            model.setSoundsOff(storedSoundsOff());
+            withAnna.setNotificationSound(model.getSounds().getFirst());
+            withAnna.setVolume(0.7);
 
             IntegerProperty unread = new SimpleIntegerProperty();
             InvalidationListener sumUnread = observable -> unread.set(
@@ -839,6 +844,9 @@ class AgentGuideSamplesTest {
             });
             model.showMeOnlineProperty().addListener((observable, before, show) -> backend.showMeOnline(show));
             model.layoutProperty().addListener((observable, before, layout) -> storeChatLayout(layout));
+            model.soundsOffProperty().addListener((observable, before, off) -> storeSoundsOff(off));
+            withAnna.notificationSoundProperty().addListener(observable -> storeSound(withAnna));
+            withAnna.volumeProperty().addListener(observable -> storeSound(withAnna));
 
             BorderPane window = new BorderPane(view);
             window.setLeft(sideBar);
@@ -1006,6 +1014,22 @@ class AgentGuideSamplesTest {
     /** Stands for the application's own storage of the chat list's layout. */
     private void storeChatLayout(ChatLayout layout) {
         backend.calls.add("layout " + layout.entries().size());
+    }
+
+    /** Stands for the application's own storage of the switch over every sound: on the first time. */
+    private static boolean storedSoundsOff() {
+        return false;
+    }
+
+    /** Stands for the application's own storage of the switch over every sound. */
+    private void storeSoundsOff(boolean off) {
+        backend.calls.add("sounds off " + off);
+    }
+
+    /** Stands for the application's own storage of a room's sound and its volume. */
+    private void storeSound(ChatRoom room) {
+        backend.calls.add("sound " + room.getId() + " " + room.getNotificationSound().id() + " "
+                + room.getVolume());
     }
 
     /** Stands for the desktop opening a file or a folder. */

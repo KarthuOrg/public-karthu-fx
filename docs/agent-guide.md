@@ -36,6 +36,10 @@ An application that names icons itself, such as the icons of a side bar's tabs, 
 `org.kordamp.ikonli.bootstrapicons` (the icons) and, for an icon node of its own (`FontIcon`),
 `org.kordamp.ikonli.javafx`.
 
+An application whose chat is to make a sound adds the dependency `org.openjfx:javafx-media` and
+`requires javafx.media;`. karthu-fx requires the module statically, so an application that leaves
+it out needs nothing of it, and its chat stays silent.
+
 Only these packages are API. Anything else in the jar is internal and not exported:
 
 | Package | Holds |
@@ -140,8 +144,9 @@ Keep these; most mistakes come from breaking one of them.
     and `unreadBesidesMessages` to 0; when the window comes back with a room open, call
     `readerReturns()` first),
     `showMeOnline` (send it), `layout` (store it for the account and set it again at start,
-    `ChatLayout.EMPTY` the first time), and a room's `saveMode` and `saveFolder` (store them for
-    the device and set them again at start).
+    `ChatLayout.EMPTY` the first time), the model's `soundsOff` and a room's `saveMode`,
+    `saveFolder`, `notificationSound` and `volume` (store them for the device and set them again at
+    start).
 23. **Each handler of the `ChatView` is an action the application does in its backend, and the
     outcome shows in the model.** The view does none of it itself; a handler not set leaves its
     action off.
@@ -195,6 +200,15 @@ Keep these; most mistakes come from breaking one of them.
     completes, so a second click never calls the backend twice. Show the outcome, a refusal too,
     in the model. Make `Confirm` destructive for what cannot be undone, such as *Delete room* or
     *Leave room*.
+30. **A chat rings only if the application gives it sounds.** Fill `model.getSounds()` with what
+    the reader may choose: `ChatSound.standard(model.getTexts())` gives the library's four, and a
+    sound of the application's own is a `ChatSound` of an id to store it by, a name to show and the
+    URL of its file as text. The list, empty by default, is the switch of the whole feature: while
+    it is empty nothing rings, a room's settings offer no sound and the list shows no switch. The
+    list takes the names from the texts as they stand, so build it again after changing them. The
+    chat rings when a room's `unreadCount` rises, so a room the reader is looking at, whose count
+    the application keeps at 0, stays silent by itself, and so do a room's first count, a model
+    that is not connected and two seconds after a sound.
 
 ## 3. Which component for what
 
@@ -852,6 +866,10 @@ withAnna.setUnreadCount(1);
 model.setMe(lena);
 model.getRooms().add(withAnna);
 model.setLayout(storedChatLayout());
+model.getSounds().setAll(ChatSound.standard(model.getTexts()));
+model.setSoundsOff(storedSoundsOff());
+withAnna.setNotificationSound(model.getSounds().getFirst());
+withAnna.setVolume(0.7);
 
 IntegerProperty unread = new SimpleIntegerProperty();
 InvalidationListener sumUnread = observable -> unread.set(
@@ -893,6 +911,9 @@ model.openRoomProperty().addListener((observable, before, room) -> {
 });
 model.showMeOnlineProperty().addListener((observable, before, show) -> backend.showMeOnline(show));
 model.layoutProperty().addListener((observable, before, layout) -> storeChatLayout(layout));
+model.soundsOffProperty().addListener((observable, before, off) -> storeSoundsOff(off));
+withAnna.notificationSoundProperty().addListener(observable -> storeSound(withAnna));
+withAnna.volumeProperty().addListener(observable -> storeSound(withAnna));
 
 BorderPane window = new BorderPane(view);
 window.setLeft(sideBar);

@@ -28,7 +28,8 @@ Apply it with the static `ThemeManager.apply(scene)`. Call it for every `Scene`,
 and secondary windows, before the scene is shown (the theme gives scroll panes a skin of its own,
 which must be their first). The CSS lives module-internal at `/org/karthu/fx/theme/css/`; always
 apply it through `ThemeManager`, never by resolving the path yourself. A native image that names
-the resources it includes one by one names all three stylesheets.
+the resources it includes one by one names all three stylesheets, and, for a chat that rings, the
+four sounds at `/org/karthu/fx/chat/sounds/`: `ping.wav`, `bell.wav`, `knock.wav` and `drop.wav`.
 
 - **Choosing the scheme** (from 1.1.0-RC2). An application chooses the scheme of all its windows
   with `ThemeManager.setAppearance(Appearance)`: `LIGHT`, `DARK` or `SYSTEM`. System follows the
@@ -655,7 +656,22 @@ dependency.
   focus into it, and Arrow down and Enter there open the first room found. At the bottom sit the
   reader's avatar with their presence dot, their name and the switch *Show me online*, bound to the
   model's `showMeOnline` both ways and disabled while the connection is not there or the reader is
-  not known.
+  not known, and under it the switch *All sounds off*, bound to the model's `soundsOff` both ways,
+  while the model has sounds.
+- **The sound of an arriving message** (from 1.1.0-RC3). A chat rings when a room's `unreadCount`
+  rises, whether a `ChatView` is in a window or not, so that a reader in another tab hears it; a
+  room the reader is looking at, whose count the host keeps at 0, stays silent by itself. It rings
+  with the room's own `notificationSound` at its `volume`, which the reader chooses in the room's
+  settings behind the gear and the host stores per device as it stores the way of saving files, or
+  with the first of the model's sounds while the reader has chosen none; `ChatSound.NONE` keeps one
+  room silent. The model's `sounds`, empty by default, are the switch of the whole feature: an
+  application fills them with `ChatSound.standard(ChatTexts)`, the library's four, with sounds of
+  its own, or with neither, and while they are empty nothing rings, the settings offer no sound and
+  the list shows no switch. A room's first count, a model that is not connected, the switch *All
+  sounds off* and two seconds after a sound keep it silent, so a burst of messages rings once.
+  `ChatSoundPlayer.standard()` plays through `javafx.media`, which the library requires statically:
+  an application that leaves the module out hears nothing and needs nothing of it, and one that has
+  a sound system of its own puts its own player into the model.
 - **In a side bar.** `ChatList` is a `SideBarContent`: its header buttons are the folder button and
   the tree's *Expand all* and *Collapse all*; `focusContent()` puts the focus on the open room's
   row, `focusSearch()` into the search field; it has no menu items. The host puts it in a
