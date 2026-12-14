@@ -814,7 +814,8 @@ sideBar.collapsedProperty().addListener(keepLayout);
   flag and the focus as they were. As the tabs' buttons, an action's is no stop of the Tab key: the
   command's key reaches it. Hide an action while it does not apply, here while `canLock` is false,
   and disable its command with it, so that neither the button nor the key runs; a hidden action
-  takes no room. `lockWindow` stands for the application's own action. Put no button of your own
+  takes no room. `lockWindow` stands for the application's own action; a window that also shows a
+  chat conceals its secrets in this command first, see *Chat* below. Put no button of your own
   beside the stripe.
 - `registerCommands` adds *Show Guide* and *Show Notes* on Alt+1 and Alt+2, *Hide Side Bar* on
   Shift+Escape while the focus is in the side bar, and *Search in Side Bar* without a key; the
@@ -909,7 +910,7 @@ scene.windowProperty().flatMap(Window::focusedProperty).addListener((observable,
         room.setUnreadCount(0);
     }
 });
-registry.addCommand(registry.addGroup("window", "Window"), "window.lock", "Lock Window",
+Command lockCommand = registry.addCommand(registry.addGroup("window", "Window"), "window.lock", "Lock Window",
         Shortcut.of(KeyCode.L, Shortcut.Modifier.CTRL), () -> {
             view.concealSecrets();
             lockWindow();
@@ -952,6 +953,10 @@ registry.addCommand(registry.addGroup("window", "Window"), "window.lock", "Lock 
   every revealed value hides, the value of a secret being written masks again, and the clipboard
   is cleared while it still holds a secret the view copied, its countdown ending; the drafts and the
   open room stay. `lockWindow` stands for the application's own lock, which covers the window.
+  `lockCommand` is the side bar sample's, with the concealment in its action. A registry refuses a
+  second group `window` and a second command `window.lock` with an `IllegalArgumentException`, so
+  a window with both samples adds this one in place of the side bar sample's and hands it to the
+  lock action there.
 - The list and the view share the model: a click on a row opens its room in the view. The view's
   commands hold while the focus is in it: Ctrl+F searches the conversation, Ctrl+Shift+1 and
   Ctrl+Shift+2 show the tabs *Chat* and *Files*. The keys it handles itself (Enter, Shift+Enter,

@@ -856,7 +856,7 @@ class AgentGuideSamplesTest {
                     room.setUnreadCount(0);
                 }
             });
-            registry.addCommand(registry.addGroup("window", "Window"), "window.lock", "Lock Window",
+            Command lockCommand = registry.addCommand(registry.addGroup("window", "Window"), "window.lock", "Lock Window",
                     Shortcut.of(KeyCode.L, Shortcut.Modifier.CTRL), () -> {
                         view.concealSecrets();
                         lockWindow();
@@ -882,9 +882,9 @@ class AgentGuideSamplesTest {
             window.applyCss();
             window.layout();
             assertTrue(view.lookup(".chat-secret-value").isVisible(), "the reader revealed the secret");
-            MenuItem lockItem = new MenuItem();
-            registry.getCommands().getLast().bind(lockItem);
-            lockItem.fire();
+            // With the side bar sample in the same window, its lock action takes this command.
+            sideBar.getActions().add(new SideBarAction("Lock", BootstrapIcons.LOCK, lockCommand));
+            ((ButtonBase) sideBar.lookup(".side-bar-action")).fire();
             window.applyCss();
             window.layout();
             assertTrue(windowLocked, "the application locked its window");
