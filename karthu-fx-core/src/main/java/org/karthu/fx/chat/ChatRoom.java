@@ -1,9 +1,11 @@
 package org.karthu.fx.chat;
 
 import javafx.beans.property.BooleanProperty;
+import javafx.beans.property.DoubleProperty;
 import javafx.beans.property.IntegerProperty;
 import javafx.beans.property.ObjectProperty;
 import javafx.beans.property.SimpleBooleanProperty;
+import javafx.beans.property.SimpleDoubleProperty;
 import javafx.beans.property.SimpleIntegerProperty;
 import javafx.beans.property.SimpleObjectProperty;
 import javafx.beans.property.SimpleStringProperty;
@@ -59,6 +61,14 @@ public class ChatRoom {
                 }
             };
     private final ObjectProperty<Path> saveFolder = new SimpleObjectProperty<>(this, "saveFolder");
+    private final ObjectProperty<ChatSound> notificationSound = new SimpleObjectProperty<>(this, "notificationSound");
+    private final DoubleProperty volume = new SimpleDoubleProperty(this, "volume", 0.5) {
+        /** Keeps the volume within its range, whatever a host or a slider sets. */
+        @Override
+        public void set(double newVolume) {
+            super.set(Math.clamp(newVolume, 0.0, 1.0));
+        }
+    };
     private final StringProperty mark = new SimpleStringProperty(this, "mark");
     private final ObjectProperty<ChatNotice> notice = new SimpleObjectProperty<>(this, "notice");
     private final ObservableList<ChatMemberLine> memberLines = new NonNullList<>("member lines");
@@ -536,6 +546,74 @@ public class ChatRoom {
      */
     public final void setSaveFolder(Path folder) {
         saveFolder.set(folder);
+    }
+
+    // --- The sound of an arriving message -----------------------------------------------------------------------------
+
+    /**
+     * The sound the chat plays when something new arrives in this room, null, the default, while the reader has not
+     * chosen one: then the first of the model's {@linkplain ChatModel#getSounds() sounds} rings.
+     * {@link ChatSound#NONE} is the reader's choice that the room stays silent. The reader chooses it in the chat
+     * view's settings of the room, which write it; the host stores it per device and sets it again at the start, as
+     * it does with the {@linkplain #saveModeProperty() save mode}.
+     *
+     * @return the property of the sound
+     * @since 1.1.0-RC3
+     */
+    public final ObjectProperty<ChatSound> notificationSoundProperty() {
+        return notificationSound;
+    }
+
+    /**
+     * Returns the sound of an arriving message.
+     *
+     * @return the sound, null while the reader has not chosen one
+     * @since 1.1.0-RC3
+     */
+    public final ChatSound getNotificationSound() {
+        return notificationSound.get();
+    }
+
+    /**
+     * Sets the sound of an arriving message.
+     *
+     * @param sound the sound, null while the reader has not chosen one
+     * @since 1.1.0-RC3
+     */
+    public final void setNotificationSound(ChatSound sound) {
+        notificationSound.set(sound);
+    }
+
+    /**
+     * How loud the room's sound rings, from 0.0 for silent to 1.0 for the sound's own loudness, 0.5 by default. A
+     * value outside the range becomes the nearest one inside it. The reader sets it in the chat view's settings of the
+     * room, and the host stores it per device beside the {@linkplain #notificationSoundProperty() sound}.
+     *
+     * @return the property of the volume
+     * @since 1.1.0-RC3
+     */
+    public final DoubleProperty volumeProperty() {
+        return volume;
+    }
+
+    /**
+     * Returns how loud the room's sound rings.
+     *
+     * @return the volume, from 0.0 to 1.0
+     * @since 1.1.0-RC3
+     */
+    public final double getVolume() {
+        return volume.get();
+    }
+
+    /**
+     * Sets how loud the room's sound rings.
+     *
+     * @param volume the volume, from 0.0 to 1.0; a value outside the range becomes the nearest one inside it
+     * @since 1.1.0-RC3
+     */
+    public final void setVolume(double volume) {
+        this.volume.set(volume);
     }
 
     /**

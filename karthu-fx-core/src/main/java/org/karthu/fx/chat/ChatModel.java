@@ -1,6 +1,7 @@
 package org.karthu.fx.chat;
 
 import javafx.beans.binding.Bindings;
+import javafx.beans.value.ChangeListener;
 import javafx.beans.property.BooleanProperty;
 import javafx.beans.property.LongProperty;
 import javafx.beans.property.ObjectProperty;
@@ -12,8 +13,15 @@ import javafx.beans.property.SimpleBooleanProperty;
 import javafx.beans.property.SimpleLongProperty;
 import javafx.beans.property.SimpleObjectProperty;
 import javafx.collections.FXCollections;
+import javafx.collections.ListChangeListener;
 import javafx.collections.ObservableList;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+import java.time.Duration;
+import java.util.IdentityHashMap;
+import java.util.Map;
 import java.util.Objects;
 
 /**
@@ -53,6 +61,14 @@ public class ChatModel {
     /** The storage use or limit the host does not know. */
     private static final long UNKNOWN = -1;
 
+    private static final Logger log = LoggerFactory.getLogger(ChatModel.class);
+
+    /** How long a model stays silent after a sound, so that a burst of messages rings once. */
+    private static final Duration QUIET = Duration.ofSeconds(2);
+
+    /** Whether a player that threw has been logged: once a program run is enough. */
+    private static boolean playerLogged;
+
     private final ObjectProperty<ChatPerson> me = new SimpleObjectProperty<>(this, "me");
     private final ObservableList<ChatRoom> rooms = FXCollections.observableArrayList();
     private final ObjectProperty<ChatRoom> openRoom = new SimpleObjectProperty<>(this, "openRoom") {
@@ -89,6 +105,23 @@ public class ChatModel {
     private final LongProperty storageUsed = new SimpleLongProperty(this, "storageUsed", UNKNOWN);
     private final LongProperty storageLimit = new SimpleLongProperty(this, "storageLimit", UNKNOWN);
     private final ChatTexts texts = new ChatTexts();
+    private final ObservableList<ChatSound> sounds = FXCollections.observableArrayList();
+    private final ObjectProperty<ChatSoundPlayer> soundPlayer =
+            new SimpleObjectProperty<>(this, "soundPlayer", ChatSoundPlayer.standard()) {
+                @Override
+                public void set(ChatSoundPlayer newPlayer) {
+                    super.set(Objects.requireNonNull(newPlayer, "soundPlayer"));
+                }
+            };
+    private final BooleanProperty soundsOff = new SimpleBooleanProperty(this, "soundsOff", false);
+    /** The unread count each room last reported, from its second one on; a room not in it has reported none. */
+    private final Map<ChatRoom, Integer> counts = new IdentityHashMap<>();
+    /** What watches each room of the model for its unread count. */
+    private final Map<ChatRoom, ChangeListener<Number>> watchers = new IdentityHashMap<>();
+    /** The clock of the quiet period, which a test replaces with one it advances itself. */
+    private ChatClock clock = ChatClock.FX;
+    /** Whether the quiet period after a sound is still running. */
+    private boolean quiet;
 
     /**
      * Creates a model without reader, rooms and open room, connected, with the English texts.
@@ -97,6 +130,12 @@ public class ChatModel {
      */
     public ChatModel() {
         connected.bind(Bindings.createBooleanBinding(() -> getConnection().isConnected(), connection));
+        rooms.addListener((ListChangeListener<ChatRoom>) change -> {
+            while (change.next()) {
+                change.getRemoved().forEach(this::forget);
+                change.getAddedSubList().forEach(this::watch);
+            }
+        });
     }
 
     /**
@@ -438,5 +477,148 @@ public class ChatModel {
      */
     public final ChatTexts getTexts() {
         return texts;
+    }
+
+    // --- The sound of an arriving message -----------------------------------------------------------------------------
+
+    /**
+     * The sounds the reader chooses from, empty by default, which the host fills, in the order the reader sees them:
+     * the library's four ({@link ChatSound#standard(ChatTexts)}), sounds of the host's own, or both. The list is the
+     * switch of the whole feature: while it is empty nothing rings and the settings of a room offer no sound, so an
+     * application that wants none adds none.
+     *
+     * <p>The first of the list rings for a room whose reader has chosen no
+     * {@linkplain ChatRoom#notificationSoundProperty() sound of its own}.
+     *
+     * @return the sounds, which the host fills
+     * @since 1.1.0-RC3
+     */
+    public final ObservableList<ChatSound> getSounds() {
+        return sounds;
+    }
+
+    /**
+     * What plays the sounds, the {@linkplain ChatSoundPlayer#standard() standard player} by default. A host that has
+     * a sound system of its own puts its player here, and a test puts a recorder here.
+     *
+     * @return the property of the player, which refuses null with a {@link NullPointerException}
+     * @since 1.1.0-RC3
+     */
+    public final ObjectProperty<ChatSoundPlayer> soundPlayerProperty() {
+        return soundPlayer;
+    }
+
+    /**
+     * Returns what plays the sounds.
+     *
+     * @return the player
+     * @since 1.1.0-RC3
+     */
+    public final ChatSoundPlayer getSoundPlayer() {
+        return soundPlayer.get();
+    }
+
+    /**
+     * Sets what plays the sounds.
+     *
+     * @param player the player
+     * @throws NullPointerException when the player is null
+     * @since 1.1.0-RC3
+     */
+    public final void setSoundPlayer(ChatSoundPlayer player) {
+        soundPlayer.set(player);
+    }
+
+    /**
+     * Whether every sound is off, false by default: the reader's one switch over all rooms, which the chat list shows
+     * while the model has sounds. While it is on nothing rings, whatever a room has chosen. The host stores it per
+     * device and sets it again at the start.
+     *
+     * @return the property of the switch
+     * @since 1.1.0-RC3
+     */
+    public final BooleanProperty soundsOffProperty() {
+        return soundsOff;
+    }
+
+    /**
+     * Returns whether every sound is off.
+     *
+     * @return whether every sound is off
+     * @since 1.1.0-RC3
+     */
+    public final boolean isSoundsOff() {
+        return soundsOff.get();
+    }
+
+    /**
+     * Sets whether every sound is off.
+     *
+     * @param off whether every sound is off
+     * @since 1.1.0-RC3
+     */
+    public final void setSoundsOff(boolean off) {
+        soundsOff.set(off);
+    }
+
+    /** The clock of the quiet period, the JavaFX application thread's unless a test replaced it. */
+    ChatClock clock() {
+        return clock;
+    }
+
+    /** Puts a clock in place of the JavaFX application thread's, for a test that advances it itself. */
+    void setClock(ChatClock clock) {
+        this.clock = Objects.requireNonNull(clock, "clock");
+    }
+
+    /** Watches a room of the model for its unread count, from which the ringing comes. */
+    private void watch(ChatRoom room) {
+        if (watchers.containsKey(room)) {
+            return;
+        }
+        ChangeListener<Number> watcher = (observable, was, now) -> countReported(room, now.intValue());
+        watchers.put(room, watcher);
+        room.unreadCountProperty().addListener(watcher);
+    }
+
+    /** Forgets a room that left the model, so that it is silent for its first count when it comes back. */
+    private void forget(ChatRoom room) {
+        ChangeListener<Number> watcher = watchers.remove(room);
+        if (watcher != null) {
+            room.unreadCountProperty().removeListener(watcher);
+        }
+        counts.remove(room);
+    }
+
+    /**
+     * Takes a room's unread count. The first count a room reports rings nothing, whatever it is: the host writes it
+     * as it fills the room, and what the reader has not seen before is not news.
+     */
+    private void countReported(ChatRoom room, int now) {
+        Integer earlier = counts.put(room, now);
+        if (earlier != null && now > earlier) {
+            ring(room);
+        }
+    }
+
+    /** Rings for a room, unless anything keeps the model silent. */
+    private void ring(ChatRoom room) {
+        if (quiet || !connected.get() || soundsOff.get() || sounds.isEmpty()) {
+            return;
+        }
+        ChatSound chosen = room.getNotificationSound();
+        if (ChatSound.NONE.equals(chosen)) {
+            return;
+        }
+        quiet = true;
+        clock.after(QUIET, () -> quiet = false);
+        try {
+            soundPlayer.get().play(chosen == null ? sounds.getFirst() : chosen, room.getVolume());
+        } catch (RuntimeException failure) {
+            if (!playerLogged) {
+                playerLogged = true;
+                log.warn("The chat's sound player failed; the chat goes on without the sound.", failure);
+            }
+        }
     }
 }

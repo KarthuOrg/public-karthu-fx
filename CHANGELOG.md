@@ -94,6 +94,13 @@ someone who uses the library. The sections follow [Keep a Changelog](https://kee
   application's own in place of the standard one. The library now requires `javafx.media`
   statically: an application that leaves it off the module path hears nothing and needs nothing
   of it.
+- `ChatModel`: a chat rings when something new arrives in it, also while the reader is in another
+  tab and no chat view is in a window. `ChatModel.sounds` is the switch of the feature, empty by
+  default, so nothing rings until an application fills it; `ChatModel.soundsOff` is the reader's
+  one switch over all rooms, and `ChatRoom.notificationSound` and `ChatRoom.volume` are the room's
+  own, which the host stores per device as it stores the save setting. A room's rising unread count
+  rings it, so a chat the reader is looking at stays silent by itself, and a burst of messages
+  rings once.
 - `MarkdownView`: Pascal code colours (`pascal`, `delphi`, `objectpascal`, `lazarus`, `pas`), in
   the colours of the editor of Lazarus and its reserved words bold, which reach Pascal's blocks
   alone, through their own tokens `-fx-code-pascal-*-color`. `ChatView` offers Pascal for code.

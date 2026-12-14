@@ -26,6 +26,13 @@ final class TestClock implements ChatClock {
         return clock;
     }
 
+    /** Puts the clock on a model and returns the clock. */
+    static TestClock on(ChatModel model) {
+        TestClock clock = new TestClock();
+        model.setClock(clock);
+        return clock;
+    }
+
     @Override
     public Runnable after(Duration delay, Runnable action) {
         Planned plan = new Planned(now.plus(delay), order++, action);
