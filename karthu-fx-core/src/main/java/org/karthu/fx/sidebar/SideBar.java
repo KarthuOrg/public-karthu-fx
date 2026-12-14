@@ -52,6 +52,7 @@ import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.Function;
 
 /**
  * A side bar for the left or right edge of a window, like the tool window bar of an IDE: a narrow stripe with one
@@ -893,20 +894,7 @@ public class SideBar extends HBox {
         if (selectedRemoved && !tabs.contains(selected)) {
             deselectAndCollapse();
         }
-        Set<SideBarTab> current = Collections.newSetFromMap(new IdentityHashMap<>());
-        current.addAll(tabs);
-        for (SideBarTab tab : new ArrayList<>(watchedTabs)) {
-            if (!current.contains(tab)) {
-                tab.visibleProperty().removeListener(weakTabVisibilityChanged);
-                watchedTabs.remove(tab);
-                stripeButtons.remove(tab);
-            }
-        }
-        for (SideBarTab tab : current) {
-            if (watchedTabs.add(tab)) {
-                tab.visibleProperty().addListener(weakTabVisibilityChanged);
-            }
-        }
+        watchVisibleFlags(tabs, watchedTabs, SideBarTab::visibleProperty, weakTabVisibilityChanged, stripeButtons);
         updateStripe();
     }
 
@@ -933,21 +921,37 @@ public class SideBar extends HBox {
      * the actions that left it go.
      */
     private void actionsChanged(ListChangeListener.Change<? extends SideBarAction> change) {
-        Set<SideBarAction> current = Collections.newSetFromMap(new IdentityHashMap<>());
-        current.addAll(actions);
-        for (SideBarAction action : new ArrayList<>(watchedActions)) {
-            if (!current.contains(action)) {
-                action.visibleProperty().removeListener(weakActionVisibilityChanged);
-                watchedActions.remove(action);
-                actionButtons.remove(action);
-            }
-        }
-        for (SideBarAction action : current) {
-            if (watchedActions.add(action)) {
-                action.visibleProperty().addListener(weakActionVisibilityChanged);
-            }
-        }
+        watchVisibleFlags(actions, watchedActions, SideBarAction::visibleProperty, weakActionVisibilityChanged,
+                actionButtons);
         updateStripe();
+    }
+
+    /**
+     * Brings the watched items of a list, its tabs or its actions, up to the list: the listener listens to the visible
+     * flag of each item now in the list, and of no other, and an item that left the list loses its button.
+     *
+     * @param items       the list as it is now
+     * @param watched     the items whose visible flag the listener listens to, brought up to the list
+     * @param visibleFlag an item's visible flag
+     * @param listener    the listener on the flags
+     * @param buttons     the button of each item, by identity, where an item that left the list loses its own
+     */
+    private static <T> void watchVisibleFlags(List<? extends T> items, Set<T> watched,
+            Function<T, Observable> visibleFlag, InvalidationListener listener, Map<T, ?> buttons) {
+        Set<T> current = Collections.newSetFromMap(new IdentityHashMap<>());
+        current.addAll(items);
+        for (T item : new ArrayList<>(watched)) {
+            if (!current.contains(item)) {
+                visibleFlag.apply(item).removeListener(listener);
+                watched.remove(item);
+                buttons.remove(item);
+            }
+        }
+        for (T item : current) {
+            if (watched.add(item)) {
+                visibleFlag.apply(item).addListener(listener);
+            }
+        }
     }
 
     /**
