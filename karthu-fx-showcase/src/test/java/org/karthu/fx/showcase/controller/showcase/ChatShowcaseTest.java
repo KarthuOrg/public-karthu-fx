@@ -226,7 +226,7 @@ class ChatShowcaseTest {
         assertEquals(ChatConnection.State.STOPPED, model.getConnection().getState());
 
         ChatPerson carl = person(model, "carl");
-        CheckBox carlOnline = checkBox(root, "Carl Meyer");
+        CheckBox carlOnline = checkBox(root, "Carl");
         assertFalse(carlOnline.isSelected());
         carlOnline.setSelected(true);
         assertTrue(carl.isOnline(), "Carl is online");
