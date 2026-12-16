@@ -70,22 +70,26 @@ window was closed while minimized on Windows.
 
 ## Files on the desktop
 
-`SystemFiles` (package `org.karthu.fx.services`, from 1.1.0-RC3) hands a local file to the
-system's programs: `open(path)` starts the program the system assigns to the file's type, and
-`showInFolder(path)` shows the file selected in the file manager. JavaFX's host services hand a
-path on as a web address, which may open the browser; `SystemFiles` does not.
+`SystemFiles` (package `org.karthu.fx.services`, from 1.1.0-RC3) hands a local file or folder to
+the system's programs: `open(path)` starts the program the system assigns to the file's type, or
+shows a folder in the file manager, and `showInFolder(path)` shows the file selected in the file
+manager. JavaFX's host services hand a path on as a web address, which may open the browser;
+`SystemFiles` does not.
 
 | System | *Open* | *Show in folder* |
 |---|---|---|
-| Windows | `explorer.exe "<file>"`, the file's association, as a double click | `explorer.exe /select, "<file>"` |
-| Linux | `xdg-open <file>` | the file manager over the session's D-Bus (`org.freedesktop.FileManager1.ShowItems` through `dbus-send`), else `xdg-open <folder>` |
+| Windows | `<SystemRoot>\explorer.exe "<file>"`, the file's association, as a double click, or the folder | `<SystemRoot>\explorer.exe /select, "<file>"` |
+| Linux | `xdg-open <file>`, a folder in the file manager | the file manager over the session's D-Bus (`org.freedesktop.FileManager1.ShowItems` through `dbus-send`), else `xdg-open <folder>` |
 | any other | the file's URI to the host services | the folder's URI to the host services |
 
 Every argument goes to the program as one, without a shell, every path absolute, so a space, a
-comma or an umlaut in a name stays part of it. Explorer's exit code is no failure, as it is not 0
-also when it worked; `xdg-open`'s is, and a missing file fails before anything starts. Both
-methods return a `CompletionStage` at once and start the programs on a background thread, where
-the stage completes, so a failure goes back to the JavaFX Application Thread to be shown. A
+comma or an umlaut in a name stays part of it. Explorer starts by its full path in the Windows
+folder that the variable `SystemRoot` names, `C:\Windows` when it names no absolute path, never
+through the program search, which looks into the current folder first, so that an `explorer.exe`
+lying there never runs. Explorer's exit code is no failure, as it is not 0 also when it worked;
+`xdg-open`'s is, and a missing file or folder fails before anything starts. Both methods return a
+`CompletionStage` at once and start the programs on a background thread, where the stage
+completes, so a failure goes back to the JavaFX Application Thread to be shown. A
 `SystemFiles.Starter` of a test's own sees the commands without starting them.
 
 The chat view sets no handler for its *Open* and *Show in folder* by itself: the application sets

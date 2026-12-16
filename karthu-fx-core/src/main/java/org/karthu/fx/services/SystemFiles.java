@@ -16,12 +16,15 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
 import java.util.function.Consumer;
+import java.util.function.Function;
+import java.util.regex.Pattern;
 
 /**
- * Hands a local file to the system's own programs: <i>Open</i> starts the program the system assigns to the file's
- * type, <i>Show in folder</i> shows the file selected in the system's file manager. An application's buttons of these
- * names, such as a chat's for a saved file, call it rather than the host services, which hand a path on as a web
- * address and so may open it in the browser.
+ * Hands a local file or folder to the system's own programs: <i>Open</i> starts the program the system assigns to the
+ * file's type, or shows a folder in the system's file manager, <i>Show in folder</i> shows the file selected in the
+ * file manager. An application's buttons of these names, such as a chat's for a saved file or one that opens a folder
+ * of the application's, call it rather than the host services, which hand a path on as a web address and so may open
+ * it in the browser.
  * <pre>{@code
  * SystemFiles files = new SystemFiles(getHostServices()::showDocument);
  * files.showInFolder(path).whenComplete((done, failure) -> {
@@ -34,23 +37,27 @@ import java.util.function.Consumer;
  * <p>The command depends on the system:
  * <ul>
  *   <li><b>Windows:</b> <i>Show in folder</i> runs Explorer with {@code /select} and the file, <i>Open</i> hands the
- *       file to Explorer, which starts it through its association, as a double click does. Explorer ends with a
- *       non-zero exit code also when it worked, so its exit code is no failure; only Explorer that cannot be started
- *       is.</li>
+ *       file to Explorer, which starts it through its association, as a double click does, or shows the folder.
+ *       Explorer starts by its full path, {@code explorer.exe} in the Windows folder that the variable
+ *       {@code SystemRoot} names, or in {@code C:\Windows} when it names no absolute path, never through the
+ *       program search, which looks into the current folder before the Windows folder, so that an
+ *       {@code explorer.exe} lying in the current folder never runs. Explorer ends with a non-zero exit code also
+ *       when it worked, so its exit code is no failure; only Explorer that cannot be started is.</li>
  *   <li><b>Linux:</b> <i>Show in folder</i> asks the file manager over the session's D-Bus, the interface
  *       {@code org.freedesktop.FileManager1} and its method {@code ShowItems}, which the file managers of GNOME, KDE,
  *       Xfce and others offer, through {@code dbus-send}, a part of D-Bus itself; when the call fails or
  *       {@code dbus-send} is missing, it opens the file's folder with {@code xdg-open}. <i>Open</i> runs
- *       {@code xdg-open} on the file. A non-zero exit code of {@code xdg-open} is a failure; one still running after
- *       {@value #WAIT_SECONDS} seconds counts as started, as {@code xdg-open} may wait for the program it
- *       started.</li>
+ *       {@code xdg-open} on the file or the folder. A non-zero exit code of {@code xdg-open} is a failure; one still
+ *       running after {@value #WAIT_SECONDS} seconds counts as started, as {@code xdg-open} may wait for the program
+ *       it started.</li>
  *   <li><b>Any other system:</b> the file's URI, or its folder's for <i>Show in folder</i>, goes to the host services,
  *       on the calling thread, as the application handed it on before.</li>
  * </ul>
  *
  * <p>Each argument goes to the program as one argument, never through a shell, and every path is made absolute
  * first, so a file's name never becomes an option or a second argument: a space, a comma, a quote or an umlaut stays
- * part of the name. On Windows and Linux a file that is not there fails at once with a {@link NoSuchFileException}.
+ * part of the name. On Windows and Linux a file or folder that is not there fails at once with a
+ * {@link NoSuchFileException}.
  *
  * <p>Both methods return at once and start the programs on a background thread, never on the JavaFX Application
  * Thread; the stage they return completes on that thread, so hand a failure back to the JavaFX Application Thread to
@@ -61,16 +68,25 @@ import java.util.function.Consumer;
  */
 public final class SystemFiles {
 
-    /** How long a command may run before it counts as started, in seconds. */
+    /**
+     * How long a command may run before it counts as started, in seconds.
+     *
+     * @since 1.1.0-RC3
+     */
     public static final int WAIT_SECONDS = 10;
 
     /** How long {@code dbus-send} waits for the file manager's answer, in milliseconds. */
     private static final int REPLY_TIMEOUT_MILLIS = 5000;
+    /** The Windows folder of a standard installation, for an environment that names none. */
+    private static final String WINDOWS_FOLDER = "C:\\Windows";
+    /** An absolute Windows path: a drive letter, a colon and a backslash or a slash. */
+    private static final Pattern ABSOLUTE_WINDOWS_PATH = Pattern.compile("[A-Za-z]:[\\\\/].*");
 
     private final OperatingSystem system;
     private final Starter starter;
     private final Executor executor;
     private final Consumer<String> showDocument;
+    private final String explorer;
 
     /**
      * Makes the helper for the system the program runs on, starting real processes on background threads.
@@ -96,16 +112,23 @@ public final class SystemFiles {
      * @since 1.1.0-RC3
      */
     public SystemFiles(OperatingSystem system, Starter starter, Executor executor, Consumer<String> showDocument) {
+        this(system, starter, executor, showDocument, System::getenv);
+    }
+
+    /** Makes the helper with the environment's variables given, as a test gives the Windows folder. */
+    SystemFiles(OperatingSystem system, Starter starter, Executor executor, Consumer<String> showDocument,
+                Function<String, String> environment) {
         this.system = Objects.requireNonNull(system, "system");
         this.starter = Objects.requireNonNull(starter, "starter");
         this.executor = Objects.requireNonNull(executor, "executor");
         this.showDocument = Objects.requireNonNull(showDocument, "showDocument");
+        this.explorer = explorerIn(Objects.requireNonNull(environment, "environment").apply("SystemRoot"));
     }
 
     /**
-     * Opens a file with the program the system assigns to its type.
+     * Opens a file with the program the system assigns to its type, or shows a folder in the system's file manager.
      *
-     * @param file the file
+     * @param file the file or the folder
      * @return a stage that completes once the program started, or fails with the reason, such as an
      *         {@link IOException} for a command that could not be started or failed
      * @throws NullPointerException if the file is null
@@ -114,7 +137,7 @@ public final class SystemFiles {
     public CompletionStage<Void> open(Path file) {
         Path absolute = absolute(file);
         return switch (system) {
-            case WINDOWS -> start(absolute, () -> explorer(List.of("explorer.exe", quoted(absolute))));
+            case WINDOWS -> start(absolute, () -> explorer(List.of(explorer, quoted(absolute))));
             case LINUX -> start(absolute, () -> xdgOpen(absolute));
             case OTHER -> hostServices(absolute.toUri().toString());
         };
@@ -133,7 +156,7 @@ public final class SystemFiles {
         Path absolute = absolute(file);
         Path folder = absolute.getParent() == null ? absolute : absolute.getParent();
         return switch (system) {
-            case WINDOWS -> start(absolute, () -> explorer(List.of("explorer.exe", "/select,", quoted(absolute))));
+            case WINDOWS -> start(absolute, () -> explorer(List.of(explorer, "/select,", quoted(absolute))));
             case LINUX -> start(absolute, () -> {
                 if (!showItems(absolute)) {
                     xdgOpen(folder);
@@ -156,6 +179,20 @@ public final class SystemFiles {
      */
     private static String quoted(Path path) {
         return "\"" + path + "\"";
+    }
+
+    /**
+     * Explorer by its full path in the Windows folder that {@code SystemRoot} names, which Windows sets for every
+     * program, or in {@code C:\Windows} when it names no absolute path. The program search, which a bare
+     * {@code explorer.exe} would go through, looks into Java's own folder and the current folder before the Windows
+     * folder, so that an {@code explorer.exe} lying in the folder the application runs in would start.
+     */
+    private static String explorerIn(String systemRoot) {
+        String folder = systemRoot == null ? "" : systemRoot.strip();
+        if (!ABSOLUTE_WINDOWS_PATH.matcher(folder).matches()) {
+            folder = WINDOWS_FOLDER;
+        }
+        return folder.replaceFirst("[\\\\/]+$", "") + "\\explorer.exe";
     }
 
     /** Runs Explorer: only a start that fails is a failure, as its exit code is not 0 also when it worked. */

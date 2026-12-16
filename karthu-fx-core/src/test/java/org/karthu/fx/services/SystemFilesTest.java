@@ -13,6 +13,7 @@ import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Deque;
 import java.util.List;
+import java.util.Map;
 import java.util.OptionalInt;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionException;
@@ -28,15 +29,20 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * The commands the system files helper starts, through a starter that records them and answers as the test says, so
- * that nothing opens: Explorer with {@code /select} and the file's association on Windows, the file manager over
- * D-Bus with {@code xdg-open} on the folder as the fallback and {@code xdg-open} for a file on Linux, the host services
- * elsewhere; paths with spaces, commas and umlauts; a failure that reaches the caller, Explorer's exit code that does
- * not; and the work done off the caller's thread.
+ * that nothing opens: Explorer from the Windows folder with {@code /select} and the file's association on Windows,
+ * the file manager over D-Bus with {@code xdg-open} on the folder as the fallback and {@code xdg-open} for a file on
+ * Linux, the host services elsewhere; a folder opened as a file is; paths with spaces, commas and umlauts; a failure
+ * that reaches the caller, Explorer's exit code that does not; and the work done off the caller's thread.
  */
 class SystemFilesTest {
 
     /** A name with a space, a comma and an umlaut, each of which a command line or a URI could break on. */
     private static final String AWKWARD_NAME = "Plan, März final.pdf";
+
+    /** The Windows folder the tests' environment names, in capitals as Windows often reports it. */
+    private static final Map<String, String> ENVIRONMENT = Map.of("SystemRoot", "C:\\WINDOWS");
+    /** Explorer in that folder. */
+    private static final String EXPLORER = "C:\\WINDOWS\\explorer.exe";
 
     @TempDir
     Path folder;
@@ -52,7 +58,7 @@ class SystemFilesTest {
 
         done(files(OperatingSystem.WINDOWS, starter).showInFolder(file));
 
-        assertEquals(List.of(List.of("explorer.exe", "/select,", "\"" + file + "\"")), starter.commands);
+        assertEquals(List.of(List.of(EXPLORER, "/select,", "\"" + file + "\"")), starter.commands);
     }
 
     @Test
@@ -64,7 +70,48 @@ class SystemFilesTest {
 
         done(files(OperatingSystem.WINDOWS, starter).open(file));
 
-        assertEquals(List.of(List.of("explorer.exe", "\"" + file + "\"")), starter.commands);
+        assertEquals(List.of(List.of(EXPLORER, "\"" + file + "\"")), starter.commands);
+    }
+
+    @Test
+    @DisplayName("Windows: Open on a folder hands it to Explorer, which shows it, as Show in folder shows a file")
+    void windowsOpenShowsAFolder() throws Exception {
+        Path inner = Files.createDirectory(folder.resolve("Plan, März"));
+        Recorder starter = new Recorder();
+
+        done(files(OperatingSystem.WINDOWS, starter).open(inner));
+
+        assertEquals(List.of(List.of(EXPLORER, "\"" + inner + "\"")), starter.commands);
+    }
+
+    @Test
+    @DisplayName("Windows: Explorer starts by its full path in the Windows folder that SystemRoot names, so that an"
+            + " explorer.exe in the current folder, which the program search looks into first, never runs")
+    void windowsExplorerFromTheWindowsFolder() throws Exception {
+        Path file = file("Plan.pdf");
+        Recorder starter = new Recorder();
+        SystemFiles files = files(OperatingSystem.WINDOWS, starter, Map.of("SystemRoot", "D:\\WinNT\\"));
+
+        done(files.open(file));
+        done(files.showInFolder(file));
+
+        assertEquals(List.of("D:\\WinNT\\explorer.exe", "D:\\WinNT\\explorer.exe"),
+                starter.commands.stream().map(List::getFirst).toList());
+    }
+
+    @Test
+    @DisplayName("Windows: without SystemRoot, or with one that is blank or not absolute, Explorer starts from"
+            + " C:\\Windows, never through the program search")
+    void windowsExplorerWithoutSystemRoot() throws Exception {
+        Path file = file("Plan.pdf");
+        for (Map<String, String> environment : List.of(Map.<String, String>of(), Map.of("SystemRoot", " "),
+                Map.of("SystemRoot", "Windows"), Map.of("SystemRoot", "\\Windows"))) {
+            Recorder starter = new Recorder();
+
+            done(files(OperatingSystem.WINDOWS, starter, environment).showInFolder(file));
+
+            assertEquals("C:\\Windows\\explorer.exe", starter.commands.getFirst().getFirst(), environment.toString());
+        }
     }
 
     @Test
@@ -155,6 +202,17 @@ class SystemFilesTest {
         done(files(OperatingSystem.LINUX, starter).open(file));
 
         assertEquals(List.of(List.of("xdg-open", file.toString())), starter.commands);
+    }
+
+    @Test
+    @DisplayName("Linux: Open on a folder runs xdg-open on it, which opens the folder in the file manager")
+    void linuxOpenOpensAFolder() throws Exception {
+        Path inner = Files.createDirectory(folder.resolve("Plan, März"));
+        Recorder starter = new Recorder();
+
+        done(files(OperatingSystem.LINUX, starter).open(inner));
+
+        assertEquals(List.of(List.of("xdg-open", inner.toString())), starter.commands);
     }
 
     @Test
@@ -288,9 +346,15 @@ class SystemFilesTest {
 
     /** The helper for the system, with the starter, running its work at once on the caller's thread. */
     private static SystemFiles files(OperatingSystem system, SystemFiles.Starter starter) {
+        return files(system, starter, ENVIRONMENT);
+    }
+
+    /** The helper for the system, with the starter and the environment's variables. */
+    private static SystemFiles files(OperatingSystem system, SystemFiles.Starter starter,
+                                     Map<String, String> environment) {
         return new SystemFiles(system, starter, Runnable::run, uri -> {
             throw new AssertionError("the host services were asked for " + uri);
-        });
+        }, environment::get);
     }
 
     /** A file of the name in the test's folder. */
