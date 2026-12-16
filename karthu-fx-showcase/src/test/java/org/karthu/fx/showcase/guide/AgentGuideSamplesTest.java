@@ -786,6 +786,7 @@ class AgentGuideSamplesTest {
             ChatPerson lena = new ChatPerson("lena", "Lena", "Lena Brandt");
             ChatPerson anna = new ChatPerson("anna", "Anna", "Anna Keller");
             anna.setOnline(true);
+            anna.setColor(Color.web("#F2C94C"));
             ChatRoom withAnna = new ChatRoom("room-17", ChatRoomKind.DIRECT, "Anna");
             withAnna.getMembers().addAll(lena, anna);
             ChatMessage plan = new ChatMessage(41, anna, Instant.parse("2026-12-08T09:15:00Z"),

@@ -237,7 +237,9 @@ comments and red of directives (4.1:1), 8.6:1 or more in light but for its red (
 ### Chat
 A person's avatar in the chat is a circle in one of eight colours, chosen by the person's id, with
 the initials in white. The colours are the same in both schemes, so that a person keeps their colour
-when the scheme changes.
+when the scheme changes. A person who chose her own colour (`ChatPerson.color`) gets her circle in
+that colour, in both schemes, with the initials in black on a light colour and in white on a dark
+one, whichever has the higher contrast by the colour's relative luminance.
 
 | Token | Use | Dark | Light | Design | Contrast in light |
 |---|---|---|---|---|---|
@@ -250,6 +252,8 @@ when the scheme changes.
 | `-fx-chat-avatar-7-color` | the circle of an avatar of colour 7, a teal | `#1F6F72` | `#1F6F72` | — | white initials on it 5.9:1 |
 | `-fx-chat-avatar-8-color` | the circle of an avatar of colour 8, a brick red | `#A33A3A` | `#A33A3A` | — | white initials on it 6.5:1 |
 | `-fx-chat-avatar-text-color` | the initials on an avatar's circle | `#FFFFFF` | `#FFFFFF` | — | 5.0:1 or more on every avatar colour |
+| `-fx-chat-avatar-on-light-text-color` | the initials on a light colour a person chose | `#000000` | `#000000` | — | 4.5:1 or more on every light colour |
+| `-fx-chat-avatar-on-dark-text-color` | the initials on a dark colour a person chose | `#FFFFFF` | `#FFFFFF` | — | 4.5:1 or more on every dark colour |
 
 ### JavaFX's own tokens
 Tokens of JavaFX's default stylesheet, which its own rules read where the theme does not style a
@@ -824,7 +828,9 @@ a group's is the group symbol on the accent's tint. A presence dot is filled in 
 while its person is online and a hollow ring while not. Rules in `base.css` under *Chat list* and
 *Chat view*. The avatars' colours are tokens of their own (section 2, *Chat*):
 `-fx-chat-avatar-1-color` to `-fx-chat-avatar-8-color` (the circles) and
-`-fx-chat-avatar-text-color` (the initials), the same in both schemes. Every other colour is a
+`-fx-chat-avatar-text-color` (the initials), the same in both schemes; a colour the person chose
+fills her circle instead, with the initials in `-fx-chat-avatar-on-light-text-color` or
+`-fx-chat-avatar-on-dark-text-color`. Every other colour is a
 theme token: `-fx-surface-color` (the view, the input, the tab *Files*, the drop frame, the ring
 of the list's presence dots), `-fx-raised-color` (the header, the search bar, others' bubbles,
 the ring of the header's presence dots), `-fx-row-divider-color` (the lines below the header and
@@ -880,8 +886,9 @@ Avatars and presence dots, in both components; their sizes are set in code:
 |---|---|---|
 | `chat-avatar` | an avatar, a `StackPane` of the circle, the initials and the group symbol: 28px in a list's row, 32px in `chat-me` and on a card, 36px in the header | no look of its own |
 | `chat-avatar-1` … `chat-avatar-8` | on a person's avatar, the colour chosen by the person's id | the circle in `-fx-chat-avatar-1-color` … `-fx-chat-avatar-8-color` |
+| `chat-avatar-chosen` | on a person's avatar in a colour the person chose, in place of `chat-avatar-1` … `chat-avatar-8`; `:light` while that colour is light | the circle in the chosen colour, set inline; the initials `-fx-chat-avatar-on-dark-text-color`, `-fx-chat-avatar-on-light-text-color` while `:light` |
 | `chat-avatar-group` | on a group's avatar | the circle in `-fx-accent-tint-color`, the symbol 16px in `-fx-accent-color`, 14px in the list |
-| `chat-avatar-circle` | the circle, a `Circle` | filled by the avatar's colour class |
+| `chat-avatar-circle` | the circle, a `Circle` | filled by the avatar's colour class, or inline in a chosen colour |
 | `chat-initials` | the initials of the display name, a `Label` | bold `-fx-chat-avatar-text-color`: 11px in the list's rows, 12px in `chat-me` and in the view |
 | `chat-avatar-icon` | the group symbol, Bootstrap `PEOPLE_FILL`, shown on a group's avatar only | see `chat-avatar-group` |
 | `chat-presence` | a presence dot, a `Region`: 10px on the list's avatars, 12px on the header's, 8px before a member's name in the header | radius 20; on an avatar a hollow `-fx-text-secondary-color` ring inside a 2px ring of what it lies on, `-fx-surface-color` in the list, `-fx-raised-color` in the header; before a member's name a 1.5px hollow ring alone |

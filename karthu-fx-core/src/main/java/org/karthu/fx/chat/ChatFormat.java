@@ -2,6 +2,7 @@ package org.karthu.fx.chat;
 
 import javafx.beans.Observable;
 import javafx.beans.value.ObservableValue;
+import javafx.scene.paint.Color;
 
 import java.math.RoundingMode;
 import java.text.NumberFormat;
@@ -155,6 +156,32 @@ final class ChatFormat {
      */
     static int avatarColour(String id) {
         return Math.floorMod(id.hashCode(), AVATAR_COLOURS) + 1;
+    }
+
+    /** A colour as the web writes it, {@code #RRGGBB}, without its opacity. */
+    static String webColour(Color colour) {
+        return String.format("#%02X%02X%02X", channel(colour.getRed()), channel(colour.getGreen()),
+                channel(colour.getBlue()));
+    }
+
+    private static int channel(double value) {
+        return (int) Math.round(value * 255);
+    }
+
+    /**
+     * Whether a colour is light: black text has a higher contrast on it than white text, by its relative luminance as
+     * the WCAG define it, which is the case above a luminance of about 0.18.
+     */
+    static boolean isLight(Color colour) {
+        double luminance = 0.2126 * linear(colour.getRed()) + 0.7152 * linear(colour.getGreen())
+                + 0.0722 * linear(colour.getBlue());
+        // The contrast with black, (L + 0.05) / 0.05, against the contrast with white, 1.05 / (L + 0.05).
+        return (luminance + 0.05) * (luminance + 0.05) > 1.05 * 0.05;
+    }
+
+    /** An sRGB channel's share of the light, as the relative luminance counts it. */
+    private static double linear(double channel) {
+        return channel <= 0.04045 ? channel / 12.92 : Math.pow((channel + 0.055) / 1.055, 2.4);
     }
 
     /** Whether a Markdown text holds a fenced code block. */

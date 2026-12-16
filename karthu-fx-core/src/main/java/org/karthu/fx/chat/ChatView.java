@@ -62,8 +62,9 @@ import java.util.function.Function;
  * <p><b>The cards</b> lie in a virtual list: only the cards in sight exist, and they are reused for other messages as
  * the reader scrolls, so a room of thousands of messages opens and scrolls as fast as a short one. Others' cards sit on
  * the left, the reader's own on the right: a message is the reader's when its author has the
- * {@linkplain ChatModel#meProperty() reader's} id. A card shows the author's avatar, the initials in a circle of one of
- * eight colours chosen by the person's id; the display name, with the full name, when the person has one, and the
+ * {@linkplain ChatModel#meProperty() reader's} id. A card shows the author's avatar, the initials in a circle of the
+ * person's {@linkplain ChatPerson#colorProperty() chosen colour} or else of one of eight colours chosen by the person's
+ * id; the display name, with the full name, when the person has one, and the
  * person name (the id) in its tooltip; the time, with the date for a message of another day; and the text, rendered as
  * Markdown and as high as the whole text, never collapsed, a single line break shown as a line break, as the reader
  * typed it. Its bubble is as wide as the text needs, at most 72&nbsp;% of the view's width, and 94&nbsp;% for a message
@@ -413,9 +414,10 @@ import java.util.function.Function;
  *       and the buttons {@code chat-persons-cancel} and {@code chat-persons-ok}; the dialogs of the other actions that
  *       ask are {@link org.karthu.fx.dialog.CustomDialog}s, the confirming button of a destructive
  *       {@link ChatAction.Confirm} also {@code danger-button};</li>
- *   <li>{@code chat-avatar} an avatar, with {@code chat-avatar-1} to {@code chat-avatar-8} for a person's colour or
- *       {@code chat-avatar-group} for a group, holding {@code chat-avatar-circle}, {@code chat-initials} and
- *       {@code chat-avatar-icon}, the group symbol;</li>
+ *   <li>{@code chat-avatar} an avatar, with {@code chat-avatar-1} to {@code chat-avatar-8} for a person's automatic
+ *       colour, {@code chat-avatar-chosen} for a colour the person chose, which fills the circle through its inline
+ *       style, with {@code :light} while that colour is light, or {@code chat-avatar-group} for a group, holding
+ *       {@code chat-avatar-circle}, {@code chat-initials} and {@code chat-avatar-icon}, the group symbol;</li>
  *   <li>{@code chat-notice} the notice of the connection, a label with the icon {@code chat-notice-icon};</li>
  *   <li>{@code chat-room-notice} the open room's notice in the input's place, holding the label
  *       {@code chat-room-notice-text} and the row {@code chat-room-notice-actions} of the buttons, each a
@@ -436,7 +438,9 @@ import java.util.function.Function;
  *       sources' entries, each a {@code chat-attach-source}.</li>
  * </ul>
  * The avatars' colours are the theme's tokens {@code -fx-chat-avatar-1-color} to {@code -fx-chat-avatar-8-color} and
- * {@code -fx-chat-avatar-text-color} for the initials.
+ * {@code -fx-chat-avatar-text-color} for the initials; on a chosen colour the initials are
+ * {@code -fx-chat-avatar-on-light-text-color}, black, while it is light, and {@code -fx-chat-avatar-on-dark-text-color},
+ * white, while it is dark.
  *
  * @since 1.1.0-RC3
  */

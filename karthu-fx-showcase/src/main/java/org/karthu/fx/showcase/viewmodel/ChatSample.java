@@ -1,5 +1,6 @@
 package org.karthu.fx.showcase.viewmodel;
 
+import javafx.scene.paint.Color;
 import org.karthu.fx.chat.ChatContent;
 import org.karthu.fx.chat.ChatFile;
 import org.karthu.fx.chat.ChatLayout;
@@ -23,8 +24,9 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * The sample the chat page's simulated host starts with: the reader Lena and six others, their conversations with
- * their messages, files and folders, as a backend would deliver them. Everything is made up and held in memory; the
+ * The sample the chat page's simulated host starts with: the reader Lena and six others, two of whom chose the colour
+ * of their circle, a light and a dark one, their conversations with their messages, files and folders, as a backend
+ * would deliver them. Everything is made up and held in memory; the
  * times lie before the host's start.
  * <p>
  * Each room holds its newest messages as the loaded part; of the long room <i>Release 1.1</i> only the newest forty
@@ -46,13 +48,15 @@ final class ChatSample {
 
     private final ZonedDateTime start;
 
-    final ChatPerson lena = person("lena", "Lena", "Lena Brandt", true);
-    final ChatPerson anna = person("anna", "Anna", "Anna Keller", true);
-    final ChatPerson ben = person("ben", "Ben", "Ben Okafor", true);
-    final ChatPerson carl = person("carl", "Carl", "Carl Meyer", false);
-    final ChatPerson dora = person("dora", "Dora", "Dora Lindqvist", true);
-    final ChatPerson emil = person("emil", "Emil", "Emil Novak", false);
-    final ChatPerson frida = person("frida", "Frida", "Frida Hansen-Okafor", false);
+    final ChatPerson lena = person("lena", "Lena", "Lena Brandt", true, null);
+    /** Anna chose a light colour for her circle, which turns her initials black. */
+    final ChatPerson anna = person("anna", "Anna", "Anna Keller", true, Color.web("#F2C94C"));
+    final ChatPerson ben = person("ben", "Ben", "Ben Okafor", true, null);
+    final ChatPerson carl = person("carl", "Carl", "Carl Meyer", false, null);
+    /** Dora chose a dark colour for her circle, on which her initials stay white. */
+    final ChatPerson dora = person("dora", "Dora", "Dora Lindqvist", true, Color.web("#14365D"));
+    final ChatPerson emil = person("emil", "Emil", "Emil Novak", false, null);
+    final ChatPerson frida = person("frida", "Frida", "Frida Hansen-Okafor", false, null);
 
     private final List<ChatRoom> rooms = new ArrayList<>();
     /** The room the reader is invited to, and the room the reader was removed from. */
@@ -556,9 +560,11 @@ final class ChatSample {
         return markdown == null ? null : new ChatContent.Text(markdown);
     }
 
-    private static ChatPerson person(String id, String displayName, String fullName, boolean online) {
+    /** A person, online or not, with the colour she chose for her circle, null for the automatic colour. */
+    private static ChatPerson person(String id, String displayName, String fullName, boolean online, Color colour) {
         ChatPerson person = new ChatPerson(id, displayName, fullName);
         person.setOnline(online);
+        person.setColor(colour);
         return person;
     }
 

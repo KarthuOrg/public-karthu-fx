@@ -180,7 +180,8 @@ import java.util.function.Function;
  *       {@code chat-persons-dialog}, holding the labels {@code chat-persons-label}, the name field
  *       {@code chat-persons-name}, the persons {@code chat-persons-list} in {@code chat-persons-scroll}, each a check
  *       box {@code chat-persons-choice}, and the buttons {@code chat-persons-cancel} and {@code chat-persons-ok};</li>
- *   <li>{@code chat-avatar} an avatar, with {@code chat-avatar-1} to {@code chat-avatar-8} for a person's colour or
+ *   <li>{@code chat-avatar} an avatar, with {@code chat-avatar-1} to {@code chat-avatar-8} for a person's automatic
+ *       colour, {@code chat-avatar-chosen} for a colour the person chose, with {@code :light} while it is light, or
  *       {@code chat-avatar-group} for a group, holding {@code chat-avatar-circle}, {@code chat-initials} and
  *       {@code chat-avatar-icon}, as in the {@link ChatView};</li>
  *   <li>{@code chat-presence} a presence dot, {@code :online} while its person is online;</li>

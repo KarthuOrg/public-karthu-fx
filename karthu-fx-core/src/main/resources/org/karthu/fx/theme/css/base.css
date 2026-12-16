@@ -4957,6 +4957,27 @@ Text {
     -fx-icon-size: 16;
 }
 
+/* A person's chosen colour fills the circle through its inline style. The
+ * initials on it are white, or black while the colour is light (:light),
+ * by its relative luminance; the same in both schemes. In the list the
+ * label's text fill, in the view its text's fill, as for the automatic
+ * colours above. */
+.chat-avatar-chosen > .chat-initials {
+    -fx-text-fill: -fx-chat-avatar-on-dark-text-color;
+}
+
+.chat-avatar-chosen > .chat-initials .text {
+    -fx-fill: -fx-chat-avatar-on-dark-text-color;
+}
+
+.chat-avatar-chosen:light > .chat-initials {
+    -fx-text-fill: -fx-chat-avatar-on-light-text-color;
+}
+
+.chat-avatar-chosen:light > .chat-initials .text {
+    -fx-fill: -fx-chat-avatar-on-light-text-color;
+}
+
 /* --- The input -------------------------------------------------------- */
 /* Under the list on the surface: the text area, or the secret's fields,
  * the line under it (Sending ..., or why a text was not sent in the

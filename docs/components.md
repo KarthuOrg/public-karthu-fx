@@ -931,13 +931,17 @@ dependency.
   search fields' *Clear* and counter are there too. Colours come from the theme's tokens, in both schemes; the
   avatars' eight colours and the initials' white are tokens of their own (`-fx-chat-avatar-1-color`
   to `-fx-chat-avatar-8-color`, `-fx-chat-avatar-text-color`), the same in both schemes, so that a
-  person keeps their colour. The style classes (`chat-list`, `chat-view` and their parts) are listed
+  person keeps their colour. A person's `color`, the colour she chose, fills every circle of hers in
+  its place, in both schemes, with black initials on a light colour and white ones on a dark colour
+  (`-fx-chat-avatar-on-light-text-color`, `-fx-chat-avatar-on-dark-text-color`); null keeps the
+  automatic colour. The style classes (`chat-list`, `chat-view` and their parts) are listed
   in [`STYLEGUIDE.md`](../STYLEGUIDE.md) (*Chat list and chat view*).
 - **In the showcase.** The *Chat* page in the *Components* group: an example window with the chat
   list in a side bar tab, whose badge sums the unread counts, and the chat view beside it, open on
   *Release 1.1*, a long conversation with code and files whose older messages load as the reader
-  scrolls up; Carl's conversation holds a secret with a label and one of several lines without. A
-  simulated host stands for the application and its backend: it sets every handler, `onSendSecret`
+  scrolls up; Carl's conversation holds a secret with a label and one of several lines without.
+  Anna and Dora chose the colours of their circles, a light yellow with black initials and a dark
+  blue with white ones; the others keep the automatic colours. A simulated host stands for the application and its backend: it sets every handler, `onSendSecret`
   included, so the input offers *Secret* and a sent secret arrives as the reader's, answers after
   simulated delays, moves files on a simulated clock without reading or writing a byte, and logs
   what an application would do, opening a file or a link included, which it does not run. Its

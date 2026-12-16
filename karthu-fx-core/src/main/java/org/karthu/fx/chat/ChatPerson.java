@@ -1,9 +1,12 @@
 package org.karthu.fx.chat;
 
 import javafx.beans.property.BooleanProperty;
+import javafx.beans.property.ObjectProperty;
 import javafx.beans.property.SimpleBooleanProperty;
+import javafx.beans.property.SimpleObjectProperty;
 import javafx.beans.property.SimpleStringProperty;
 import javafx.beans.property.StringProperty;
+import javafx.scene.paint.Color;
 
 import java.util.Objects;
 
@@ -17,7 +20,8 @@ import java.util.Objects;
  * the chat shows on cards and in headers, a {@linkplain #fullNameProperty() full name}, shown with the id in the
  * tooltip of the display name so that two people with similar display names stay apart, and whether the person is
  * {@linkplain #onlineProperty() online}. The components show a person as an avatar: the initials of the display name in
- * a circle whose colour they derive from the id, so that a person keeps their colour everywhere and in every session.
+ * a circle of the person's {@linkplain #colorProperty() chosen colour}, or, without one, of a colour they derive from
+ * the id, so that a person keeps their colour everywhere and in every session.
  *
  * <p>Like every model object of the chat, a person is changed by the host on the JavaFX Application Thread only.
  *
@@ -29,6 +33,7 @@ public class ChatPerson {
     private final StringProperty displayName = new SimpleStringProperty(this, "displayName");
     private final StringProperty fullName = new SimpleStringProperty(this, "fullName");
     private final BooleanProperty online = new SimpleBooleanProperty(this, "online", false);
+    private final ObjectProperty<Color> color = new SimpleObjectProperty<>(this, "color");
 
     /**
      * Creates a person who is offline.
@@ -153,6 +158,41 @@ public class ChatPerson {
      */
     public final void setOnline(boolean online) {
         this.online.set(online);
+    }
+
+    /**
+     * The colour the person chose for her circle, null by default for the automatic colour, one of the theme's avatar
+     * colours that the components derive from the id. A chosen colour fills every circle of the person, in the list's
+     * rows, beside her messages, in a conversation's header and in the reader's bar, the same in the light and the dark
+     * appearance; it shows opaque, without its opacity. The initials on it are black on a light colour and white on a
+     * dark one, whichever reads better by the colour's relative luminance. A change, or null for the automatic colour
+     * again, shows at once in every circle of the person.
+     *
+     * @return the colour property
+     * @since 1.1.0-RC3
+     */
+    public final ObjectProperty<Color> colorProperty() {
+        return color;
+    }
+
+    /**
+     * Returns the colour the person chose for her circle.
+     *
+     * @return the colour, null for the automatic colour
+     * @since 1.1.0-RC3
+     */
+    public final Color getColor() {
+        return color.get();
+    }
+
+    /**
+     * Sets the colour the person chose for her circle.
+     *
+     * @param color the colour, null for the automatic colour
+     * @since 1.1.0-RC3
+     */
+    public final void setColor(Color color) {
+        this.color.set(color);
     }
 
     /**

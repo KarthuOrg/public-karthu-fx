@@ -856,6 +856,7 @@ ChatModel model = new ChatModel();
 ChatPerson lena = new ChatPerson("lena", "Lena", "Lena Brandt");
 ChatPerson anna = new ChatPerson("anna", "Anna", "Anna Keller");
 anna.setOnline(true);
+anna.setColor(Color.web("#F2C94C"));
 ChatRoom withAnna = new ChatRoom("room-17", ChatRoomKind.DIRECT, "Anna");
 withAnna.getMembers().addAll(lena, anna);
 ChatMessage plan = new ChatMessage(41, anna, Instant.parse("2026-12-08T09:15:00Z"),
@@ -947,11 +948,15 @@ Command lockCommand = registry.addCommand(registry.addGroup("window", "Window"),
   the room's `messages` and its file into `files`, a message whose author or file it learns only
   later replaced at its index (`set`), which keeps *New messages* above it, a room's `unreadCount`
   (the messages by others that were not deleted) while the room is not open, a file's transfer and
-  `savedTo`, a message's `deletedAt`, a person's `online`, the model's `connection`, and a file
+  `savedTo`, a message's `deletedAt`, a person's `online` and `color`, the model's `connection`, and a file
   another device uploads into the room's `arrivingFiles`. `storedChatLayout`, `storeChatLayout`,
   `openOnDesktop` and `openLink` stand for the application's own settings and the desktop, and
   `openOwnFilesDialog` for a dialog of the application's own, such as of the files its backend
   keeps already.
+- A person's `color` is the colour she chose for her circle, as the backend reports it, such as
+  Anna's light yellow; leave it null for the automatic colour, which the chat derives from her id.
+  The chat draws her initials black or white on it, whichever reads better, the same in both
+  appearances, so do not pick the initials' colour or a colour per appearance yourself.
 - While the window is in the background, the backend leaves what arrives in the open room unread.
   When the window comes back, the last listener calls `model.readerReturns()` and only then marks
   the room read: the model reads the count first, and the view draws *New messages* above what

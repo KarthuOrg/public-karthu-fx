@@ -216,6 +216,10 @@
     -fx-chat-avatar-7-color: #1F6F72;
     -fx-chat-avatar-8-color: #A33A3A;
     -fx-chat-avatar-text-color: #FFFFFF;
+    /* The initials on a colour a person chose for her circle: black on a light colour, white on a dark one, whichever
+     * has the higher contrast by the colour's relative luminance; the same in both schemes. */
+    -fx-chat-avatar-on-light-text-color: #000000;
+    -fx-chat-avatar-on-dark-text-color: #FFFFFF;
 
     /* Base color for JavaFX default styling: the surface, so that JavaFX derives dark text for the controls the
      * theme does not style. The inner background is the white of fields, the faint focus the focus blue at 22

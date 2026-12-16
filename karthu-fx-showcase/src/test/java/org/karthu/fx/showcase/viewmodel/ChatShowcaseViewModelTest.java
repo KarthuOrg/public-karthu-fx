@@ -56,14 +56,20 @@ class ChatShowcaseViewModelTest {
     private static final Instant START = Instant.parse("2026-12-08T14:00:00Z");
 
     @Test
-    @DisplayName("the sample: the reader Lena, six others, direct conversations, groups and the personal one, a long "
-            + "room with older messages, folders inside folders, and code in several languages")
+    @DisplayName("the sample: the reader Lena, six others, two of them in a colour they chose, direct conversations,"
+            + " groups and the personal one, a long room with older messages, folders inside folders, and code in"
+            + " several languages")
     void sample() {
         ChatShowcaseViewModel host = new ChatShowcaseViewModel(START);
         ChatModel model = host.getModel();
 
         assertEquals("lena", model.getMe().getId());
         assertEquals(List.of("anna", "ben", "carl", "dora", "emil", "frida"), ids(host.getOthers()));
+        assertTrue(host.getOthers().stream().anyMatch(person -> person.getColor() != null
+                && person.getColor().getBrightness() > 0.8), "a person who chose a light colour");
+        assertTrue(host.getOthers().stream().anyMatch(person -> person.getColor() != null
+                && person.getColor().getBrightness() < 0.5), "a person who chose a dark colour");
+        assertTrue(host.getOthers().stream().anyMatch(person -> person.getColor() == null), "an automatic colour");
         assertTrue(count(model, ChatRoomKind.DIRECT) >= 5, "direct conversations");
         assertTrue(count(model, ChatRoomKind.GROUP) >= 3, "groups");
         assertEquals(1, count(model, ChatRoomKind.PERSONAL), "the reader's personal conversation");
