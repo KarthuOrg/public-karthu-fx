@@ -190,9 +190,10 @@
     -fx-chat-avatar-7-color: #1F6F72;
     -fx-chat-avatar-8-color: #A33A3A;
     -fx-chat-avatar-text-color: #FFFFFF;
-    /* The initials on a colour a person chose for her circle: black on a light colour, white on a dark one, whichever
-     * has the higher contrast by the colour's relative luminance; the same in both schemes. */
-    -fx-chat-avatar-on-light-text-color: #000000;
+    /* The initials on a colour a person chose for her circle: a near-black of the theme's blue hue on a light colour,
+     * white on a dark one, whichever has the higher contrast by the colour's relative luminance; the same in both
+     * schemes. The near-black is dark enough that either keeps 4.5:1 where they turn (ChatFormat.isLight). */
+    -fx-chat-avatar-on-light-text-color: #050309;
     -fx-chat-avatar-on-dark-text-color: #FFFFFF;
 
     /* Base color for JavaFX default styling */

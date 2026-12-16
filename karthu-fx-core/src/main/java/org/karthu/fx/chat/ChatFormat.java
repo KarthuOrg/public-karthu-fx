@@ -46,6 +46,11 @@ final class ChatFormat {
     private static final int SECONDS_PER_HOUR = 3600;
     /** Below this value of its unit a size shows one decimal. */
     private static final double ONE_DECIMAL_BELOW = 9.95;
+    /**
+     * The relative luminance of the initials' near-black on a light colour, {@code #050309}, the value of the theme's
+     * {@code -fx-chat-avatar-on-light-text-color} in both schemes.
+     */
+    private static final double INITIALS_ON_LIGHT_LUMINANCE = luminance(Color.web("#050309"));
 
     private ChatFormat() {
     }
@@ -170,14 +175,21 @@ final class ChatFormat {
     }
 
     /**
-     * Whether a colour is light: black text has a higher contrast on it than white text, by its relative luminance as
-     * the WCAG define it, which is the case above a luminance of about 0.18.
+     * Whether a colour is light: the initials' near-black, the theme's {@code -fx-chat-avatar-on-light-text-color},
+     * has a higher contrast on it than white, by its relative luminance as the WCAG define it, which is the case above
+     * a luminance of about 0.18. Where the two turn, both have about 4.53:1: the theme uses no pure black, which would
+     * keep 4.58:1, and a near-black much lighter would leave colours near the turn below 4.5:1.
      */
     static boolean isLight(Color colour) {
-        double luminance = 0.2126 * linear(colour.getRed()) + 0.7152 * linear(colour.getGreen())
+        double luminance = luminance(colour);
+        // The contrast with the near-black, (L + 0.05) / (Ln + 0.05), against white's, 1.05 / (L + 0.05).
+        return (luminance + 0.05) * (luminance + 0.05) > 1.05 * (INITIALS_ON_LIGHT_LUMINANCE + 0.05);
+    }
+
+    /** A colour's relative luminance as the WCAG define it, from 0 for black to 1 for white. */
+    private static double luminance(Color colour) {
+        return 0.2126 * linear(colour.getRed()) + 0.7152 * linear(colour.getGreen())
                 + 0.0722 * linear(colour.getBlue());
-        // The contrast with black, (L + 0.05) / 0.05, against the contrast with white, 1.05 / (L + 0.05).
-        return (luminance + 0.05) * (luminance + 0.05) > 1.05 * 0.05;
     }
 
     /** An sRGB channel's share of the light, as the relative luminance counts it. */

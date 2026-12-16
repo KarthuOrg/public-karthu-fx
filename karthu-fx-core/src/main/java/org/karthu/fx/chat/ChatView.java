@@ -444,7 +444,7 @@ import java.util.function.Function;
  * </ul>
  * The avatars' colours are the theme's tokens {@code -fx-chat-avatar-1-color} to {@code -fx-chat-avatar-8-color} and
  * {@code -fx-chat-avatar-text-color} for the initials; on a chosen colour the initials are
- * {@code -fx-chat-avatar-on-light-text-color}, black, while it is light, and
+ * {@code -fx-chat-avatar-on-light-text-color}, a near-black, while it is light, and
  * {@code -fx-chat-avatar-on-dark-text-color}, white, while it is dark.
  *
  * @since 1.1.0-RC3

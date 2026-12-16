@@ -238,8 +238,10 @@ comments and red of directives (4.1:1), 8.6:1 or more in light but for its red (
 A person's avatar in the chat is a circle in one of eight colours, chosen by the person's id, with
 the initials in white. The colours are the same in both schemes, so that a person keeps their colour
 when the scheme changes. A person who chose her own colour (`ChatPerson.color`) gets her circle in
-that colour, in both schemes, with the initials in black on a light colour and in white on a dark
-one, whichever has the higher contrast by the colour's relative luminance.
+that colour, in both schemes, with the initials in a near-black on a light colour and in white on
+a dark one, whichever has the higher contrast by the colour's relative luminance. The near-black
+carries the scheme's blue hue rather than being pure black (§1), and is dark enough that both keep
+4.5:1 or more where they turn, at a luminance of about 0.18.
 
 | Token | Use | Dark | Light | Design | Contrast in light |
 |---|---|---|---|---|---|
@@ -252,7 +254,7 @@ one, whichever has the higher contrast by the colour's relative luminance.
 | `-fx-chat-avatar-7-color` | the circle of an avatar of colour 7, a teal | `#1F6F72` | `#1F6F72` | — | white initials on it 5.9:1 |
 | `-fx-chat-avatar-8-color` | the circle of an avatar of colour 8, a brick red | `#A33A3A` | `#A33A3A` | — | white initials on it 6.5:1 |
 | `-fx-chat-avatar-text-color` | the initials on an avatar's circle | `#FFFFFF` | `#FFFFFF` | — | 5.0:1 or more on every avatar colour |
-| `-fx-chat-avatar-on-light-text-color` | the initials on a light colour a person chose | `#000000` | `#000000` | — | 4.5:1 or more on every light colour |
+| `-fx-chat-avatar-on-light-text-color` | the initials on a light colour a person chose, a near-black of the blue hue | `#050309` | `#050309` | — | 4.5:1 or more on every light colour |
 | `-fx-chat-avatar-on-dark-text-color` | the initials on a dark colour a person chose | `#FFFFFF` | `#FFFFFF` | — | 4.5:1 or more on every dark colour |
 
 ### JavaFX's own tokens

@@ -30,9 +30,10 @@ import static org.karthu.fx.chat.ChatTestHost.relayOut;
 /**
  * A person's own colour on her circle, through the public interface of the chat list and the chat view on one model,
  * in themed scenes that are never shown: the circle in the chosen colour on every avatar of the person, the list's
- * rows, the reader's bar, the cards and the header; the initials black on a light colour and white on a dark one; a
- * change or a clearing of the colour redrawing every circle at once; the same colour in both appearances; and the
- * automatic colour of a person without a chosen one.
+ * rows, the reader's bar, the cards and the header; the initials a near-black on a light colour and white on a dark
+ * one, whichever has the higher contrast, 4.5:1 or more on either side of the turn; a change or a clearing of the
+ * colour redrawing every circle at once; the same colour in both appearances; and the automatic colour of a person
+ * without a chosen one.
  */
 @ExtendWith(OnFxThread.class)
 class ChatPersonColorTest {
@@ -41,6 +42,8 @@ class ChatPersonColorTest {
     private static final Color LIGHT = Color.web("#F4D03F");
     /** A dark blue, on which white initials read better than black ones. */
     private static final Color DARK = Color.web("#1B2A4A");
+    /** The initials on a light colour: a near-black of the theme's blue hue, as the theme uses no pure black. */
+    private static final Color NEAR_BLACK = Color.web("#050309");
 
     @BeforeAll
     static void initToolkit() throws InterruptedException {
@@ -73,7 +76,8 @@ class ChatPersonColorTest {
     }
 
     @Test
-    @DisplayName("the initials are black on a light chosen colour and white on a dark one, in the list and in the view")
+    @DisplayName("the initials are a near-black on a light chosen colour and white on a dark one, in the list and in"
+            + " the view")
     void initialsFollowTheBrightness() {
         Scenes scenes = new Scenes(new ChatTestHost());
         scenes.host.anna.setColor(LIGHT);
@@ -81,12 +85,22 @@ class ChatPersonColorTest {
         relayOut(scenes.list);
         relayOut(scenes.view);
 
-        assertEquals(Color.BLACK, initialsFill(scenes.row("Anna")), "Anna's row");
-        assertEquals(Color.BLACK, initialsFill(avatar(card(scenes.view, "Hello Lena"))), "Anna's card");
-        assertEquals(Color.BLACK, initialsFill(avatar(header(scenes.view))), "the header");
+        assertEquals(NEAR_BLACK, initialsFill(scenes.row("Anna")), "Anna's row");
+        assertEquals(NEAR_BLACK, initialsFill(avatar(card(scenes.view, "Hello Lena"))), "Anna's card");
+        assertEquals(NEAR_BLACK, initialsFill(avatar(header(scenes.view))), "the header");
         assertEquals(Color.WHITE, initialsFill(scenes.list.lookup(".chat-me")), "the reader's bar");
         assertEquals(Color.WHITE, initialsFill(avatar(card(scenes.view, "Hi Anna"))), "the reader's card");
         assertEquals(Color.WHITE, initialsFill(scenes.row("Ben")), "Ben's automatic colour");
+    }
+
+    @Test
+    @DisplayName("the initials turn from white to the near-black where the near-black's contrast passes white's, so"
+            + " that either keeps 4.5:1 or more: white on the grey #767676, the near-black on #777777")
+    void initialsTurnWhereTheContrastTurns() {
+        Scenes scenes = new Scenes(new ChatTestHost());
+
+        assertInitialsOn(scenes, Color.web("#767676"), Color.WHITE, NEAR_BLACK);
+        assertInitialsOn(scenes, Color.web("#777777"), NEAR_BLACK, Color.WHITE);
     }
 
     @Test
@@ -106,7 +120,7 @@ class ChatPersonColorTest {
         relayOut(scenes.list);
         relayOut(scenes.view);
         assertEquals(List.of(LIGHT, LIGHT, LIGHT), annasFills(scenes));
-        assertEquals(Color.BLACK, initialsFill(avatar(card(scenes.view, "Hello Lena"))));
+        assertEquals(NEAR_BLACK, initialsFill(avatar(card(scenes.view, "Hello Lena"))));
 
         scenes.host.anna.setColor(null);
         relayOut(scenes.list);
@@ -129,7 +143,7 @@ class ChatPersonColorTest {
                 relayOut(scenes.view);
 
                 assertEquals(List.of(LIGHT, LIGHT, LIGHT), annasFills(scenes), appearance.toString());
-                assertEquals(Color.BLACK, initialsFill(avatar(card(scenes.view, "Hello Lena"))), appearance.toString());
+                assertEquals(NEAR_BLACK, initialsFill(avatar(card(scenes.view, "Hello Lena"))), appearance.toString());
                 assertEquals(Color.WHITE, initialsFill(scenes.list.lookup(".chat-me")), appearance.toString());
             }
         } finally {
@@ -198,6 +212,35 @@ class ChatPersonColorTest {
     /** The colour the initials of the avatar inside a node are drawn in. */
     private static Paint initialsFill(Node parent) {
         return ((Text) parent.lookup(".chat-initials .text")).getFill();
+    }
+
+    /**
+     * Gives Anna the colour and checks that her initials take the expected colour, at 4.5:1 or more and above the
+     * other's contrast.
+     */
+    private static void assertInitialsOn(Scenes scenes, Color colour, Color expected, Color other) {
+        scenes.host.anna.setColor(colour);
+        relayOut(scenes.view);
+
+        assertEquals(expected, initialsFill(avatar(card(scenes.view, "Hello Lena"))), colour.toString());
+        assertTrue(contrast(expected, colour) >= 4.5, colour + ": " + contrast(expected, colour));
+        assertTrue(contrast(expected, colour) > contrast(other, colour), colour + ": " + contrast(other, colour));
+    }
+
+    /** The contrast of two colours as the WCAG define it, from their relative luminance. */
+    private static double contrast(Color a, Color b) {
+        double lighter = Math.max(luminance(a), luminance(b));
+        double darker = Math.min(luminance(a), luminance(b));
+        return (lighter + 0.05) / (darker + 0.05);
+    }
+
+    private static double luminance(Color colour) {
+        return 0.2126 * linear(colour.getRed()) + 0.7152 * linear(colour.getGreen())
+                + 0.0722 * linear(colour.getBlue());
+    }
+
+    private static double linear(double channel) {
+        return channel <= 0.04045 ? channel / 12.92 : Math.pow((channel + 0.055) / 1.055, 2.4);
     }
 
     /** Whether an avatar carries one of the automatic colour classes. */

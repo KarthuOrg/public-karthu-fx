@@ -130,9 +130,9 @@ public class ChatPerson {
      * The colour the person chose for her circle, null by default for the automatic colour, one of the theme's avatar
      * colours that the components derive from the id. A chosen colour fills every circle of the person, in the list's
      * rows, beside her messages, in a conversation's header and in the reader's bar, the same in the light and the dark
-     * appearance; it shows opaque, without its opacity. The initials on it are black on a light colour and white on a
-     * dark one, whichever reads better by the colour's relative luminance. A change, or null for the automatic colour
-     * again, shows at once in every circle of the person.
+     * appearance; it shows opaque, without its opacity. The initials on it are a near-black on a light colour and
+     * white on a dark one, whichever reads better by the colour's relative luminance. A change, or null for the
+     * automatic colour again, shows at once in every circle of the person.
      *
      * @return the colour property
      * @since 1.1.0-RC3
