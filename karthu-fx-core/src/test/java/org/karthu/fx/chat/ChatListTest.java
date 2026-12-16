@@ -535,6 +535,50 @@ class ChatListTest {
     }
 
     @Test
+    @DisplayName("soundsSwitchVisible, true by default, hides the row of All sounds off while false and brings it back;"
+            + " the reader's row stays, and the model's switch keeps working without the row")
+    void soundsSwitchHidden() {
+        ChatTestHost host = new ChatTestHost();
+        host.model.getSounds().setAll(new ChatSound("ping", "Ping", "file:/ping.wav"));
+        ChatList list = laidOut(new ChatList(host.model));
+        Node reader = list.lookup(".chat-me-reader");
+        double withRow = sceneBounds(list.lookup(".chat-me")).getHeight();
+
+        assertTrue(list.isSoundsSwitchVisible(), "shown by default");
+        assertNotNull(soundsSwitch(list));
+
+        list.setSoundsSwitchVisible(false);
+        relayOut(list);
+
+        assertNull(soundsSwitch(list), "the row hidden");
+        assertNull(shownNode(list, ".chat-sounds-off"));
+        assertFalse(list.lookup(".chat-me-sounds").isManaged(), "the row takes no room");
+        assertTrue(sceneBounds(list.lookup(".chat-me")).getHeight() < withRow, "the bar is lower");
+        assertTrue(shown(reader, list), "the reader's row stays");
+        host.model.setSoundsOff(true);
+        assertTrue(host.model.isSoundsOff(), "the model's switch is the application's to show");
+
+        list.soundsSwitchVisibleProperty().set(true);
+        relayOut(list);
+
+        assertNotNull(soundsSwitch(list), "back again");
+        assertTrue(soundsSwitch(list).isSelected(), "showing the model's value");
+    }
+
+    @Test
+    @DisplayName("a list whose sound switch is hidden shows none when the model gets sounds")
+    void hiddenSoundsSwitchStaysHidden() {
+        ChatTestHost host = new ChatTestHost();
+        ChatList list = laidOut(new ChatList(host.model));
+        list.setSoundsSwitchVisible(false);
+
+        host.model.getSounds().setAll(new ChatSound("ping", "Ping", "file:/ping.wav"));
+        relayOut(list);
+
+        assertNull(soundsSwitch(list));
+    }
+
+    @Test
     @DisplayName("the switch for the sounds leaves every chat's own sound as it was")
     void soundsSwitchLeavesTheRooms() {
         ChatTestHost host = new ChatTestHost();

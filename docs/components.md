@@ -662,7 +662,9 @@ dependency.
   reader's avatar with their presence dot, their name and the switch *Show me online*, bound to the
   model's `showMeOnline` both ways and disabled while the connection is not there or the reader is
   not known, and under it the switch *All sounds off*, bound to the model's `soundsOff` both ways,
-  while the model has sounds.
+  while the model has sounds. An application that offers that switch in its settings instead hides
+  the row with `setSoundsSwitchVisible(false)` (from 1.1.0-RC3) and binds its own switch to the
+  model's `soundsOff`.
 - **The sound of an arriving message** (from 1.1.0-RC3). A chat rings when a room's `unreadCount`
   rises, whether a `ChatView` is in a window or not, so that a reader in another tab hears it; a
   room the reader is looking at, whose count the host keeps at 0, stays silent by itself. It rings

@@ -2,6 +2,7 @@ package org.karthu.fx.chat;
 
 import javafx.beans.binding.Bindings;
 import javafx.beans.binding.BooleanBinding;
+import javafx.beans.value.ObservableBooleanValue;
 import javafx.geometry.Pos;
 import javafx.scene.control.Label;
 import javafx.scene.layout.HBox;
@@ -16,7 +17,7 @@ import org.karthu.fx.components.ToggleSwitch;
  * and the switch <i>Show me online</i> with its label, bound to the model's
  * {@linkplain ChatModel#showMeOnlineProperty() switch}, and under it the switch <i>All sounds off</i> with its label,
  * bound to the model's {@linkplain ChatModel#soundsOffProperty() switch}, which is there only while the model has
- * {@linkplain ChatModel#getSounds() sounds}. The switch of the presence is disabled while the connection is not there
+ * {@linkplain ChatModel#getSounds() sounds} and the list lets it show. The switch of the presence is disabled while the connection is not there
  * or the reader is not known; while the reader is not known the avatar and the name do not show. The switch of the
  * sounds belongs to the reader's own computer, so nothing of the connection disables it. The bar follows the reader,
  * their name and presence and the texts through bindings and weak listeners, so the model never holds on to it.
@@ -40,7 +41,13 @@ final class MeBar extends VBox {
     /** Watches the reader's presence. */
     private final Watch presenceWatch = new Watch(this::fill);
 
-    MeBar(ChatModel model) {
+    /**
+     * The reader's bar of a model.
+     *
+     * @param model         the chat's model
+     * @param soundsVisible whether the list lets the row of <i>All sounds off</i> show, while the model has sounds
+     */
+    MeBar(ChatModel model, ObservableBooleanValue soundsVisible) {
         this.model = model;
         ChatTexts texts = model.getTexts();
         getStyleClass().add("chat-me");
@@ -66,16 +73,16 @@ final class MeBar extends VBox {
         HBox reader = new HBox(picture, names, onlineSwitch);
         reader.getStyleClass().add("chat-me-reader");
         reader.setAlignment(Pos.CENTER_LEFT);
-        getChildren().addAll(reader, soundsRow(texts));
+        getChildren().addAll(reader, soundsRow(texts, soundsVisible));
         meWatch.values(model.meProperty());
         rewatch();
     }
 
     /**
      * The switch <i>All sounds off</i> with its label, under the reader's row and there only while the model has
-     * sounds: a reader who hears nothing needs no switch for it.
+     * sounds, since a reader who hears nothing needs no switch for it, and the list lets it show.
      */
-    private HBox soundsRow(ChatTexts texts) {
+    private HBox soundsRow(ChatTexts texts, ObservableBooleanValue visible) {
         Label soundsOff = new Label();
         soundsOff.getStyleClass().add("chat-sounds-off");
         soundsOff.textProperty().bind(texts.allSoundsOffTextProperty());
@@ -88,7 +95,7 @@ final class MeBar extends VBox {
         HBox row = new HBox(soundsOff, soundsSwitch);
         row.getStyleClass().add("chat-me-sounds");
         row.setAlignment(Pos.CENTER_LEFT);
-        row.visibleProperty().bind(Bindings.isEmpty(model.getSounds()).not());
+        row.visibleProperty().bind(Bindings.isEmpty(model.getSounds()).not().and(visible));
         row.managedProperty().bind(row.visibleProperty());
         return row;
     }

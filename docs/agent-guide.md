@@ -213,7 +213,10 @@ Keep these; most mistakes come from breaking one of them.
     list takes the names from the texts as they stand, so build it again after changing them. The
     chat rings when a room's `unreadCount` rises above what the room brought into the model, so a
     room the reader is looking at, whose count the application keeps at 0, stays silent by itself,
-    and so do a model that is not connected and two seconds after a sound.
+    and so do a model that is not connected and two seconds after a sound. The list's switch *All
+    sounds off* writes the model's `soundsOff`; an application that keeps the switch in its
+    settings instead calls `chatList.setSoundsSwitchVisible(false)` and binds its own switch to
+    `soundsOff` both ways, never a second value of its own.
 
 ## 3. Which component for what
 

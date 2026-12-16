@@ -127,6 +127,9 @@ someone who uses the library. The sections follow [Keep a Changelog](https://kee
   placed where they are, so that an application files new rooms of a kind, such as direct
   conversations, into a folder of their own.
 
+- `ChatList.soundsSwitchVisible`: false hides the row of *All sounds off* in the reader's bar, for
+  an application that offers the switch in its settings; it shows by default.
+
 ### Changed
 
 - `ChatPerson` has no full name any more, made as `new ChatPerson(id, displayName)`: nothing

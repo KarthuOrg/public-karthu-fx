@@ -2,8 +2,10 @@ package org.karthu.fx.chat;
 
 import javafx.beans.InvalidationListener;
 import javafx.beans.WeakInvalidationListener;
+import javafx.beans.property.BooleanProperty;
 import javafx.beans.property.IntegerProperty;
 import javafx.beans.property.ObjectProperty;
+import javafx.beans.property.SimpleBooleanProperty;
 import javafx.beans.property.SimpleIntegerProperty;
 import javafx.beans.property.SimpleObjectProperty;
 import javafx.collections.ObservableList;
@@ -148,7 +150,9 @@ import java.util.function.Function;
  * {@linkplain ChatModel#soundsOffProperty() soundsOff} both ways in the same way, while the model has
  * {@linkplain ChatModel#getSounds() sounds}: the reader's one switch over every chat, which leaves each chat's own
  * {@linkplain ChatRoom#notificationSoundProperty() sound} as it is, so that turning the sounds back on brings every
- * chat back as it was. It belongs to the reader's own computer, so the connection does not disable it.
+ * chat back as it was. It belongs to the reader's own computer, so the connection does not disable it. An application
+ * that offers the switch elsewhere, such as in its settings, hides it here with
+ * {@link #soundsSwitchVisibleProperty() soundsSwitchVisible}.
  *
  * <p><b>Side bar content.</b> The {@linkplain #getHeaderButtons() header buttons} are the folder button, then the
  * tree's <i>Expand all</i> and <i>Collapse all</i>, which unfold and fold every folder, the layout keeping it: one
@@ -235,6 +239,7 @@ public class ChatList extends VBox implements SideBarContent {
     private final ObjectProperty<BiConsumer<String, List<ChatPerson>>> onNewRoom =
             new SimpleObjectProperty<>(this, "onNewRoom");
     private final ObservableList<ChatPerson> newRoomPersons = new NonNullList<>("persons of a new room");
+    private final BooleanProperty soundsSwitchVisible = new SimpleBooleanProperty(this, "soundsSwitchVisible", true);
     /** Whether the list's command is in the window's registry. */
     private boolean commandsRegistered;
 
@@ -271,7 +276,7 @@ public class ChatList extends VBox implements SideBarContent {
         buttons.add(actions.newRoomButton());
         headerButtons = List.copyOf(buttons);
         VBox.setVgrow(tree, Priority.ALWAYS);
-        getChildren().addAll(tree, new MeBar(model));
+        getChildren().addAll(tree, new MeBar(model, soundsSwitchVisible));
         roomsWatch.list(model.getRooms());
         layoutWatch.values(model.layoutProperty());
         model.openRoomProperty().addListener(new WeakInvalidationListener(openRoomListener));
@@ -417,6 +422,39 @@ public class ChatList extends VBox implements SideBarContent {
      */
     public final ObjectProperty<BiConsumer<String, List<ChatPerson>>> onNewRoomProperty() {
         return onNewRoom;
+    }
+
+    /**
+     * Whether the reader's bar shows the row of the switch <i>All sounds off</i> while the model has
+     * {@linkplain ChatModel#getSounds() sounds}, true by default. An application that offers the switch elsewhere, such
+     * as in its settings, bound to the model's {@linkplain ChatModel#soundsOffProperty() soundsOff} as the list's is,
+     * sets it to false: the row then takes no room, and the model's switch works as before, the application's to show.
+     *
+     * @return the property of whether the row shows
+     * @since 1.1.0-RC3
+     */
+    public final BooleanProperty soundsSwitchVisibleProperty() {
+        return soundsSwitchVisible;
+    }
+
+    /**
+     * Returns whether the reader's bar shows the row of the switch <i>All sounds off</i>.
+     *
+     * @return true while the row shows, given the model has sounds
+     * @since 1.1.0-RC3
+     */
+    public final boolean isSoundsSwitchVisible() {
+        return soundsSwitchVisible.get();
+    }
+
+    /**
+     * Sets whether the reader's bar shows the row of the switch <i>All sounds off</i>.
+     *
+     * @param visible false to hide the row, for an application that offers the switch elsewhere
+     * @since 1.1.0-RC3
+     */
+    public final void setSoundsSwitchVisible(boolean visible) {
+        soundsSwitchVisible.set(visible);
     }
 
     /**
