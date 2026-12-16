@@ -166,7 +166,8 @@ Keep these; most mistakes come from breaking one of them.
     - `onDismiss`: take a file that was not sent out of the room's `uploads`.
     - `onSave`: save the file to the path, its transfer set while it moves, `savedTo` once saved.
     - `onOpenFile` and `onShowInFolder`: open the saved file, or its folder, on the desktop.
-    - `onDelete`: delete the reader's message for everyone and set its `deletedAt`.
+    - `onDelete`: delete the reader's message for everyone and set its `deletedAt`. The view calls
+      it once the reader confirms, or at once for Shift and a click on the trash: it never asks.
     - `onOpenLink`: open the address, the application deciding whether and how.
 24. **A room's `files` holds every file of the room, the same `ChatFile` objects as its loaded
     messages.** Fill it from the backend, also with the files of messages not loaded, add the file

@@ -103,7 +103,9 @@ import java.util.function.Function;
  * onDelete}: on the reader's card of a message that is not deleted, a trash shows beside the bubble while the pointer
  * is on the card or the card has the keyboard focus, and the context menu has <i>Delete</i>. Both ask <i>Delete this
  * message for everyone?</i> with <i>Delete</i> and <i>Cancel</i>, <i>Cancel</i> the default, so that Enter never
- * deletes, and hand the host's message to {@code onDelete} once the reader confirms. The view deletes nothing by
+ * deletes, and hand the host's message to {@code onDelete} once the reader confirms. Shift and a click on the trash
+ * hands it to {@code onDelete} at once, without the question, for a reader who clears several messages; the trash's
+ * tooltip names the Shift click, and the context menu's <i>Delete</i> always asks. The view deletes nothing by
  * itself: the host deletes the message in its backend and sets its deletion time, which turns the card into its
  * placeholder.
  *
@@ -1391,8 +1393,8 @@ public class ChatView extends StackPane {
     // --- Deleting ----------------------------------------------------------------------------------------------------
 
     /**
-     * The handler of a deletion the reader confirmed, given the host's message. Null, the default, leaves deleting
-     * off: the cards show no trash and their context menus no <i>Delete</i>. The view deletes nothing by itself; the
+     * The handler of a deletion the reader confirmed, or chose by Shift and a click on the trash, given the host's
+     * message. Null, the default, leaves deleting off: the cards show no trash and their context menus no <i>Delete</i>. The view deletes nothing by itself; the
      * host deletes the message in its backend and then sets its {@linkplain ChatMessage#deletedAtProperty() deletion
      * time}, which turns the card into its placeholder.
      *

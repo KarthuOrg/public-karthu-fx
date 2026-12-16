@@ -29,8 +29,8 @@ import java.util.function.Consumer;
 
 /**
  * What the reader does with a message of the chat view: copying its text, or a secret through the view's
- * {@link SecretClipboard}, and deleting their own after a confirmation, through the cards' context menu and the trash.
- * The view keeps one for its cards.
+ * {@link SecretClipboard}, and deleting their own after a confirmation, through the cards' context menu and the trash,
+ * or at once by a Shift click on the trash. The view keeps one for its cards.
  *
  * <p>The cards' context menu ({@code chat-message-menu}) is the context menu of the view's list: a right click on a card
  * fills it for that card's message before the list shows it at the pointer; a request from the keyboard fills it for
@@ -228,11 +228,22 @@ final class MessageActions {
         }
     }
 
-    /** The reader answered the confirmation: the delete handler gets the message if they chose <i>Delete</i>. */
+    /** The reader answered the confirmation: the message is deleted if they chose <i>Delete</i>. */
     private void answered(CustomDialog dialog, ChatMessage message) {
         forget(dialog);
+        if (dialog.getResult() == DialogResult.YES) {
+            delete(message);
+        }
+    }
+
+    /**
+     * Deletes a message for everyone without asking, as the confirmed question and a Shift click on the trash do: hands
+     * the host's message to the view's delete handler of the moment. Nothing while the reader may not delete it, such
+     * as a message deleted meanwhile.
+     */
+    void delete(ChatMessage message) {
         Consumer<ChatMessage> handler = view.getOnDelete();
-        if (dialog.getResult() == DialogResult.YES && handler != null) {
+        if (view.canDelete(message) && handler != null) {
             handler.accept(message);
         }
     }

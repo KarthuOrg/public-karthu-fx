@@ -114,6 +114,10 @@ someone who uses the library. The sections follow [Keep a Changelog](https://kee
 - `MarkdownView`: a coloured code block carries the class `code-language-` and its language's
   first name, such as `code-language-java`, so a stylesheet colours one language apart.
 
+- `ChatView`: Shift and a click on the trash deletes the reader's message at once, without the
+  question, through `onDelete`; a plain click and the context menu's *Delete* still ask. The
+  trash's tooltip names the Shift click in a second line (`ChatTexts.deleteAtOnceHintText`).
+
 ### Fixed
 
 - Chat: Enter in *New room*, *Invite* and a room's settings presses the default button also while a

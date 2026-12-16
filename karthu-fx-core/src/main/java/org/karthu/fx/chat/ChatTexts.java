@@ -114,6 +114,8 @@ public final class ChatTexts {
             new SimpleStringProperty(this, "notVerifiedText", "Not verified");
     private final StringProperty deleteMessageTooltipText =
             new SimpleStringProperty(this, "deleteMessageTooltipText", "Delete for everyone");
+    private final StringProperty deleteAtOnceHintText =
+            new SimpleStringProperty(this, "deleteAtOnceHintText", "Shift+click deletes without asking.");
     private final StringProperty copyMessageText =
             new SimpleStringProperty(this, "copyMessageText", "Copy text");
     private final StringProperty deleteMessageText =
@@ -2356,7 +2358,7 @@ public final class ChatTexts {
 
     /**
      * The tooltip and accessible text of the trash on the reader's own messages, <i>Delete for everyone</i> by
-     * default.
+     * default. The tooltip adds the {@linkplain #deleteAtOnceHintTextProperty() hint about the Shift click} below.
      *
      * @return the property of the text
      * @since 1.1.0-RC3
@@ -2383,6 +2385,38 @@ public final class ChatTexts {
      */
     public void setDeleteMessageTooltipText(String text) {
         deleteMessageTooltipText.set(text);
+    }
+
+    /**
+     * The second line of the trash's tooltip, which tells the reader that Shift and a click on the trash deletes at
+     * once, without the question: <i>Shift+click deletes without asking.</i> by default. Empty leaves the tooltip its
+     * first line. The trash's accessible text is its tooltip text alone, without this line.
+     *
+     * @return the property of the text
+     * @since 1.1.0-RC3
+     */
+    public StringProperty deleteAtOnceHintTextProperty() {
+        return deleteAtOnceHintText;
+    }
+
+    /**
+     * Returns the second line of the trash's tooltip, about the Shift click.
+     *
+     * @return the text
+     * @since 1.1.0-RC3
+     */
+    public String getDeleteAtOnceHintText() {
+        return deleteAtOnceHintText.get();
+    }
+
+    /**
+     * Sets the second line of the trash's tooltip, about the Shift click.
+     *
+     * @param text the text, empty for none
+     * @since 1.1.0-RC3
+     */
+    public void setDeleteAtOnceHintText(String text) {
+        deleteAtOnceHintText.set(text);
     }
 
     /**

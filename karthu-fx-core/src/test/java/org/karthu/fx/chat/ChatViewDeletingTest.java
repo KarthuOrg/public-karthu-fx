@@ -47,9 +47,9 @@ import static org.karthu.fx.chat.ChatTestHost.shown;
 /**
  * Deleting a message in the chat view through its public interface, driven by a small test host in a themed scene that
  * is never shown: the trash on the reader's own cards, under the pointer and on the keyboard focus, the confirmation
- * with <i>Cancel</i> the default, the cards' context menu with <i>Delete</i> and <i>Copy text</i>, and a deletion the
- * host sets later. The tests run on the JavaFX Application Thread, where the confirmation's window has to be made even
- * though it is never shown.
+ * with <i>Cancel</i> the default, Shift and a click on the trash deleting without it, the cards' context menu with
+ * <i>Delete</i>, which always asks, and <i>Copy text</i>, and a deletion the host sets later. The tests run on the
+ * JavaFX Application Thread, where the confirmation's window has to be made even though it is never shown.
  */
 @ExtendWith(OnFxThread.class)
 class ChatViewDeletingTest {
@@ -178,6 +178,66 @@ class ChatViewDeletingTest {
         assertEquals(1, DELETED.size());
         assertSame(hi, DELETED.get(0), "the host's own message");
         assertNull(view.confirmation());
+    }
+
+    @Test
+    @DisplayName("Shift and a click on the trash deletes the reader's message for everyone at once: the host's message"
+            + " goes to onDelete once, and no question opens")
+    void shiftClickDeletesAtOnce() {
+        ChatTestHost host = new ChatTestHost();
+        ChatRoom room = host.direct(host.anna);
+        host.write(room, host.anna, "Hello Lena");
+        ChatMessage hi = host.write(room, host.me, "Hi Anna");
+        host.model.setOpenRoom(room);
+        ChatView view = laidOut(deletingView(host));
+        Region mine = card(view, "Hi Anna");
+        pointer(mine, MouseEvent.MOUSE_ENTERED);
+
+        mouseClick(trash(mine), true);
+
+        assertEquals(List.of(hi), DELETED);
+        assertNull(view.confirmation(), "no question");
+    }
+
+    @Test
+    @DisplayName("a click on the trash without Shift asks as before, and Cancel deletes nothing")
+    void plainClickAsks() {
+        ChatTestHost host = new ChatTestHost();
+        ChatRoom room = host.direct(host.anna);
+        host.write(room, host.me, "Hi Anna");
+        host.model.setOpenRoom(room);
+        ChatView view = laidOut(deletingView(host));
+        Region mine = card(view, "Hi Anna");
+        pointer(mine, MouseEvent.MOUSE_ENTERED);
+
+        mouseClick(trash(mine), false);
+
+        button(confirmation(view), "Cancel").fire();
+        assertEquals(List.of(), DELETED);
+        assertNull(view.confirmation());
+    }
+
+    @Test
+    @DisplayName("the context menu's Delete asks also with Shift held, and also right after a Shift click on the trash")
+    void menuDeleteAlwaysAsks() {
+        ChatTestHost host = new ChatTestHost();
+        ChatRoom room = host.direct(host.anna);
+        ChatMessage first = host.write(room, host.me, "First");
+        ChatMessage second = host.write(room, host.me, "Second");
+        host.model.setOpenRoom(room);
+        ChatView view = laidOut(deletingView(host));
+        Region firstCard = card(view, "First");
+        pointer(firstCard, MouseEvent.MOUSE_ENTERED);
+        mouseClick(trash(firstCard), true);
+        assertEquals(List.of(first), DELETED);
+
+        Region secondCard = card(view, "Second");
+        shiftPressed(avatar(secondCard), MouseButton.SECONDARY);
+        entry(rightClick(avatar(secondCard)), "Delete").fire();
+
+        assertEquals(List.of(first), DELETED, "not before the confirmation");
+        button(confirmation(view), "Delete").fire();
+        assertEquals(List.of(first, second), DELETED);
     }
 
     @Test
@@ -363,8 +423,9 @@ class ChatViewDeletingTest {
     }
 
     @Test
-    @DisplayName("the trash, out of the tab order, has its tooltip and accessible text, the menu its entries and the"
-            + " confirmation its texts from the model's texts, following their changes")
+    @DisplayName("the trash, out of the tab order, has its tooltip, which names the Shift click, and its accessible"
+            + " text, the menu its entries and the confirmation its texts from the model's texts, following their"
+            + " changes")
     void texts() {
         ChatTestHost host = new ChatTestHost();
         ChatRoom room = host.direct(host.anna);
@@ -375,18 +436,21 @@ class ChatViewDeletingTest {
         Button trash = trash(card(view, "Hi Anna"));
 
         assertFalse(trash.isFocusTraversable(), "out of the tab order");
-        assertEquals("Delete for everyone", trash.getTooltip().getText());
+        assertEquals("Delete for everyone\nShift+click deletes without asking.", trash.getTooltip().getText());
         assertEquals("Delete for everyone", trash.getAccessibleText());
 
         texts.setDeleteMessageTooltipText("Für alle löschen");
+        texts.setDeleteAtOnceHintText("Shift+Klick löscht ohne Rückfrage.");
         texts.setCopyMessageText("Text kopieren");
         texts.setDeleteMessageText("Löschen");
         texts.setKeepMessageText("Abbrechen");
         texts.setDeleteMessageTitleText("Nachricht löschen");
         texts.setDeleteMessageQuestionText("Diese Nachricht für alle löschen?");
 
-        assertEquals("Für alle löschen", trash.getTooltip().getText());
+        assertEquals("Für alle löschen\nShift+Klick löscht ohne Rückfrage.", trash.getTooltip().getText());
         assertEquals("Für alle löschen", trash.getAccessibleText());
+        texts.setDeleteAtOnceHintText("");
+        assertEquals("Für alle löschen", trash.getTooltip().getText(), "no hint, no second line");
         assertEquals(List.of("Text kopieren", "", "Löschen"), entries(rightClick(avatar(card(view, "Hi Anna")))));
         trash.fire();
         Scene dialog = confirmation(view);
@@ -525,6 +589,32 @@ class ChatViewDeletingTest {
 
     private static Region shownBubble(Region card) {
         return (Region) ChatTestHost.shownNode(card, ".chat-bubble");
+    }
+
+    /**
+     * A primary click on the middle of a node, with Shift held or not, as JavaFX delivers it: the press, the release and
+     * the click.
+     */
+    private static void mouseClick(Node node, boolean shift) {
+        Bounds bounds = sceneBounds(node);
+        double x = bounds.getCenterX();
+        double y = bounds.getCenterY();
+        for (EventType<MouseEvent> type : List.of(MouseEvent.MOUSE_PRESSED, MouseEvent.MOUSE_RELEASED,
+                MouseEvent.MOUSE_CLICKED)) {
+            Event.fireEvent(node, new MouseEvent(type, x, y, x, y, MouseButton.PRIMARY, 1, shift, false, false, false,
+                    type == MouseEvent.MOUSE_PRESSED, false, false, false, false, true, null));
+        }
+    }
+
+    /** A press and release of a mouse button with Shift held on the middle of a node, as before a right click. */
+    private static void shiftPressed(Node node, MouseButton button) {
+        Bounds bounds = sceneBounds(node);
+        double x = bounds.getCenterX();
+        double y = bounds.getCenterY();
+        for (EventType<MouseEvent> type : List.of(MouseEvent.MOUSE_PRESSED, MouseEvent.MOUSE_RELEASED)) {
+            Event.fireEvent(node, new MouseEvent(type, x, y, x, y, button, 1, true, false, false, false,
+                    false, false, type == MouseEvent.MOUSE_PRESSED, false, false, true, null));
+        }
     }
 
     /** The pointer entering or leaving a node, as JavaFX delivers it. */

@@ -869,8 +869,11 @@ dependency.
   message's Markdown, but for a secret. With `onDelete` set, the reader's own messages that are not
   deleted offer *Delete* there and a trash beside the bubble; both ask *Delete this message for
   everyone?*, with *Cancel* the default so that Enter never deletes, and hand the message to
-  `onDelete` once the reader confirms. The host deletes it in its backend and sets its `deletedAt`,
-  which turns the card into its placeholder.
+  `onDelete` once the reader confirms. Shift and a click on the trash hands it to `onDelete` at
+  once, without the question, for a reader who clears several messages; the trash's tooltip says
+  so in its second line (`ChatTexts.deleteAtOnceHintText`), and the context menu's *Delete* always
+  asks. The host deletes it in its backend and sets its `deletedAt`, which turns the card into its
+  placeholder.
 - **Search and the tabs.** `registerCommands(registry, group, idPrefix)` adds the view's commands to
   the application's `CommandRegistry`, in a context of the view's own: *Search in conversation* on
   Ctrl+F, *Show Chat tab* on Ctrl+Shift+1 and *Show Files tab* on Ctrl+Shift+2. The keys the view
@@ -909,7 +912,7 @@ dependency.
   | `onDismiss` | `Consumer<ChatFile>` | the close button of an upload that was not sent; the host takes it out of `uploads` |
   | `onOpenFile` | `Consumer<ChatFile>` | *Open* on a saved file |
   | `onShowInFolder` | `Consumer<ChatFile>` | *Show in folder* on a saved file |
-  | `onDelete` | `Consumer<ChatMessage>` | the reader confirmed the deletion of their own message |
+  | `onDelete` | `Consumer<ChatMessage>` | the reader confirmed the deletion of their own message, or deleted it by Shift and a click on the trash |
   | `onOpenLink` | `Consumer<String>` | the reader clicks a link in a message, given the address as written |
 
 - **Dialogs.** The delete confirmation, the list's dialog for a folder's name and the questions of

@@ -9,6 +9,7 @@ import javafx.scene.Parent;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.control.Tooltip;
+import javafx.scene.input.MouseButton;
 import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
@@ -316,12 +317,26 @@ final class MessageCard extends BubbleCard {
     // --- The trash ---------------------------------------------------------------------------------------------------
 
     /**
-     * The trash: the theme's icon button, out of the tab order, with its tooltip and accessible text bound to the same
-     * text. It shows while the pointer is on the card or the card has the keyboard focus.
+     * The trash: the theme's icon button, out of the tab order, with its accessible text and the first line of its
+     * tooltip bound to the same text, and below it the hint about the Shift click. It shows while the pointer is on the
+     * card or the card has the keyboard focus. A click asks before it deletes; Shift and a click deletes at once. A
+     * button does not arm for a press with Shift, so its action never runs for that click, and the click itself
+     * deletes.
      */
     private void setUpTrash() {
         ChatFx.iconButton(trash, "chat-delete-button", BootstrapIcons.TRASH, texts.deleteMessageTooltipTextProperty());
+        trash.getTooltip().textProperty().bind(Bindings.createStringBinding(() -> {
+            String hint = texts.getDeleteAtOnceHintText();
+            String text = texts.getDeleteMessageTooltipText();
+            return hint == null || hint.isEmpty() ? text : text + "\n" + hint;
+        }, texts.deleteMessageTooltipTextProperty(), texts.deleteAtOnceHintTextProperty()));
         trash.setOnAction(event -> view.actions().askDelete(message));
+        trash.addEventHandler(MouseEvent.MOUSE_CLICKED, event -> {
+            if (isShiftClick(event)) {
+                event.consume();
+                view.actions().delete(message);
+            }
+        });
         addEventHandler(MouseEvent.MOUSE_ENTERED, event -> {
             pointerOn = true;
             showTrash();
@@ -330,6 +345,12 @@ final class MessageCard extends BubbleCard {
             pointerOn = false;
             showTrash();
         });
+    }
+
+    /** Whether a click is a single primary click with Shift and no other modifier, still since its press. */
+    private static boolean isShiftClick(MouseEvent event) {
+        return event.getButton() == MouseButton.PRIMARY && event.getClickCount() == 1 && event.isStillSincePress()
+                && event.isShiftDown() && !event.isControlDown() && !event.isAltDown() && !event.isMetaDown();
     }
 
     /** Tells the card whether it has the keyboard focus: its row is the list's focused one, and the list has it. */
