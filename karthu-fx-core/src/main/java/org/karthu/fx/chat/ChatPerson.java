@@ -18,9 +18,10 @@ import java.util.Objects;
  *
  * <p>A person has a fixed {@linkplain #getId() id}, a {@linkplain #displayNameProperty() display name}, the short name
  * the chat shows on cards and in headers, with the id below it in its tooltip, so that two people of the same display
- * name stay apart, and whether the person is {@linkplain #onlineProperty() online}. The components show a person as an avatar: the initials of the display name in
- * a circle of the person's {@linkplain #colorProperty() chosen colour}, or, without one, of a colour they derive from
- * the id, so that a person keeps their colour everywhere and in every session.
+ * name stay apart, and whether the person is {@linkplain #onlineProperty() online}. The components show a person as an
+ * avatar: the initials of the display name in a circle of the person's {@linkplain #colorProperty() chosen colour}, or,
+ * without one, of a colour they derive from the id, so that a person keeps their colour everywhere and in every
+ * session.
  *
  * <p>Like every model object of the chat, a person is changed by the host on the JavaFX Application Thread only.
  *

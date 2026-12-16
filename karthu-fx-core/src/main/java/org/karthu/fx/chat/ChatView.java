@@ -239,7 +239,8 @@ import java.util.function.Function;
  * an underscore. The view hands the host's file and the path to {@code onSave}:
  * <pre>{@code
  * view.setOnSave((file, path) -> backend.save(file, path));
- * view.setOnOpenFile(file -> getHostServices().showDocument(file.getSavedTo().toUri().toString()));
+ * SystemFiles files = new SystemFiles(getHostServices()::showDocument);
+ * view.setOnOpenFile(file -> files.open(file.getSavedTo()));
  * view.setOnShowInFolder(file -> files.showInFolder(file.getSavedTo()));
  * }</pre>
  * The card shows the save's state as it shows an upload's, with <i>Cancel</i> while it waits or moves, and <i>Not
@@ -247,8 +248,11 @@ import java.util.function.Function;
  * {@linkplain ChatTransfer.Done done}, or the host has set the file's {@linkplain ChatFile#savedToProperty() savedTo},
  * it offers <i>Open</i> ({@link #onOpenFileProperty() onOpenFile}) and <i>Show in folder</i>
  * ({@link #onShowInFolderProperty() onShowInFolder}), and with {@code savedTo} it says <i>Saved to</i> and the
- * folder, the path in its tooltip. The settings button at the header's end, shown while the view has {@code onSave} or
- * the room has member lines or room actions (see <i>Members</i> below), opens a small dialog of the room's settings,
+ * folder, the path in its tooltip. {@link org.karthu.fx.services.SystemFiles} opens the file with its program and shows
+ * it selected in the file manager, where the host services would hand its path on as a web address; the view sets
+ * no handler of its own, so an application that sets none offers neither action. The settings button at the header's
+ * end, shown while the view has {@code onSave} or the room has member lines or room actions (see <i>Members</i>
+ * below), opens a small dialog of the room's settings,
  * which holds the setting <i>Save files</i> while the view has {@code onSave}: <i>Ask each time</i> or <i>Into this
  * folder</i> with a folder field, enabled only for the folder. Its <i>OK</i> writes the room's save mode and, for the
  * folder, its save folder; the host stores both per device and sets them again at the start. Its <i>Cancel</i> leaves
@@ -440,8 +444,8 @@ import java.util.function.Function;
  * </ul>
  * The avatars' colours are the theme's tokens {@code -fx-chat-avatar-1-color} to {@code -fx-chat-avatar-8-color} and
  * {@code -fx-chat-avatar-text-color} for the initials; on a chosen colour the initials are
- * {@code -fx-chat-avatar-on-light-text-color}, black, while it is light, and {@code -fx-chat-avatar-on-dark-text-color},
- * white, while it is dark.
+ * {@code -fx-chat-avatar-on-light-text-color}, black, while it is light, and
+ * {@code -fx-chat-avatar-on-dark-text-color}, white, while it is dark.
  *
  * @since 1.1.0-RC3
  */
@@ -1399,9 +1403,9 @@ public class ChatView extends StackPane {
 
     /**
      * The handler of a deletion the reader confirmed, or chose by Shift and a click on the trash, given the host's
-     * message. Null, the default, leaves deleting off: the cards show no trash and their context menus no <i>Delete</i>. The view deletes nothing by itself; the
-     * host deletes the message in its backend and then sets its {@linkplain ChatMessage#deletedAtProperty() deletion
-     * time}, which turns the card into its placeholder.
+     * message. Null, the default, leaves deleting off: the cards show no trash and their context menus no
+     * <i>Delete</i>. The view deletes nothing by itself; the host deletes the message in its backend and then sets its
+     * {@linkplain ChatMessage#deletedAtProperty() deletion time}, which turns the card into its placeholder.
      *
      * @return the property of the delete handler
      * @since 1.1.0-RC3

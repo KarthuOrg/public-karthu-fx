@@ -167,7 +167,8 @@ Keep these; most mistakes come from breaking one of them.
     - `onCancel` and `onRetry`: stop a file's upload or save, or start it again.
     - `onDismiss`: take a file that was not sent out of the room's `uploads`.
     - `onSave`: save the file to the path, its transfer set while it moves, `savedTo` once saved.
-    - `onOpenFile` and `onShowInFolder`: open the saved file, or its folder, on the desktop.
+    - `onOpenFile` and `onShowInFolder`: open the saved file with its program, or show it in its
+      folder, through `SystemFiles`.
     - `onDelete`: delete the reader's message for everyone and set its `deletedAt`. The view calls
       it once the reader confirms, or at once for Shift and a click on the trash: it never asks.
     - `onOpenLink`: open the address, the application deciding whether and how.
@@ -256,6 +257,7 @@ Keep these; most mistakes come from breaking one of them.
 | Light, dark or the operating system's colour scheme | `ThemeManager.setAppearance(Appearance)` |
 | A colour of the application's own, in both schemes | a token of its own under `.root:light` and `.root:dark`; in code `ThemeManager.colorSchemeProperty()` |
 | Window position and size kept between runs | `ConfigService`, `WindowState` |
+| Opening a local file with its program, showing it in the file manager | `SystemFiles` |
 | The window's icon | `StageIcons.setIcon(stage, image)` |
 
 ## 4. Samples
@@ -897,6 +899,7 @@ SideBar sideBar = new SideBar();
 sideBar.setMenuButtonVisible(false);
 sideBar.getTabs().add(chats);
 
+SystemFiles systemFiles = new SystemFiles(getHostServices()::showDocument);
 ChatView view = new ChatView(model);
 view.setOnSend((room, markdown) -> backend.send(room, markdown));
 view.setOnSendSecret((room, secret) -> backend.sendSecret(room, secret));
@@ -907,8 +910,10 @@ view.setOnCancel(file -> backend.cancel(file));
 view.setOnRetry(file -> backend.retry(file));
 view.setOnDismiss(file -> model.getOpenRoom().getUploads().remove(file));
 view.setOnSave((file, path) -> backend.download(file, path));
-view.setOnOpenFile(file -> openOnDesktop(file.getSavedTo()));
-view.setOnShowInFolder(file -> openOnDesktop(file.getSavedTo().getParent()));
+view.setOnOpenFile(file -> systemFiles.open(file.getSavedTo())
+        .whenComplete((done, failure) -> reportFailure(failure)));
+view.setOnShowInFolder(file -> systemFiles.showInFolder(file.getSavedTo())
+        .whenComplete((done, failure) -> reportFailure(failure)));
 view.setOnDelete(message -> backend.delete(message));
 view.setOnOpenLink(address -> openLink(address));
 view.setSecretShowTime(Duration.ofSeconds(15));
@@ -955,11 +960,17 @@ Command lockCommand = registry.addCommand(registry.addGroup("window", "Window"),
   the room's `messages` and its file into `files`, a message whose author or file it learns only
   later replaced at its index (`set`), which keeps *New messages* above it, a room's `unreadCount`
   (the messages by others that were not deleted) while the room is not open, a file's transfer and
-  `savedTo`, a message's `deletedAt`, a person's `online` and `color`, the model's `connection`, and a file
-  another device uploads into the room's `arrivingFiles`. `storedChatLayout`, `storeChatLayout`,
-  `openOnDesktop` and `openLink` stand for the application's own settings and the desktop, and
-  `openOwnFilesDialog` for a dialog of the application's own, such as of the files its backend
-  keeps already.
+  `savedTo`, a message's `deletedAt`, a person's `online` and `color`, the model's `connection`,
+  and a file another device uploads into the room's `arrivingFiles`. `storedChatLayout`,
+  `storeChatLayout` and `openLink` stand for the application's own settings and the browser,
+  `reportFailure` for its usual way of reporting a failed action, and `openOwnFilesDialog` for a
+  dialog of the application's own, such as of the files its backend keeps already.
+- `SystemFiles` (from 1.1.0-RC3) opens a saved file with the program the system assigns to it and
+  shows it selected in Explorer or the Linux file manager; on other systems it hands the URI to
+  the host services. Use it for *Open* and *Show in folder*, not `showDocument`, which hands a path
+  on as a web address and may open the browser. Its stages complete on a background thread and
+  `failure` is null when it worked: `reportFailure` hands a failure to the JavaFX Application
+  Thread before it shows it. Links in messages stay with `openLink`.
 - A person's `color` is the colour she chose for her circle, as the backend reports it, such as
   Anna's light yellow; leave it null for the automatic colour, which the chat derives from her id.
   The chat draws her initials black or white on it, whichever reads better, the same in both

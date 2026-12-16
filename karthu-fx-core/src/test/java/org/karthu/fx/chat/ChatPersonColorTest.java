@@ -48,8 +48,8 @@ class ChatPersonColorTest {
     }
 
     @Test
-    @DisplayName("a person's chosen colour fills every circle of hers, in the list's row, beside her messages and in the"
-            + " header, and the reader's in the reader's bar, her own cards and the personal room's row; a person"
+    @DisplayName("a person's chosen colour fills every circle of hers, in the list's row, beside her messages and in"
+            + " the header, and the reader's in the reader's bar, her own cards and the personal room's row; a person"
             + " without one keeps the automatic colour")
     void chosenColourOnEveryCircle() {
         Scenes scenes = new Scenes(new ChatTestHost());

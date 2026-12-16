@@ -592,8 +592,8 @@ class ChatViewDeletingTest {
     }
 
     /**
-     * A primary click on the middle of a node, with Shift held or not, as JavaFX delivers it: the press, the release and
-     * the click.
+     * A primary click on the middle of a node, with Shift held or not, as JavaFX delivers it: the press, the release
+     * and the click.
      */
     private static void mouseClick(Node node, boolean shift) {
         Bounds bounds = sceneBounds(node);

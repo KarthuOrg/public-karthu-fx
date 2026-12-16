@@ -6,6 +6,7 @@ documented in the JavaDoc; the style classes, pseudo-classes and colour tokens a
 
 - [Theming](#theming)
 - [Configuration](#configuration)
+- [Files on the desktop](#files-on-the-desktop)
 - [Dialogs](#dialogs)
 - [Settings](#settings)
 - [Controls](#controls)
@@ -66,6 +67,29 @@ four sounds at `/org/karthu/fx/chat/sounds/`: `ping.wav`, `bell.wav`, `knock.wav
 screen and a size of at least 100 in each direction: otherwise the window opens centred on the
 primary screen, with the default size for a size it refuses, as after a monitor was removed or a
 window was closed while minimized on Windows.
+
+## Files on the desktop
+
+`SystemFiles` (package `org.karthu.fx.services`, from 1.1.0-RC3) hands a local file to the
+system's programs: `open(path)` starts the program the system assigns to the file's type, and
+`showInFolder(path)` shows the file selected in the file manager. JavaFX's host services hand a
+path on as a web address, which may open the browser; `SystemFiles` does not.
+
+| System | *Open* | *Show in folder* |
+|---|---|---|
+| Windows | `explorer.exe "<file>"`, the file's association, as a double click | `explorer.exe /select, "<file>"` |
+| Linux | `xdg-open <file>` | the file manager over the session's D-Bus (`org.freedesktop.FileManager1.ShowItems` through `dbus-send`), else `xdg-open <folder>` |
+| any other | the file's URI to the host services | the folder's URI to the host services |
+
+Every argument goes to the program as one, without a shell, every path absolute, so a space, a
+comma or an umlaut in a name stays part of it. Explorer's exit code is no failure, as it is not 0
+also when it worked; `xdg-open`'s is, and a missing file fails before anything starts. Both
+methods return a `CompletionStage` at once and start the programs on a background thread, where
+the stage completes, so a failure goes back to the JavaFX Application Thread to be shown. A
+`SystemFiles.Starter` of a test's own sees the commands without starting them.
+
+The chat view sets no handler for its *Open* and *Show in folder* by itself: the application sets
+`onOpenFile` and `onShowInFolder`, as a rule to `SystemFiles`, and reports a failure its own way.
 
 ## Dialogs
 
@@ -936,8 +960,8 @@ dependency.
   | `onCancel` | `Consumer<ChatFile>` | *Cancel* on a file whose transfer waits or moves |
   | `onRetry` | `Consumer<ChatFile>` | *Try again* after a failed upload or save |
   | `onDismiss` | `Consumer<ChatFile>` | the close button of an upload that was not sent; the host takes it out of `uploads` |
-  | `onOpenFile` | `Consumer<ChatFile>` | *Open* on a saved file |
-  | `onShowInFolder` | `Consumer<ChatFile>` | *Show in folder* on a saved file |
+  | `onOpenFile` | `Consumer<ChatFile>` | *Open* on a saved file; as a rule `SystemFiles.open` |
+  | `onShowInFolder` | `Consumer<ChatFile>` | *Show in folder* on a saved file; as a rule `SystemFiles.showInFolder` |
   | `onDelete` | `Consumer<ChatMessage>` | the reader confirmed the deletion of their own message, or deleted it by Shift and a click on the trash |
   | `onOpenLink` | `Consumer<String>` | the reader clicks a link in a message, given the address as written |
 
@@ -965,21 +989,22 @@ dependency.
 - **In the showcase.** The *Chat* page in the *Components* group: an example window with the chat
   list in a side bar tab, whose badge sums the unread counts, and the chat view beside it, open on
   *Release 1.1*, a long conversation with code and files whose older messages load as the reader
-  scrolls up; Carl's conversation holds a secret with a label and one of several lines without.
-  Anna and Dora chose the colours of their circles, a light yellow with black initials and a dark
-  blue with white ones; the others keep the automatic colours. A simulated host stands for the application and its backend: it sets every handler, `onSendSecret`
-  included, so the input offers *Secret* and a sent secret arrives as the reader's, answers after
-  simulated delays, moves files on a simulated clock without reading or writing a byte, and logs
-  what an application would do, opening a file or a link included, which it does not run. Its
-  paperclip offers a source of files of the host's own, *From my files...*, which asks in a dialog
-  of its own and shares a file the backend keeps already, without an upload. Switches
-  set the connection's state, who of the others is online, the transfers' speed, uploads the backend
-  refuses, transfers that break off, sending that fails, how long older messages take and whether
-  they fail, whether the storage use is known, and whether the window is in the background, which
-  leaves what others write in the open conversation unread until it comes back; buttons send sample
-  files, have others write in the open conversation or in another, and have another device send a
-  file into the open conversation, which arrives on the simulated clock. The view's commands are in
-  the window's command registry, which the *Shortcuts* page shares.
+  scrolls up; Carl's conversation holds a secret with a label and one of several lines without. Anna
+  and Dora chose the colours of their circles, a light yellow with black initials and a dark blue
+  with white ones; the others keep the automatic colours. A simulated host stands for the
+  application and its backend: it sets every handler, `onSendSecret` included, so the input offers
+  *Secret* and a sent secret arrives as the reader's, answers after simulated delays, moves files on
+  a simulated clock without reading or writing a byte, and logs what an application would do,
+  opening a file or a link included, which it does not run. Its paperclip offers a source of files
+  of the host's own, *From my files...*, which asks in a dialog of its own and shares a file the
+  backend keeps already, without an upload. Switches set the connection's state, who of the others
+  is online, the transfers' speed, uploads the backend refuses, transfers that break off, sending
+  that fails, how long older messages take and whether they fail, whether the storage use is known,
+  and whether the window is in the background, which leaves what others write in the open
+  conversation unread until it comes back; buttons send sample files, have others write in the open
+  conversation or in another, and have another device send a file into the open conversation, which
+  arrives on the simulated clock. The view's commands are in the window's command registry, which
+  the *Shortcuts* page shares.
 
 ## Icons
 

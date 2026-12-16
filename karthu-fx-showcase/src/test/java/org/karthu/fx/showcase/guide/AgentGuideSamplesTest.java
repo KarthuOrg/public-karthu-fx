@@ -97,6 +97,7 @@ import org.karthu.fx.markdown.CodeCategory;
 import org.karthu.fx.markdown.CodePiece;
 import org.karthu.fx.markdown.MarkdownView;
 import org.karthu.fx.markdown.SearchDirection;
+import org.karthu.fx.services.SystemFiles;
 import org.karthu.fx.settings.SettingCategory;
 import org.karthu.fx.settings.SettingEntry;
 import org.karthu.fx.settings.SettingGroup;
@@ -824,6 +825,7 @@ class AgentGuideSamplesTest {
             sideBar.setMenuButtonVisible(false);
             sideBar.getTabs().add(chats);
 
+            SystemFiles systemFiles = new SystemFiles(getHostServices()::showDocument);
             ChatView view = new ChatView(model);
             view.setOnSend((room, markdown) -> backend.send(room, markdown));
             view.setOnSendSecret((room, secret) -> backend.sendSecret(room, secret));
@@ -834,8 +836,10 @@ class AgentGuideSamplesTest {
             view.setOnRetry(file -> backend.retry(file));
             view.setOnDismiss(file -> model.getOpenRoom().getUploads().remove(file));
             view.setOnSave((file, path) -> backend.download(file, path));
-            view.setOnOpenFile(file -> openOnDesktop(file.getSavedTo()));
-            view.setOnShowInFolder(file -> openOnDesktop(file.getSavedTo().getParent()));
+            view.setOnOpenFile(file -> systemFiles.open(file.getSavedTo())
+                    .whenComplete((done, failure) -> reportFailure(failure)));
+            view.setOnShowInFolder(file -> systemFiles.showInFolder(file.getSavedTo())
+                    .whenComplete((done, failure) -> reportFailure(failure)));
             view.setOnDelete(message -> backend.delete(message));
             view.setOnOpenLink(address -> openLink(address));
             view.setSecretShowTime(Duration.ofSeconds(15));
@@ -1037,9 +1041,26 @@ class AgentGuideSamplesTest {
                 + room.getVolume());
     }
 
-    /** Stands for the desktop opening a file or a folder. */
-    private void openOnDesktop(Path path) {
-        backend.calls.add("open " + path);
+    /**
+     * Stands for the application's host services, which the system files helper takes for systems other than
+     * Windows and Linux. The test never opens a file: it would start the system's programs.
+     */
+    private HostServicesStandIn getHostServices() {
+        return new HostServicesStandIn();
+    }
+
+    /** Stands for JavaFX's host services, which only an application gets. */
+    private final class HostServicesStandIn {
+        void showDocument(String uri) {
+            backend.calls.add("document " + uri);
+        }
+    }
+
+    /** Stands for the application's usual way of reporting a failed action; null when the action worked. */
+    private void reportFailure(Throwable failure) {
+        if (failure != null) {
+            backend.calls.add("failed " + failure);
+        }
     }
 
     /** Stands for the desktop opening a link, after the application's own checks. */

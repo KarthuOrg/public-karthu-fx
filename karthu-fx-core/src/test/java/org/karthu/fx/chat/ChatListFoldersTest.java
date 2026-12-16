@@ -845,7 +845,7 @@ class ChatListFoldersTest {
         assertEquals("Ordner umbenennen", sample.list.folderDialog().getStage().getTitle());
     }
 
-    // --- Placing rooms into a folder ----------------------------------------------------------------------------------
+    // --- Placing rooms into a folder ---------------------------------------------------------------------------------
 
     @Test
     @DisplayName("ids the layout does not name go into the top-level folder of the name, after the rooms already in it"

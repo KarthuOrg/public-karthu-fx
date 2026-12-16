@@ -515,7 +515,8 @@ class ChatViewFilesTabTest {
         TableColumn<?, ?> size = column(table, "Size");
         double nameText = ((Region) shownNode(row(view, longName), ".table-cell.chat-files-name .search-highlight"))
                 .prefWidth(-1);
-        assertTrue(name.getPrefWidth() >= nameText, () -> "the name's column " + name.getPrefWidth() + " < " + nameText);
+        assertTrue(name.getPrefWidth() >= nameText,
+                () -> "the name's column " + name.getPrefWidth() + " < " + nameText);
         assertTrue(size.getPrefWidth() < name.getPrefWidth() / 3, () -> "the size's column " + size.getPrefWidth());
         double widths = 0;
         for (TableColumn<?, ?> column : table.getColumns()) {

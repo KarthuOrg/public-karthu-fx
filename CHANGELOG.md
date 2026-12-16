@@ -137,6 +137,12 @@ someone who uses the library. The sections follow [Keep a Changelog](https://kee
   conversation keeps the texts. Its columns fit their headers and the room's files with every room,
   each can be dragged, and the table fills its width. `ChatFileAction` gives an application's own
   table of files the same icon buttons.
+- `SystemFiles`: opens a local file with the program the system assigns to it and shows it selected
+  in the file manager, Explorer with `/select` on Windows, the file manager over D-Bus with
+  `xdg-open` on the folder as the fallback on Linux, the host services elsewhere; off the JavaFX
+  Application Thread, a failure reported through the returned stage. The chat's samples use it
+  for *Open* and *Show in folder* in place of `showDocument`, which may open a file's path in the
+  browser.
 
 ### Changed
 

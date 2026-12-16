@@ -17,10 +17,11 @@ import org.karthu.fx.components.ToggleSwitch;
  * and the switch <i>Show me online</i> with its label, bound to the model's
  * {@linkplain ChatModel#showMeOnlineProperty() switch}, and under it the switch <i>All sounds off</i> with its label,
  * bound to the model's {@linkplain ChatModel#soundsOffProperty() switch}, which is there only while the model has
- * {@linkplain ChatModel#getSounds() sounds} and the list lets it show. The switch of the presence is disabled while the connection is not there
- * or the reader is not known; while the reader is not known the avatar and the name do not show. The switch of the
- * sounds belongs to the reader's own computer, so nothing of the connection disables it. The bar follows the reader,
- * their name and presence and the texts through bindings and weak listeners, so the model never holds on to it.
+ * {@linkplain ChatModel#getSounds() sounds} and the list lets it show. The switch of the presence is disabled while
+ * the connection is not there or the reader is not known; while the reader is not known the avatar and the name do not
+ * show. The switch of the sounds belongs to the reader's own computer, so nothing of the connection disables it. The
+ * bar follows the reader, their name and presence and the texts through bindings and weak listeners, so the model
+ * never holds on to it.
  */
 final class MeBar extends VBox {
 
