@@ -146,7 +146,9 @@ Keep these; most mistakes come from breaking one of them.
     and `unreadBesidesMessages` to 0; when the window comes back with a room open, call
     `readerReturns()` first),
     `showMeOnline` (send it), `layout` (store it for the account and set it again at start,
-    `ChatLayout.EMPTY` the first time), the model's `soundsOff` and a room's `saveMode`,
+    `ChatLayout.EMPTY` the first time; to file new rooms of a kind into a folder of their own, set
+    `layout.withUnplacedRoomsIn(name, ids)` when it is not the same layout, and store it as the
+    reader's change), the model's `soundsOff` and a room's `saveMode`,
     `saveFolder`, `notificationSound` and `volume` (store them for the device and set them again at
     start).
 23. **Each handler of the `ChatView` is an action the application does in its backend, and the

@@ -122,6 +122,11 @@ someone who uses the library. The sections follow [Keep a Changelog](https://kee
   question, through `onDelete`; a plain click and the context menu's *Delete* still ask. The
   trash's tooltip names the Shift click in a second line (`ChatTexts.deleteAtOnceHintText`).
 
+- `ChatLayout.withUnplacedRoomsIn`: puts every given room the layout does not name into a
+  top-level folder of the given name, made unfolded when missing, and leaves the rooms the reader
+  placed where they are, so that an application files new rooms of a kind, such as direct
+  conversations, into a folder of their own.
+
 ### Changed
 
 - `ChatPerson` has no full name any more, made as `new ChatPerson(id, displayName)`: nothing

@@ -650,7 +650,12 @@ dependency.
   for the host to store; a folder that unfolds because the host opened a room in it is no such
   change. A room the
   layout does not name shows at the top level; an id no room of the model has stays in the layout
-  untouched.
+  untouched. A host that keeps a kind of rooms together, such as every direct conversation in a
+  folder *Users*, calls `layout.withUnplacedRoomsIn("Users", ids)` (from 1.1.0-RC3) when it has read
+  the layout and when its rooms change: the rooms the layout does not name go into the top-level
+  folder of that name, after the rooms already in it, a missing folder made unfolded, and the rooms
+  the reader placed stay where they are; a layout that names every id comes back as the same
+  object, so the host stores only a changed one.
 - **Search and the reader.** The search field above the rows narrows them by the rooms' titles and
   the folders' names, by karthu-fx's search rule, and marks the matches; Ctrl+F in the rows puts the
   focus into it, and Arrow down and Enter there open the first room found. At the bottom sit the

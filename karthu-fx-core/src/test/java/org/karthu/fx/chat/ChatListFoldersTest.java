@@ -39,6 +39,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.fail;
 import static org.karthu.fx.chat.ChatListTest.laidOut;
@@ -842,6 +843,103 @@ class ChatListFoldersTest {
         assertEquals("Oberste Ebene", entries(submenu(school, "Ordner verschieben nach")).get(0));
         choose(school, "Umbenennen...");
         assertEquals("Ordner umbenennen", sample.list.folderDialog().getStage().getTitle());
+    }
+
+    // --- Placing rooms into a folder ----------------------------------------------------------------------------------
+
+    @Test
+    @DisplayName("ids the layout does not name go into the top-level folder of the name, after the rooms already in it"
+            + " and before its folders, in the order given; the list shows them there")
+    void unplacedIntoAnExistingFolder() {
+        ChatTestHost host = new ChatTestHost();
+        ChatRoom anna = host.direct(host.anna);
+        ChatRoom ben = host.direct(host.ben);
+        ChatRoom carl = host.direct(host.carl);
+        ChatRoom family = host.group("Family", host.anna, host.ben);
+        ChatLayout before = layout(room(family),
+                folder("Users", true, room(anna), folder("Old friends", true)));
+
+        ChatLayout after = before.withUnplacedRoomsIn("Users", List.of(carl.getId(), ben.getId(), anna.getId()));
+
+        assertEquals(layout(room(family),
+                folder("Users", true, room(anna), room(carl), room(ben), folder("Old friends", true))), after);
+        host.model.setLayout(after);
+        ChatList list = laidOut(new ChatList(host.model));
+        assertEquals(List.of("Family", "Users/", "  Anna", "  Carl", "  Ben", "  Old friends/"), shownTree(list));
+    }
+
+    @Test
+    @DisplayName("without a top-level folder of the name, the operation creates it unfolded after the other entries of"
+            + " the top level, holding the ids the layout does not name")
+    void missingFolderCreatedUnfolded() {
+        ChatLayout before = layout(new ChatLayout.Room("global"), folder("School", false, new ChatLayout.Room("4b")));
+
+        ChatLayout after = before.withUnplacedRoomsIn("Users", List.of("anna", "ben"));
+
+        assertEquals(layout(new ChatLayout.Room("global"), folder("School", false, new ChatLayout.Room("4b")),
+                folder("Users", true, new ChatLayout.Room("anna"), new ChatLayout.Room("ben"))), after);
+        assertEquals(layout(folder("Users", true, new ChatLayout.Room("anna"))),
+                ChatLayout.EMPTY.withUnplacedRoomsIn("Users", List.of("anna")), "from the empty layout");
+    }
+
+    @Test
+    @DisplayName("ids the layout names stay where they are, at the top level, in another folder or deeper, and only"
+            + " the others go into the folder")
+    void namedIdsStay() {
+        ChatLayout before = layout(new ChatLayout.Room("anna"),
+                folder("Family", true, folder("Kids", false, new ChatLayout.Room("ben"))),
+                folder("Users", true, new ChatLayout.Room("carl")));
+
+        ChatLayout after = before.withUnplacedRoomsIn("Users", List.of("anna", "ben", "carl", "dora"));
+
+        assertEquals(layout(new ChatLayout.Room("anna"),
+                folder("Family", true, folder("Kids", false, new ChatLayout.Room("ben"))),
+                folder("Users", true, new ChatLayout.Room("carl"), new ChatLayout.Room("dora"))), after);
+    }
+
+    @Test
+    @DisplayName("a layout that names every id comes back unchanged, the same layout, and so does one given no ids;"
+            + " an id given twice is placed once")
+    void everyIdNamedLeavesTheLayout() {
+        ChatLayout before = layout(new ChatLayout.Room("anna"), folder("Users", false, new ChatLayout.Room("ben")));
+
+        assertSame(before, before.withUnplacedRoomsIn("Users", List.of("ben", "anna")));
+        assertSame(before, before.withUnplacedRoomsIn("Users", List.of()));
+        assertSame(ChatLayout.EMPTY, ChatLayout.EMPTY.withUnplacedRoomsIn("Users", List.of()),
+                "no folder made for nothing");
+        assertEquals(layout(new ChatLayout.Room("anna"),
+                        folder("Users", false, new ChatLayout.Room("ben"), new ChatLayout.Room("carl"))),
+                before.withUnplacedRoomsIn("Users", List.of("carl", "carl")));
+    }
+
+    @Test
+    @DisplayName("a folder of the name inside another folder does not count: a new one is made at the top level, and"
+            + " the first of two top-level folders of the name takes the ids")
+    void onlyTopLevelFoldersCount() {
+        ChatLayout nested = layout(folder("Family", true, folder("Users", true, new ChatLayout.Room("anna"))));
+
+        assertEquals(layout(folder("Family", true, folder("Users", true, new ChatLayout.Room("anna"))),
+                        folder("Users", true, new ChatLayout.Room("ben"))),
+                nested.withUnplacedRoomsIn("Users", List.of("anna", "ben")));
+
+        ChatLayout twice = layout(folder("Users", true), folder("Users", false));
+        assertEquals(layout(folder("Users", true, new ChatLayout.Room("ben")), folder("Users", false)),
+                twice.withUnplacedRoomsIn("Users", List.of("ben")));
+        assertEquals(layout(folder("users", true), folder("Users", true, new ChatLayout.Room("ben"))),
+                layout(folder("users", true)).withUnplacedRoomsIn("Users", List.of("ben")),
+                "the name as written");
+    }
+
+    @Test
+    @DisplayName("the operation refuses a null or blank folder name and null ids")
+    void placingRefusesBadArguments() {
+        List<String> withNull = new ArrayList<>();
+        withNull.add(null);
+
+        assertThrows(NullPointerException.class, () -> ChatLayout.EMPTY.withUnplacedRoomsIn(null, List.of("a")));
+        assertThrows(IllegalArgumentException.class, () -> ChatLayout.EMPTY.withUnplacedRoomsIn(" ", List.of("a")));
+        assertThrows(NullPointerException.class, () -> ChatLayout.EMPTY.withUnplacedRoomsIn("Users", null));
+        assertThrows(NullPointerException.class, () -> ChatLayout.EMPTY.withUnplacedRoomsIn("Users", withNull));
     }
 
     // --- The layout --------------------------------------------------------------------------------------------------

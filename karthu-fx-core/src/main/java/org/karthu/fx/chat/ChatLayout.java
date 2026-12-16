@@ -1,7 +1,12 @@
 package org.karthu.fx.chat;
 
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.HashSet;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Objects;
+import java.util.Set;
 
 /**
  * The reader's folders of the {@link ChatList}: which rooms lie in which folder, in which order, and which folders are
@@ -27,7 +32,8 @@ import java.util.Objects;
  *   <li>An id the layout names twice shows at its first place.</li>
  * </ul>
  * A layout the list writes keeps these rules: the conversations before the folders on every level, every room it
- * shows named, at the place it shows.
+ * shows named, at the place it shows. A host that files rooms of a kind into a folder of their own places them with
+ * {@link #withUnplacedRoomsIn(String, Collection)}.
  *
  * @param entries the entries of the top level, in their order; an immutable copy
  * @since 1.1.0-RC3
@@ -51,6 +57,83 @@ public record ChatLayout(List<Entry> entries) {
      */
     public ChatLayout {
         entries = List.copyOf(Objects.requireNonNull(entries, "entries"));
+    }
+
+    /**
+     * Returns this layout with every given room id that it does not name, at any depth, in the top-level folder of the
+     * given name: a host that keeps a kind of rooms together, such as every direct conversation in a folder
+     * <i>Users</i>, places the rooms the reader has not placed anywhere, also one that appears later, and leaves every
+     * room the reader placed where it is.
+     * <ul>
+     *   <li>The ids go into the first folder of the top level whose name is the given one, exactly as written, after
+     *       the rooms already in it and before its folders, in the order given; an id given twice goes in once. A
+     *       folder of the name inside another folder does not count.</li>
+     *   <li>Without such a folder a new one, unfolded, holds them, after the entries of the top level.</li>
+     *   <li>When the layout names every given id, or none is given, it comes back as it is, the same object, so that
+     *       a host writes a layout only when it changed.</li>
+     * </ul>
+     * The layout is a value: this one stays as it is, and the host sets the result into the {@link ChatModel} and
+     * stores it as a change of the reader's. A folder the reader renamed no longer has the name, and one the reader
+     * deleted left its rooms behind, named at its parent: the next room to place makes a new folder.
+     *
+     * @param folderName the name of the top-level folder that takes the rooms
+     * @param roomIds    the ids of the rooms to place, in their order
+     * @return the layout with the rooms placed, or this layout when there is nothing to place
+     * @throws NullPointerException     if the name, the ids or one of them is null
+     * @throws IllegalArgumentException if the name is blank
+     * @since 1.1.0-RC3
+     */
+    public ChatLayout withUnplacedRoomsIn(String folderName, Collection<String> roomIds) {
+        Objects.requireNonNull(folderName, "folderName");
+        if (folderName.isBlank()) {
+            throw new IllegalArgumentException("the name of the folder is blank");
+        }
+        Objects.requireNonNull(roomIds, "roomIds");
+        Set<String> named = new HashSet<>();
+        collectIds(entries, named);
+        Set<String> unplaced = new LinkedHashSet<>();
+        for (String id : roomIds) {
+            Objects.requireNonNull(id, "a room id");
+            if (!named.contains(id)) {
+                unplaced.add(id);
+            }
+        }
+        if (unplaced.isEmpty()) {
+            return this;
+        }
+        List<Entry> placed = unplaced.stream().<Entry>map(Room::new).toList();
+        List<Entry> top = new ArrayList<>(entries);
+        for (int index = 0; index < top.size(); index++) {
+            if (top.get(index) instanceof Folder folder && folder.name().equals(folderName)) {
+                top.set(index, new Folder(folder.name(), folder.unfolded(), afterTheRooms(folder.entries(), placed)));
+                return new ChatLayout(top);
+            }
+        }
+        top.add(new Folder(folderName, true, placed));
+        return new ChatLayout(top);
+    }
+
+    /** Collects the ids of the rooms the entries name, at any depth. */
+    private static void collectIds(List<Entry> entries, Set<String> ids) {
+        for (Entry entry : entries) {
+            switch (entry) {
+                case Room room -> ids.add(room.id());
+                case Folder folder -> collectIds(folder.entries(), ids);
+            }
+        }
+    }
+
+    /** The entries with the rooms added after their last room, before the folders that follow it. */
+    private static List<Entry> afterTheRooms(List<Entry> entries, List<Entry> rooms) {
+        int at = 0;
+        for (int index = 0; index < entries.size(); index++) {
+            if (entries.get(index) instanceof Room) {
+                at = index + 1;
+            }
+        }
+        List<Entry> result = new ArrayList<>(entries);
+        result.addAll(at, rooms);
+        return result;
     }
 
     /**
