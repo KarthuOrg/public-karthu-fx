@@ -304,8 +304,8 @@ final class FilesTab extends VBox {
     }
 
     /**
-     * The cell of a file's sender: the display name, the full name and the person name in its tooltip, following the
-     * person through weak listeners.
+     * The cell of a file's sender: the display name, and the display name and the person name in its tooltip,
+     * following the person through weak listeners.
      */
     private final class SenderCell extends TableCell<ChatFile, ChatFile> {
 
@@ -319,7 +319,7 @@ final class FilesTab extends VBox {
             watch.clear();
             sender = empty || file == null ? null : file.getSender();
             if (sender != null) {
-                watch.values(sender.displayNameProperty(), sender.fullNameProperty(), texts.personTooltipTextProperty());
+                watch.values(sender.displayNameProperty(), texts.personTooltipTextProperty());
             }
             showSender();
         }

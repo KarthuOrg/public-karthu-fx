@@ -945,7 +945,7 @@ The cards:
 |---|---|---|
 | `chat-card` | a message's card, a `Region`: the avatar (left, or right while `:own`), and beside it the card's line over the bubble, with the trash beside the reader's bubble | padding `6 16` |
 | `chat-card-header` | the card's line, an `HBox`: the name, the time, the note's icon, the mark *Not verified* | spacing 8 |
-| `chat-name` | the author's display name, a `Label`, the full name and the person name in its tooltip | 12px bold `-fx-text-color` |
+| `chat-name` | the author's display name, a `Label`, the display name and below it the person name in its tooltip | 12px bold `-fx-text-color` |
 | `chat-time` | the time, with the date for a message of another day, a `Label` | 11px `-fx-text-secondary-color` |
 | `chat-note-icon` | the sign beside the time that the message has a note of the application's, a `Label` with Bootstrap `INFO_CIRCLE`, the note in its tooltip and its accessible help; shown while the message has a note that is not blank | its icon 12px `-fx-text-secondary-color` |
 | `chat-not-verified` | *Not verified*, a `Label` with the icon, the verification note and the message's note in its tooltip; shown while the message is not verified | 11px bold `-fx-warning-text`, 4px between icon and text |

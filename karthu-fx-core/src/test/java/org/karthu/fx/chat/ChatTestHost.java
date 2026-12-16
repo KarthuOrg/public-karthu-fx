@@ -48,12 +48,12 @@ final class ChatTestHost {
     static final double HEIGHT = 600;
 
     final ChatModel model = new ChatModel();
-    final ChatPerson me = new ChatPerson("lena", "Lena", "Lena Berg");
-    final ChatPerson anna = new ChatPerson("anna", "Anna", "Anna Keller");
-    final ChatPerson ben = new ChatPerson("ben", "Ben", "Ben Ott");
-    final ChatPerson carl = new ChatPerson("carl", "Carl", "Carl Brandt");
-    final ChatPerson dora = new ChatPerson("dora", "Dora", "Dora Lang");
-    final ChatPerson emil = new ChatPerson("emil", "Emil", "Emil Roth");
+    final ChatPerson me = new ChatPerson("lena", "Lena");
+    final ChatPerson anna = new ChatPerson("anna", "Anna");
+    final ChatPerson ben = new ChatPerson("ben", "Ben");
+    final ChatPerson carl = new ChatPerson("carl", "Carl");
+    final ChatPerson dora = new ChatPerson("dora", "Dora");
+    final ChatPerson emil = new ChatPerson("emil", "Emil");
     /** The links the view handed to its link handler, in order. */
     final List<String> openedLinks = new ArrayList<>();
     private long nextNumber = 1;

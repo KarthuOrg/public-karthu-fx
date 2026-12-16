@@ -1795,9 +1795,10 @@ public final class ChatTexts {
     // --- The cards ---------------------------------------------------------------------------------------------------
 
     /**
-     * The tooltip of an author's display name on a card: by default {@code {0}}, then on a second line <i>Person name:
-     * {1}</i>, with {@code {0}} the person's full name and {@code {1}} the person's id, so that two people with similar
-     * display names stay apart. For a person without a full name, a line that would hold nothing but it is left out.
+     * The tooltip of a person's display name on a card and in the tab <i>Files</i>: by default {@code {0}}, then on a
+     * second line <i>Person name: {1}</i>, with {@code {0}} the person's display name and {@code {1}} the person's id,
+     * so that two people of the same display name stay apart. For a person without a display name, a line that would
+     * hold nothing but it is left out.
      *
      * @return the property of the text
      * @since 1.1.0-RC3
@@ -1809,7 +1810,7 @@ public final class ChatTexts {
     /**
      * Returns the tooltip of an author's display name.
      *
-     * @return the text, {@code {0}} the full name and {@code {1}} the id
+     * @return the text, {@code {0}} the display name and {@code {1}} the id
      * @since 1.1.0-RC3
      */
     public String getPersonTooltipText() {
@@ -1819,7 +1820,7 @@ public final class ChatTexts {
     /**
      * Sets the tooltip of an author's display name.
      *
-     * @param text the text, {@code {0}} the full name and {@code {1}} the id
+     * @param text the text, {@code {0}} the display name and {@code {1}} the id
      * @since 1.1.0-RC3
      */
     public void setPersonTooltipText(String text) {

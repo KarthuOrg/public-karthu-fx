@@ -122,6 +122,13 @@ someone who uses the library. The sections follow [Keep a Changelog](https://kee
   question, through `onDelete`; a plain click and the context menu's *Delete* still ask. The
   trash's tooltip names the Shift click in a second line (`ChatTexts.deleteAtOnceHintText`).
 
+### Changed
+
+- `ChatPerson` has no full name any more, made as `new ChatPerson(id, displayName)`: nothing
+  showed it but a tooltip. The tooltip over a person's name shows the display name and below it
+  the person name, the id, so that two people of the same display name stay apart; `{0}` of
+  `ChatTexts.personTooltipText` is the display name now.
+
 ### Fixed
 
 - Chat: Enter in *New room*, *Invite* and a room's settings presses the default button also while a

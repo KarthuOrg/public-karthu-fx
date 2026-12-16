@@ -200,7 +200,7 @@ public class ChatShowcaseController {
         storageSwitch.selectedProperty().bindBidirectional(host.storageKnownProperty());
         backgroundSwitch.selectedProperty().bindBidirectional(host.inBackgroundProperty());
         for (ChatPerson person : host.getOthers()) {
-            CheckBox online = new CheckBox(person.getFullName());
+            CheckBox online = new CheckBox(person.getDisplayName());
             online.selectedProperty().bindBidirectional(person.onlineProperty());
             presenceBox.getChildren().add(online);
         }

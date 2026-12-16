@@ -64,8 +64,8 @@ import java.util.function.Function;
  * the left, the reader's own on the right: a message is the reader's when its author has the
  * {@linkplain ChatModel#meProperty() reader's} id. A card shows the author's avatar, the initials in a circle of the
  * person's {@linkplain ChatPerson#colorProperty() chosen colour} or else of one of eight colours chosen by the person's
- * id; the display name, with the full name, when the person has one, and the
- * person name (the id) in its tooltip; the time, with the date for a message of another day; and the text, rendered as
+ * id; the display name, with the display name and below it the person name (the id) in its tooltip, so that two people
+ * of the same display name stay apart; the time, with the date for a message of another day; and the text, rendered as
  * Markdown and as high as the whole text, never collapsed, a single line break shown as a line break, as the reader
  * typed it. Its bubble is as wide as the text needs, at most 72&nbsp;% of the view's width, and 94&nbsp;% for a message
  * that holds a code block, whose lines do not wrap. A {@linkplain ChatMessage#deletedAtProperty() deleted} message

@@ -60,8 +60,8 @@ abstract class BubbleCard extends Region {
     }
 
     /**
-     * Shows who the row is from and when: the person's avatar, their display name, with the full name and the person
-     * name (the id) in its tooltip, and the time, with the date for another day; nothing for no person. It follows the
+     * Shows who the row is from and when: the person's avatar, their display name, with the display name and the
+     * person name (the id) in its tooltip, and the time, with the date for another day; nothing for no person. It follows the
      * person's names and the texts until it shows another.
      */
     final void showPerson(ChatPerson person, Instant at) {
@@ -77,7 +77,7 @@ abstract class BubbleCard extends Region {
         name.textProperty().bind(person.displayNameProperty());
         name.setTooltip(nameTooltip);
         nameTooltip.textProperty().bind(Bindings.createStringBinding(() -> ChatFormat.personTooltip(texts, person),
-                texts.personTooltipTextProperty(), person.fullNameProperty()));
+                texts.personTooltipTextProperty(), person.displayNameProperty()));
         time.textProperty().bind(Bindings.createStringBinding(() -> ChatFormat.time(texts, at),
                 ChatFormat.formatTexts(texts)));
     }

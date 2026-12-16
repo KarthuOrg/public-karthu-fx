@@ -5,6 +5,7 @@ import javafx.geometry.Bounds;
 import javafx.scene.Node;
 import javafx.scene.Parent;
 import javafx.scene.control.Button;
+import javafx.scene.control.Control;
 import javafx.scene.control.Labeled;
 import javafx.scene.control.TableRow;
 import javafx.scene.control.TableView;
@@ -192,7 +193,8 @@ class ChatViewFilesTabTest {
     }
 
     @Test
-    @DisplayName("the table follows the room's list, every file's transfer and saved path, and the sender's name")
+    @DisplayName("the table follows the room's list, every file's transfer and saved path, and the sender's name and"
+            + " its tooltip")
     void tableFollowsTheRoom() {
         ChatTestHost host = new ChatTestHost();
         ChatRoom room = host.direct(host.anna);
@@ -223,6 +225,8 @@ class ChatViewFilesTabTest {
 
         host.anna.setDisplayName("Anna Maria");
         assertEquals("Anna Maria", text(row(view, "Plan.pdf"), ".chat-files-sender"));
+        assertEquals("Anna Maria\nPerson name: anna", senderTooltip(row(view, "Plan.pdf")),
+                "the display name and below it the person name");
     }
 
     @Test
@@ -604,6 +608,11 @@ class ChatViewFilesTabTest {
             }
         }
         return fail("no row shows " + name + ", the rows: " + names(view));
+    }
+
+    /** The tooltip's text of a row's sender. */
+    private static String senderTooltip(TableRow<?> row) {
+        return ((Control) shownNode(row, ".table-cell.chat-files-sender")).getTooltip().getText();
     }
 
     /** The text of a row's cell of a column: its text, or the text of the highlight node it shows. */

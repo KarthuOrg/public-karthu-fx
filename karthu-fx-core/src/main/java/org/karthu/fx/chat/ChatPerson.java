@@ -17,9 +17,8 @@ import java.util.Objects;
  * presence shows everywhere at once.
  *
  * <p>A person has a fixed {@linkplain #getId() id}, a {@linkplain #displayNameProperty() display name}, the short name
- * the chat shows on cards and in headers, a {@linkplain #fullNameProperty() full name}, shown with the id in the
- * tooltip of the display name so that two people with similar display names stay apart, and whether the person is
- * {@linkplain #onlineProperty() online}. The components show a person as an avatar: the initials of the display name in
+ * the chat shows on cards and in headers, with the id below it in its tooltip, so that two people of the same display
+ * name stay apart, and whether the person is {@linkplain #onlineProperty() online}. The components show a person as an avatar: the initials of the display name in
  * a circle of the person's {@linkplain #colorProperty() chosen colour}, or, without one, of a colour they derive from
  * the id, so that a person keeps their colour everywhere and in every session.
  *
@@ -31,29 +30,26 @@ public class ChatPerson {
 
     private final String id;
     private final StringProperty displayName = new SimpleStringProperty(this, "displayName");
-    private final StringProperty fullName = new SimpleStringProperty(this, "fullName");
     private final BooleanProperty online = new SimpleBooleanProperty(this, "online", false);
     private final ObjectProperty<Color> color = new SimpleObjectProperty<>(this, "color");
 
     /**
-     * Creates a person who is offline.
+     * Creates a person who is offline, in the automatic colour.
      *
      * @param id          the person's id, fixed, such as the person name of the host's backend; shown in the tooltip
-     *                    of the display name and the source of the avatar's colour
+     *                    of the display name and the source of the avatar's automatic colour
      * @param displayName the short name the chat shows, such as <i>Anna</i>; null for none
-     * @param fullName    the full name, such as <i>Anna Keller</i>; null for none
      * @throws NullPointerException     when the id is null
      * @throws IllegalArgumentException when the id is blank
      * @since 1.1.0-RC3
      */
-    public ChatPerson(String id, String displayName, String fullName) {
+    public ChatPerson(String id, String displayName) {
         Objects.requireNonNull(id, "id");
         if (id.isBlank()) {
             throw new IllegalArgumentException("the id of a chat person is blank");
         }
         this.id = id;
         setDisplayName(displayName);
-        setFullName(fullName);
     }
 
     /**
@@ -68,8 +64,8 @@ public class ChatPerson {
     }
 
     /**
-     * The short name the chat shows on the person's cards, in headers and in the list, such as <i>Anna</i>. The
-     * avatar shows its initials. A change shows at once.
+     * The short name the chat shows on the person's cards, in headers and in the list, such as <i>Anna</i>, with the
+     * id below it in its tooltip. The avatar shows its initials. A change shows at once.
      *
      * @return the display name property
      * @since 1.1.0-RC3
@@ -96,37 +92,6 @@ public class ChatPerson {
      */
     public final void setDisplayName(String displayName) {
         this.displayName.set(displayName);
-    }
-
-    /**
-     * The person's full name, such as <i>Anna Keller</i>, shown with the id in the tooltip of the display name; without
-     * one, null or blank, the tooltip shows the id alone. A change shows at once.
-     *
-     * @return the full name property
-     * @since 1.1.0-RC3
-     */
-    public final StringProperty fullNameProperty() {
-        return fullName;
-    }
-
-    /**
-     * Returns the full name.
-     *
-     * @return the full name, null for none
-     * @since 1.1.0-RC3
-     */
-    public final String getFullName() {
-        return fullName.get();
-    }
-
-    /**
-     * Sets the full name.
-     *
-     * @param fullName the full name, null for none
-     * @since 1.1.0-RC3
-     */
-    public final void setFullName(String fullName) {
-        this.fullName.set(fullName);
     }
 
     /**

@@ -67,14 +67,15 @@ final class ChatFormat {
 
     /**
      * The tooltip of a person's display name: the texts' {@linkplain ChatTexts#personTooltipTextProperty() person
-     * tooltip} filled with the person's full name and id. While the person has no full name, or a blank one, a line of
-     * the text that the full name alone would fill is left out, so the tooltip never starts with an empty line.
+     * tooltip} filled with the person's display name and id. While the person has no display name, or a blank one, a
+     * line of the text that the display name alone would fill is left out, so the tooltip never starts with an empty
+     * line.
      */
     static String personTooltip(ChatTexts texts, ChatPerson person) {
         String text = texts.getPersonTooltipText();
-        String fullName = person.getFullName();
-        if (text == null || fullName != null && !fullName.isBlank()) {
-            return fill(text, fullName, person.getId());
+        String displayName = person.getDisplayName();
+        if (text == null || displayName != null && !displayName.isBlank()) {
+            return fill(text, displayName, person.getId());
         }
         StringJoiner lines = new StringJoiner("\n");
         for (String line : text.split("\n", -1)) {

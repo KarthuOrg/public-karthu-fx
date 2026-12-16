@@ -1,5 +1,6 @@
 package org.karthu.fx.chat;
 
+import javafx.scene.paint.Color;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -120,27 +121,28 @@ class ChatModelTest {
     }
 
     @Test
-    @DisplayName("a person keeps its id, has names that change, and is offline until the host says otherwise")
+    @DisplayName("a person keeps its id, has a display name that changes, the automatic colour until one is chosen,"
+            + " and is offline until the host says otherwise")
     void person() {
-        ChatPerson anna = new ChatPerson("anna", "Anna", "Anna Keller");
+        ChatPerson anna = new ChatPerson("anna", "Anna");
 
         assertEquals("anna", anna.getId());
         assertEquals("Anna", anna.getDisplayName());
-        assertEquals("Anna Keller", anna.getFullName());
+        assertNull(anna.getColor());
         assertFalse(anna.isOnline());
         anna.setDisplayName("Annie");
-        anna.setFullName("Anna Weber");
+        anna.setColor(Color.web("#F2C94C"));
         anna.setOnline(true);
         assertEquals("Annie", anna.displayNameProperty().get());
-        assertEquals("Anna Weber", anna.fullNameProperty().get());
+        assertEquals(Color.web("#F2C94C"), anna.colorProperty().get());
         assertTrue(anna.onlineProperty().get());
     }
 
     @Test
     @DisplayName("a person without an id, or with a blank one, is rejected")
     void personNeedsAnId() {
-        assertThrows(NullPointerException.class, () -> new ChatPerson(null, "Anna", "Anna Keller"));
-        assertThrows(IllegalArgumentException.class, () -> new ChatPerson(" ", "Anna", "Anna Keller"));
+        assertThrows(NullPointerException.class, () -> new ChatPerson(null, "Anna"));
+        assertThrows(IllegalArgumentException.class, () -> new ChatPerson(" ", "Anna"));
     }
 
     @Test
@@ -196,7 +198,7 @@ class ChatModelTest {
     @Test
     @DisplayName("a message keeps number, author and time; with a content it is readable, verified and not deleted")
     void message() {
-        ChatPerson anna = new ChatPerson("anna", "Anna", "Anna Keller");
+        ChatPerson anna = new ChatPerson("anna", "Anna");
         ChatMessage message = new ChatMessage(7, anna, NOON, new ChatContent.Text("Hello **there**"));
 
         assertEquals(7, message.getNumber());
@@ -223,7 +225,7 @@ class ChatModelTest {
     @Test
     @DisplayName("a message created without a content is not readable until the host sets its content")
     void unreadableMessage() {
-        ChatMessage message = new ChatMessage(8, new ChatPerson("ben", "Ben", "Ben Ott"), NOON, null);
+        ChatMessage message = new ChatMessage(8, new ChatPerson("ben", "Ben"), NOON, null);
 
         assertFalse(message.isReadable());
         message.setContent(new ChatContent.Text("Now it can be read."));
@@ -241,7 +243,7 @@ class ChatModelTest {
     @Test
     @DisplayName("a message and a line carry the host's note, none by default, and take null back for none")
     void notes() {
-        ChatMessage message = new ChatMessage(9, new ChatPerson("anna", "Anna", "Anna Keller"), NOON,
+        ChatMessage message = new ChatMessage(9, new ChatPerson("anna", "Anna"), NOON,
                 new ChatContent.Text("Hello"));
         ChatLine line = new ChatLine(NOON, "Anna joined");
 
@@ -263,7 +265,7 @@ class ChatModelTest {
     @Test
     @DisplayName("a file keeps name, size, type, sender and time; it starts without a transfer and not saved")
     void file() {
-        ChatPerson anna = new ChatPerson("anna", "Anna", "Anna Keller");
+        ChatPerson anna = new ChatPerson("anna", "Anna");
         ChatFile file = new ChatFile("Projektplan-v3.pdf", 18_000_000, "application/pdf", anna, NOON);
 
         assertEquals("Projektplan-v3.pdf", file.getName());
@@ -284,7 +286,7 @@ class ChatModelTest {
     @Test
     @DisplayName("a file without name, sender or time, with a blank name or a negative size is rejected")
     void fileNeedsNameSenderAndTime() {
-        ChatPerson anna = new ChatPerson("anna", "Anna", "Anna Keller");
+        ChatPerson anna = new ChatPerson("anna", "Anna");
 
         assertThrows(NullPointerException.class, () -> new ChatFile(null, 1, "text/plain", anna, NOON));
         assertThrows(IllegalArgumentException.class, () -> new ChatFile(" ", 1, "text/plain", anna, NOON));
@@ -333,7 +335,7 @@ class ChatModelTest {
     @DisplayName("a file another device uploads keeps its sender, size and time, starts with nothing arrived and takes"
             + " the bytes the host sets; a room starts without such files")
     void arrivingFile() {
-        ChatPerson anna = new ChatPerson("anna", "Anna", "Anna Keller");
+        ChatPerson anna = new ChatPerson("anna", "Anna");
         ChatArrivingFile file = new ChatArrivingFile(anna, 3_000_000, NOON);
 
         assertSame(anna, file.getSender());
@@ -349,7 +351,7 @@ class ChatModelTest {
     @Test
     @DisplayName("a file another device uploads without sender or time, or with a negative size, is rejected")
     void arrivingFileNeedsSenderAndTime() {
-        ChatPerson anna = new ChatPerson("anna", "Anna", "Anna Keller");
+        ChatPerson anna = new ChatPerson("anna", "Anna");
 
         assertThrows(NullPointerException.class, () -> new ChatArrivingFile(null, 1, NOON));
         assertThrows(NullPointerException.class, () -> new ChatArrivingFile(anna, 1, null));
@@ -359,7 +361,7 @@ class ChatModelTest {
     @Test
     @DisplayName("a message with a file keeps it and is readable without a content; a room starts without uploads")
     void messageWithAFile() {
-        ChatPerson anna = new ChatPerson("anna", "Anna", "Anna Keller");
+        ChatPerson anna = new ChatPerson("anna", "Anna");
         ChatFile file = new ChatFile("Projektplan-v3.pdf", 18_000_000, "application/pdf", anna, NOON);
         ChatMessage message = new ChatMessage(9, anna, NOON, null, file);
 
@@ -373,7 +375,7 @@ class ChatModelTest {
     @Test
     @DisplayName("a message without author or time is rejected")
     void messageNeedsAuthorAndTime() {
-        ChatPerson anna = new ChatPerson("anna", "Anna", "Anna Keller");
+        ChatPerson anna = new ChatPerson("anna", "Anna");
 
         assertThrows(NullPointerException.class, () -> new ChatMessage(1, null, NOON, HI));
         assertThrows(NullPointerException.class, () -> new ChatMessage(1, anna, null, HI));
@@ -434,7 +436,7 @@ class ChatModelTest {
     @DisplayName("an action, a notice, a member line and a line refuse what they cannot do without; a text they can do"
             + " without takes null or blank for none, kept as empty; Confirm is not destructive unless the host says so")
     void roomStateValues() {
-        ChatPerson anna = new ChatPerson("anna", "Anna", null);
+        ChatPerson anna = new ChatPerson("anna", "Anna");
         Supplier<CompletionStage<?>> nothing = () -> CompletableFuture.completedFuture(null);
 
         assertThrows(NullPointerException.class, () -> new ChatAction.Run(null, nothing));

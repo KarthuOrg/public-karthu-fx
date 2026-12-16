@@ -783,8 +783,8 @@ class AgentGuideSamplesTest {
     void chat() throws Exception {
         onFxThread(() -> {
             ChatModel model = new ChatModel();
-            ChatPerson lena = new ChatPerson("lena", "Lena", "Lena Brandt");
-            ChatPerson anna = new ChatPerson("anna", "Anna", "Anna Keller");
+            ChatPerson lena = new ChatPerson("lena", "Lena");
+            ChatPerson anna = new ChatPerson("anna", "Anna");
             anna.setOnline(true);
             anna.setColor(Color.web("#F2C94C"));
             ChatRoom withAnna = new ChatRoom("room-17", ChatRoomKind.DIRECT, "Anna");
@@ -922,8 +922,8 @@ class AgentGuideSamplesTest {
     void chatRoomState() throws Exception {
         onFxThread(() -> {
             ChatModel model = new ChatModel();
-            ChatPerson lena = new ChatPerson("lena", "Lena", "Lena Brandt");
-            ChatPerson anna = new ChatPerson("anna", "Anna", "Anna Keller");
+            ChatPerson lena = new ChatPerson("lena", "Lena");
+            ChatPerson anna = new ChatPerson("anna", "Anna");
             model.setMe(lena);
             ChatList list = new ChatList(model);
             ChatView view = new ChatView(model);
@@ -941,7 +941,7 @@ class AgentGuideSamplesTest {
             birthday.setUnreadBesidesMessages(1);
             model.getRooms().add(birthday);
 
-            ChatPerson ben = new ChatPerson("ben", "Ben", "Ben Okafor");
+            ChatPerson ben = new ChatPerson("ben", "Ben");
             ChatRoom family = new ChatRoom("room-31", ChatRoomKind.GROUP, "Family");
             family.getMembers().addAll(lena, anna);
             family.getMemberLines().setAll(

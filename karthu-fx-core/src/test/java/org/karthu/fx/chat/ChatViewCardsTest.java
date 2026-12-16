@@ -105,8 +105,8 @@ class ChatViewCardsTest {
     }
 
     @Test
-    @DisplayName("the name's tooltip holds the full name and the person name, and name, tooltip and initials follow"
-            + " changes of the person")
+    @DisplayName("the name's tooltip holds the display name and below it the person name, and name, tooltip and"
+            + " initials follow changes of the person")
     void nameTooltipFollowsThePerson() {
         ChatTestHost host = new ChatTestHost();
         ChatRoom room = host.direct(host.anna);
@@ -116,23 +116,22 @@ class ChatViewCardsTest {
         Region card = card(view, "Hello Lena");
         Label name = (Label) shownNode(card, ".chat-name");
 
-        assertEquals("Anna Keller\nPerson name: anna", name.getTooltip().getText());
+        assertEquals("Anna\nPerson name: anna", name.getTooltip().getText());
 
         host.anna.setDisplayName("Anna Maria");
-        host.anna.setFullName("Anna Maria Weber");
         relayOut(view);
 
         assertEquals("Anna Maria", name.getText());
-        assertEquals("Anna Maria Weber\nPerson name: anna", name.getTooltip().getText());
+        assertEquals("Anna Maria\nPerson name: anna", name.getTooltip().getText());
         assertEquals("AM", shownText(avatar(card), ".chat-initials"));
     }
 
     @Test
-    @DisplayName("a person without a full name: the name's tooltip on a message's and on an arriving file's card holds"
-            + " the person name alone, without an empty line, and the full name once the host sets one")
-    void nameTooltipWithoutFullName() {
+    @DisplayName("a person without a display name: the name's tooltip on a message's and on an arriving file's card"
+            + " holds the person name alone, without an empty line, and the display name once the host sets one")
+    void nameTooltipWithoutDisplayName() {
         ChatTestHost host = new ChatTestHost();
-        ChatPerson frida = new ChatPerson("frida", "Frida", null);
+        ChatPerson frida = new ChatPerson("frida", null);
         ChatRoom room = host.group("Friends", host.anna, frida);
         host.write(room, frida, "Hello all");
         host.arriving(room, frida, 3_000_000, 500);
@@ -144,16 +143,16 @@ class ChatViewCardsTest {
         assertEquals("Person name: frida", onMessage.getTooltip().getText());
         assertEquals("Person name: frida", onArriving.getTooltip().getText());
 
-        frida.setFullName("  ");
+        frida.setDisplayName("  ");
         relayOut(view);
 
-        assertEquals("Person name: frida", onMessage.getTooltip().getText(), "a blank full name is none");
+        assertEquals("Person name: frida", onMessage.getTooltip().getText(), "a blank display name is none");
 
-        frida.setFullName("Frida Lund");
+        frida.setDisplayName("Frida");
         relayOut(view);
 
-        assertEquals("Frida Lund\nPerson name: frida", onMessage.getTooltip().getText());
-        assertEquals("Frida Lund\nPerson name: frida", onArriving.getTooltip().getText());
+        assertEquals("Frida\nPerson name: frida", onMessage.getTooltip().getText());
+        assertEquals("Frida\nPerson name: frida", onArriving.getTooltip().getText());
     }
 
     @Test
@@ -183,7 +182,7 @@ class ChatViewCardsTest {
 
         assertFalse(isOwn(card(view, "Hi Anna")));
 
-        host.model.setMe(new ChatPerson("lena", "Lena", "Lena Berg"));
+        host.model.setMe(new ChatPerson("lena", "Lena"));
         relayOut(view);
 
         assertTrue(isOwn(card(view, "Hi Anna")), "the same id, another object");
@@ -197,7 +196,7 @@ class ChatViewCardsTest {
     void avatarColourFromTheId() {
         ChatTestHost host = new ChatTestHost();
         ChatRoom room = host.group("Friends", host.anna, host.ben, host.carl, host.dora, host.emil);
-        ChatPerson annaAgain = new ChatPerson("anna", "Annie", "Anna Keller");
+        ChatPerson annaAgain = new ChatPerson("anna", "Annie");
         List<ChatPerson> authors = List.of(host.anna, annaAgain, host.ben, host.carl, host.dora, host.emil, host.me);
         for (ChatPerson author : authors) {
             host.write(room, author, "From " + author.getDisplayName());
@@ -498,7 +497,7 @@ class ChatViewCardsTest {
 
         assertEquals(List.of("Removed 10:15", "Locked", "Doubtful"), cardTexts(view));
         assertEquals("Unchecked", shownText(card(view, "Doubtful"), ".chat-not-verified"));
-        assertEquals("anna: Anna Keller",
+        assertEquals("anna: Anna",
                 ((Label) shownNode(card(view, "Doubtful"), ".chat-name")).getTooltip().getText());
     }
 

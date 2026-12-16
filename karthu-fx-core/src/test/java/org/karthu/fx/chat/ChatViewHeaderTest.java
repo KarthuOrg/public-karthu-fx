@@ -91,7 +91,7 @@ class ChatViewHeaderTest {
         assertEquals(List.of(false, false), presence(header));
 
         host.ben.setOnline(true);
-        ChatPerson finn = new ChatPerson("finn", "Finn", "Finn Wolf");
+        ChatPerson finn = new ChatPerson("finn", "Finn");
         room.getMembers().addAll(host.carl, host.dora, host.emil, finn);
         relayOut(view);
 
