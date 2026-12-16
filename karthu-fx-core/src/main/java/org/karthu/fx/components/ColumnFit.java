@@ -44,7 +44,11 @@ import java.util.Objects;
  */
 public final class ColumnFit {
 
-    /** How many rows, from the top, a column measures; JavaFX's own first sizing of a column measures as many. */
+    /**
+     * How many rows, from the top, a column measures; JavaFX's own first sizing of a column measures as many.
+     *
+     * @since 1.1.0-RC3
+     */
     public static final int MEASURED_ROWS = 30;
 
     /**

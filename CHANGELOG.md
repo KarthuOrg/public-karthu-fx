@@ -113,10 +113,13 @@ someone who uses the library. The sections follow [Keep a Changelog](https://kee
   alone, through their own tokens `-fx-code-pascal-*-color`. `ChatView` offers Pascal for code.
 - `MarkdownView`: a coloured code block carries the class `code-language-` and its language's
   first name, such as `code-language-java`, so a stylesheet colours one language apart.
-- `ChatPerson.color`: the colour a person chose for her circle, which fills every circle of hers
-  in the list, the conversation, the header and the reader's bar, the same in both appearances,
-  with near-black initials on a light colour and white ones on a dark colour; null keeps the
-  automatic colour of her id.
+- `ChatPerson`, made as `new ChatPerson(id, displayName)`: the display name shows on cards and in
+  headers, and the tooltip over it shows the display name and below it the person name, the id,
+  so that two people of the same display name stay apart (`ChatTexts.personTooltipText`, `{0}`
+  the display name, `{1}` the id). `ChatPerson.color`: the colour a person chose for her circle,
+  which fills every circle of hers in the list, the conversation, the header and the reader's bar,
+  the same in both appearances, with near-black initials on a light colour and white ones on a
+  dark colour; null keeps the automatic colour of her id.
 - `ChatView`: Shift and a click on the trash deletes the reader's message at once, without the
   question, through `onDelete`; a plain click and the context menu's *Delete* still ask. The
   trash's tooltip names the Shift click in a second line (`ChatTexts.deleteAtOnceHintText`).
@@ -144,13 +147,6 @@ someone who uses the library. The sections follow [Keep a Changelog](https://kee
   off the JavaFX Application Thread, a failure reported through the returned stage. The chat's
   samples use it for *Open* and *Show in folder* in place of `showDocument`, which may open a
   file's path in the browser.
-
-### Changed
-
-- `ChatPerson` has no full name any more, made as `new ChatPerson(id, displayName)`: nothing
-  showed it but a tooltip. The tooltip over a person's name shows the display name and below it
-  the person name, the id, so that two people of the same display name stay apart; `{0}` of
-  `ChatTexts.personTooltipText` is the display name now.
 
 ### Fixed
 
