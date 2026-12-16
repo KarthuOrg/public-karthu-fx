@@ -19,6 +19,8 @@ import javafx.scene.Scene;
 import javafx.scene.canvas.Canvas;
 import javafx.scene.canvas.GraphicsContext;
 import javafx.scene.control.Button;
+import javafx.scene.control.TableColumn;
+import javafx.scene.control.TableView;
 import javafx.scene.control.ButtonBase;
 import javafx.scene.control.CheckMenuItem;
 import javafx.scene.control.Label;
@@ -65,6 +67,8 @@ import org.karthu.fx.command.CommandRegistry;
 import org.karthu.fx.command.Shortcut;
 import org.karthu.fx.command.ShortcutsDialog;
 import org.karthu.fx.command.ShortcutsEditor;
+import org.karthu.fx.components.ColumnFit;
+import org.karthu.fx.components.IconButtons;
 import org.karthu.fx.components.KeyValueEditor;
 import org.karthu.fx.components.KeyValueEntry;
 import org.karthu.fx.components.ToggleSwitch;
@@ -1171,7 +1175,7 @@ class AgentGuideSamplesTest {
     }
 
     @Test
-    @DisplayName("Controls: toggle switch, twin column selector, key-value editor")
+    @DisplayName("Controls: toggle switch, twin column selector, key-value editor, fitting columns, icon button")
     void controls() {
         ToggleSwitch darkMode = new ToggleSwitch(true);
         darkMode.setAccessibleText("Dark mode");
@@ -1189,11 +1193,30 @@ class AgentGuideSamplesTest {
         headers.getEntries().add(new KeyValueEntry("Accept", "text/csv"));
         List<KeyValueEntry.Snapshot> pairs = headers.snapshot();
 
+        TableColumn<String, String> fileName = new TableColumn<>("Name");
+        TableColumn<String, String> fileSize = new TableColumn<>("Size");
+        TableView<String> files = new TableView<>(FXCollections.observableArrayList("Plan.pdf"));
+        files.getColumns().setAll(List.of(fileName, fileSize));
+        ColumnFit.apply(files);
+
+        SimpleStringProperty openText = new SimpleStringProperty("Open");
+        Button open = IconButtons.decorate(new Button(), BootstrapIcons.BOX_ARROW_UP_RIGHT, openText);
+        List<String> opened = new ArrayList<>();
+        open.setOnAction(event -> opened.add(files.getSelectionModel().getSelectedItem()));
+
         darkMode.setSelected(false);
         assertEquals(List.of(false), switched);
         assertEquals("Dark mode", darkMode.queryAccessibleAttribute(AccessibleAttribute.TEXT));
         assertEquals(List.of("Name"), shownColumns);
         assertEquals("Accept", pairs.get(0).key());
+        assertSame(TableView.CONSTRAINED_RESIZE_POLICY_ALL_COLUMNS, files.getColumnResizePolicy());
+        assertTrue(fileName.isResizable() && fileSize.isResizable());
+        openText.set("Öffnen");
+        assertEquals("Öffnen", open.getTooltip().getText());
+        assertEquals("Öffnen", open.getAccessibleText());
+        files.getSelectionModel().select(0);
+        open.fire();
+        assertEquals(List.of("Plan.pdf"), opened);
     }
 
     @Test

@@ -386,7 +386,8 @@ import java.util.function.Function;
  *       {@code chat-files-size} and {@code chat-files-state}, its placeholder {@code chat-files-placeholder}, and the
  *       label {@code chat-storage}; a name cell holds {@code chat-files-name-box} with the icon
  *       {@code chat-files-icon}, a state cell a {@code chat-file} that is also {@code chat-file-row}, without icon and
- *       name;</li>
+ *       name, its actions {@code icon-button}s that are {@code chat-file-icon-action} in place of
+ *       {@code chat-file-action} ({@link ChatFileAction});</li>
  *   <li>{@code chat-upload} an upload's card in its row of the list after the messages, a {@code chat-card} that is
  *       always {@code :own} and {@code :not-sent} while its file was not sent;</li>
  *   <li>{@code chat-arriving} an arriving file's card in its row of the list after the messages and before the

@@ -976,7 +976,8 @@ Files: a file's card, the arriving files and the uploads after the list, and the
 | `chat-file-info` | the line of the state, a `Label`: the size and the type, the transfer's state, or *Saved to* and the folder, a reason or the saved file's path in its tooltip | 11.5px `-fx-text-secondary-color` |
 | `chat-file-actions` | the actions at the card's end, an `HBox` | spacing 6 |
 | `chat-file-action` | every action with a text, a `Button` | padding `3 10`, 12px |
-| `chat-file-cancel`, `chat-file-retry`, `chat-file-open`, `chat-file-show`, `chat-file-save` | *Cancel*, *Try again*, *Open*, *Show in folder* and *Save*, each a `chat-file-action`, shown while the state offers it and the view has its handler | no look of their own |
+| `chat-file-cancel`, `chat-file-retry`, `chat-file-open`, `chat-file-show`, `chat-file-save` | *Cancel*, *Try again*, *Open*, *Show in folder* and *Save*, each a `chat-file-action` on a card in the conversation and a `chat-file-icon-action` in a row of the tab *Files*, shown while the state offers it and the view has its handler | no look of their own |
+| `chat-file-icon-action` | an action as an icon (`ChatFileAction`), a `Button` beside `icon-button`, graphic only, its text as tooltip and accessible text: *Save* `DOWNLOAD`, *Open* `BOX_ARROW_UP_RIGHT`, *Show in folder* `FOLDER2_OPEN`, *Cancel* `X`, *Try again* `ARROW_CLOCKWISE`; in a row of the tab *Files* and in an application's own table, so not bound to `chat-view` | the theme's icon button, padding 3; icon 14px `-fx-text-secondary-color`, `-fx-text-color` under the pointer, `-fx-selection-text-color` in a selected row |
 | `chat-file-dismiss` | the close button of an upload that was not sent, a `Button` beside `icon-button`, Bootstrap `X`, not focus traversable | icon 16px `-fx-text-secondary-color`, `-fx-text-color` under the pointer |
 | `chat-upload` | an upload's card in its row of the list after the messages, a `chat-card` that is always `:own`, the sender's avatar on the right; `:not-sent` while its file was not sent | the card's; `:not-sent` its bubble without fill in a dashed `-fx-danger-border` frame, radius 8 |
 | `chat-arriving` | the card of a file another device uploads, in its row of the list after the messages and before the uploads, a `chat-card` on the sender's side, `:own` while the sender is the reader; no action, no context menu | the card's, its bubble a message's |
@@ -1003,12 +1004,12 @@ The tab *Files*:
 | `chat-files-share` | *Share a file*, a `Button` with its icon; disabled without `onSendFiles` or while the connection is not there | the theme's button |
 | `chat-files-share-icon` | its icon, Bootstrap `UPLOAD` | 14px `-fx-text-color` |
 | `chat-files-table` | the table of the room's files, a `TableView` | the theme's table |
-| `chat-files-name`, `chat-files-sender`, `chat-files-date`, `chat-files-size`, `chat-files-state` | the columns *Name*, *Sent by*, *Shared on*, *Size* and *State*, on the column, its header and its cells | no look of their own |
+| `chat-files-name`, `chat-files-sender`, `chat-files-date`, `chat-files-size`, `chat-files-state` | the columns *Name*, *Sent by*, *Shared on*, *Size* and *State*, on the column, its header and its cells; every column resizable, as wide as its header and content with every room, at least its header, the rest of the width shared across all (`ColumnFit`) | no look of their own |
 | `chat-files-placeholder` | the table's placeholder, a `Label`: *No files in this conversation yet*, or *No file matches the search* | `-fx-text-secondary-color` |
 | `chat-storage` | the storage line (*9.8 GB of 50 GB used*), a `Label`, shown while the model knows the use and the limit | 11.5px `-fx-text-secondary-color` |
 | `chat-files-name-box` | a name cell's content, an `HBox`: the icon, the name | spacing 8 |
 | `chat-files-icon` | the icon of the file's type in a name cell | 16px `-fx-accent-color`; `-fx-selection-text-color` in a selected row |
-| `chat-file-row` | on the `chat-file` in a state cell, without icon and name: the bar, the line, the actions in one line | padding 0, spacing 8; the bar 90 wide, at least 60; its actions padding `1 8`, 11.5px; in a selected row the line in `-fx-selection-text-color` |
+| `chat-file-row` | on the `chat-file` in a state cell, without icon and name: the bar, the line, the actions as icons in one line | padding 0, spacing 8; the bar 90 wide, at least 60; the icons 2 apart; in a selected row the line in `-fx-selection-text-color` |
 
 The room's settings, the connection's notice and the input:
 

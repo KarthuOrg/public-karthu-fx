@@ -22,6 +22,7 @@ import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
+import org.karthu.fx.components.ColumnFit;
 import org.karthu.fx.form.SearchInput;
 import org.kordamp.ikonli.bootstrapicons.BootstrapIcons;
 import org.kordamp.ikonli.javafx.FontIcon;
@@ -39,21 +40,15 @@ import java.util.function.Supplier;
  *
  * <p>The table has a column per name, sender, time shared, size and state, sorted by the time, newest first, until the
  * reader sorts by another column; every column sorts, a file of the same value as another after the newer one. The
- * state is a {@link FileCard} {@linkplain FileCard#inRow(ChatView) in the row}, with the same lines and actions as the
- * file's card in the conversation. The table follows the room's list, and every file's transfer, saved path and
- * sender's display name, also in its order.
+ * columns fit their headers and content with every room, share the rest of the width and can each be dragged
+ * ({@link ColumnFit}). The state is a {@link FileCard} {@linkplain FileCard#inRow(ChatView) in the row}, with the same
+ * lines and actions as the file's card in the conversation, its actions as icons. The table follows the room's list,
+ * and every file's transfer, saved path and sender's display name, also in its order.
  *
  * <p>It follows the room's list through a weak listener; its own copy of the list, which watches the files, is emptied
  * when another room opens, so the host's files hold on to nothing of the view's beyond that copy.
  */
 final class FilesTab extends VBox {
-
-    /** The preferred widths of the columns, the state's taking the rest of the table's width. */
-    private static final double NAME_WIDTH = 260;
-    private static final double SENDER_WIDTH = 120;
-    private static final double DATE_WIDTH = 140;
-    private static final double SIZE_WIDTH = 80;
-    private static final double STATE_WIDTH = 280;
 
     private final ChatView view;
     private final ChatTexts texts;
@@ -101,6 +96,7 @@ final class FilesTab extends VBox {
             files.setAll(roomFiles);
             roomFiles.addListener(weakRoomFilesListener);
         }
+        ColumnFit.refit(table);
     }
 
     /** Puts the keyboard focus into the search field and selects its text. */
@@ -167,20 +163,19 @@ final class FilesTab extends VBox {
     private TableView<ChatFile> table() {
         table.getStyleClass().add("chat-files-table");
         TableColumn<ChatFile, ChatFile> name = column("chat-files-name", texts.fileNameColumnTextProperty(),
-                NAME_WIDTH, Comparator.comparing(ChatFile::getName, Collator.getInstance()), NameCell::new);
+                Comparator.comparing(ChatFile::getName, Collator.getInstance()), NameCell::new);
         TableColumn<ChatFile, ChatFile> sender = column("chat-files-sender", texts.fileSenderColumnTextProperty(),
-                SENDER_WIDTH, Comparator.comparing(file -> file.getSender().getDisplayName(), nullsFirstCollator()),
+                Comparator.comparing(file -> file.getSender().getDisplayName(), nullsFirstCollator()),
                 SenderCell::new);
         TableColumn<ChatFile, ChatFile> date = column("chat-files-date", texts.fileDateColumnTextProperty(),
-                DATE_WIDTH, Comparator.comparing(ChatFile::getSharedAt),
+                Comparator.comparing(ChatFile::getSharedAt),
                 () -> new TextCell(file -> ChatFormat.time(texts, file.getSharedAt())));
         TableColumn<ChatFile, ChatFile> size = column("chat-files-size", texts.fileSizeColumnTextProperty(),
-                SIZE_WIDTH, Comparator.comparingLong(ChatFile::getSize),
+                Comparator.comparingLong(ChatFile::getSize),
                 () -> new TextCell(file -> ChatFormat.size(texts, file.getSize())));
         TableColumn<ChatFile, ChatFile> state = column("chat-files-state", texts.fileStateColumnTextProperty(),
-                STATE_WIDTH, Comparator.comparingInt(FilesTab::stateRank), StateCell::new);
+                Comparator.comparingInt(FilesTab::stateRank), StateCell::new);
         table.getColumns().setAll(List.of(name, sender, date, size, state));
-        table.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY_FLEX_LAST_COLUMN);
         SortedList<ChatFile> sorted = new SortedList<>(found);
         sorted.comparatorProperty().bind(table.comparatorProperty());
         table.setItems(sorted);
@@ -191,6 +186,8 @@ final class FilesTab extends VBox {
                 () -> files.isEmpty() ? texts.getNoFilesText() : texts.getNoFileFoundText(),
                 files, texts.noFilesTextProperty(), texts.noFileFoundTextProperty()));
         table.setPlaceholder(placeholder);
+        // Every column as wide as its header and content, the rest of the width shared out, fitted afresh per room.
+        ColumnFit.apply(table);
         return table;
     }
 
@@ -198,12 +195,11 @@ final class FilesTab extends VBox {
      * A column whose cells show a file, sorted by the comparator and, between files of the same value, newest first.
      */
     private static TableColumn<ChatFile, ChatFile> column(String styleClass, ObservableValue<String> title,
-                                                          double width, Comparator<ChatFile> order,
+                                                          Comparator<ChatFile> order,
                                                           Supplier<TableCell<ChatFile, ChatFile>> cells) {
         TableColumn<ChatFile, ChatFile> column = new TableColumn<>();
         column.getStyleClass().add(styleClass);
         column.textProperty().bind(title);
-        column.setPrefWidth(width);
         column.setReorderable(false);
         column.setCellValueFactory(features -> new ReadOnlyObjectWrapper<>(features.getValue()));
         column.setComparator(order.thenComparing(ChatFile::getSharedAt, Comparator.reverseOrder()));

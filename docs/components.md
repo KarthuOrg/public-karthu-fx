@@ -100,11 +100,25 @@ An entry's `SettingType` decides its control: `STRING` a text field, `BOOLEAN` a
 ## Controls
 
 `ToggleSwitch`, `TwinColumnSelector`, `KeyValueEditor` (with `KeyValueEntry`) and the
-`BaseComponent` base class.
+`BaseComponent` base class, and two helpers for an application's own controls: `ColumnFit` and
+`IconButtons`.
 
 `ToggleSwitch` is a stop of the Tab key and toggles with Space as well as with a click, with a
 focus ring from the theme. A screen reader announces it as a toggle button with its accessible
 text, which the application sets, and whether it is on.
+
+`ColumnFit.apply(table)` (from 1.1.0-RC3) gives a `TableView` columns that fit their content: each
+opens as wide as its header and the first 30 rows need, measured with the column's own cells, never
+narrower than its header with room for the sort arrow, and the rest of the width, or the lack of it,
+is shared across all columns (`CONSTRAINED_RESIZE_POLICY_ALL_COLUMNS`), so the table fills its width
+without a horizontal scroll bar. Every column stays resizable, up to JavaFX's default maximum. The
+columns fit when the table first shows, when its first rows arrive, and on `refit`, such as for
+another folder's files; widths are not stored. The chat's tab *Files* uses it.
+
+`IconButtons.decorate(button, icon, text)` (from 1.1.0-RC3) makes a `Button` the theme's
+`icon-button`: the icon alone, the action's text as its tooltip and accessible text, both bound to
+the text. It is how the chat and an application's own table show an action where its words would
+crowd the row.
 
 ## Markdown view
 
@@ -898,8 +912,13 @@ dependency.
 - **The tab Files.** The tabs *Chat* and *Files* in the header switch between the conversation with
   the input and a table of the room's `files`: the name with the type's icon, who shared it, when,
   the size, and the state or *Save*, as the file's card in the conversation shows it and through the
-  same handlers, so a file saved in one place shows as saved in the other. The table sorts by every
-  column, newest first at the start, and its search field narrows it by the files' names. While the
+  same handlers, so a file saved in one place shows as saved in the other. In the table the actions
+  are icons (`ChatFileAction`): *Save* `download`, *Open* `box-arrow-up-right`, *Show in folder*
+  `folder2-open`, *Cancel* `x` and *Try again* `arrow-clockwise`, their texts as tooltips and
+  accessible texts; the card in the conversation keeps the texts. The columns fit their headers and
+  the room's files afresh with every room (`ColumnFit`), each can be dragged, and the table fills
+  its width. The table sorts by every column, newest first at the start, and its search field
+  narrows it by the files' names. While the
   model knows the reader's `storageUsed` and `storageLimit`, a line under the table says *9.8 GB of
   50 GB used*. Every room opens on *Chat*; the input keeps its text while *Files* hides it.
 - **Handlers.** A handler not set leaves its action off: its button does not show, or is disabled.

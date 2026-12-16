@@ -113,7 +113,6 @@ someone who uses the library. The sections follow [Keep a Changelog](https://kee
   alone, through their own tokens `-fx-code-pascal-*-color`. `ChatView` offers Pascal for code.
 - `MarkdownView`: a coloured code block carries the class `code-language-` and its language's
   first name, such as `code-language-java`, so a stylesheet colours one language apart.
-
 - `ChatPerson.color`: the colour a person chose for her circle, which fills every circle of hers
   in the list, the conversation, the header and the reader's bar, the same in both appearances,
   with black initials on a light colour and white ones on a dark colour; null keeps the automatic
@@ -121,14 +120,23 @@ someone who uses the library. The sections follow [Keep a Changelog](https://kee
 - `ChatView`: Shift and a click on the trash deletes the reader's message at once, without the
   question, through `onDelete`; a plain click and the context menu's *Delete* still ask. The
   trash's tooltip names the Shift click in a second line (`ChatTexts.deleteAtOnceHintText`).
-
 - `ChatLayout.withUnplacedRoomsIn`: puts every given room the layout does not name into a
   top-level folder of the given name, made unfolded when missing, and leaves the rooms the reader
   placed where they are, so that an application files new rooms of a kind, such as direct
   conversations, into a folder of their own.
-
 - `ChatList.soundsSwitchVisible`: false hides the row of *All sounds off* in the reader's bar, for
   an application that offers the switch in its settings; it shows by default.
+- `ColumnFit`: columns of a `TableView` that open as wide as their header and their first rows,
+  never narrower than the header, each resizable, with the rest of the width shared across all
+  columns so that the table fills it; `refit` fits them afresh for other content.
+- `IconButtons.decorate`: makes a button the theme's icon button, the icon only, with the action's
+  text as its tooltip and accessible text.
+- `ChatView`: the tab *Files* shows a file's actions as icons, *Save* `download`, *Open*
+  `box-arrow-up-right`, *Show in folder* `folder2-open`, *Cancel* `x` and *Try again*
+  `arrow-clockwise`, with their texts as tooltips and for a screen reader; the card in the
+  conversation keeps the texts. Its columns fit their headers and the room's files with every room,
+  each can be dragged, and the table fills its width. `ChatFileAction` gives an application's own
+  table of files the same icon buttons.
 
 ### Changed
 

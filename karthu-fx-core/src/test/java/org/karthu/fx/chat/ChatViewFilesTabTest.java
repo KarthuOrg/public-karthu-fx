@@ -2,11 +2,14 @@ package org.karthu.fx.chat;
 
 import javafx.event.Event;
 import javafx.geometry.Bounds;
+import javafx.geometry.Orientation;
 import javafx.scene.Node;
 import javafx.scene.Parent;
 import javafx.scene.control.Button;
 import javafx.scene.control.Control;
 import javafx.scene.control.Labeled;
+import javafx.scene.control.ScrollBar;
+import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableRow;
 import javafx.scene.control.TableView;
 import javafx.scene.control.ToggleButton;
@@ -27,6 +30,8 @@ import org.karthu.fx.command.CommandGroup;
 import org.karthu.fx.command.CommandRegistry;
 import org.karthu.fx.command.Shortcut;
 import org.karthu.fx.form.SearchInput;
+import org.kordamp.ikonli.bootstrapicons.BootstrapIcons;
+import org.kordamp.ikonli.javafx.FontIcon;
 
 import java.nio.file.Path;
 import java.time.Duration;
@@ -60,8 +65,8 @@ import static org.karthu.fx.command.Shortcut.Modifier.SHIFT;
 /**
  * The chat view's tab <i>Files</i> through its public interface, driven by a small test host in a themed scene that is
  * never shown: the tabs in the header, the table of every file of the room with its columns, its order and the state
- * of each file, sorting by every column, the search by name, sharing and saving from the tab, and the reader's storage
- * use. The tests run on the JavaFX thread, as the host drives the view there.
+ * of each file as icon buttons, the columns' widths, sorting by every column, the search by name, sharing and saving
+ * from the tab, and the reader's storage use. The tests run on the JavaFX thread, as the host drives the view there.
  */
 @ExtendWith(OnFxThread.class)
 class ChatViewFilesTabTest {
@@ -184,7 +189,7 @@ class ChatViewFilesTabTest {
         assertEquals("Lena", text(beach, ".chat-files-sender"));
         assertEquals("09:15", text(beach, ".chat-files-date"));
         assertEquals("2.4 MB", decimalPoint(text(beach, ".chat-files-size")));
-        assertEquals(List.of("Save"), actions(stateOf(beach)));
+        assertEquals(List.of("Save"), iconActions(stateOf(beach)));
         TableRow<?> notesRow = row(view, "notes.txt");
         assertEquals("Anna", text(notesRow, ".chat-files-sender"));
         assertEquals("512 B", text(notesRow, ".chat-files-size"));
@@ -216,12 +221,12 @@ class ChatViewFilesTabTest {
         plan.setTransfer(new ChatTransfer.Moving(4_500_000, 18_000_000, 2_500_000, Duration.ofSeconds(6)));
         Region state = stateOf(row(view, "Plan.pdf"));
         assertEquals("4.5 MB of 18 MB, 2.5 MB/s, 6 s left", decimalPoint(info(state).getText()));
-        assertEquals(List.of("Cancel"), actions(state));
+        assertEquals(List.of("Cancel"), iconActions(state));
         plan.setTransfer(new ChatTransfer.Done());
         plan.setSavedTo(Path.of("/home/lena/Downloads/Plan.pdf"));
         state = stateOf(row(view, "Plan.pdf"));
         assertEquals("Saved to " + Path.of("/home/lena/Downloads"), info(state).getText());
-        assertEquals(List.of("Open", "Show in folder", "Save"), actions(state));
+        assertEquals(List.of("Open", "Show in folder", "Save"), iconActions(state));
 
         host.anna.setDisplayName("Anna Maria");
         assertEquals("Anna Maria", text(row(view, "Plan.pdf"), ".chat-files-sender"));
@@ -393,7 +398,7 @@ class ChatViewFilesTabTest {
         showFiles(view);
         Region state = stateOf(rows(view).getFirst());
         assertEquals("Waiting, place 1", info(state).getText());
-        assertEquals(List.of("Cancel"), actions(state));
+        assertEquals(List.of("Cancel"), iconActions(state));
         button(state, ".chat-file-cancel").fire();
         assertEquals(List.of(plan), host.cancelled);
 
@@ -403,6 +408,176 @@ class ChatViewFilesTabTest {
         tab(view, "Chat").fire();
         relayOut(view);
         assertEquals("Saved to " + temp, info(card(view, "Plan.pdf")).getText());
+    }
+
+    // --- The state's icons -------------------------------------------------------------------------------------------
+
+    @Test
+    @DisplayName("the state's actions in a row are icon buttons, Save download, Open box-arrow-up-right, Show in folder"
+            + " folder2-open, Cancel x and Try again arrow-clockwise, each with its text as tooltip and accessible text"
+            + " and no text of its own, beside the bar and the line; the card in the conversation keeps its texts")
+    void stateIconButtons() {
+        ChatTestHost host = new ChatTestHost();
+        ChatRoom room = host.direct(host.anna);
+        ChatFile plan = host.share(room, ChatTestHost.file("Plan.pdf", 18_000_000, "application/pdf", host.anna))
+                .getFile();
+        room.getFiles().add(plan);
+        host.model.setOpenRoom(room);
+        ChatView view = laidOut(host.viewSavingFiles());
+        showFiles(view);
+
+        assertIcon(stateOf(row(view, "Plan.pdf")), ".chat-file-save", BootstrapIcons.DOWNLOAD, "Save");
+
+        plan.setTransfer(new ChatTransfer.Moving(4_500_000, 18_000_000, 2_500_000, Duration.ofSeconds(6)));
+        Region state = stateOf(row(view, "Plan.pdf"));
+        assertEquals(List.of("Cancel"), iconActions(state));
+        assertIcon(state, ".chat-file-cancel", BootstrapIcons.X, "Cancel");
+        assertTrue(shownNode(state, ".chat-file-progress") != null, "the bar stays");
+        assertEquals("4.5 MB of 18 MB, 2.5 MB/s, 6 s left", decimalPoint(info(state).getText()), "the line stays");
+
+        plan.setTransfer(new ChatTransfer.Failed("The disk is full."));
+        state = stateOf(row(view, "Plan.pdf"));
+        assertEquals(List.of("Try again", "Save"), iconActions(state));
+        assertIcon(state, ".chat-file-retry", BootstrapIcons.ARROW_CLOCKWISE, "Try again");
+
+        plan.setTransfer(new ChatTransfer.Done());
+        plan.setSavedTo(Path.of("/home/lena/Downloads/Plan.pdf"));
+        state = stateOf(row(view, "Plan.pdf"));
+        assertEquals(List.of("Open", "Show in folder", "Save"), iconActions(state));
+        assertIcon(state, ".chat-file-open", BootstrapIcons.BOX_ARROW_UP_RIGHT, "Open");
+        assertIcon(state, ".chat-file-show", BootstrapIcons.FOLDER2_OPEN, "Show in folder");
+        button(state, ".chat-file-open").fire();
+        button(state, ".chat-file-show").fire();
+        assertEquals(List.of(plan), host.opened);
+        assertEquals(List.of(plan), host.shownInFolder);
+
+        tab(view, "Chat").fire();
+        relayOut(view);
+        Region card = card(view, "Plan.pdf");
+        assertEquals(List.of("Open", "Show in folder", "Save"), actions(card), "text buttons in the conversation");
+        assertTrue(card.lookupAll(".chat-file-icon-action").isEmpty(), "no icons in the conversation");
+    }
+
+    @Test
+    @DisplayName("the icons' tooltips and accessible texts follow the model's texts")
+    void stateIconTexts() {
+        ChatTestHost host = new ChatTestHost();
+        ChatRoom room = host.direct(host.anna);
+        ChatFile plan = fileAt("Plan.pdf", 2_000, host.anna, today(9, 0));
+        room.getFiles().add(plan);
+        host.model.setOpenRoom(room);
+        ChatView view = laidOut(host.viewSavingFiles());
+        showFiles(view);
+
+        host.model.getTexts().setSaveFileText("Speichern");
+
+        Button save = button(stateOf(row(view, "Plan.pdf")), ".chat-file-save");
+        assertEquals("Speichern", save.getTooltip().getText());
+        assertEquals("Speichern", save.getAccessibleText());
+    }
+
+    // --- The columns -------------------------------------------------------------------------------------------------
+
+    @Test
+    @DisplayName("every column can be dragged, none has a maximum short of JavaFX's default, and the policy shares the"
+            + " width across all columns")
+    void everyColumnResizable() {
+        ChatTestHost host = new ChatTestHost();
+        host.model.setOpenRoom(host.direct(host.anna));
+        ChatView view = laidOut(host.viewSavingFiles());
+        showFiles(view);
+        TableView<?> table = table(view);
+
+        assertSame(TableView.CONSTRAINED_RESIZE_POLICY_ALL_COLUMNS, table.getColumnResizePolicy());
+        assertEquals(5, table.getColumns().size());
+        for (TableColumn<?, ?> column : table.getColumns()) {
+            assertTrue(column.isResizable(), column.getText());
+            assertTrue(column.getMaxWidth() >= 5000, () -> column.getText() + " has a maximum");
+        }
+    }
+
+    @Test
+    @DisplayName("the columns open as wide as their header and content, a long name's column wider than the size's,"
+            + " each at least as wide as its header, and the rest of the width shared out so that the table fills it")
+    void columnsFitTheirContent() {
+        ChatTestHost host = new ChatTestHost();
+        ChatRoom room = host.direct(host.anna);
+        String longName = "The photos of the long summer holiday at the lake, all of them.zip";
+        room.getFiles().addAll(fileAt(longName, 2_000, host.anna, today(9, 0)),
+                fileAt("Plan.pdf", 18_000_000, host.anna, today(8, 0)));
+        host.model.setOpenRoom(room);
+        ChatView view = laidOut(host.viewSavingFiles(), 1400, 600);
+        showFiles(view);
+        relayOut(view);
+        TableView<?> table = table(view);
+
+        TableColumn<?, ?> name = column(table, "Name");
+        TableColumn<?, ?> size = column(table, "Size");
+        double nameText = ((Region) shownNode(row(view, longName), ".table-cell.chat-files-name .search-highlight"))
+                .prefWidth(-1);
+        assertTrue(name.getPrefWidth() >= nameText, () -> "the name's column " + name.getPrefWidth() + " < " + nameText);
+        assertTrue(size.getPrefWidth() < name.getPrefWidth() / 3, () -> "the size's column " + size.getPrefWidth());
+        double widths = 0;
+        for (TableColumn<?, ?> column : table.getColumns()) {
+            assertTrue(column.getWidth() >= column.getPrefWidth() - 0.5,
+                    () -> column.getText() + " got no share: " + column.getWidth() + " < " + column.getPrefWidth());
+            assertTrue(column.getMinWidth() >= headerTextWidth(table, column),
+                    () -> column.getText() + "'s minimum cuts its header");
+            widths += column.getWidth();
+        }
+        assertEquals(contentWidth(table), widths, 2, "the table filled");
+        assertFalse(horizontalBarShown(table), "no horizontal scroll bar");
+    }
+
+    @Test
+    @DisplayName("the widths start fresh with every room: another room's long name widens the name's column, and the"
+            + " first room's short names narrow it again; the table keeps filling its width")
+    void columnsStartFreshPerRoom() {
+        ChatTestHost host = new ChatTestHost();
+        ChatRoom anna = host.direct(host.anna);
+        anna.getFiles().add(fileAt("a.txt", 2_000, host.anna, today(9, 0)));
+        ChatRoom ben = host.direct(host.ben);
+        ben.getFiles().add(fileAt("The minutes of the parents' evening in the autumn of 2026.pdf", 2_000, host.ben,
+                today(9, 0)));
+        host.model.setOpenRoom(anna);
+        ChatView view = laidOut(host.viewSavingFiles(), 1400, 600);
+        showFiles(view);
+        relayOut(view);
+        TableView<?> table = table(view);
+        double shortName = column(table, "Name").getPrefWidth();
+
+        host.model.setOpenRoom(ben);
+        relayOut(view);
+        double longName = column(table, "Name").getPrefWidth();
+
+        host.model.setOpenRoom(anna);
+        relayOut(view);
+
+        assertTrue(longName > shortName + 100, () -> shortName + " then " + longName);
+        assertEquals(shortName, column(table, "Name").getPrefWidth(), 0.5);
+        assertEquals(contentWidth(table), table.getColumns().stream().mapToDouble(TableColumn::getWidth).sum(), 2);
+    }
+
+    @Test
+    @DisplayName("in a narrow table a sorted column's header keeps its whole text: no column gets narrower than its"
+            + " header with the sort arrow")
+    void narrowTableKeepsTheHeaders() {
+        ChatTestHost host = new ChatTestHost();
+        ChatRoom room = host.direct(host.anna);
+        room.getFiles().add(fileAt("Plan.pdf", 2_000, host.anna, today(9, 0)));
+        host.model.setOpenRoom(room);
+        ChatView view = laidOut(host.viewSavingFiles(), 300, 600);
+        showFiles(view);
+        sortBy(view, "Size");
+        relayOut(view);
+
+        for (Node node : table(view).lookupAll(".column-header .label")) {
+            if (node instanceof Labeled label && shown(label, view) && label.getText() != null
+                    && !label.getText().isEmpty()) {
+                assertTrue(label.getWidth() >= label.prefWidth(-1) - 0.5,
+                        () -> label.getText() + " cut: " + label.getWidth() + " < " + label.prefWidth(-1));
+            }
+        }
     }
 
     // --- The storage line --------------------------------------------------------------------------------------------
@@ -661,6 +836,73 @@ class ChatViewFilesTabTest {
     static String placeholder(ChatView view) {
         Node placeholder = shownNode(table(view), ".chat-files-placeholder");
         return placeholder instanceof Labeled label ? label.getText() : fail("no placeholder shown");
+    }
+
+    /** The accessible texts of the icon buttons a row's state shows, from left to right. */
+    static List<String> iconActions(Region state) {
+        List<String> actions = new ArrayList<>();
+        for (Node node : state.lookupAll(".chat-file-icon-action")) {
+            if (node instanceof Button button && shown(button, state)) {
+                actions.add(button.getAccessibleText());
+            }
+        }
+        return actions;
+    }
+
+    /**
+     * Checks that a state shows the icon button of the selector: the theme's icon button with the icon, without a text
+     * of its own, its text as tooltip and accessible text.
+     */
+    private static void assertIcon(Region state, String selector, BootstrapIcons icon, String text) {
+        Button button = button(state, selector);
+        assertTrue(button != null, () -> "no " + selector + " shown");
+        assertTrue(button.getStyleClass().contains("icon-button"), selector);
+        assertTrue(button.getText() == null || button.getText().isEmpty(), () -> selector + " has a text");
+        assertTrue(button.getGraphic() instanceof FontIcon graphic && graphic.getIconCode() == icon,
+                () -> selector + " shows " + button.getGraphic());
+        assertEquals(text, button.getTooltip().getText(), selector);
+        assertEquals(text, button.getAccessibleText(), selector);
+    }
+
+    /** The column of the table with the title. */
+    private static TableColumn<?, ?> column(TableView<?> table, String title) {
+        return table.getColumns().stream()
+                .filter(column -> title.equals(column.getText()))
+                .findFirst()
+                .orElseThrow(() -> new AssertionError("no column " + title));
+    }
+
+    /** The width of a column's header text in its header's font. */
+    private static double headerTextWidth(TableView<?> table, TableColumn<?, ?> column) {
+        for (Node node : table.lookupAll(".column-header .label")) {
+            if (node instanceof Labeled label && column.getText().equals(label.getText())) {
+                Text probe = new Text(column.getText());
+                probe.setFont(label.getFont());
+                return probe.getLayoutBounds().getWidth();
+            }
+        }
+        return fail("no header " + column.getText());
+    }
+
+    /** The width the table's columns have to fill: the table's inside, less a vertical scroll bar that shows. */
+    private static double contentWidth(TableView<?> table) {
+        double width = table.getWidth() - table.snappedLeftInset() - table.snappedRightInset();
+        for (Node node : table.lookupAll(".scroll-bar")) {
+            if (node instanceof ScrollBar bar && bar.getOrientation() == Orientation.VERTICAL && bar.isVisible()) {
+                width -= bar.getWidth();
+            }
+        }
+        return width;
+    }
+
+    /** Whether the table shows a horizontal scroll bar. */
+    private static boolean horizontalBarShown(TableView<?> table) {
+        for (Node node : table.lookupAll(".scroll-bar")) {
+            if (node instanceof ScrollBar bar && bar.getOrientation() == Orientation.HORIZONTAL && bar.isVisible()) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /** The file card in a row's cell of the state. */

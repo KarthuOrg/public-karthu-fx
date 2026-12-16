@@ -241,6 +241,8 @@ Keep these; most mistakes come from breaking one of them.
 | A settings window with categories | `SettingsDialog` with a `SettingsModel` |
 | On/off | `ToggleSwitch` |
 | Choosing and ordering several items out of many | `TwinColumnSelector<T>` |
+| Table columns as wide as their content, the rest of the width shared out | `ColumnFit.apply(table)` |
+| An action shown as an icon, its text as tooltip and for a screen reader | `IconButtons.decorate` |
 | A list of key-value pairs, such as HTTP headers | `KeyValueEditor` |
 | Menu items, buttons and keys of the application's commands, keys the user may change | `CommandRegistry` with `Command`s |
 | A dialog in which the user changes the keys | `ShortcutsDialog` |
@@ -1000,6 +1002,11 @@ Command lockCommand = registry.addCommand(registry.addGroup("window", "Window"),
 - A room's `saveMode` and `saveFolder` are the reader's per device: store them when they change, as
   the layout, and set them again at start. Tell the model the reader's storage with
   `setStorageUsed` and `setStorageLimit` to show *9.8 GB of 50 GB used* under the files.
+- A table of files of the application's own beside the chat, such as the reader's files on the
+  server, shows a file's actions as the tab *Files* does (from 1.1.0-RC3):
+  `ChatFileAction.SAVE.iconButton(model.getTexts())` and its siblings `OPEN`, `SHOW_IN_FOLDER`,
+  `CANCEL` and `RETRY` give the same icons with the chat's texts as tooltips, and
+  `ColumnFit.apply(table)` the same column widths.
 - Translate through the model's texts, such as `model.getTexts().setUnreadText("{0} ungelesen")`,
   which the tab's badge follows here, and `setChooseConversationText`.
 
@@ -1099,6 +1106,17 @@ KeyValueEditor headers = new KeyValueEditor();
 headers.setTitle("Headers");
 headers.getEntries().add(new KeyValueEntry("Accept", "text/csv"));
 List<KeyValueEntry.Snapshot> pairs = headers.snapshot();
+
+TableColumn<String, String> fileName = new TableColumn<>("Name");
+TableColumn<String, String> fileSize = new TableColumn<>("Size");
+TableView<String> files = new TableView<>(FXCollections.observableArrayList("Plan.pdf"));
+files.getColumns().setAll(List.of(fileName, fileSize));
+ColumnFit.apply(files);
+
+SimpleStringProperty openText = new SimpleStringProperty("Open");
+Button open = IconButtons.decorate(new Button(), BootstrapIcons.BOX_ARROW_UP_RIGHT, openText);
+List<String> opened = new ArrayList<>();
+open.setOnAction(event -> opened.add(files.getSelectionModel().getSelectedItem()));
 ```
 
 - `ToggleSwitch`: Tab reaches it and Space toggles it. It shows no text, so give it the
@@ -1107,6 +1125,14 @@ List<KeyValueEntry.Snapshot> pairs = headers.snapshot();
   factory. `getSelectedItems()` is live and in the user's order.
 - `KeyValueEditor`: `getEntries()` is the live list, `snapshot()` an immutable copy without empty
   rows. It marks duplicate and missing keys but never refuses input.
+- `ColumnFit.apply` (from 1.1.0-RC3): every column resizable, each as wide as its header and the
+  first 30 rows need, never narrower than its header, and the rest of the width shared across all
+  columns, so the table fills it. Call it after the columns are set; call `ColumnFit.refit(table)`
+  when the table shows other content, such as another folder's files. Set no widths or resize
+  policy of your own on such a table, and store none: it fits afresh each time.
+- `IconButtons.decorate` (from 1.1.0-RC3): the theme's icon button for an action in a narrow
+  place, such as a table's row: the icon only, the action's text as tooltip and accessible text,
+  both following the text. Give it a style class of your own for the icon's size and colour.
 
 ### Dialogs
 

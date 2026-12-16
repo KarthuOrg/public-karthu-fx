@@ -17,6 +17,7 @@ import javafx.scene.input.KeyEvent;
 import javafx.scene.input.PickResult;
 import javafx.scene.text.Text;
 import javafx.stage.Window;
+import org.karthu.fx.components.IconButtons;
 import org.kordamp.ikonli.Ikon;
 import org.kordamp.ikonli.javafx.FontIcon;
 
@@ -58,15 +59,10 @@ final class ChatFx {
      * @return the icon, for a style class of its own
      */
     static FontIcon iconButton(Button button, String styleClass, Ikon icon, ObservableValue<String> text) {
-        button.getStyleClass().addAll("icon-button", styleClass);
-        FontIcon graphic = FontIcon.of(icon);
-        button.setGraphic(graphic);
+        IconButtons.decorate(button, icon, text);
+        button.getStyleClass().add(styleClass);
         button.setFocusTraversable(false);
-        Tooltip tooltip = new Tooltip();
-        tooltip.textProperty().bind(text);
-        button.setTooltip(tooltip);
-        button.accessibleTextProperty().bind(text);
-        return graphic;
+        return (FontIcon) button.getGraphic();
     }
 
     /**

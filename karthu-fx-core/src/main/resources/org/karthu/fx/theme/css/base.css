@@ -5302,9 +5302,30 @@ Text {
     -fx-pref-width: 90;
 }
 
-.chat-view .chat-file-row .chat-file-action {
-    -fx-padding: 1 8 1 8;
-    -fx-font-size: 11.5px;
+.chat-view .chat-file-row .chat-file-actions {
+    -fx-spacing: 2;
+}
+
+/* A file's action as an icon button (ChatFileAction), in a row of the tab
+ * Files and in an application's own table of files, so not bound to the
+ * chat view: the theme's icon button, the icon 14px in the secondary text
+ * colour, the text colour under the pointer, and the selection's text
+ * colour in a selected row. */
+.chat-file-icon-action {
+    -fx-padding: 3;
+}
+
+.chat-file-icon-action .ikonli-font-icon {
+    -fx-icon-size: 14;
+    -fx-icon-color: -fx-text-secondary-color;
+}
+
+.chat-file-icon-action:hover .ikonli-font-icon {
+    -fx-icon-color: -fx-text-color;
+}
+
+.table-row-cell:selected .chat-file-icon-action .ikonli-font-icon {
+    -fx-icon-color: -fx-selection-text-color;
 }
 
 .chat-view .table-row-cell:selected .chat-file .chat-file-info .text {

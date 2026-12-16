@@ -1,6 +1,5 @@
 package org.karthu.fx.chat;
 
-import javafx.beans.value.ObservableValue;
 import javafx.css.PseudoClass;
 import javafx.geometry.Pos;
 import javafx.scene.control.Button;
@@ -25,6 +24,8 @@ import java.util.function.Function;
  * of a transfer that moves or waits for the connection, and the line of the file's state: its size and type while
  * nothing moves, else what its {@linkplain ChatFile#transferProperty() transfer} says (see {@link ChatTransfer}); at
  * its end the state's actions, <i>Cancel</i>, <i>Try again</i> and, for an upload that was not sent, the close button.
+ * The card in the conversation shows the actions as buttons with their texts; the state in a row of the tab
+ * <i>Files</i> shows them as {@linkplain ChatFileAction icon buttons}.
  *
  * <p>A card shows a file of a message or an upload. Waiting, moving and waiting for the connection look the same for
  * both; an upload that is cancelled or failed says <i>Not sent</i>. A file of a message, whose transfers are saves, has
@@ -122,19 +123,21 @@ final class FileCard extends HBox {
     }
 
     /**
-     * The actions at the card's end: <i>Cancel</i> and <i>Try again</i>, buttons with their text, and the close button,
-     * an icon button out of the tab order, its tooltip and accessible text bound to the same text.
+     * The actions at the card's end: <i>Cancel</i>, <i>Try again</i>, <i>Open</i>, <i>Show in folder</i> and
+     * <i>Save</i>, buttons with their text on a card in the conversation and icon buttons in a row of the tab
+     * <i>Files</i>, and the close button, an icon button out of the tab order, its tooltip and accessible text bound to
+     * the same text.
      */
     private HBox actions() {
-        action(cancel, "chat-file-cancel", texts.cancelTransferTextProperty(), ChatView::getOnCancel);
-        action(retry, "chat-file-retry", texts.retryTransferTextProperty(), ChatView::getOnRetry);
+        action(cancel, ChatFileAction.CANCEL, ChatView::getOnCancel);
+        action(retry, ChatFileAction.RETRY, ChatView::getOnRetry);
         retry.disableProperty().bind(view.getModel().connectedProperty().not());
         ChatFx.iconButton(dismiss, "chat-file-dismiss", BootstrapIcons.X, texts.dismissUploadTextProperty());
         dismiss.setOnAction(event -> hand(view.getOnDismiss()));
         dismiss.managedProperty().bind(dismiss.visibleProperty());
-        action(open, "chat-file-open", texts.openFileTextProperty(), ChatView::getOnOpenFile);
-        action(showInFolder, "chat-file-show", texts.showInFolderTextProperty(), ChatView::getOnShowInFolder);
-        action(save, "chat-file-save", texts.saveFileTextProperty(), chatView -> chatView.fileSaving()::save);
+        action(open, ChatFileAction.OPEN, ChatView::getOnOpenFile);
+        action(showInFolder, ChatFileAction.SHOW_IN_FOLDER, ChatView::getOnShowInFolder);
+        action(save, ChatFileAction.SAVE, chatView -> chatView.fileSaving()::save);
         HBox actions = new HBox(cancel, retry, open, showInFolder, save, dismiss);
         actions.getStyleClass().add("chat-file-actions");
         actions.setAlignment(Pos.CENTER_RIGHT);
@@ -142,11 +145,18 @@ final class FileCard extends HBox {
         return actions;
     }
 
-    /** A button of an action with its text, which hands the file to the view's handler of the moment. */
-    private void action(Button button, String styleClass, ObservableValue<String> text,
-                        Function<ChatView, Consumer<ChatFile>> handler) {
-        button.getStyleClass().addAll("chat-file-action", styleClass);
-        button.textProperty().bind(text);
+    /**
+     * A button of an action, which hands the file to the view's handler of the moment: with its text on a card in the
+     * conversation, where there is room for the words, and as the action's icon button in a row, where a column of
+     * texts would crowd the table.
+     */
+    private void action(Button button, ChatFileAction action, Function<ChatView, Consumer<ChatFile>> handler) {
+        if (inRow) {
+            action.makeIconButton(button, texts);
+        } else {
+            button.getStyleClass().addAll("chat-file-action", action.styleClass());
+            button.textProperty().bind(action.textProperty(texts));
+        }
         button.setMinWidth(Region.USE_PREF_SIZE);
         button.managedProperty().bind(button.visibleProperty());
         button.setOnAction(event -> hand(handler.apply(view)));
