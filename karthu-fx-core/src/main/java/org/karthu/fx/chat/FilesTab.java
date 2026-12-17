@@ -23,6 +23,7 @@ import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
 import org.karthu.fx.components.ColumnFit;
+import org.karthu.fx.components.IconButtons;
 import org.karthu.fx.form.SearchInput;
 import org.karthu.fx.form.line.HighlightLine;
 import org.kordamp.ikonli.bootstrapicons.BootstrapIcons;
@@ -44,7 +45,7 @@ import java.util.function.Supplier;
  * columns fit their headers and content with every room, and again when a file's line grows, such as while it is
  * saved, until the reader drags a column; they share the rest of the width and can each be dragged
  * ({@link ColumnFit}). The state is a {@link FileCard} {@linkplain FileCard#inRow(ChatView) in the row}, with the same
- * lines and actions as the file's card in the conversation, its actions as icons. The table follows the room's list,
+ * lines and actions as the file's card in the conversation. The table follows the room's list,
  * and every file's transfer, saved path and sender's display name, also in its order.
  *
  * <p>It follows the room's list through a weak listener; its own copy of the list, which watches the files, is emptied
@@ -144,15 +145,13 @@ final class FilesTab extends VBox {
 
     /**
      * <i>Share a file</i>, which chooses files to send into the room as the paperclip does, off without the view's
-     * {@code onSendFiles} and while the reader {@linkplain ChatView#maySend() may not send} into the room.
+     * {@code onSendFiles} and while the reader {@linkplain ChatView#maySend() may not send} into the room. An icon
+     * button, its text as tooltip and accessible text, so that the search field gets the room.
      */
     private Button shareButton() {
-        Button share = new Button();
+        Button share = IconButtons.decorate(new Button(), BootstrapIcons.UPLOAD, texts.shareFileTextProperty());
         share.getStyleClass().add("chat-files-share");
-        FontIcon icon = FontIcon.of(BootstrapIcons.UPLOAD);
-        icon.getStyleClass().add("chat-files-share-icon");
-        share.setGraphic(icon);
-        share.textProperty().bind(texts.shareFileTextProperty());
+        share.getGraphic().getStyleClass().add("chat-files-share-icon");
         share.setMinWidth(Region.USE_PREF_SIZE);
         share.disableProperty().bind(view.onSendFilesProperty().isNull().or(view.maySend().not()));
         share.setOnAction(event -> view.fileSending().choose());

@@ -2,6 +2,8 @@ package org.karthu.fx.chat;
 
 import javafx.beans.binding.Bindings;
 import javafx.beans.binding.StringBinding;
+import javafx.beans.property.DoubleProperty;
+import javafx.beans.property.SimpleDoubleProperty;
 import javafx.beans.value.ObservableValue;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
@@ -202,11 +204,7 @@ final class ChatSettings {
         Label volumeName = new Label();
         volumeName.getStyleClass().add("chat-settings-volume-label");
         volumeName.textProperty().bind(texts.volumeTextProperty());
-        Label percentage = new Label();
-        percentage.getStyleClass().add("chat-settings-volume-value");
-        percentage.textProperty().bind(Bindings.createStringBinding(
-                () -> Math.round(volume.getValue()) + "%", volume.valueProperty()));
-        HBox row = new HBox(volumeName, volume, percentage);
+        HBox row = new HBox(volumeName, volume);
         row.getStyleClass().add("chat-settings-volume-row");
         row.setAlignment(Pos.CENTER_LEFT);
 
@@ -217,12 +215,7 @@ final class ChatSettings {
         off.managedProperty().bind(off.visibleProperty());
 
         sound.valueProperty().addListener((observable, was, now) -> preview(now, volume));
-        volume.valueChangingProperty().addListener((observable, was, changing) -> {
-            if (!changing) {
-                preview(sound.getValue(), volume);
-            }
-        });
-        volume.setOnKeyReleased(event -> preview(sound.getValue(), volume));
+        previewVolume(volume, sound);
         frame.content().getChildren().addAll(setting, sound, row, off);
         writes.add(() -> {
             ChatSound chosen = sound.getValue();
@@ -241,6 +234,29 @@ final class ChatSettings {
             return null;
         }
         return model.getSounds().contains(chosen) ? chosen : model.getSounds().getFirst();
+    }
+
+    /**
+     * Plays the sound once the reader lets go of the volume and it changed: at the end of a drag, after a click on the
+     * track, which the slider reports as no change under way, and after a key. The end of a drag arrives twice, from
+     * the thumb and as the mouse's release, so the volume last let go of tells whether there is something new to hear.
+     * A key released while a drag runs waits for its end.
+     */
+    private void previewVolume(Slider volume, ComboInput<ChatSound> sound) {
+        DoubleProperty settled = new SimpleDoubleProperty(volume.getValue());
+        Runnable letGo = () -> {
+            if (!volume.isValueChanging() && volume.getValue() != settled.get()) {
+                settled.set(volume.getValue());
+                preview(sound.getValue(), volume);
+            }
+        };
+        volume.valueChangingProperty().addListener((observable, was, changing) -> {
+            if (!changing) {
+                letGo.run();
+            }
+        });
+        volume.setOnMouseReleased(event -> letGo.run());
+        volume.setOnKeyReleased(event -> letGo.run());
     }
 
     /** Plays a sound at the volume shown, as a trial run that writes nothing, also while every sound is off. */

@@ -19,6 +19,7 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.kordamp.ikonli.bootstrapicons.BootstrapIcons;
 
 import java.nio.file.Path;
 import java.time.Duration;
@@ -42,6 +43,7 @@ import static org.karthu.fx.chat.ChatTestHost.settle;
 import static org.karthu.fx.chat.ChatTestHost.shown;
 import static org.karthu.fx.chat.ChatTestHost.shownNode;
 import static org.karthu.fx.chat.ChatTestHost.today;
+import static org.karthu.fx.chat.ChatViewFilesTabTest.assertIcon;
 import static org.karthu.fx.chat.ChatTestHost.wheel;
 import static org.karthu.fx.chat.ChatViewFilesTest.text;
 
@@ -447,7 +449,7 @@ class ChatViewUploadsTest {
 
     @Test
     @DisplayName("the close button stays out of the tab order, with its tooltip and accessible text the same text;"
-            + " Cancel and Try again are buttons with their text")
+            + " Cancel and Try again are in it, as icon buttons with their texts as tooltip and accessible text")
     void buttonsForEveryone() {
         ChatTestHost host = new ChatTestHost();
         ChatRoom room = host.direct(host.anna);
@@ -461,6 +463,7 @@ class ChatViewUploadsTest {
         assertEquals("Close", dismiss.getTooltip().getText());
         assertEquals("Close", dismiss.getAccessibleText());
         assertTrue(retry.isFocusTraversable(), "Try again is not in the tab order");
+        assertIcon(upload(view, "Failed.pdf"), ".chat-file-retry", BootstrapIcons.ARROW_CLOCKWISE, "Try again");
     }
 
     @Test
@@ -560,12 +563,15 @@ class ChatViewUploadsTest {
         return text.replaceAll("(\\d),(\\d)", "$1.$2");
     }
 
-    /** The texts of the action buttons an upload's card shows, the close button left out. */
-    static List<String> actions(Region upload) {
+    /**
+     * The accessible texts of the icon buttons of a file's actions, as a card or a row of the tab Files shows them from
+     * left to right, the close button left out.
+     */
+    static List<String> actions(Region file) {
         List<String> actions = new ArrayList<>();
-        for (Node node : upload.lookupAll(".chat-file-action")) {
-            if (node instanceof Button button && shown(button, upload)) {
-                actions.add(button.getText());
+        for (Node node : file.lookupAll(".chat-file-icon-action")) {
+            if (node instanceof Button button && shown(button, file)) {
+                actions.add(button.getAccessibleText());
             }
         }
         return actions;

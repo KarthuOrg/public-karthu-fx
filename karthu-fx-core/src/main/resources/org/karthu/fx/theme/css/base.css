@@ -5144,8 +5144,8 @@ Text {
  * line take the paused colour. An upload that was not sent (:not-sent)
  * and a file whose save failed (:not-saved) have their line in the error
  * colour; the upload has its bubble without fill in a dashed frame of the
- * danger border colour, since nobody sees it. The save actions (Open, Show
- * in folder, Save) are buttons as Cancel and Try again are. The
+ * danger border colour, since nobody sees it. The actions are icon buttons
+ * (chat-file-icon-action), the same as in a row of the tab Files. The
  * uploads after the list lie on the surface without a frame. The
  * paperclip is a quiet icon button beside the hint, in the accent colour
  * under the pointer. */
@@ -5187,12 +5187,7 @@ Text {
 }
 
 .chat-view .chat-file-actions {
-    -fx-spacing: 6;
-}
-
-.chat-view .chat-file-action {
-    -fx-padding: 3 10 3 10;
-    -fx-font-size: 12px;
+    -fx-spacing: 2;
 }
 
 .chat-view .chat-file-dismiss .ikonli-font-icon {
@@ -5270,7 +5265,11 @@ Text {
 }
 
 .chat-view .chat-files-share .chat-files-share-icon {
-    -fx-icon-size: 14;
+    -fx-icon-size: 16;
+    -fx-icon-color: -fx-text-secondary-color;
+}
+
+.chat-view .chat-files-share:hover .chat-files-share-icon {
     -fx-icon-color: -fx-text-color;
 }
 
@@ -5302,14 +5301,10 @@ Text {
     -fx-pref-width: 90;
 }
 
-.chat-view .chat-file-row .chat-file-actions {
-    -fx-spacing: 2;
-}
-
-/* A file's action as an icon button (ChatFileAction), in a row of the tab
- * Files and in an application's own table of files, so not bound to the
- * chat view: the theme's icon button, the icon 14px in the secondary text
- * colour, the text colour under the pointer, and the selection's text
+/* A file's action as an icon button (ChatFileAction), on a file's card, in
+ * a row of the tab Files and in an application's own table of files, so
+ * not bound to the chat view: the theme's icon button, the icon 14px in the
+ * secondary text colour, the text colour under the pointer, and the selection's text
  * colour in a selected row. */
 .chat-file-icon-action {
     -fx-padding: 3;
@@ -5415,10 +5410,18 @@ Text {
     -fx-spacing: 8;
 }
 
+/* --- The volume of a room's sound -------------------------------------- */
+/* A plain slider: the theme gives every slider a scale, and the reader sets
+ * this one by ear. */
+.chat-settings .chat-settings-volume {
+    -fx-show-tick-marks: false;
+    -fx-show-tick-labels: false;
+}
+
 /* --- The actions of a room's settings ------------------------------- */
 /* In the settings dialog's own window: under the heading Members a row per
  * person, the name, the host's state in the secondary colour and the
- * actions at the row's end, small buttons as the file cards' actions; under
+ * actions at the row's end, small buttons with their texts; under
  * the heading Room the room's actions, a group of their own. */
 .chat-settings .chat-settings-member-list {
     -fx-padding: 2 0 2 0;

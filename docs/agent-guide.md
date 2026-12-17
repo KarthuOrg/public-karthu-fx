@@ -1014,7 +1014,8 @@ Command lockCommand = registry.addCommand(registry.addGroup("window", "Window"),
   the layout, and set them again at start. Tell the model the reader's storage with
   `setStorageUsed` and `setStorageLimit` to show *9.8 GB of 50 GB used* under the files.
 - A table of files of the application's own beside the chat, such as the reader's files on the
-  server, shows a file's actions as the tab *Files* does (from 1.1.0-RC3):
+  server, shows a file's actions as the chat does, on a file's card and in the tab *Files* (from
+  1.1.0-RC3):
   `ChatFileAction.SAVE.iconButton(model.getTexts())` and its siblings `OPEN`, `SHOW_IN_FOLDER`,
   `CANCEL` and `RETRY` give the same icons with the chat's texts as tooltips, and
   `ColumnFit.apply(table)` the same column widths.

@@ -381,18 +381,17 @@ import java.util.function.Function;
  *       the icon {@code chat-file-icon}, {@code chat-file-lines} with the label {@code chat-file-name}, the progress
  *       bar {@code chat-file-progress} and the label {@code chat-file-info}, and {@code chat-file-actions} with the
  *       buttons {@code chat-file-cancel}, {@code chat-file-retry}, {@code chat-file-open}, {@code chat-file-show} and
- *       {@code chat-file-save}, each a {@code chat-file-action}, and the close button {@code chat-file-dismiss}, an
- *       {@code icon-button};</li>
+ *       {@code chat-file-save}, each an {@code icon-button} that is a {@code chat-file-icon-action}
+ *       ({@link ChatFileAction}), and the close button {@code chat-file-dismiss}, an {@code icon-button};</li>
  *   <li>{@code chat-files} the tab <i>Files</i>, holding {@code chat-files-toolbar} with the search field
- *       {@code chat-files-search}, a {@link org.karthu.fx.form.SearchInput}, and the button {@code chat-files-share}
- *       with the icon {@code chat-files-share-icon}, the table {@code chat-files-table}, whose columns, their headers
- *       and cells are {@code chat-files-name}, {@code chat-files-sender}, {@code chat-files-date},
+ *       {@code chat-files-search}, a {@link org.karthu.fx.form.SearchInput}, and the {@code icon-button}
+ *       {@code chat-files-share} with the icon {@code chat-files-share-icon}, the table {@code chat-files-table}, whose
+ *       columns, their headers and cells are {@code chat-files-name}, {@code chat-files-sender}, {@code chat-files-date},
  *       {@code chat-files-size} and {@code chat-files-state}, its placeholder {@code chat-files-placeholder}, and the
  *       label {@code chat-storage}; a name cell holds {@code chat-files-name-box} with the icon
  *       {@code chat-files-icon} and the name on one line, which ends in the ellipsis {@code chat-files-name-ellipsis}, a
- *       {@code search-highlight} of its own, where the column is narrower than the name, a state cell a {@code chat-file} that is also {@code chat-file-row}, without icon and
- *       name, its actions {@code icon-button}s that are {@code chat-file-icon-action} in place of
- *       {@code chat-file-action} ({@link ChatFileAction});</li>
+ *       {@code search-highlight} of its own, where the column is narrower than the name, a state
+ *       cell a {@code chat-file} that is also {@code chat-file-row}, without icon and name;</li>
  *   <li>{@code chat-upload} an upload's card in its row of the list after the messages, a {@code chat-card} that is
  *       always {@code :own} and {@code :not-sent} while its file was not sent;</li>
  *   <li>{@code chat-arriving} an arriving file's card in its row of the list after the messages and before the

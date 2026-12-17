@@ -976,10 +976,9 @@ Files: a file's card, the arriving files and the uploads after the list, and the
 | `chat-file-name` | the file's name, a `Label`; `:search-current` while it holds the search's current hit | bold `-fx-text-color` |
 | `chat-file-progress` | the bar of a transfer that moves or waits for the connection, a `ProgressBar` | the theme's progress bar |
 | `chat-file-info` | the line of the state, a `Label`: the size and the type, the transfer's state, or *Saved to* and the folder, a reason or the saved file's path in its tooltip | 11.5px `-fx-text-secondary-color` |
-| `chat-file-actions` | the actions at the card's end, an `HBox` | spacing 6 |
-| `chat-file-action` | every action with a text, a `Button` | padding `3 10`, 12px |
-| `chat-file-cancel`, `chat-file-retry`, `chat-file-open`, `chat-file-show`, `chat-file-save` | *Cancel*, *Try again*, *Open*, *Show in folder* and *Save*, each a `chat-file-action` on a card in the conversation and a `chat-file-icon-action` in a row of the tab *Files*, shown while the state offers it and the view has its handler | no look of their own |
-| `chat-file-icon-action` | an action as an icon (`ChatFileAction`), a `Button` beside `icon-button`, graphic only, its text as tooltip and accessible text: *Save* `DOWNLOAD`, *Open* `BOX_ARROW_UP_RIGHT`, *Show in folder* `FOLDER2_OPEN`, *Cancel* `X`, *Try again* `ARROW_CLOCKWISE`; in a row of the tab *Files* and in an application's own table, so not bound to `chat-view` | the theme's icon button, padding 3; icon 14px `-fx-text-secondary-color`, `-fx-text-color` under the pointer, `-fx-selection-text-color` in a selected row |
+| `chat-file-actions` | the actions at the card's end, an `HBox` | spacing 2 |
+| `chat-file-cancel`, `chat-file-retry`, `chat-file-open`, `chat-file-show`, `chat-file-save` | *Cancel*, *Try again*, *Open*, *Show in folder* and *Save*, each a `chat-file-icon-action`, shown while the state offers it and the view has its handler | no look of their own |
+| `chat-file-icon-action` | an action as an icon (`ChatFileAction`), a `Button` beside `icon-button`, graphic only, its text as tooltip and accessible text: *Save* `DOWNLOAD`, *Open* `BOX_ARROW_UP_RIGHT`, *Show in folder* `FOLDER2_OPEN`, *Cancel* `X`, *Try again* `ARROW_CLOCKWISE`; on a file's card, in a row of the tab *Files* and in an application's own table, so not bound to `chat-view` | the theme's icon button, padding 3; icon 14px `-fx-text-secondary-color`, `-fx-text-color` under the pointer, `-fx-selection-text-color` in a selected row |
 | `chat-file-dismiss` | the close button of an upload that was not sent, a `Button` beside `icon-button`, Bootstrap `X`, not focus traversable | icon 16px `-fx-text-secondary-color`, `-fx-text-color` under the pointer |
 | `chat-upload` | an upload's card in its row of the list after the messages, a `chat-card` that is always `:own`, the sender's avatar on the right; `:not-sent` while its file was not sent | the card's; `:not-sent` its bubble without fill in a dashed `-fx-danger-border` frame, radius 8 |
 | `chat-arriving` | the card of a file another device uploads, in its row of the list after the messages and before the uploads, a `chat-card` on the sender's side, `:own` while the sender is the reader; no action, no context menu | the card's, its bubble a message's |
@@ -1003,8 +1002,8 @@ The tab *Files*:
 | `chat-files` | the tab *Files*, a `VBox`: the toolbar, the table, the storage line | padding `12 16`, spacing 10, `-fx-surface-color` |
 | `chat-files-toolbar` | the toolbar, an `HBox`: the search field, *Share a file* | spacing 10 |
 | `chat-files-search` | the search field, a `SearchInput` (keeps its own classes) | the search input's, at most 360 wide |
-| `chat-files-share` | *Share a file*, a `Button` with its icon; disabled without `onSendFiles` or while the connection is not there | the theme's button |
-| `chat-files-share-icon` | its icon, Bootstrap `UPLOAD` | 14px `-fx-text-color` |
+| `chat-files-share` | *Share a file*, a `Button` beside `icon-button`, its text as tooltip and accessible text; disabled without `onSendFiles` or while the connection is not there | the theme's icon button |
+| `chat-files-share-icon` | its icon, Bootstrap `UPLOAD` | 16px `-fx-text-secondary-color`, `-fx-text-color` under the pointer |
 | `chat-files-table` | the table of the room's files, a `TableView` | the theme's table |
 | `chat-files-name`, `chat-files-sender`, `chat-files-date`, `chat-files-size`, `chat-files-state` | the columns *Name*, *Sent by*, *Shared on*, *Size* and *State*, on the column, its header and its cells; every column resizable, as wide as its header and content with every room and, until the reader drags a column, as a file's state grows, at least its header, the rest of the width shared across all (`ColumnFit`) | no look of their own |
 | `chat-files-placeholder` | the table's placeholder, a `Label`: *No files in this conversation yet*, or *No file matches the search* | `-fx-text-secondary-color` |
@@ -1012,7 +1011,7 @@ The tab *Files*:
 | `chat-files-name-box` | a name cell's content, an `HBox`: the icon, the name on one line, a highlight node of the search | spacing 8 |
 | `chat-files-name-ellipsis` | the ellipsis after a name cut where its column is narrower than the name, a `TextFlow` beside `search-highlight` holding one run (`search-text`), shown only while the name is cut | the look of the name's plain runs, by the rules of `search-highlight` and `search-text`; no rule of its own |
 | `chat-files-icon` | the icon of the file's type in a name cell | 16px `-fx-accent-color`; `-fx-selection-text-color` in a selected row |
-| `chat-file-row` | on the `chat-file` in a state cell, without icon and name: the bar, the line, the actions as icons in one line | padding 0, spacing 8; the bar 90 wide, at least 60; the icons 2 apart; in a selected row the line in `-fx-selection-text-color` |
+| `chat-file-row` | on the `chat-file` in a state cell, without icon and name: the bar, the line, the actions in one line | padding 0, spacing 8; the bar 90 wide, at least 60; in a selected row the line in `-fx-selection-text-color` |
 
 The room's settings, the connection's notice and the input:
 
@@ -1022,6 +1021,9 @@ The room's settings, the connection's notice and the input:
 | `chat-settings-label` | *Save files*, a `Label`, also `custom-dialog-header-text` | the custom dialog's header text |
 | `chat-settings-ask`, `chat-settings-folder` | *Ask each time* and *Into this folder*, `RadioButton`s | the theme's radio button |
 | `chat-settings-path` | the folder field, a `PathInput` (keeps its own classes), enabled only for *Into this folder* | the path input's |
+| `chat-settings-sound-label` | *Notification sound*, a `Label`, also `custom-dialog-header-text` and `chat-settings-label`; like the rows below it while the model has sounds | the custom dialog's header text |
+| `chat-settings-sound` | the sounds, a `ComboInput` (keeps its own classes) | the combo input's |
+| `chat-settings-volume` | the volume, a `Slider` from 0 to 100 beside its label `chat-settings-volume-label` in the row `chat-settings-volume-row`, disabled for no sound | the theme's slider without tick marks and labels |
 | `chat-settings-cancel`, `chat-settings-ok` | *Cancel* and *OK*, `Button`s, also `custom-dialog-button`, while the dialog holds the save setting; *OK* the default button, also `primary-button`; *Cancel* leaves only the save setting as it was | the custom dialog's buttons; *OK* the primary button |
 | `chat-settings-close` | *Close*, the one `Button` of a dialog without the save setting, also `custom-dialog-button`; the default and the cancel button | the custom dialog's button |
 | `chat-settings-members` | the members, a `VBox` after the save setting; shown while the room has member lines | spacing 8; 10 above it after the save setting |

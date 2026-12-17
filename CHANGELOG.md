@@ -102,9 +102,10 @@ someone who uses the library. The sections follow [Keep a Changelog](https://kee
   rings it, so a chat the reader is looking at stays silent by itself, a room brings what it
   already has into the model in silence, and a burst of messages rings once.
 - `ChatView`: the reader chooses a chat's sound and its volume in the dialog behind the gear,
-  under *Save files*, while the model has sounds. Choosing plays the sound, so the choice is made
-  by ear, and *OK* writes it into the chat as it writes the save setting. The gear appears for the
-  sound setting alone in a view that saves no files.
+  under *Save files*, while the model has sounds. Choosing plays the sound, and so does a changed
+  volume, once, after a drag, a click on the slider's track or a key, so the choice is made by
+  ear on a plain slider without a scale, and *OK* writes it into the chat as it writes the save
+  setting. The gear appears for the sound setting alone in a view that saves no files.
 - `ChatList`: the switch *All sounds off* under *Show me online*, bound to `ChatModel.soundsOff`,
   while the model has sounds. It leaves every chat's own sound as it is, so turning the sounds back
   on brings them all back as they were, and the connection does not disable it.
@@ -137,13 +138,13 @@ someone who uses the library. The sections follow [Keep a Changelog](https://kee
   past its column fits them again.
 - `IconButtons.decorate`: makes a button the theme's icon button, the icon only, with the action's
   text as its tooltip and accessible text.
-- `ChatView`: the tab *Files* shows a file's actions as icons, *Save* `download`, *Open*
-  `box-arrow-up-right`, *Show in folder* `folder2-open`, *Cancel* `x` and *Try again*
-  `arrow-clockwise`, with their texts as tooltips and for a screen reader; the card in the
-  conversation keeps the texts. Its columns fit their headers and the room's files with every room,
-  and again when a file's state grows, as while it is saved, until the reader drags a column; each
-  can be dragged, and the table fills its width. `ChatFileAction` gives an application's own
-  table of files the same icon buttons.
+- `ChatView`: a file's card in the conversation and the tab *Files* show a file's actions as the
+  same icons, *Save* `download`, *Open* `box-arrow-up-right`, *Show in folder* `folder2-open`,
+  *Cancel* `x` and *Try again* `arrow-clockwise`, with their texts as tooltips and for a screen
+  reader, and *Share a file* above the table is an icon `upload` alike. The table's columns fit
+  their headers and the room's files with every room, and again when a file's state grows, as while
+  it is saved, until the reader drags a column; each can be dragged, and the table fills its width.
+  `ChatFileAction` gives an application's own table of files the same icon buttons.
 - `SystemFiles`: opens a local file with the program the system assigns to it, or a folder in the
   file manager, and shows a file selected in the file manager, Explorer with `/select` on Windows,
   started by its full path in the Windows folder, never from the current folder, the file manager

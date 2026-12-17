@@ -190,7 +190,7 @@ class ChatViewFilesTabTest {
         assertEquals("Lena", text(beach, ".chat-files-sender"));
         assertEquals("09:15", text(beach, ".chat-files-date"));
         assertEquals("2.4 MB", decimalPoint(text(beach, ".chat-files-size")));
-        assertEquals(List.of("Save"), iconActions(stateOf(beach)));
+        assertEquals(List.of("Save"), actions(stateOf(beach)));
         TableRow<?> notesRow = row(view, "notes.txt");
         assertEquals("Anna", text(notesRow, ".chat-files-sender"));
         assertEquals("512 B", text(notesRow, ".chat-files-size"));
@@ -222,12 +222,12 @@ class ChatViewFilesTabTest {
         plan.setTransfer(new ChatTransfer.Moving(4_500_000, 18_000_000, 2_500_000, Duration.ofSeconds(6)));
         Region state = stateOf(row(view, "Plan.pdf"));
         assertEquals("4.5 MB of 18 MB, 2.5 MB/s, 6 s left", decimalPoint(info(state).getText()));
-        assertEquals(List.of("Cancel"), iconActions(state));
+        assertEquals(List.of("Cancel"), actions(state));
         plan.setTransfer(new ChatTransfer.Done());
         plan.setSavedTo(Path.of("/home/lena/Downloads/Plan.pdf"));
         state = stateOf(row(view, "Plan.pdf"));
         assertEquals("Saved to " + Path.of("/home/lena/Downloads"), info(state).getText());
-        assertEquals(List.of("Open", "Show in folder", "Save"), iconActions(state));
+        assertEquals(List.of("Open", "Show in folder", "Save"), actions(state));
 
         host.anna.setDisplayName("Anna Maria");
         assertEquals("Anna Maria", text(row(view, "Plan.pdf"), ".chat-files-sender"));
@@ -334,7 +334,7 @@ class ChatViewFilesTabTest {
     // --- Sharing and saving ------------------------------------------------------------------------------------------
 
     @Test
-    @DisplayName("Share a file chooses files as the paperclip does and hands the room and the files to onSendFiles;"
+    @DisplayName("Share a file is an icon button that chooses files as the paperclip does and hands the room and the files to onSendFiles;"
             + " it is off without the handler and while the connection is not there")
     void shareAFile() {
         ChatTestHost host = new ChatTestHost();
@@ -343,7 +343,8 @@ class ChatViewFilesTabTest {
         ChatView view = laidOut(host.view());
         showFiles(view);
         Button share = share(view);
-        assertEquals("Share a file", share.getText());
+        assertIcon(share, BootstrapIcons.UPLOAD, "Share a file");
+        assertTrue(share.isFocusTraversable(), "Share a file is not in the tab order");
         assertTrue(share.isDisabled(), "without onSendFiles");
 
         view = laidOut(host.viewSendingFiles());
@@ -366,7 +367,7 @@ class ChatViewFilesTabTest {
         assertTrue(share.isDisabled(), "while the connection is not there");
         host.model.setConnection(ChatConnection.connected());
         host.model.getTexts().setShareFileText("Datei teilen");
-        assertEquals("Datei teilen", share.getText());
+        assertIcon(share, BootstrapIcons.UPLOAD, "Datei teilen");
     }
 
     @Test
@@ -399,7 +400,7 @@ class ChatViewFilesTabTest {
         showFiles(view);
         Region state = stateOf(rows(view).getFirst());
         assertEquals("Waiting, place 1", info(state).getText());
-        assertEquals(List.of("Cancel"), iconActions(state));
+        assertEquals(List.of("Cancel"), actions(state));
         button(state, ".chat-file-cancel").fire();
         assertEquals(List.of(plan), host.cancelled);
 
@@ -416,7 +417,7 @@ class ChatViewFilesTabTest {
     @Test
     @DisplayName("the state's actions in a row are icon buttons, Save download, Open box-arrow-up-right, Show in folder"
             + " folder2-open, Cancel x and Try again arrow-clockwise, each with its text as tooltip and accessible text"
-            + " and no text of its own, beside the bar and the line; the card in the conversation keeps its texts")
+            + " and no text of its own, beside the bar and the line, and the card in the conversation shows the same icons")
     void stateIconButtons() {
         ChatTestHost host = new ChatTestHost();
         ChatRoom room = host.direct(host.anna);
@@ -431,20 +432,20 @@ class ChatViewFilesTabTest {
 
         plan.setTransfer(new ChatTransfer.Moving(4_500_000, 18_000_000, 2_500_000, Duration.ofSeconds(6)));
         Region state = stateOf(row(view, "Plan.pdf"));
-        assertEquals(List.of("Cancel"), iconActions(state));
+        assertEquals(List.of("Cancel"), actions(state));
         assertIcon(state, ".chat-file-cancel", BootstrapIcons.X, "Cancel");
         assertTrue(shownNode(state, ".chat-file-progress") != null, "the bar stays");
         assertEquals("4.5 MB of 18 MB, 2.5 MB/s, 6 s left", decimalPoint(info(state).getText()), "the line stays");
 
         plan.setTransfer(new ChatTransfer.Failed("The disk is full."));
         state = stateOf(row(view, "Plan.pdf"));
-        assertEquals(List.of("Try again", "Save"), iconActions(state));
+        assertEquals(List.of("Try again", "Save"), actions(state));
         assertIcon(state, ".chat-file-retry", BootstrapIcons.ARROW_CLOCKWISE, "Try again");
 
         plan.setTransfer(new ChatTransfer.Done());
         plan.setSavedTo(Path.of("/home/lena/Downloads/Plan.pdf"));
         state = stateOf(row(view, "Plan.pdf"));
-        assertEquals(List.of("Open", "Show in folder", "Save"), iconActions(state));
+        assertEquals(List.of("Open", "Show in folder", "Save"), actions(state));
         assertIcon(state, ".chat-file-open", BootstrapIcons.BOX_ARROW_UP_RIGHT, "Open");
         assertIcon(state, ".chat-file-show", BootstrapIcons.FOLDER2_OPEN, "Show in folder");
         button(state, ".chat-file-open").fire();
@@ -455,8 +456,14 @@ class ChatViewFilesTabTest {
         tab(view, "Chat").fire();
         relayOut(view);
         Region card = card(view, "Plan.pdf");
-        assertEquals(List.of("Open", "Show in folder", "Save"), actions(card), "text buttons in the conversation");
-        assertTrue(card.lookupAll(".chat-file-icon-action").isEmpty(), "no icons in the conversation");
+        assertEquals(List.of("Open", "Show in folder", "Save"), actions(card));
+        assertIcon(card, ".chat-file-save", BootstrapIcons.DOWNLOAD, "Save");
+        assertIcon(card, ".chat-file-open", BootstrapIcons.BOX_ARROW_UP_RIGHT, "Open");
+        assertIcon(card, ".chat-file-show", BootstrapIcons.FOLDER2_OPEN, "Show in folder");
+
+        plan.setTransfer(new ChatTransfer.Moving(4_500_000, 18_000_000, 2_500_000, Duration.ofSeconds(6)));
+        relayOut(view);
+        assertIcon(card, ".chat-file-cancel", BootstrapIcons.X, "Cancel");
     }
 
     @Test
@@ -918,30 +925,26 @@ class ChatViewFilesTabTest {
         return placeholder instanceof Labeled label ? label.getText() : fail("no placeholder shown");
     }
 
-    /** The accessible texts of the icon buttons a row's state shows, from left to right. */
-    static List<String> iconActions(Region state) {
-        List<String> actions = new ArrayList<>();
-        for (Node node : state.lookupAll(".chat-file-icon-action")) {
-            if (node instanceof Button button && shown(button, state)) {
-                actions.add(button.getAccessibleText());
-            }
-        }
-        return actions;
+    /**
+     * Checks that a file shows the icon button of the selector, in a row or on its card.
+     */
+    static void assertIcon(Region state, String selector, BootstrapIcons icon, String text) {
+        Button button = button(state, selector);
+        assertTrue(button != null, () -> "no " + selector + " shown");
+        assertIcon(button, icon, text);
     }
 
     /**
-     * Checks that a state shows the icon button of the selector: the theme's icon button with the icon, without a text
-     * of its own, its text as tooltip and accessible text.
+     * Checks that a button is the theme's icon button with the icon, without a text of its own, its text as tooltip and
+     * accessible text.
      */
-    private static void assertIcon(Region state, String selector, BootstrapIcons icon, String text) {
-        Button button = button(state, selector);
-        assertTrue(button != null, () -> "no " + selector + " shown");
-        assertTrue(button.getStyleClass().contains("icon-button"), selector);
-        assertTrue(button.getText() == null || button.getText().isEmpty(), () -> selector + " has a text");
+    private static void assertIcon(Button button, BootstrapIcons icon, String text) {
+        assertTrue(button.getStyleClass().contains("icon-button"), () -> text + " is no icon button");
+        assertTrue(button.getText() == null || button.getText().isEmpty(), () -> text + " shows a text");
         assertTrue(button.getGraphic() instanceof FontIcon graphic && graphic.getIconCode() == icon,
-                () -> selector + " shows " + button.getGraphic());
-        assertEquals(text, button.getTooltip().getText(), selector);
-        assertEquals(text, button.getAccessibleText(), selector);
+                () -> text + " shows " + button.getGraphic());
+        assertEquals(text, button.getTooltip().getText());
+        assertEquals(text, button.getAccessibleText());
     }
 
     /** The texts a cell shows, its own and those of its graphic. */

@@ -24,8 +24,8 @@ import java.util.function.Function;
  * of a transfer that moves or waits for the connection, and the line of the file's state: its size and type while
  * nothing moves, else what its {@linkplain ChatFile#transferProperty() transfer} says (see {@link ChatTransfer}); at
  * its end the state's actions, <i>Cancel</i>, <i>Try again</i> and, for an upload that was not sent, the close button.
- * The card in the conversation shows the actions as buttons with their texts; the state in a row of the tab
- * <i>Files</i> shows them as {@linkplain ChatFileAction icon buttons}.
+ * The card in the conversation and the state in a row of the tab <i>Files</i> show the actions as the same
+ * {@linkplain ChatFileAction icon buttons}.
  *
  * <p>A card shows a file of a message or an upload. Waiting, moving and waiting for the connection look the same for
  * both; an upload that is cancelled or failed says <i>Not sent</i>. A file of a message, whose transfers are saves, has
@@ -124,9 +124,8 @@ final class FileCard extends HBox {
 
     /**
      * The actions at the card's end: <i>Cancel</i>, <i>Try again</i>, <i>Open</i>, <i>Show in folder</i> and
-     * <i>Save</i>, buttons with their text on a card in the conversation and icon buttons in a row of the tab
-     * <i>Files</i>, and the close button, an icon button out of the tab order, its tooltip and accessible text bound to
-     * the same text.
+     * <i>Save</i>, and the close button, which stays out of the tab order. Each is an icon button whose tooltip and
+     * accessible text are bound to the same text.
      */
     private HBox actions() {
         action(cancel, ChatFileAction.CANCEL, ChatView::getOnCancel);
@@ -146,17 +145,10 @@ final class FileCard extends HBox {
     }
 
     /**
-     * A button of an action, which hands the file to the view's handler of the moment: with its text on a card in the
-     * conversation, where there is room for the words, and as the action's icon button in a row, where a column of
-     * texts would crowd the table.
+     * Makes a button the action's icon button, which hands the file to the view's handler of the moment.
      */
     private void action(Button button, ChatFileAction action, Function<ChatView, Consumer<ChatFile>> handler) {
-        if (inRow) {
-            action.makeIconButton(button, texts);
-        } else {
-            button.getStyleClass().addAll("chat-file-action", action.styleClass());
-            button.textProperty().bind(action.textProperty(texts));
-        }
+        action.makeIconButton(button, texts);
         button.setMinWidth(Region.USE_PREF_SIZE);
         button.managedProperty().bind(button.visibleProperty());
         button.setOnAction(event -> hand(handler.apply(view)));

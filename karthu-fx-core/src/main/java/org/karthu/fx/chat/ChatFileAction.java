@@ -10,10 +10,10 @@ import java.util.Objects;
 import java.util.function.Function;
 
 /**
- * An action on a file of the chat, with the icon and the text it shows as an icon button: the chat view's tab
- * <i>Files</i> shows a file's actions so, and an application's own table of files shows the same icons with the same
- * texts through {@link #iconButton(ChatTexts)}, so that both tables look and read alike. The file's card in the
- * conversation shows the actions as buttons with their texts.
+ * An action on a file of the chat, with the icon and the text it shows as an icon button: the chat view
+ * shows a file's actions so, on the file's card in the conversation and in the tab <i>Files</i>, and an application's
+ * own table of files shows the same icons with the same texts through {@link #iconButton(ChatTexts)}, so that all of
+ * them look and read alike.
  * <pre>{@code
  * Button save = ChatFileAction.SAVE.iconButton(model.getTexts());
  * save.setOnAction(event -> saveFile(row));
@@ -88,7 +88,7 @@ public enum ChatFileAction {
     }
 
     /**
-     * Makes a button of the action as the tab <i>Files</i> shows it: the theme's
+     * Makes a button of the action as the chat view shows it: the theme's
      * {@linkplain IconButtons#decorate icon button} with the action's icon, its text from the texts as tooltip and
      * accessible text, following them, and the style classes {@code chat-file-icon-action} and the action's own, such
      * as {@code chat-file-save}, which give the icon its size and colour, also in a table of the application's own.
@@ -109,10 +109,5 @@ public enum ChatFileAction {
     void makeIconButton(Button button, ChatTexts texts) {
         IconButtons.decorate(button, icon, textProperty(texts));
         button.getStyleClass().addAll("chat-file-icon-action", styleClass);
-    }
-
-    /** The style class of the action's buttons, with a text and as an icon. */
-    String styleClass() {
-        return styleClass;
     }
 }

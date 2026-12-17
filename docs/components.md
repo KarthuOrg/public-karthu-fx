@@ -724,7 +724,8 @@ dependency.
   rises, whether a `ChatView` is in a window or not, so that a reader in another tab hears it; a
   room the reader is looking at, whose count the host keeps at 0, stays silent by itself. It rings
   with the room's own `notificationSound` at its `volume`, which the reader chooses in the room's
-  settings behind the gear and the host stores per device as it stores the way of saving files, or
+  settings behind the gear, hearing the sound chosen and each change of the volume once the slider
+  or the key is let go, and the host stores per device as it stores the way of saving files, or
   with the first of the model's sounds while the reader has chosen none; `ChatSound.NONE` keeps one
   room silent. The model's `sounds`, empty by default, are the switch of the whole feature: an
   application fills them with `ChatSound.standard(ChatTexts)`, the library's four, with sounds of
@@ -954,10 +955,10 @@ dependency.
   the input and a table of the room's `files`: the name with the type's icon, on one line that ends
   in an ellipsis where the column is narrower, who shared it, when, the size, and the state or
   *Save*, as the file's card in the conversation shows it and through the same handlers, so a file
-  saved in one place shows as saved in the other. In the table the actions
+  saved in one place shows as saved in the other. In both places the actions
   are icons (`ChatFileAction`): *Save* `download`, *Open* `box-arrow-up-right`, *Show in folder*
   `folder2-open`, *Cancel* `x` and *Try again* `arrow-clockwise`, their texts as tooltips and
-  accessible texts; the card in the conversation keeps the texts. The columns fit their headers and
+  accessible texts, and *Share a file* above the table is one too, `upload`. The columns fit their headers and
   the room's files afresh with every room as the tab shows (`ColumnFit`), and again when a file's
   state grows, as while it is saved, until the reader drags a column; each can be dragged, and the
   table fills its width. The table sorts by every column, newest first at the start, and its search
