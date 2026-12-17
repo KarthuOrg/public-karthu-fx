@@ -7,6 +7,7 @@ import javafx.scene.Node;
 import javafx.scene.Parent;
 import javafx.scene.control.Button;
 import javafx.scene.control.Control;
+import javafx.scene.control.Label;
 import javafx.scene.control.Labeled;
 import javafx.scene.control.ScrollBar;
 import javafx.scene.control.TableColumn;
@@ -532,7 +533,7 @@ class ChatViewFilesTabTest {
 
     @Test
     @DisplayName("the widths start fresh with every room: another room's long name widens the name's column, and the"
-            + " first room's short names narrow it again; the table keeps filling its width")
+            + " first room's short names narrow it again, each as the tab shows; the table keeps filling its width")
     void columnsStartFreshPerRoom() {
         ChatTestHost host = new ChatTestHost();
         ChatRoom anna = host.direct(host.anna);
@@ -548,15 +549,58 @@ class ChatViewFilesTabTest {
         double shortName = column(table, "Name").getPrefWidth();
 
         host.model.setOpenRoom(ben);
-        relayOut(view);
+        showFiles(view);
         double longName = column(table, "Name").getPrefWidth();
 
         host.model.setOpenRoom(anna);
-        relayOut(view);
+        showFiles(view);
 
         assertTrue(longName > shortName + 100, () -> shortName + " then " + longName);
         assertEquals(shortName, column(table, "Name").getPrefWidth(), 0.5);
         assertEquals(contentWidth(table), table.getColumns().stream().mapToDouble(TableColumn::getWidth).sum(), 2);
+    }
+
+    @Test
+    @DisplayName("the columns fit when the tab first shows, not while the conversation hides it: a file saved from its"
+            + " card before shows its whole line in the state's column")
+    void columnsFitWhenTheTabFirstShows() {
+        ChatTestHost host = new ChatTestHost();
+        ChatRoom room = host.direct(host.anna);
+        ChatFile letter = fileAt("Brief an Jörg, Kopie.txt", 6, host.anna, today(9, 0));
+        room.getFiles().add(letter);
+        host.model.setOpenRoom(room);
+        ChatView view = laidOut(host.viewSavingFiles(), 800, 600);
+
+        letter.setTransfer(new ChatTransfer.Done());
+        letter.setSavedTo(Path.of("/home/lena/Documents/Family/Letters/Brief an Jörg, Kopie.txt"));
+        relayOut(view);
+        showFiles(view);
+
+        Label line = info(stateOf(row(view, "Brief an Jörg, Kopie.txt")));
+        assertEquals("Saved to /home/lena/Documents/Family/Letters", line.getText());
+        assertWhole(line);
+    }
+
+    @Test
+    @DisplayName("a file saved from the tab widens the state's column to its whole line, while the reader dragged no"
+            + " column")
+    void stateWidensWithASave() {
+        ChatTestHost host = new ChatTestHost();
+        ChatRoom room = host.direct(host.anna);
+        ChatFile letter = fileAt("Brief an Jörg, Kopie.txt", 6, host.anna, today(9, 0));
+        room.getFiles().add(letter);
+        host.model.setOpenRoom(room);
+        ChatView view = laidOut(host.viewSavingFiles(), 800, 600);
+        showFiles(view);
+
+        letter.setTransfer(new ChatTransfer.Moving(4_500_000, 18_000_000, 2_500_000, Duration.ofSeconds(6)));
+        relayOut(view);
+        assertWhole(info(stateOf(row(view, "Brief an Jörg, Kopie.txt"))));
+        letter.setTransfer(new ChatTransfer.Done());
+        letter.setSavedTo(Path.of("/home/lena/Documents/Family/Letters/Brief an Jörg, Kopie.txt"));
+        relayOut(view);
+
+        assertWhole(info(stateOf(row(view, "Brief an Jörg, Kopie.txt"))));
     }
 
     @Test
@@ -863,6 +907,14 @@ class ChatViewFilesTabTest {
                 () -> selector + " shows " + button.getGraphic());
         assertEquals(text, button.getTooltip().getText(), selector);
         assertEquals(text, button.getAccessibleText(), selector);
+    }
+
+    /** Checks that a label shows its whole text, not cut to an ellipsis. */
+    private static void assertWhole(Labeled label) {
+        Node shown = label.lookup(".text");
+        assertTrue(shown instanceof Text text && label.getText().equals(text.getText()),
+                () -> "cut: " + (shown instanceof Text text ? text.getText() : null) + " at a width of "
+                        + label.getWidth());
     }
 
     /** The column of the table with the title. */

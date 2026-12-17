@@ -1006,7 +1006,7 @@ The tab *Files*:
 | `chat-files-share` | *Share a file*, a `Button` with its icon; disabled without `onSendFiles` or while the connection is not there | the theme's button |
 | `chat-files-share-icon` | its icon, Bootstrap `UPLOAD` | 14px `-fx-text-color` |
 | `chat-files-table` | the table of the room's files, a `TableView` | the theme's table |
-| `chat-files-name`, `chat-files-sender`, `chat-files-date`, `chat-files-size`, `chat-files-state` | the columns *Name*, *Sent by*, *Shared on*, *Size* and *State*, on the column, its header and its cells; every column resizable, as wide as its header and content with every room, at least its header, the rest of the width shared across all (`ColumnFit`) | no look of their own |
+| `chat-files-name`, `chat-files-sender`, `chat-files-date`, `chat-files-size`, `chat-files-state` | the columns *Name*, *Sent by*, *Shared on*, *Size* and *State*, on the column, its header and its cells; every column resizable, as wide as its header and content with every room and, until the reader drags a column, as a file's state grows, at least its header, the rest of the width shared across all (`ColumnFit`) | no look of their own |
 | `chat-files-placeholder` | the table's placeholder, a `Label`: *No files in this conversation yet*, or *No file matches the search* | `-fx-text-secondary-color` |
 | `chat-storage` | the storage line (*9.8 GB of 50 GB used*), a `Label`, shown while the model knows the use and the limit | 11.5px `-fx-text-secondary-color` |
 | `chat-files-name-box` | a name cell's content, an `HBox`: the icon, the name | spacing 8 |

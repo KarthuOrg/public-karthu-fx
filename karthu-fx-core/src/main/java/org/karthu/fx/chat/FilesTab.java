@@ -40,7 +40,8 @@ import java.util.function.Supplier;
  *
  * <p>The table has a column per name, sender, time shared, size and state, sorted by the time, newest first, until the
  * reader sorts by another column; every column sorts, a file of the same value as another after the newer one. The
- * columns fit their headers and content with every room, share the rest of the width and can each be dragged
+ * columns fit their headers and content with every room, and again when a file's line grows, such as while it is
+ * saved, until the reader drags a column; they share the rest of the width and can each be dragged
  * ({@link ColumnFit}). The state is a {@link FileCard} {@linkplain FileCard#inRow(ChatView) in the row}, with the same
  * lines and actions as the file's card in the conversation, its actions as icons. The table follows the room's list,
  * and every file's transfer, saved path and sender's display name, also in its order.

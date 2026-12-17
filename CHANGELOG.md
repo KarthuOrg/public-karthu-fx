@@ -132,14 +132,17 @@ someone who uses the library. The sections follow [Keep a Changelog](https://kee
 - `ColumnFit`: columns of a `TableView` that open as wide as their header and their first rows,
   never narrower than the header, each resizable, with the rest of the width shared across all
   columns so that the table fills it; `refit` fits them afresh for other content, forgetting what
-  the reader dragged.
+  the reader dragged. A table laid out on a hidden page, such as a tab not chosen, fits when it
+  shows, to the rows it has then; until the reader drags a column, a row that arrives or grows
+  past its column fits them again.
 - `IconButtons.decorate`: makes a button the theme's icon button, the icon only, with the action's
   text as its tooltip and accessible text.
 - `ChatView`: the tab *Files* shows a file's actions as icons, *Save* `download`, *Open*
   `box-arrow-up-right`, *Show in folder* `folder2-open`, *Cancel* `x` and *Try again*
   `arrow-clockwise`, with their texts as tooltips and for a screen reader; the card in the
   conversation keeps the texts. Its columns fit their headers and the room's files with every room,
-  each can be dragged, and the table fills its width. `ChatFileAction` gives an application's own
+  and again when a file's state grows, as while it is saved, until the reader drags a column; each
+  can be dragged, and the table fills its width. `ChatFileAction` gives an application's own
   table of files the same icon buttons.
 - `SystemFiles`: opens a local file with the program the system assigns to it, or a folder in the
   file manager, and shows a file selected in the file manager, Explorer with `/select` on Windows,

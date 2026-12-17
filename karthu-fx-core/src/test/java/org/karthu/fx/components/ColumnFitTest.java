@@ -13,6 +13,7 @@ import javafx.scene.Node;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
 import javafx.scene.control.Label;
+import javafx.scene.control.TableCell;
 import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableView;
 import javafx.scene.input.MouseButton;
@@ -20,6 +21,7 @@ import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import javafx.scene.shape.Rectangle;
+import javafx.scene.text.Text;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -36,9 +38,10 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.fail;
 
 /**
- * What a fit of {@link ColumnFit} gives: it depends on the content and the table's width alone, also after the reader
- * dragged a column. A table of lines in a themed scene that is never shown, driven on the JavaFX thread; a drag goes
- * through the mouse on the border in the column's header, as the reader's.
+ * When {@link ColumnFit} fits a table's columns and what a fit gives: a fit depends on the content and the table's
+ * width alone, also after the reader dragged a column; a table laid out unseen fits when it shows; and a row that needs
+ * more room fits the columns again until the reader drags one. A table of lines in a themed scene that is never shown,
+ * driven on the JavaFX thread; a drag goes through the mouse on the border in the column's header, as the reader's.
  */
 class ColumnFitTest {
 
@@ -96,6 +99,75 @@ class ColumnFitTest {
         });
     }
 
+    // --- A table laid out unseen ----------------------------------------------------------------------------------
+
+    @Test
+    @DisplayName("a table laid out on a hidden page fits when the page shows, to the rows it has then")
+    void fitsWhenTheTableShows() throws Exception {
+        onFx(() -> {
+            Lines hidden = new Lines(LONG);
+            hidden.page.setVisible(false);
+            hidden.layOut();
+            hidden.rows.getFirst().text.set(SHORT);
+            hidden.layOut();
+
+            hidden.page.setVisible(true);
+            hidden.layOut();
+
+            Lines shown = new Lines(SHORT);
+            shown.layOut();
+            assertWidths(shown.widths(), hidden.widths());
+        });
+    }
+
+    // --- Rows that need more room ---------------------------------------------------------------------------------
+
+    @Test
+    @DisplayName("a row that grows past its column fits the columns again, a row that arrives too, until the reader"
+            + " drags a column: then the dragged widths stay")
+    void growingRowsFitUntilADrag() throws Exception {
+        onFx(() -> {
+            Lines lines = new Lines(SHORT, "Plan.pdf");
+            lines.layOut();
+            double before = lines.name.getWidth();
+
+            lines.rows.getFirst().text.set(LONG);
+            lines.layOut();
+            lines.assertWhole(LONG);
+            assertTrue(lines.name.getWidth() > before + 100, () -> before + " then " + lines.name.getWidth());
+
+            lines.rows.getFirst().text.set(SHORT);
+            lines.layOut();
+            lines.rows.add(new Line(LONG + " and its copy"));
+            lines.layOut();
+            lines.assertWhole(LONG + " and its copy");
+
+            lines.drag(lines.name, -150);
+            List<Double> dragged = lines.widths();
+            lines.rows.getFirst().text.set(LONG + ", the second copy of it");
+            lines.layOut();
+            lines.rows.add(new Line(LONG + ", the third copy of it"));
+            lines.layOut();
+
+            assertWidths(dragged, lines.widths());
+        });
+    }
+
+    @Test
+    @DisplayName("a click on a header sorts and leaves the columns fitting: a row that grows afterwards fits them again")
+    void sortingIsNoDrag() throws Exception {
+        onFx(() -> {
+            Lines lines = new Lines(SHORT, "Plan.pdf");
+            lines.layOut();
+
+            lines.click(lines.size);
+            lines.rows.getFirst().text.set(LONG);
+            lines.layOut();
+
+            lines.assertWhole(LONG);
+        });
+    }
+
     // --- The table ------------------------------------------------------------------------------------------------
 
     /** A line of the table: its text, which can change. */
@@ -147,6 +219,18 @@ class ColumnFitTest {
             return table.getColumns().stream().map(TableColumn::getWidth).toList();
         }
 
+        /** Checks that the name's column shows a line whole, not cut to an ellipsis. */
+        void assertWhole(String text) {
+            for (Node node : table.lookupAll(".table-cell")) {
+                if (node instanceof TableCell<?, ?> cell && cell.getTableColumn() == name && text.equals(cell.getItem())
+                        && cell.lookup(".text") instanceof Text shown) {
+                    assertEquals(text, shown.getText(), () -> "cut at a width of " + name.getWidth());
+                    return;
+                }
+            }
+            fail("no cell shows " + text);
+        }
+
         /**
          * Drags the border at the right of a column's header by a distance, as the reader does with the mouse: a
          * press on the border, a move and a release.
@@ -160,6 +244,23 @@ class ColumnFitTest {
             Event.fireEvent(border, mouse(MouseEvent.MOUSE_DRAGGED, x + distance, y, 1, true));
             Event.fireEvent(border, mouse(MouseEvent.MOUSE_RELEASED, x + distance, y, 1, false));
             layOut();
+        }
+
+        /** Clicks a column's header, as the reader does to sort by it. */
+        void click(TableColumn<Line, ?> column) {
+            for (Node node : table.lookupAll(".column-header")) {
+                if (node instanceof Parent header && header.lookup(".label") instanceof Label label
+                        && column.getText().equals(label.getText())) {
+                    Bounds bounds = header.localToScene(header.getLayoutBounds());
+                    double x = bounds.getCenterX();
+                    double y = bounds.getCenterY();
+                    Event.fireEvent(header, mouse(MouseEvent.MOUSE_PRESSED, x, y, 1, true));
+                    Event.fireEvent(header, mouse(MouseEvent.MOUSE_RELEASED, x, y, 1, false));
+                    layOut();
+                    return;
+                }
+            }
+            fail("no header " + column.getText());
         }
 
         /** The border at the right of a column's header, which the reader drags to resize the column. */

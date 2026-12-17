@@ -140,9 +140,13 @@ opens as wide as its header and the first 30 rows need, measured with the column
 narrower than its header with room for the sort arrow, and the rest of the width, or the lack of it,
 is shared across all columns (`CONSTRAINED_RESIZE_POLICY_ALL_COLUMNS`), so the table fills its width
 without a horizontal scroll bar. Every column stays resizable, up to JavaFX's default maximum. The
-columns fit when the table first shows, when its first rows arrive, and on `refit`, such as for
-another folder's files. A fit depends on the headers, the rows and the table's width alone and
-forgets what the reader dragged; widths are not stored. The chat's tab *Files* uses it.
+columns fit when the table first shows, which for a table on a hidden page, such as a tab not
+chosen, is when the page shows, when its first rows arrive, and on `refit`, such as for another
+folder's files. Until the reader drags a column, by its border in the header, a row that arrives
+or changes and needs more room than its column has fits them again too: give the table's list an
+extractor of what a row shows, so that it reports such a change. A fit depends on the headers, the
+rows and the table's width alone and forgets what the reader dragged; widths are not stored. The
+chat's tab *Files* uses it.
 
 `IconButtons.decorate(button, icon, text)` (from 1.1.0-RC3) makes a `Button` the theme's
 `icon-button`: the icon alone, the action's text as its tooltip and accessible text, both bound to
@@ -945,11 +949,12 @@ dependency.
   are icons (`ChatFileAction`): *Save* `download`, *Open* `box-arrow-up-right`, *Show in folder*
   `folder2-open`, *Cancel* `x` and *Try again* `arrow-clockwise`, their texts as tooltips and
   accessible texts; the card in the conversation keeps the texts. The columns fit their headers and
-  the room's files afresh with every room (`ColumnFit`), each can be dragged, and the table fills
-  its width. The table sorts by every column, newest first at the start, and its search field
-  narrows it by the files' names. While the
-  model knows the reader's `storageUsed` and `storageLimit`, a line under the table says *9.8 GB of
-  50 GB used*. Every room opens on *Chat*; the input keeps its text while *Files* hides it.
+  the room's files afresh with every room as the tab shows (`ColumnFit`), and again when a file's
+  state grows, as while it is saved, until the reader drags a column; each can be dragged, and the
+  table fills its width. The table sorts by every column, newest first at the start, and its search
+  field narrows it by the files' names. While the model knows the reader's `storageUsed` and
+  `storageLimit`, a line under the table says *9.8 GB of 50 GB used*. Every room opens on *Chat*;
+  the input keeps its text while *Files* hides it.
 - **Handlers.** A handler not set leaves its action off: its button does not show, or is disabled.
   The stages of `onSend`, `onSendSecret` and `onLoadOlder` may complete on any thread; the view
   takes their outcome onto the JavaFX Application Thread, and a handler that throws or returns no

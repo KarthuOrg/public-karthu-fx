@@ -1139,8 +1139,10 @@ open.setOnAction(event -> opened.add(files.getSelectionModel().getSelectedItem()
 - `ColumnFit.apply` (from 1.1.0-RC3): every column resizable, each as wide as its header and the
   first 30 rows need, never narrower than its header, and the rest of the width shared across all
   columns, so the table fills it. Call it after the columns are set; call `ColumnFit.refit(table)`
-  when the table shows other content, such as another folder's files. Set no widths or resize
-  policy of your own on such a table, and store none: it fits afresh each time.
+  when the table shows other content, such as another folder's files. Give the list an extractor of
+  what a row shows: a row that then grows past its column, such as a file's state while it is
+  saved, fits the columns again until the reader drags one. Set no widths or resize policy of your
+  own on such a table, and store none: it fits afresh each time.
 - `IconButtons.decorate` (from 1.1.0-RC3): the theme's icon button for an action in a narrow
   place, such as a table's row: the icon only, the action's text as tooltip and accessible text,
   both following the text. Give it a style class of your own for the icon's size and colour.
