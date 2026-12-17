@@ -33,7 +33,9 @@ import java.util.Objects;
  * <p>The columns fit when the table first shows, when its first rows arrive after a fit without rows, and whenever
  * the application calls {@link #refit(TableView)}, such as when the table shows other content. In between they keep
  * what the reader dragged and share a change of the table's width. Widths are never stored: a table fits afresh each
- * time, so that it never stays in a layout that no longer fits.
+ * time, so that it never stays in a layout that no longer fits. A fit depends on nothing but the headers, the rows and
+ * the table's width: it forgets what the reader dragged, so the same rows in a table of the same width always fit the
+ * same.
  *
  * <p>The table takes the resize policy {@link TableView#CONSTRAINED_RESIZE_POLICY_ALL_COLUMNS}. A column measures its
  * content with a cell of its own cell factory, as JavaFX does on a double click on a column's border, so a cell whose
@@ -190,17 +192,20 @@ public final class ColumnFit {
 
         /**
          * Sets every visible column's minimum to its header's width and its preferred width to the wider of the header
-         * and the content, then lets the policy share the rest of the table's width.
+         * and the content, gives each that width, then lets the policy share the rest of the table's width. Starting
+         * from the preferred widths rather than those before, the fit forgets what the reader dragged: the policy shares
+         * only the difference between the columns' widths and the table's.
          */
         private void fit(SkinBase<?> skin) {
+            TableView.ResizeFeatures<S> features = new TableView.ResizeFeatures<>(table, null, 0.0);
             for (TableColumn<S, ?> column : table.getVisibleLeafColumns()) {
                 double header = Math.ceil(headerWidth(column));
                 double content = contentWidth(skin, column);
                 column.setMinWidth(header);
                 column.setPrefWidth(Math.max(header, Math.ceil(content + SLACK)));
+                features.setColumnWidth(column, column.getPrefWidth());
             }
             fittedWithRows = table.getItems() != null && !table.getItems().isEmpty();
-            TableView.ResizeFeatures<S> features = new TableView.ResizeFeatures<>(table, null, 0.0);
             if (features.getContentWidth() > 0) {
                 table.getColumnResizePolicy().call(features);
             }

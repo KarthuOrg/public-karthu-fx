@@ -141,7 +141,8 @@ narrower than its header with room for the sort arrow, and the rest of the width
 is shared across all columns (`CONSTRAINED_RESIZE_POLICY_ALL_COLUMNS`), so the table fills its width
 without a horizontal scroll bar. Every column stays resizable, up to JavaFX's default maximum. The
 columns fit when the table first shows, when its first rows arrive, and on `refit`, such as for
-another folder's files; widths are not stored. The chat's tab *Files* uses it.
+another folder's files. A fit depends on the headers, the rows and the table's width alone and
+forgets what the reader dragged; widths are not stored. The chat's tab *Files* uses it.
 
 `IconButtons.decorate(button, icon, text)` (from 1.1.0-RC3) makes a `Button` the theme's
 `icon-button`: the icon alone, the action's text as its tooltip and accessible text, both bound to

@@ -131,7 +131,8 @@ someone who uses the library. The sections follow [Keep a Changelog](https://kee
   an application that offers the switch in its settings; it shows by default.
 - `ColumnFit`: columns of a `TableView` that open as wide as their header and their first rows,
   never narrower than the header, each resizable, with the rest of the width shared across all
-  columns so that the table fills it; `refit` fits them afresh for other content.
+  columns so that the table fills it; `refit` fits them afresh for other content, forgetting what
+  the reader dragged.
 - `IconButtons.decorate`: makes a button the theme's icon button, the icon only, with the action's
   text as its tooltip and accessible text.
 - `ChatView`: the tab *Files* shows a file's actions as icons, *Save* `download`, *Open*
