@@ -1,4 +1,4 @@
-package org.karthu.fx.form;
+package org.karthu.fx.form.line;
 
 import javafx.geometry.Point2D;
 import javafx.scene.layout.Region;
@@ -11,16 +11,17 @@ import javafx.scene.text.TextFlow;
 import java.text.BreakIterator;
 
 /**
- * The line of a suggestion input's default row: the highlight node of the item text on one line, as wide as its text,
- * and where the row is narrower, clipped after the last character that fits whole, an ellipsis
- * ({@code form-suggestion-ellipsis}) after it. The highlight node keeps the whole text, so its marks stay those of the
- * whole text and follow the search; the ellipsis is a run of its own in a {@code search-highlight} of its own, so that
- * the theme gives it the look of the line's plain runs, also on the preselected row. It asks for no more height than
- * one line, whatever its width.
+ * A highlight node of a search on one line, for a row or a cell of one line: as wide as its text, and where its room
+ * is narrower, clipped after the last character that fits whole, an ellipsis after it, where a text flow by itself
+ * would wrap into a second line that the row cuts. The highlight node keeps the whole text, so its marks stay those of
+ * the whole text and follow the search; the ellipsis is a run of its own in a {@code search-highlight} of its own, with
+ * the style class the caller names, so that the theme gives it the look of the line's plain runs, also on a selected
+ * row. It asks for no more height than one line, whatever its width, and can be as narrow as its room.
  *
- * <p>Not exported: the suggestion input's implementation.
+ * <p>Internal: the package is not exported. The suggestion input's default row and the chat's table of files show their
+ * names through it.
  */
-final class SuggestionLine extends Region {
+public final class HighlightLine extends Region {
 
     /** The highlight node of the whole text, laid out on one line and clipped to the room before the ellipsis. */
     private final TextFlow line;
@@ -32,12 +33,13 @@ final class SuggestionLine extends Region {
     private final TextFlow ellipsis = new TextFlow();
 
     /**
-     * Creates the line of a default row.
+     * Creates the line of a highlight node.
      *
-     * @param line the highlight node of the item text
-     * @param text the item text the highlight node shows
+     * @param line               the highlight node of the text, from {@code SearchInput.highlight}
+     * @param text               the text the highlight node shows
+     * @param ellipsisStyleClass the style class of the ellipsis, beside {@code search-highlight}
      */
-    SuggestionLine(TextFlow line, String text) {
+    public HighlightLine(TextFlow line, String text, String ellipsisStyleClass) {
         this.line = line;
         this.text = text;
         line.setClip(shown);
@@ -45,14 +47,14 @@ final class SuggestionLine extends Region {
         Text dots = new Text("\u2026");
         dots.getStyleClass().add("search-text");
         ellipsis.getChildren().add(dots);
-        ellipsis.getStyleClass().addAll("search-highlight", "form-suggestion-ellipsis");
+        ellipsis.getStyleClass().addAll("search-highlight", ellipsisStyleClass);
         ellipsis.setVisible(false);
         getChildren().addAll(line, ellipsis);
     }
 
     @Override
     protected double computeMinWidth(double height) {
-        // As narrow as the row makes it: what does not fit is clipped.
+        // As narrow as its room makes it: what does not fit is clipped.
         return snappedLeftInset() + snappedRightInset();
     }
 

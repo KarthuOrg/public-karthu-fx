@@ -32,6 +32,7 @@ import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
 import javafx.scene.text.TextFlow;
 import javafx.util.Callback;
+import org.karthu.fx.form.line.HighlightLine;
 import org.karthu.fx.form.search.SearchQuery;
 
 import java.util.ArrayList;
@@ -1140,7 +1141,7 @@ public class SuggestionInput<T> extends SearchInput {
                 return;
             }
             String text = itemTextOf(item);
-            setGraphic(new SuggestionLine(highlight(text), text));
+            setGraphic(new HighlightLine(highlight(text), text, "form-suggestion-ellipsis"));
         }
     }
 

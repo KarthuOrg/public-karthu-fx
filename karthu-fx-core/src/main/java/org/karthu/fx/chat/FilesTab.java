@@ -24,6 +24,7 @@ import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
 import org.karthu.fx.components.ColumnFit;
 import org.karthu.fx.form.SearchInput;
+import org.karthu.fx.form.line.HighlightLine;
 import org.kordamp.ikonli.bootstrapicons.BootstrapIcons;
 import org.kordamp.ikonli.javafx.FontIcon;
 
@@ -266,8 +267,8 @@ final class FilesTab extends VBox {
     }
 
     /**
-     * The cell of a file's name: the icon of its type and the name with the search's marks; its tooltip the name with
-     * the size and the type.
+     * The cell of a file's name: the icon of its type and the name with the search's marks on one line, which ends in
+     * an ellipsis where the column is narrower than the name; its tooltip the name with the size and the type.
      */
     private final class NameCell extends TableCell<ChatFile, ChatFile> {
 
@@ -279,7 +280,7 @@ final class FilesTab extends VBox {
             icon.getStyleClass().add("chat-files-icon");
             box.getStyleClass().add("chat-files-name-box");
             box.setAlignment(Pos.CENTER_LEFT);
-            // A text flow stretched to the row's height would draw its text at the top, above the other columns.
+            // A line stretched to the row's height would draw its text at the top, above the other columns.
             box.setFillHeight(false);
         }
 
@@ -292,7 +293,8 @@ final class FilesTab extends VBox {
                 return;
             }
             icon.setIconCode(FileCard.icon(file));
-            Node name = search.highlight(file.getName());
+            // A text flow narrower than its text wraps into a second line, which the row cuts at the top and bottom.
+            Node name = new HighlightLine(search.highlight(file.getName()), file.getName(), "chat-files-name-ellipsis");
             box.getChildren().setAll(icon, name);
             setGraphic(box);
             tooltip.setText(file.getName() + "\n" + FileCard.details(file, texts));

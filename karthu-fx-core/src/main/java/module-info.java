@@ -74,7 +74,8 @@ module org.karthu.fx {
     // suggestion inputs, which decides which entries match a search and where their marks go and which the shortcut
     // editor's search shares, beside the Markdown view's rule of a search in a document's text, which shares its
     // folding, so that their parsed form, their messages, their plain text, their conversions and their folding can
-    // change without an API change.
+    // change without an API change. So does the line of a highlight node clipped with an ellipsis
+    // (org.karthu.fx.form.line), which the suggestion input's rows and the chat's table of files share.
     exports org.karthu.fx.form;
     // Navigation for the edge of a window: the side bar and its tabs, the navigation tree and the contract of a side
     // bar's content.

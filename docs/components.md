@@ -943,9 +943,10 @@ dependency.
   does another room. On the tab *Files* Ctrl+F puts the focus into the files' search field. Without
   a registry the view has no keys of its own.
 - **The tab Files.** The tabs *Chat* and *Files* in the header switch between the conversation with
-  the input and a table of the room's `files`: the name with the type's icon, who shared it, when,
-  the size, and the state or *Save*, as the file's card in the conversation shows it and through the
-  same handlers, so a file saved in one place shows as saved in the other. In the table the actions
+  the input and a table of the room's `files`: the name with the type's icon, on one line that ends
+  in an ellipsis where the column is narrower, who shared it, when, the size, and the state or
+  *Save*, as the file's card in the conversation shows it and through the same handlers, so a file
+  saved in one place shows as saved in the other. In the table the actions
   are icons (`ChatFileAction`): *Save* `download`, *Open* `box-arrow-up-right`, *Show in folder*
   `folder2-open`, *Cancel* `x` and *Try again* `arrow-clockwise`, their texts as tooltips and
   accessible texts; the card in the conversation keeps the texts. The columns fit their headers and

@@ -604,6 +604,41 @@ class ChatViewFilesTabTest {
     }
 
     @Test
+    @DisplayName("a cell narrower than its content stays one line: a name too long for its column ends in an ellipsis"
+            + " and keeps its marks, and no cell of the row draws a text beyond the row")
+    void cellsStayOneLine() {
+        ChatTestHost host = new ChatTestHost();
+        ChatRoom room = host.direct(host.anna);
+        ChatFile letter = fileAt("Brief an Jörg, Kopie.txt", 6, host.anna, today(9, 0));
+        letter.setTransfer(new ChatTransfer.Done());
+        letter.setSavedTo(Path.of("/home/lena/Documents/Family/Letters/Brief an Jörg, Kopie.txt"));
+        room.getFiles().add(letter);
+        host.model.setOpenRoom(room);
+        ChatView view = laidOut(host.viewSavingFiles(), 560, 600);
+        showFiles(view);
+        search(view).setText("jörg");
+        relayOut(view);
+
+        TableRow<?> row = row(view, "Brief an Jörg, Kopie.txt");
+        for (Node node : row.lookupAll(".table-cell")) {
+            if (node instanceof Region cell && shown(cell, row)) {
+                Bounds inside = ChatTestHost.sceneBounds(cell);
+                for (Text text : texts(cell)) {
+                    Bounds bounds = ChatTestHost.sceneBounds(text);
+                    assertTrue(bounds.getMinY() >= inside.getMinY() - 0.5 && bounds.getMaxY() <= inside.getMaxY() + 0.5,
+                            () -> cell.getStyleClass() + " cuts '" + text.getText() + "': " + bounds + " outside "
+                                    + inside);
+                }
+            }
+        }
+        Region cell = (Region) shownNode(row, ".table-cell.chat-files-name");
+        Region name = (Region) shownNode(cell, ".search-highlight");
+        assertTrue(cell.getWidth() < name.prefWidth(-1), "the name fits: no case of a cut name");
+        assertTrue(shownNode(cell, ".chat-files-name-ellipsis") != null, "no ellipsis after the cut name");
+        assertEquals(List.of("Jörg"), marks(row));
+    }
+
+    @Test
     @DisplayName("in a narrow table a sorted column's header keeps its whole text: no column gets narrower than its"
             + " header with the sort arrow")
     void narrowTableKeepsTheHeaders() {
@@ -907,6 +942,22 @@ class ChatViewFilesTabTest {
                 () -> selector + " shows " + button.getGraphic());
         assertEquals(text, button.getTooltip().getText(), selector);
         assertEquals(text, button.getAccessibleText(), selector);
+    }
+
+    /** The texts a cell shows, its own and those of its graphic. */
+    private static List<Text> texts(Parent parent) {
+        List<Text> texts = new ArrayList<>();
+        for (Node child : parent.getChildrenUnmodifiable()) {
+            if (!child.isVisible()) {
+                continue;
+            }
+            if (child instanceof Text text && text.getText() != null && !text.getText().isEmpty()) {
+                texts.add(text);
+            } else if (child instanceof Parent inner) {
+                texts.addAll(texts(inner));
+            }
+        }
+        return texts;
     }
 
     /** Checks that a label shows its whole text, not cut to an ellipsis. */

@@ -1009,7 +1009,8 @@ The tab *Files*:
 | `chat-files-name`, `chat-files-sender`, `chat-files-date`, `chat-files-size`, `chat-files-state` | the columns *Name*, *Sent by*, *Shared on*, *Size* and *State*, on the column, its header and its cells; every column resizable, as wide as its header and content with every room and, until the reader drags a column, as a file's state grows, at least its header, the rest of the width shared across all (`ColumnFit`) | no look of their own |
 | `chat-files-placeholder` | the table's placeholder, a `Label`: *No files in this conversation yet*, or *No file matches the search* | `-fx-text-secondary-color` |
 | `chat-storage` | the storage line (*9.8 GB of 50 GB used*), a `Label`, shown while the model knows the use and the limit | 11.5px `-fx-text-secondary-color` |
-| `chat-files-name-box` | a name cell's content, an `HBox`: the icon, the name | spacing 8 |
+| `chat-files-name-box` | a name cell's content, an `HBox`: the icon, the name on one line, a highlight node of the search | spacing 8 |
+| `chat-files-name-ellipsis` | the ellipsis after a name cut where its column is narrower than the name, a `TextFlow` beside `search-highlight` holding one run (`search-text`), shown only while the name is cut | the look of the name's plain runs, by the rules of `search-highlight` and `search-text`; no rule of its own |
 | `chat-files-icon` | the icon of the file's type in a name cell | 16px `-fx-accent-color`; `-fx-selection-text-color` in a selected row |
 | `chat-file-row` | on the `chat-file` in a state cell, without icon and name: the bar, the line, the actions as icons in one line | padding 0, spacing 8; the bar 90 wide, at least 60; the icons 2 apart; in a selected row the line in `-fx-selection-text-color` |
 

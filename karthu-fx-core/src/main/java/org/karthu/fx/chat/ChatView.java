@@ -389,7 +389,8 @@ import java.util.function.Function;
  *       and cells are {@code chat-files-name}, {@code chat-files-sender}, {@code chat-files-date},
  *       {@code chat-files-size} and {@code chat-files-state}, its placeholder {@code chat-files-placeholder}, and the
  *       label {@code chat-storage}; a name cell holds {@code chat-files-name-box} with the icon
- *       {@code chat-files-icon}, a state cell a {@code chat-file} that is also {@code chat-file-row}, without icon and
+ *       {@code chat-files-icon} and the name on one line, which ends in the ellipsis {@code chat-files-name-ellipsis}, a
+ *       {@code search-highlight} of its own, where the column is narrower than the name, a state cell a {@code chat-file} that is also {@code chat-file-row}, without icon and
  *       name, its actions {@code icon-button}s that are {@code chat-file-icon-action} in place of
  *       {@code chat-file-action} ({@link ChatFileAction});</li>
  *   <li>{@code chat-upload} an upload's card in its row of the list after the messages, a {@code chat-card} that is
