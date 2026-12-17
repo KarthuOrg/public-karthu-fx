@@ -49,7 +49,12 @@ import java.util.regex.Pattern;
  *       {@code dbus-send} is missing, it opens the file's folder with {@code xdg-open}. <i>Open</i> runs
  *       {@code xdg-open} on the file or the folder. A non-zero exit code of {@code xdg-open} is a failure; one still
  *       running after {@value #WAIT_SECONDS} seconds counts as started, as {@code xdg-open} may wait for the program
- *       it started.</li>
+ *       it started. {@code xdg-open} hands the file or folder to the opener of the desktop it recognises, by
+ *       {@code XDG_CURRENT_DESKTOP} and the like, such as GNOME's, KDE's or Xfce's. On a desktop it does not
+ *       recognise, such as a bare window manager, it tries the programs the MIME database and mailcap name, and
+ *       hands a file or folder that none of them opens to a web browser, {@code x-www-browser}, Firefox, Chromium or
+ *       another it finds. There <i>Open</i> on a type no program is assigned to, and <i>Show in folder</i> where no
+ *       file manager answers over D-Bus and none is the folders' program, may open the browser.</li>
  *   <li><b>Any other system:</b> the file's URI, or its folder's for <i>Show in folder</i>, goes to the host services,
  *       on the calling thread, as the application handed it on before.</li>
  * </ul>

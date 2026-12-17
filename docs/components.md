@@ -74,7 +74,7 @@ window was closed while minimized on Windows.
 the system's programs: `open(path)` starts the program the system assigns to the file's type, or
 shows a folder in the file manager, and `showInFolder(path)` shows the file selected in the file
 manager. JavaFX's host services hand a path on as a web address, which may open the browser;
-`SystemFiles` does not.
+`SystemFiles` asks the system's own programs instead (on Linux with one exception, below).
 
 | System | *Open* | *Show in folder* |
 |---|---|---|
@@ -91,6 +91,14 @@ lying there never runs. Explorer's exit code is no failure, as it is not 0 also 
 `CompletionStage` at once and start the programs on a background thread, where the stage
 completes, so a failure goes back to the JavaFX Application Thread to be shown. A
 `SystemFiles.Starter` of a test's own sees the commands without starting them.
+
+On Linux, *Open* and the fallback of *Show in folder* go through `xdg-open`, which hands the file
+or folder to the opener of the desktop it recognises by `XDG_CURRENT_DESKTOP`, such as GNOME's,
+KDE's or Xfce's. On a desktop it does not recognise, such as a bare window manager, it tries the
+programs the MIME database and mailcap name and hands a file or folder that none of them opens to
+a web browser (`x-www-browser`, Firefox, Chromium or another it finds). There *Open* on a type no
+program is assigned to, and *Show in folder* without a file manager that answers over D-Bus or
+opens folders, may open the browser.
 
 The chat view sets no handler for its *Open* and *Show in folder* by itself: the application sets
 `onOpenFile` and `onShowInFolder`, as a rule to `SystemFiles`, and reports a failure its own way.
