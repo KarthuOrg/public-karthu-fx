@@ -5335,6 +5335,18 @@ Text {
     -fx-fill: -fx-status-error;
 }
 
+/* A tile whose file's name holds the search's current hit: its name on
+ * the full amber of the Markdown view's current match, with its text
+ * colour, as a file card's name, also on a tile in red. */
+.chat-view .chat-file-tile:search-current .chat-file-tile-name {
+    -fx-background-color: -fx-markdown-search-current-color;
+    -fx-background-radius: 3;
+}
+
+.chat-view .chat-file-tile:search-current .chat-file-tile-name .text {
+    -fx-fill: -fx-markdown-search-current-text-color;
+}
+
 /* A group above the view's tile limit shows its summary: the line of the
  * current file small and secondary under the header, the link Show all N
  * files, and once unfolded the tiles in a scroll area without frame or

@@ -302,6 +302,26 @@ final class GroupCard extends BubbleCard {
         }
     }
 
+    /**
+     * Shows the search's current hit when it lies in the name of a member's file: the summary as the view keeps it,
+     * which the search unfolded when it went to the hit, and the file's tile marked; else takes the mark off.
+     */
+    void showSearch() {
+        if (row != null) {
+            showState();
+        }
+    }
+
+    /** The tile of the search's current hit while the card shows it, else null. */
+    Node searchMark() {
+        for (Node tile : tiles.getChildren()) {
+            if (tile instanceof FileTile fileTile && fileTile.searchMarked() && tile.getScene() != null) {
+                return tile;
+            }
+        }
+        return null;
+    }
+
     /** Shows another group, or none. */
     void show(ConversationRow.Group group) {
         watch.clear();

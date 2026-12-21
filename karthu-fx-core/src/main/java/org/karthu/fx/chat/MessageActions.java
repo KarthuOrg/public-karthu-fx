@@ -127,7 +127,7 @@ final class MessageActions {
         if (ChatFx.showingWindow(list) == null) {
             return;
         }
-        Point2D point = cell == null || cell.menuCard() == null ? null : cell.menuCard().menuPoint();
+        Point2D point = cell == null || cell.bubbleCard() == null ? null : cell.bubbleCard().menuPoint();
         if (point == null) {
             menu.show(list, request.getScreenX(), request.getScreenY());
         } else {

@@ -113,6 +113,20 @@ final class ConversationRows {
         return rows;
     }
 
+    /**
+     * The row that shows a message: its own, or for a file of a group of files dropped together the group's; null while
+     * the rows hold neither.
+     */
+    ConversationRow rowOf(ChatMessage message) {
+        ConversationRow own = new ConversationRow.Message(message);
+        for (ConversationRow row : rows) {
+            if (row.equals(own) || row instanceof ConversationRow.Group group && group.members().contains(own)) {
+                return row;
+            }
+        }
+        return null;
+    }
+
     /** No longer follows the room. */
     void close() {
         messages.removeListener(weakMessagesListener);

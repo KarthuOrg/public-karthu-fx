@@ -34,8 +34,11 @@ import java.util.concurrent.CompletionStage;
  * conversation is read from the bottom; in a message its text's matches from the last, then its file name's. Enter goes
  * to the next older hit, Shift+Enter to the next newer one, and the counter says where the reader is, <i>3 of 12</i>.
  * The card of the current hit marks it, in its text with its Markdown view's search, in its file's name with the
- * pseudo-class {@code :search-current}; no other card marks anything. The hits follow the room's messages: older ones
- * the host puts in front add theirs at the end, a deleted message takes its own away.
+ * pseudo-class {@code :search-current}; no other card marks anything. A message whose file belongs to a group of files
+ * dropped together has its hits as any message, and the group's card marks the file's tile instead
+ * ({@code :search-current}): going to such a hit unfolds the group's folded summary, which stays unfolded when the
+ * search moves on or closes. The hits follow the room's messages: older ones the host puts in front add theirs at the
+ * end, a deleted message takes its own away.
  *
  * <p><b>Older messages.</b> At the oldest loaded hit, and when the loaded messages hold none, while the room has older
  * messages and the view a handler to load them, the button <i>Search older messages</i> (and Enter) searches on: it
@@ -45,7 +48,7 @@ import java.util.concurrent.CompletionStage;
  */
 final class ConversationSearch {
 
-    /** On a file's name while it holds the current hit. */
+    /** On a file's name, or a file's tile in a group's card, while it holds the current hit. */
     static final PseudoClass SEARCH_CURRENT = PseudoClass.getPseudoClass("search-current");
     private static final PseudoClass NO_MATCH = PseudoClass.getPseudoClass("no-match");
     /** The widest the search field gets: a search is a few words. */
@@ -182,7 +185,7 @@ final class ConversationSearch {
         return current != null && current.message() == message && !current.inName() ? current.match() : -1;
     }
 
-    /** Whether the current hit is in the name of a message's file, which the card then marks. */
+    /** Whether the current hit is in the name of a message's file, which its card, or its tile, then marks. */
     boolean marksName(ChatMessage message) {
         return current != null && current.message() == message && current.inName();
     }
@@ -297,9 +300,18 @@ final class ConversationSearch {
         }
     }
 
-    /** Shows where the reader is: the counter, the mark in the current hit's card, and maybe that card in view. */
+    /**
+     * Shows where the reader is: the counter, the mark in the current hit's card, and maybe that card in view, a
+     * group's card with its summary unfolded for a hit in the name of a file of the group, before the cards mark it.
+     */
     private void showCurrent(boolean reveal) {
         showState();
+        if (reveal && current != null && current.inName()) {
+            ChatFileGroup group = current.message().getFile().getGroup();
+            if (group != null) {
+                view.setUnfolded(group.id(), true);
+            }
+        }
         view.showSearchMarks();
         if (reveal && current != null) {
             view.reveal(current.message());

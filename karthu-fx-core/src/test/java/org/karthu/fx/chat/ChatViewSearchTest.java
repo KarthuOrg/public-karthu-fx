@@ -44,6 +44,10 @@ import static org.karthu.fx.chat.ChatTestHost.relayOut;
 import static org.karthu.fx.chat.ChatTestHost.sceneBounds;
 import static org.karthu.fx.chat.ChatTestHost.settle;
 import static org.karthu.fx.chat.ChatTestHost.shown;
+import static org.karthu.fx.chat.ChatViewFileGroupsTest.group;
+import static org.karthu.fx.chat.ChatViewFileGroupsTest.groups;
+import static org.karthu.fx.chat.ChatViewFileGroupsTest.tileName;
+import static org.karthu.fx.chat.ChatViewFileGroupsTest.tiles;
 
 /**
  * The search in the conversation through the chat view's public interface, driven by a small test host in a themed
@@ -463,6 +467,74 @@ class ChatViewSearchTest {
                 () -> "the mark not in view: " + markBounds + " in " + list);
     }
 
+    // --- Groups of files ---------------------------------------------------------------------------------------------
+
+    @Test
+    @DisplayName("a hit in the file name of a member of a group far up brings the group's card into view, unfolds its"
+            + " folded summary and marks the file's tile, and no other")
+    void hitInAFoldedGroupFarUp() {
+        ChatTestHost host = new ChatTestHost();
+        ChatRoom room = host.group("Family", host.anna, host.ben);
+        ChatView view = opened(roomWithPhotos(host, room));
+
+        search(view, "budget");
+
+        assertEquals("1 of 1", counter(view));
+        assertTileMarked(view, "Budget-plan.xlsx");
+        assertEquals(10, tiles(group(view, "10 files")).size(), "the summary not unfolded");
+    }
+
+    @Test
+    @DisplayName("the hits in a group's file names stay per message, in the room's order; the mark moves from tile to"
+            + " tile and to the next card, and leaving the group's hits or closing the search leaves it unfolded")
+    void hitsInAGroupMoveTheMark() {
+        ChatTestHost host = new ChatTestHost();
+        ChatRoom room = host.group("Family", host.anna, host.ben);
+        host.share(room, ChatTestHost.file("Plan.pdf", 1_000, "application/pdf", host.ben));
+        roomWithPhotos(host, room);
+        host.write(room, host.ben, "Plans for the weekend?", ChatTestHost.today(10, 0));
+        ChatView view = opened(host);
+
+        search(view, "plan");
+
+        assertEquals("1 of 5", counter(view));
+        assertMarked(view, "Plans for the weekend?", 0);
+
+        press(view.getScene(), KeyCode.ENTER);
+        assertEquals("2 of 5", counter(view));
+        assertMarked(view, "The plan for Friday", 0);
+
+        press(view.getScene(), KeyCode.ENTER);
+        assertEquals("3 of 5", counter(view));
+        assertTileMarked(view, "Floor plan.pdf");
+
+        press(view.getScene(), KeyCode.ENTER);
+        assertEquals("4 of 5", counter(view));
+        assertTileMarked(view, "Budget-plan.xlsx");
+
+        press(view.getScene(), KeyCode.ENTER, Shortcut.Modifier.SHIFT);
+        press(view.getScene(), KeyCode.ENTER, Shortcut.Modifier.SHIFT);
+        assertEquals("2 of 5", counter(view));
+        assertMarked(view, "The plan for Friday", 0);
+        assertEquals(10, tiles(group(view, "10 files")).size(), "folded again when the search moved on");
+
+        press(view.getScene(), KeyCode.ENTER);
+        press(view.getScene(), KeyCode.ENTER);
+        press(view.getScene(), KeyCode.ENTER);
+        assertEquals("5 of 5", counter(view));
+        assertFileNameMarked(view, "Plan.pdf");
+
+        press(view.getScene(), KeyCode.ENTER, Shortcut.Modifier.SHIFT);
+        assertEquals("4 of 5", counter(view));
+        assertTileMarked(view, "Budget-plan.xlsx");
+
+        press(view.getScene(), KeyCode.ESCAPE);
+        settle(view);
+
+        assertNoMarks(view);
+        assertEquals(10, tiles(group(view, "10 files")).size(), "folded again when the search closed");
+    }
+
     // --- Searching older messages ------------------------------------------------------------------------------------
 
     @Test
@@ -648,16 +720,45 @@ class ChatViewSearchTest {
         return status == null || !status.isManaged() ? null : ((Label) status).getText();
     }
 
+    /**
+     * Fills the room with 29 messages of Ben's, Anna's drop of ten files, among them <i>Floor plan.pdf</i> and before
+     * it <i>Budget-plan.xlsx</i>, then Ben's <i>The plan for Friday</i> and 28 messages more, and opens it.
+     */
+    private static ChatTestHost roomWithPhotos(ChatTestHost host, ChatRoom room) {
+        for (int minute = 1; minute < 30; minute++) {
+            host.write(room, host.ben, "Message " + minute, ChatTestHost.today(9, minute));
+        }
+        ChatFileGroup photos = new ChatFileGroup("anna-1", 10);
+        for (int number = 1; number <= 10; number++) {
+            String name = switch (number) {
+                case 3 -> "Budget-plan.xlsx";
+                case 8 -> "Floor plan.pdf";
+                default -> "Photo " + number + ".jpg";
+            };
+            host.share(room, host.anna, name, ChatTestHost.today(9, 30), photos);
+        }
+        host.write(room, host.ben, "The plan for Friday", ChatTestHost.today(9, 31));
+        for (int minute = 32; minute < 60; minute++) {
+            host.write(room, host.ben, "Message " + minute, ChatTestHost.today(9, minute));
+        }
+        host.model.setOpenRoom(room);
+        return host;
+    }
+
     /** A view of the host's model, laid out in its scene, with its commands in a registry, and the room settled. */
     private static ChatView opened(ChatTestHost host) {
         return opened(host.view());
     }
 
-    /** Opens the search with Ctrl+F, unless it is open, and types the text into its field. */
+    /**
+     * Opens the search with Ctrl+F, unless it is open, and types the text into its field, after the pulse that shows
+     * the opened bar, as for a reader.
+     */
     private static void search(ChatView view, String text) {
         if (!searchShown(view)) {
             input(view).requestFocus();
             press(view.getScene(), KeyCode.F, Shortcut.Modifier.CTRL);
+            settle(view);
         }
         field(view).setText(text);
         settle(view);
@@ -694,9 +795,13 @@ class ChatViewSearchTest {
             }
             assertFalse(fileNameMarked(other), () -> "a file name marked: " + cardText(other));
         }
+        assertEquals(List.of(), markedTiles(view), "a tile marked");
     }
 
-    /** Asserts that the file card of the given name is in sight and marks its name, and no card marks its text. */
+    /**
+     * Asserts that the file card of the given name is in sight and marks its name, and no card marks its text and no
+     * tile is marked.
+     */
     private static void assertFileNameMarked(ChatView view, String name) {
         Region card = card(view, name);
         assertInSight(view, card);
@@ -707,9 +812,33 @@ class ChatViewSearchTest {
                 assertNull(otherText.getSearchText(), () -> "a card marks: " + cardText(other));
             }
         }
+        assertEquals(List.of(), markedTiles(view), "a tile marked");
     }
 
-    /** Asserts that no card marks anything. */
+    /**
+     * Asserts that the tile of the file of the given name, in a group's card in sight, is the one tile marked, and no
+     * card marks its text or a file's name.
+     */
+    private static void assertTileMarked(ChatView view, String name) {
+        assertEquals(List.of(name), markedTiles(view), "the tiles marked");
+        for (Region card : groups(view)) {
+            for (Region tile : tiles(card)) {
+                if (name.equals(tileName(tile).getTooltip().getText())) {
+                    assertInSight(view, card);
+                    assertInSight(view, tile);
+                }
+            }
+        }
+        for (Region card : cards(view)) {
+            MarkdownView text = ChatTestHost.markdown(card);
+            if (text != null) {
+                assertNull(text.getSearchText(), () -> "a card marks: " + cardText(card));
+            }
+            assertFalse(fileNameMarked(card), () -> "a file name marked: " + cardText(card));
+        }
+    }
+
+    /** Asserts that no card marks anything and no tile is marked. */
     private static void assertNoMarks(ChatView view) {
         for (Region card : cards(view)) {
             MarkdownView text = ChatTestHost.markdown(card);
@@ -718,6 +847,21 @@ class ChatViewSearchTest {
             }
             assertFalse(fileNameMarked(card), () -> "a file name marked: " + cardText(card));
         }
+        assertEquals(List.of(), markedTiles(view), "a tile marked");
+    }
+
+    /** The full names of the files whose tiles the shown groups' cards mark as the current hit. */
+    private static List<String> markedTiles(ChatView view) {
+        List<String> names = new ArrayList<>();
+        for (Region card : groups(view)) {
+            for (Region tile : tiles(card)) {
+                if (tile.getPseudoClassStates().stream()
+                        .anyMatch(state -> state.getPseudoClassName().equals("search-current"))) {
+                    names.add(tileName(tile).getTooltip().getText());
+                }
+            }
+        }
+        return names;
     }
 
     /** Whether a card's file name carries the mark of the current hit. */

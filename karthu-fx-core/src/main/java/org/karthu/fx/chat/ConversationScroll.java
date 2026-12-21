@@ -158,14 +158,18 @@ final class ConversationScroll {
     }
 
     /**
-     * Brings the card of the search's current hit into view, with its mark in the middle of the list unless it is in
-     * view already, and holds it there until the reader moves, also while older messages arrive above it.
+     * Brings the card of the search's current hit into view, a message's or the card of the group its file belongs to,
+     * with its mark in the middle of the list unless it is in view already, and holds it there until the reader moves,
+     * also while older messages arrive above it.
      */
     void reveal(ChatMessage message) {
         if (messages.lookup(".virtual-flow") instanceof VirtualFlow<?> flow) {
             followNewest = false;
             place.release();
-            place.reveal(flow, message, cell -> cell.card().searchMark());
+            ConversationRow row = rows == null ? null : rows.rowOf(message);
+            if (row != null) {
+                place.reveal(flow, row, ConversationCell::searchMark);
+            }
         }
     }
 

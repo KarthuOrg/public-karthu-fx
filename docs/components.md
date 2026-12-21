@@ -952,7 +952,8 @@ dependency.
   their cards show them, a secret's label but never its value, and their files' names, as a Markdown
   view's search does: the search as one piece, case and accents ignored. The hits come newest first,
   with a counter (*3 of 12*): Enter goes to the next older hit, Shift+Enter to the next newer one.
-  At the oldest loaded hit, or without a hit, while the room `hasOlder`, *Search older messages*
+  A hit in the name of a file of a drop brings the drop's entry into view with the file's tile
+  marked, and unfolds a folded entry, which stays unfolded afterwards. At the oldest loaded hit, or without a hit, while the room `hasOlder`, *Search older messages*
   loads older pages through `onLoadOlder` until one brings a hit. Escape closes the search, and so
   does another room. On the tab *Files* Ctrl+F puts the focus into the files' search field. Without
   a registry the view has no keys of its own.

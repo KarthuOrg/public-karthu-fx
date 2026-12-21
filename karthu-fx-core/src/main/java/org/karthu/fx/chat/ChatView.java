@@ -347,13 +347,15 @@ import java.util.function.Function;
  * Enter, or the up arrow, goes to the next older hit, Shift+Enter, or the down arrow, to the next newer one, both
  * wrapping around. The card of the hit marks it, in its text with the card's Markdown view's search, and comes into
  * view with the mark in the middle of the list, unless it is in view already; there it stays while older messages
- * arrive above it. The hits follow the room: a new message adds its hits, a deleted one takes its own away. At the
- * oldest loaded hit, and when the loaded messages hold none, while the room {@linkplain ChatRoom#hasOlderProperty() has
- * older messages}, the button <i>Search older messages</i>, and Enter, searches on: it calls {@link
- * #onLoadOlderProperty() onLoadOlder} page by page, as scrolling up does, until a page brings a hit, which becomes the
- * current one, or the room has nothing older, which the bar then says. <i>Stop</i> ends it at any time; a page that
- * fails to load ends it with <i>Could not load older messages</i>, and the button tries again. Another room closes the
- * search.
+ * arrive above it. A file of a group of files has its hits as its message, in the room's order: for a hit in its name
+ * the group's card comes into view with the file's tile marked, a folded summary unfolded for it, which stays unfolded
+ * when the search moves on or closes. The hits follow the room: a new message adds its hits, a deleted one takes its
+ * own away. At the oldest loaded hit, and when the loaded messages hold none, while the room {@linkplain
+ * ChatRoom#hasOlderProperty() has older messages}, the button <i>Search older messages</i>, and Enter, searches on: it
+ * calls {@link #onLoadOlderProperty() onLoadOlder} page by page, as scrolling up does, until a page brings a hit, which
+ * becomes the current one, or the room has nothing older, which the bar then says. <i>Stop</i> ends it at any time; a
+ * page that fails to load ends it with <i>Could not load older messages</i>, and the button tries again. Another room
+ * closes the search.
  *
  * <p><b>The tabs and the files.</b> The header holds the tabs <i>Chat</i>, the conversation and the input, and
  * <i>Files</i>, a table of the room's {@linkplain ChatRoom#getFiles() files}, which the host fills, complete and
@@ -444,7 +446,8 @@ import java.util.function.Function;
  *       {@code :no-match} without hits) and arrows {@code chat-search-older-match} and {@code chat-search-newer-match}
  *       are its own controls, the label {@code chat-search-status}, the buttons {@code chat-search-older} and
  *       {@code chat-search-stop}, and the close button {@code chat-search-close}, an {@code icon-button}; a file's
- *       {@code chat-file-name} is {@code :search-current} while it holds the current hit;</li>
+ *       {@code chat-file-name}, or in a group's card a file's tile {@code chat-file-tile}, is
+ *       {@code :search-current} while it holds the current hit;</li>
  *   <li>{@code chat-card} a message's card, {@code :own} for the reader's own; in it {@code chat-card-header} the
  *       line of {@code chat-name}, {@code chat-time}, the note's icon {@code chat-note-icon} and
  *       {@code chat-not-verified} (with the icon {@code chat-not-verified-icon}), {@code chat-bubble},
@@ -495,8 +498,9 @@ import java.util.function.Function;
  *       {@code chat-file-group-scroll}, and the hyperlink {@code chat-file-group-toggle} that unfolds and folds
  *       them;</li>
  *   <li>{@code chat-file-tile} a file's tile in a group's card, {@code :done}, {@code :failed} or {@code :cancelled} by
- *       its file's state, holding {@code chat-file-tile-icon-box} with the icon {@code chat-file-tile-icon} and the
- *       mark {@code chat-file-tile-mark} on its corner, the label {@code chat-file-tile-name}, the progress bar
+ *       its file's state and {@code :search-current} while its file's name holds the search's current hit, holding
+ *       {@code chat-file-tile-icon-box} with the icon {@code chat-file-tile-icon} and the mark
+ *       {@code chat-file-tile-mark} on its corner, the label {@code chat-file-tile-name}, the progress bar
  *       {@code chat-file-tile-progress}, and on its top right corner {@code chat-file-tile-actions} with the buttons of
  *       a file's card, {@code chat-file-cancel}, {@code chat-file-retry}, {@code chat-file-open},
  *       {@code chat-file-show}, {@code chat-file-save} and {@code chat-file-dismiss}, of which the first that applies
@@ -944,18 +948,24 @@ public class ChatView extends StackPane {
         return input;
     }
 
-    /** Has every card the list holds mark the search's current hit, or take its mark off. */
+    /**
+     * Has every card the list holds mark the search's current hit, or take its mark off, a group's card on the tile of
+     * the hit's file.
+     */
     void showSearchMarks() {
         for (Node node : messages.lookupAll(".chat-card")) {
             if (node instanceof MessageCard card) {
+                card.showSearch();
+            } else if (node instanceof GroupCard card) {
                 card.showSearch();
             }
         }
     }
 
     /**
-     * Brings the card of the search's current hit into view, with its mark in the middle of the list unless it is in
-     * view already, and holds it there until the reader moves, also while older messages arrive above it.
+     * Brings the card of the search's current hit into view, a message's or the card of the group its file belongs to,
+     * with its mark in the middle of the list unless it is in view already, and holds it there until the reader moves,
+     * also while older messages arrive above it.
      */
     void reveal(ChatMessage message) {
         scroll.reveal(message);

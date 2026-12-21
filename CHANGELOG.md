@@ -62,6 +62,9 @@ someone who uses the library. The sections follow [Keep a Changelog](https://kee
   with *Delete* in its tile's menu, which asks as a message's *Delete* does. A deleted file leaves
   the tiles and the header's count, and a drop whose files are all deleted shows the placeholder
   of a deleted message.
+- `ChatView`: the search finds a file of a drop by its name, among the hits of its message as
+  before: the drop's entry comes into view with the file's tile marked, and a folded drop unfolds
+  and stays unfolded when the search moves on.
 - `ChatView`: the line *New messages* above a room's unread messages, counted as the host counts
   them, the reader's own and deleted messages left out and the files of one drop as one message, so
   that the line stands above the drop's entry when it is the oldest of them; it stays above a

@@ -112,14 +112,14 @@ final class MessagePlace {
     }
 
     /**
-     * Brings a message into view and holds it there, as the search does with a hit: where it lies when the spot in it
-     * is in view already, and its part of the row too as far as it fits; else with the spot in the middle of the list,
-     * as far as the message's part stays whole in view when it fits, and covers the list when it does not.
+     * Brings a row of a message, or of a group of files, into view and holds it there, as the search does with a hit:
+     * where it lies when the spot in it is in view already, and its part of the row too as far as it fits; else with
+     * the spot in the middle of the list, as far as the row's part stays whole in view when it fits, and covers the
+     * list when it does not.
      *
      * @param spot the node of the row to show, such as the mark of a hit; null, or a node not in the row, for its card
      */
-    void reveal(VirtualFlow<?> flow, ChatMessage message, Function<ConversationCell, Node> spot) {
-        ConversationRow shownRow = new ConversationRow.Message(message);
+    void reveal(VirtualFlow<?> flow, ConversationRow shownRow, Function<ConversationCell, Node> spot) {
         int index = list.getItems().indexOf(shownRow);
         if (index < 0) {
             return;
@@ -130,7 +130,7 @@ final class MessagePlace {
             flow.scrollToTop(index);
             list.layout();
         }
-        if (!(flow.getVisibleCell(index) instanceof ConversationCell cell) || cell.card() == null) {
+        if (!(flow.getVisibleCell(index) instanceof ConversationCell cell) || cell.bubbleCard() == null) {
             hold(shownRow, 0);
             return;
         }
@@ -139,7 +139,7 @@ final class MessagePlace {
         double partHeight = top(flow, cell) + cell.getHeight() - partTop;
         Node shown = spot.apply(cell);
         if (shown == null || shown.getScene() == null) {
-            shown = cell.card();
+            shown = cell.bubbleCard();
         }
         Bounds spotBounds = flow.sceneToLocal(shown.localToScene(shown.getLayoutBounds()));
         double spotTop = spotBounds.getMinY();

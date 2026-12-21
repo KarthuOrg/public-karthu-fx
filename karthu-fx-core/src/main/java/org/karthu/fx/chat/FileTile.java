@@ -29,7 +29,8 @@ import java.util.Map;
  *
  * <p>A file is {@code :done} once its transfer is {@linkplain ChatTransfer.Done done}, once a file of the reader's group
  * is a message, and once this device saved it, while nothing moves; {@code :failed} after a failed transfer; and
- * {@code :cancelled} after the reader cancelled its upload.
+ * {@code :cancelled} after the reader cancelled its upload. The tile is {@code :search-current} while the search's
+ * current hit lies in the name of its message's file ({@link ConversationSearch}).
  *
  * <p>The tile offers what a file's card offers for its file ({@link FileOffer}): the first of the actions as an icon
  * button on its top right corner while the pointer is on the tile ({@code chat-file-tile-actions}), all of them in the
@@ -132,6 +133,8 @@ final class FileTile extends VBox {
         boolean done = transfer instanceof ChatTransfer.Done
                 || !TransferStates.underWay(transfer) && !failed && !cancelled
                 && (sent || file.getSavedTo() != null);
+        pseudoClassStateChanged(ConversationSearch.SEARCH_CURRENT,
+                message != null && view.conversationSearch().marksName(message));
         pseudoClassStateChanged(DONE, done);
         pseudoClassStateChanged(FAILED, failed);
         pseudoClassStateChanged(CANCELLED, cancelled);
@@ -139,6 +142,11 @@ final class FileTile extends VBox {
         mark.setIconCode(done ? BootstrapIcons.CHECK_CIRCLE_FILL
                 : failed ? BootstrapIcons.EXCLAMATION_CIRCLE_FILL : BootstrapIcons.SLASH_CIRCLE_FILL);
         showActions();
+    }
+
+    /** Whether the tile is marked as the search's current hit, which lies in its file's name. */
+    boolean searchMarked() {
+        return getPseudoClassStates().contains(ConversationSearch.SEARCH_CURRENT);
     }
 
     /** Shows the button of the first action the tile offers while the pointer is on it, else none. */

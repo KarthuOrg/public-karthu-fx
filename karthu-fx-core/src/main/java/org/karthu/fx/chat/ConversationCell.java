@@ -68,10 +68,23 @@ final class ConversationCell extends ListCell<ConversationRow> {
         return !isEmpty() && getItem() instanceof ConversationRow.Group ? groupCard : null;
     }
 
-    /** The card whose context menu the cell offers: a message's or a group's, null while it shows neither. */
-    BubbleCard menuCard() {
+    /**
+     * The card of the message or the group of files the cell shows, whose context menu the cell offers and which the
+     * search brings into view; null while it shows neither.
+     */
+    BubbleCard bubbleCard() {
         MessageCard card = card();
         return card != null ? card : groupCard();
+    }
+
+    /**
+     * The node of the search's current hit in the cell's card: the mark in a message's card, or the marked tile in a
+     * group's; null while the card marks nothing, or the cell shows neither.
+     */
+    Node searchMark() {
+        MessageCard card = card();
+        GroupCard group = groupCard();
+        return card != null ? card.searchMark() : group != null ? group.searchMark() : null;
     }
 
     @Override
