@@ -4979,7 +4979,8 @@ Text {
 }
 
 /* --- The input -------------------------------------------------------- */
-/* Under the list on the surface: the text area, or the secret's fields,
+/* Under the list on the surface: the strip of the attached files (see
+ * chat-attachments below), the text area, or the secret's fields,
  * the line under it (Sending ..., or why a text was not sent in the
  * error colour while :failed), and the row of the switch Text / Code /
  * Secret, the language while the switch is on Code (:code on the input)
@@ -5412,6 +5413,52 @@ Text {
 
 .chat-view .chat-attach:hover .chat-attach-icon {
     -fx-icon-color: -fx-accent-color;
+}
+
+/* The files attached to the input (chat-attachments): a strip above the
+ * text in a frame of the control border, its head of the paperclip icon
+ * and the title in bold, over the tiles of a group's card on the canvas
+ * colour, each with its quiet × on its top right corner. Faded while it
+ * is disabled, as the input is while a text is sent and without the
+ * connection. */
+.chat-view .chat-attachments {
+    -fx-padding: 6 8 8 8;
+    -fx-spacing: 6;
+    -fx-border-color: -fx-control-border;
+    -fx-border-radius: 6;
+    -fx-background-radius: 6;
+}
+
+.chat-view .chat-attachments:disabled {
+    -fx-opacity: 0.6;
+}
+
+.chat-view .chat-attachments-head {
+    -fx-spacing: 6;
+}
+
+.chat-view .chat-attachments-icon {
+    -fx-icon-size: 14;
+    -fx-icon-color: -fx-text-secondary-color;
+}
+
+.chat-view .chat-attachments-title .text {
+    -fx-font-size: 12px;
+    -fx-font-weight: bold;
+    -fx-fill: -fx-text-color;
+}
+
+.chat-view .chat-file-tile-remove {
+    -fx-padding: 1;
+}
+
+.chat-view .chat-file-tile-remove .ikonli-font-icon {
+    -fx-icon-size: 13;
+    -fx-icon-color: -fx-text-secondary-color;
+}
+
+.chat-view .chat-file-tile-remove:hover .ikonli-font-icon {
+    -fx-icon-color: -fx-text-color;
 }
 
 /* --- The tab Files ---------------------------------------------------- */

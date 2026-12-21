@@ -36,6 +36,7 @@ import static org.karthu.fx.chat.ChatTestHost.relayOut;
 import static org.karthu.fx.chat.ChatTestHost.sceneBounds;
 import static org.karthu.fx.chat.ChatTestHost.shown;
 import static org.karthu.fx.chat.ChatTestHost.shownNode;
+import static org.karthu.fx.chat.ChatViewAttachedFilesTest.attachedNames;
 
 /**
  * A room's notice through the chat view's public interface, driven by a small test host in a themed scene that is
@@ -153,7 +154,8 @@ class ChatViewNoticeTest {
         relayOut(view);
         assertFalse(view.lookup(".chat-files-share").isDisabled(), "Share a file stays disabled");
         assertTrue(view.fileSending().drop(List.of(plan)), "the drop is not taken");
-        assertEquals(1, host.sentFiles.size());
+        relayOut(view);
+        assertEquals(List.of("plan.txt"), attachedNames(view));
     }
 
     @Test

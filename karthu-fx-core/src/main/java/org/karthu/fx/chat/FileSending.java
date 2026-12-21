@@ -25,18 +25,19 @@ import java.nio.file.InvalidPathException;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.function.BiConsumer;
 import java.util.function.BiFunction;
 import java.util.stream.Collectors;
 
 /**
- * How the reader sends files to the open room: by the paperclip, which chooses several files in the platform's dialog,
- * and by dragging files onto the view, which shows a frame over the conversation that says what the drop does and
- * names the folders a drop leaves out. Both hand the room and the files to the view's {@code onSendFiles} in one call,
- * and leave the input's text as it is. While the view has further {@linkplain ChatView#getFileSources() sources of
- * files}, the paperclip opens a menu instead: <i>From this computer...</i>, which chooses as the paperclip does without,
- * then the host's sources, each of which gets the open room. All of it is off while no room is open, without the
- * handler, while the connection is not there and while the room has a notice.
+ * How the reader attaches files to the open room's draft: by the paperclip, which chooses several files in the
+ * platform's dialog, and by dragging files onto the view, which shows a frame over the conversation that says what the
+ * drop does and names the folders a drop leaves out. Both attach the files to the input ({@link ChatInput#attach}),
+ * where they wait in the strip above the text until the reader sends, call no handler of the host's and leave the
+ * input's text as it is; the view shows the tab <i>Chat</i> with the focus in the input, where the reader sees them.
+ * While the view has further {@linkplain ChatView#getFileSources() sources of files}, the paperclip opens a menu
+ * instead: <i>From this computer...</i>, which chooses as the paperclip does without, then the host's sources, each of
+ * which gets the open room and sends what it likes. All of it is off while no room is open, without the view's
+ * {@code onSendFiles}, while the connection is not there and while the room has a notice.
  *
  * <p>The drag event handlers on the view only unpack the dragged files and call {@link #dragOver(List)},
  * {@link #dragExited()} and {@link #drop(List)}, which hold the drop's behaviour; the paperclip calls
@@ -56,7 +57,7 @@ final class FileSending {
     private final Label names = new Label();
     private final Label folders = new Label();
     /**
-     * Asks the reader for the files to send, given the dialog's title and the showing window it is modal to, null for
+     * Asks the reader for the files to attach, given the dialog's title and the showing window it is modal to, null for
      * none; null or empty when they chose none.
      */
     private BiFunction<String, Window, List<Path>> chooser = FileSending::showChooser;
@@ -107,8 +108,8 @@ final class FileSending {
     }
 
     /**
-     * Whether the reader may send files: a room is open, the view has the handler, and the reader
-     * {@linkplain ChatView#maySend() may send} into the room.
+     * Whether the reader may attach files: a room is open, the view has the handler of the files the reader sends, and
+     * the reader {@linkplain ChatView#maySend() may send} into the room.
      */
     private boolean canSend() {
         return view.getModel().getOpenRoom() != null && view.getOnSendFiles() != null && view.maySend().get();
@@ -175,7 +176,10 @@ final class FileSending {
         }
     }
 
-    /** The paperclip, or its menu's first entry: asks the reader for files and sends those they chose. */
+    /**
+     * The paperclip, its menu's first entry and <i>Share a file</i> of the tab <i>Files</i>: asks the reader for files
+     * and attaches those they chose.
+     */
     void choose() {
         if (!canSend()) {
             return;
@@ -184,7 +188,7 @@ final class FileSending {
         List<Path> chosen = chooser.apply(ChatFormat.fill(texts.getSendFilesTitleText(), room.getTitle()),
                 ChatFx.showingWindow(view));
         if (chosen != null && !chosen.isEmpty()) {
-            send(chosen);
+            attach(chosen);
         }
     }
 
@@ -213,7 +217,7 @@ final class FileSending {
      * Files dragged over the view: shows the frame, which says what a drop does, names the files and the folders a drop
      * leaves out, or says that only files can be sent.
      *
-     * @return true when a drop sends files
+     * @return true when a drop attaches files
      */
     boolean dragOver(List<Path> entries) {
         if (!canSend() || entries.isEmpty()) {
@@ -244,9 +248,9 @@ final class FileSending {
     }
 
     /**
-     * Files dropped on the view: sends the files, the folders left out, and lets the frame go.
+     * Files dropped on the view: attaches the files, the folders left out, and lets the frame go.
      *
-     * @return true when files were sent
+     * @return true when files were attached
      */
     boolean drop(List<Path> entries) {
         dragExited();
@@ -254,18 +258,18 @@ final class FileSending {
         if (!canSend() || files.isEmpty()) {
             return false;
         }
-        send(files);
+        attach(files);
         return true;
     }
 
     /**
-     * Hands the open room and the files to the view's handler, and has the list show its newest row again, so that the
-     * reader sees the cards of the files they send at its bottom.
+     * Attaches the files to the open room's draft, where they wait in the input's strip until the reader sends, and
+     * shows the tab <i>Chat</i> with the focus in the input, so that the reader sees them, also after a drop or
+     * <i>Share a file</i> on the tab <i>Files</i>.
      */
-    private void send(List<Path> files) {
-        BiConsumer<ChatRoom, List<Path>> handler = view.getOnSendFiles();
-        handler.accept(view.getModel().getOpenRoom(), List.copyOf(files));
-        view.followNewestAgain();
+    private void attach(List<Path> files) {
+        view.input().attach(files);
+        view.showChatTab();
     }
 
     /** The entries that are no folders, in their order. */
@@ -286,7 +290,7 @@ final class FileSending {
         return name == null ? path.toString() : name.toString();
     }
 
-    /** Accepts a drag that brings files to send, as a copy: the files stay where they are. */
+    /** Accepts a drag that brings files to attach, as a copy: the files stay where they are. */
     private void onDragOver(DragEvent event) {
         if (dragOver(draggedEntries(event.getDragboard()))) {
             event.acceptTransferModes(TransferMode.COPY);
@@ -294,7 +298,7 @@ final class FileSending {
         }
     }
 
-    /** A drop that sent files is completed and consumed; a refused one passes on. */
+    /** A drop that attached files is completed and consumed; a refused one passes on. */
     private void onDragDropped(DragEvent event) {
         if (drop(draggedEntries(event.getDragboard()))) {
             event.setDropCompleted(true);

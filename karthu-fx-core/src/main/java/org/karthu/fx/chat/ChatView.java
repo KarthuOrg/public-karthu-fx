@@ -174,9 +174,10 @@ import java.util.function.Function;
  * <i>Not sent:</i> and the reason, the message of the stage's exception, until the reader changes the text. The view
  * makes no size check: the host's backend knows its limits and fails the stage with the reason. Sending also brings
  * the list back to the newest message and keeps it there, as in a room opened without unread messages, so that the
- * reader sees their message arrive. Without {@code onSend} the input sends nothing and its send button is off. The
- * text belongs to the open room: every room keeps its draft, with the switch, a stage that runs and a reason, and
- * another room opens with its own; a stage's outcome goes to the room the text was sent in.
+ * reader sees their message arrive. Without {@code onSend} the input sends no text, and its send button is off but
+ * for attached files (see <i>Files</i> below). The text belongs to the open room: every room keeps its draft, with
+ * the switch, the attached files, a stage that runs and a reason, and another room opens with its own; a stage's
+ * outcome goes to the room the text was sent in.
  *
  * <p>While the host sets {@link #onSendSecretProperty() onSendSecret}, the switch offers <i>Secret</i>: the input then
  * holds a field for the secret's label, one line, and a masked field of several lines for its value, one dot per
@@ -191,16 +192,22 @@ import java.util.function.Function;
  * {@linkplain ChatConnection#isConnected() there}, a notice lies above the input, also while no room is open, with
  * the state's icon and text: <i>Connection lost. Next try at 14:32.</i> and the reason, <i>Not connected.</i>,
  * <i>This device waits for the admin's confirmation.</i> or <i>The messages stopped coming:</i> and the reason. The
- * input stays, keeps what the reader typed and is disabled; once the connection is back it is enabled again with the
- * text still there. A text sent before keeps its stage: the input waits for both.
+ * input stays, keeps what the reader typed and attached and is disabled; once the connection is back it is enabled
+ * again with the text and the files still there. A text sent before keeps its stage: the input waits for both.
  *
  * <p><b>Files.</b> A message with a {@linkplain ChatMessage#getFile() file} shows the file's card in its bubble: the
  * icon of the file's type, its name, and its size and type, with the message's text under it when it has one. The
- * reader sends files with the paperclip beside the input, which chooses several files, or by dragging files onto the
- * view, which shows a frame over the conversation that says what a drop does, names the files, and names the folders
- * a drop leaves out. Both hand the open room and the files to {@link #onSendFilesProperty() onSendFiles} in one call,
- * and the host sends each file as a message of its own, two or more as a group (see <i>Groups of files</i> below); a
- * text in the input stays there:
+ * reader attaches files with the paperclip beside the input, which chooses several files, or by dragging files onto
+ * the view, which shows a frame over the conversation that says what a drop does, names the files, and names the
+ * folders a drop leaves out. Neither sends: the files wait in a strip inside the input, above the text, under the head
+ * <i>3 files to send</i>, a tile per file as a group's card shows it, each with an &times; that takes the file back,
+ * and the view shows the tab <i>Chat</i>, where the reader sees them. A file attached already is skipped. The
+ * attached files belong to the room's draft, as its text does. Enter or the paper plane sends the text first, through
+ * {@code onSend}, and once its stage completed the input clears and hands the room and every attached file, in the
+ * order attached, to {@link #onSendFilesProperty() onSendFiles} in one call, also when the reader opened another room
+ * meanwhile; with a blank text the files go at once, and the paper plane is on while files wait. When the text's
+ * stage fails, the text and the files stay. The host sends each file as a message of its own, two or more as a group
+ * (see <i>Groups of files</i> below):
  * <pre>{@code
  * view.setOnSendFiles((room, paths) -> paths.forEach(path -> room.getUploads().add(backend.send(room, path))));
  * view.setOnCancel(file -> backend.cancel(file));
@@ -209,9 +216,9 @@ import java.util.function.Function;
  * }</pre>
  * A host that offers further {@linkplain #getFileSources() sources of files}, such as the files its backend keeps
  * already, adds a {@link ChatFileSource} for each. The paperclip then opens a menu above it: <i>From this
- * computer...</i>, which chooses files of the computer as the paperclip does without, then an entry per source with the
- * host's text, which hands the open room to the source's handler; the host opens its own dialog and sends what the
- * reader chose itself:
+ * computer...</i>, which chooses files of the computer to attach as the paperclip does without, then an entry per source
+ * with the host's text, which hands the open room to the source's handler; the host opens its own dialog and sends
+ * what the reader chose itself:
  * <pre>{@code
  * view.getFileSources().add(new ChatFileSource("From my files...", room -> ownFilesDialog.open(room)));
  * }</pre>
@@ -235,8 +242,9 @@ import java.util.function.Function;
  * that is neither an upload of the room nor the file of one of its messages, such as a closed upload, when the
  * messages change next, so that it holds on to no file the room let go: the host puts the message of a sent file in
  * right after it takes the upload out. An upload's card has no context menu. The view formats the sizes, speeds and
- * times itself. While the connection is not there, the paperclip and its menu are disabled, a drop is refused and
- * <i>Try again</i> is disabled; <i>Cancel</i> and the close button stay.
+ * times itself. While the connection is not there, the paperclip and its menu are disabled, a drop is refused, the
+ * strip of the attached files is disabled with the input and keeps them, and <i>Try again</i> is disabled;
+ * <i>Cancel</i> and the close button stay.
  *
  * <p><b>Arriving files.</b> A file another device uploads into the open room, an
  * {@linkplain ChatRoom#getArrivingFiles() arriving file} of the room, shows as a card in a row of the list on its
@@ -249,9 +257,9 @@ import java.util.function.Function;
  * Lines, arriving files and uploads of the same time stand in this order, each in its list's order. The host takes the
  * file out of the room once the upload ended, which takes its card away.
  *
- * <p><b>Groups of files.</b> Files the reader drops, pastes or chooses together travel as a message each, and the host
- * gives the {@link ChatFile} of each the same {@link ChatFileGroup}, an id and the number of files, the uploads as the
- * messages the other members receive:
+ * <p><b>Groups of files.</b> Files the reader sends together, which reach the host in one call of
+ * {@code onSendFiles}, travel as a message each, and the host gives the {@link ChatFile} of each the same
+ * {@link ChatFileGroup}, an id and the number of files, the uploads as the messages the other members receive:
  * <pre>{@code
  * view.setOnSendFiles((room, paths) -> {
  *     ChatFileGroup group = paths.size() < 2 ? null
@@ -369,7 +377,8 @@ import java.util.function.Function;
  * size and its state or <i>Save</i>, as the file's card in the conversation does, through the same {@code onSave}, so
  * a file saved in one place shows as saved in the other. It follows the list and each file's transfer, sorts by every
  * column, newest first at the start, and the search field above it narrows it by the files' names. <i>Share a file</i>
- * chooses files to send as the paperclip does, through {@link #onSendFilesProperty() onSendFiles}. While the model
+ * chooses files and attaches them as the paperclip does, showing the tab <i>Chat</i> with the strip, from where they
+ * go to {@link #onSendFilesProperty() onSendFiles} when the reader sends. While the model
  * knows the reader's {@linkplain ChatModel#storageUsedProperty() storage use} and
  * {@linkplain ChatModel#storageLimitProperty() limit}, a line under the table says <i>9.8 GB of 50 GB used</i>. Every
  * room opens on <i>Chat</i> with the files' search empty; the input keeps its text while <i>Files</i> hides it.
@@ -539,7 +548,8 @@ import java.util.function.Function;
  *       {@code chat-room-notice-text} and the row {@code chat-room-notice-actions} of the buttons, each a
  *       {@code chat-room-notice-action};</li>
  *   <li>{@code chat-input} the input, {@code :code} while its switch is on <i>Code</i>, {@code :secret} while it is on
- *       <i>Secret</i>, holding the text area {@code chat-input-text}, or the secret's fields {@code chat-secret-input}
+ *       <i>Secret</i>, holding the strip of the attached files {@code chat-attachments}, the text area
+ *       {@code chat-input-text}, or the secret's fields {@code chat-secret-input}
  *       with the label {@code chat-secret-label} and the row {@code chat-secret-value-row} of the masked value
  *       {@code chat-secret-field} and the eye {@code chat-secret-eye}, the line {@code chat-input-status}
  *       (<i>Sending ...</i>, or {@code :failed} why a text was not sent) and the row {@code chat-input-tools} of the
@@ -549,6 +559,12 @@ import java.util.function.Function;
  *       {@code chat-input-hint}, the paperclip {@code chat-attach}, an {@code icon-button} with the icon
  *       {@code chat-attach-icon}, and the send button {@code chat-send}, an {@code icon-button} with the icon
  *       {@code chat-send-icon};</li>
+ *   <li>{@code chat-attachments} the strip of the files attached to the input, above its text, shown while a file is
+ *       attached, {@code :disabled} while the input is, holding the head {@code chat-attachments-head} of the icon
+ *       {@code chat-attachments-icon} and the label {@code chat-attachments-title}, and the tiles
+ *       {@code chat-attachments-tiles}, a flow pane, each a {@code chat-file-tile} with the
+ *       {@code chat-file-tile-icon-box}, {@code chat-file-tile-icon} and {@code chat-file-tile-name} of a group's tile,
+ *       and on its top right corner the &times; {@code chat-file-tile-remove}, an {@code icon-button};</li>
  *   <li>{@code chat-attach-menu} the paperclip's menu while the view has further sources of files, a
  *       {@code ContextMenu} of the entry {@code chat-attach-computer}, <i>From this computer...</i>, and the
  *       sources' entries, each a {@code chat-attach-source}.</li>
@@ -986,12 +1002,14 @@ public class ChatView extends StackPane {
     // --- Files -------------------------------------------------------------------------------------------------------
 
     /**
-     * The handler of the files the reader sends to the open room, by the paperclip or by dropping them onto the
-     * conversation, given the room and the files' paths in the order the reader chose them; folders are left out. The
-     * host sends each file as a message of its own, and puts each into the room's
-     * {@linkplain ChatRoom#getUploads() uploads} meanwhile. A text in the input stays there. Null, the default, leaves
-     * sending files off: the paperclip is disabled, also with further {@linkplain #getFileSources() sources of files},
-     * and a drop is refused.
+     * The handler of the files the reader sends, given the room and the files' paths in the order the reader attached
+     * them; folders are left out. The view calls it when the reader sends, not when a file is attached: the files
+     * attached by the paperclip or by dropping them onto the conversation wait in the input until the reader presses
+     * Enter or the paper plane, and then go after the text, once its stage completed, all in one call, for the room they
+     * were attached in, also when the reader opened another room meanwhile; with a blank text they go at once. The host
+     * sends each file as a message of its own, two or more of one call as a group, and puts each into the room's
+     * {@linkplain ChatRoom#getUploads() uploads} meanwhile. Null, the default, leaves attaching files off: the paperclip
+     * is disabled, also with further {@linkplain #getFileSources() sources of files}, and a drop is refused.
      *
      * @return the property of the handler of the files the reader sends
      * @since 1.1.0-RC3
@@ -1025,13 +1043,13 @@ public class ChatView extends StackPane {
      * such as <i>From my files...</i> for the files the host's backend keeps already; empty, the default, for none.
      * While the list is empty the paperclip chooses files of the computer at once. With sources it opens a menu above
      * it: first <i>From this computer...</i> ({@link ChatTexts#fromThisComputerTextProperty()}), which chooses files
-     * of the computer as the paperclip does without and hands them to {@link #onSendFilesProperty() onSendFiles}, then
-     * an entry per source with its text, which hands the open room to the source's handler. The host opens its own
-     * dialog there and sends what the reader chose itself; the view sends nothing for it. The menu is off while the
-     * paperclip is: without an open room, without {@code onSendFiles}, while the connection is not there and while the
-     * room has a {@linkplain ChatRoom#noticeProperty() notice}. It shows the list as it is when it opens. A drop and
-     * <i>Share a file</i> of the tab <i>Files</i> choose from the computer alone. The list refuses a null source with
-     * a {@link NullPointerException}.
+     * of the computer and attaches them as the paperclip does without, for {@link #onSendFilesProperty() onSendFiles}
+     * when the reader sends, then an entry per source with its text, which hands the open room to the source's handler.
+     * The host opens its own dialog there and sends what the reader chose itself; the view sends nothing for it. The
+     * menu is off while the paperclip is: without an open room, without {@code onSendFiles}, while the connection is
+     * not there and while the room has a {@linkplain ChatRoom#noticeProperty() notice}. It shows the list as it is when
+     * it opens. A drop and <i>Share a file</i> of the tab <i>Files</i> choose from the computer alone. The list refuses
+     * a null source with a {@link NullPointerException}.
      * <pre>{@code
      * view.getFileSources().add(new ChatFileSource("From my files...", room -> ownFilesDialog.open(room)));
      * }</pre>
@@ -1145,7 +1163,7 @@ public class ChatView extends StackPane {
     }
 
     /**
-     * How the reader sends files: the paperclip's choice and the drop onto the view, and the seams of the tests for
+     * How the reader attaches files: the paperclip's choice and the drop onto the view, and the seams of the tests for
      * both.
      */
     FileSending fileSending() {

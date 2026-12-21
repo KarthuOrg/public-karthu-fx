@@ -153,22 +153,27 @@ public final class ChatTexts {
     private final StringProperty notSentText =
             new SimpleStringProperty(this, "notSentText", "Not sent: {0}");
     private final StringProperty sendFilesText =
-            new SimpleStringProperty(this, "sendFilesText", "Send files");
+            new SimpleStringProperty(this, "sendFilesText", "Attach files");
     private final StringProperty sendFilesTitleText =
-            new SimpleStringProperty(this, "sendFilesTitleText", "Send files to {0}");
+            new SimpleStringProperty(this, "sendFilesTitleText", "Attach files for {0}");
     private final StringProperty fromThisComputerText =
             new SimpleStringProperty(this, "fromThisComputerText", "From this computer...");
     private final StringProperty dropFileText =
-            new SimpleStringProperty(this, "dropFileText", "Drop to send the file to {0}");
+            new SimpleStringProperty(this, "dropFileText", "Drop to attach the file for {0}");
     private final StringProperty dropFilesText =
-            new SimpleStringProperty(this, "dropFilesText",
-                    "Drop to send {1} files to {0}, each as a message of its own");
+            new SimpleStringProperty(this, "dropFilesText", "Drop to attach {1} files for {0}");
     private final StringProperty moreFilesText =
             new SimpleStringProperty(this, "moreFilesText", "and {0} more");
     private final StringProperty foldersNotSentText =
-            new SimpleStringProperty(this, "foldersNotSentText", "Folders are not sent: {0}");
+            new SimpleStringProperty(this, "foldersNotSentText", "Folders are not attached: {0}");
     private final StringProperty onlyFilesText =
             new SimpleStringProperty(this, "onlyFilesText", "Only files can be sent.");
+    private final StringProperty attachedFileText =
+            new SimpleStringProperty(this, "attachedFileText", "1 file to send");
+    private final StringProperty attachedFilesText =
+            new SimpleStringProperty(this, "attachedFilesText", "{0} files to send");
+    private final StringProperty removeAttachedText =
+            new SimpleStringProperty(this, "removeAttachedText", "Remove");
     private final StringProperty fileDetailsText =
             new SimpleStringProperty(this, "fileDetailsText", "{0}, {1}");
     private final StringProperty transferWaitingText =
@@ -3018,8 +3023,9 @@ public final class ChatTexts {
     // --- Files -------------------------------------------------------------------------------------------------------
 
     /**
-     * The tooltip and accessible text of the paperclip beside the input, which chooses files to send, or opens the menu
-     * of the view's further {@linkplain ChatView#getFileSources() sources of files}, <i>Send files</i> by default.
+     * The tooltip and accessible text of the paperclip beside the input, which chooses files to attach, or opens the
+     * menu of the view's further {@linkplain ChatView#getFileSources() sources of files}, <i>Attach files</i> by
+     * default.
      *
      * @return the property of the text
      * @since 1.1.0-RC3
@@ -3049,8 +3055,8 @@ public final class ChatTexts {
     }
 
     /**
-     * The title of the dialog the paperclip opens to choose the files to send, <i>Send files to {0}</i> by default:
-     * {@code {0}} the room's title.
+     * The title of the dialog the paperclip opens to choose the files to attach, <i>Attach files for {0}</i> by
+     * default: {@code {0}} the room's title.
      *
      * @return the property of the text
      * @since 1.1.0-RC3
@@ -3060,7 +3066,7 @@ public final class ChatTexts {
     }
 
     /**
-     * Returns the title of the dialog that chooses the files to send.
+     * Returns the title of the dialog that chooses the files to attach.
      *
      * @return the text, {@code {0}} the room's title
      * @since 1.1.0-RC3
@@ -3070,7 +3076,7 @@ public final class ChatTexts {
     }
 
     /**
-     * Sets the title of the dialog that chooses the files to send.
+     * Sets the title of the dialog that chooses the files to attach.
      *
      * @param text the text, {@code {0}} the room's title
      * @since 1.1.0-RC3
@@ -3080,7 +3086,7 @@ public final class ChatTexts {
     }
 
     /**
-     * The first entry of the paperclip's menu, which chooses files of the computer to send, <i>From this
+     * The first entry of the paperclip's menu, which chooses files of the computer to attach, <i>From this
      * computer...</i> by default. The paperclip opens the menu while the view has further
      * {@linkplain ChatView#getFileSources() sources of files}, whose entries follow with the host's texts.
      *
@@ -3112,7 +3118,7 @@ public final class ChatTexts {
     }
 
     /**
-     * What the frame over the conversation says while the reader drags one file onto it, <i>Drop to send the file to
+     * What the frame over the conversation says while the reader drags one file onto it, <i>Drop to attach the file for
      * {0}</i> by default: {@code {0}} the room's title.
      *
      * @return the property of the text
@@ -3143,9 +3149,8 @@ public final class ChatTexts {
     }
 
     /**
-     * What the frame over the conversation says while the reader drags several files onto it, <i>Drop to send {1} files
-     * to {0}, each as a message of its own</i> by default: {@code {0}} the room's title and {@code {1}} the number of
-     * files.
+     * What the frame over the conversation says while the reader drags several files onto it, <i>Drop to attach {1}
+     * files for {0}</i> by default: {@code {0}} the room's title and {@code {1}} the number of files.
      *
      * @return the property of the text
      * @since 1.1.0-RC3
@@ -3207,7 +3212,7 @@ public final class ChatTexts {
 
     /**
      * The line of the frame over the conversation that names the dragged folders, which a drop leaves out, <i>Folders
-     * are not sent: {0}</i> by default: {@code {0}} the folders' names, separated by commas.
+     * are not attached: {0}</i> by default: {@code {0}} the folders' names, separated by commas.
      *
      * @return the property of the text
      * @since 1.1.0-RC3
@@ -3238,7 +3243,7 @@ public final class ChatTexts {
 
     /**
      * What the frame over the conversation says while the reader drags only folders onto it, which a drop does not
-     * send, <i>Only files can be sent.</i> by default.
+     * attach, <i>Only files can be sent.</i> by default.
      *
      * @return the property of the text
      * @since 1.1.0-RC3
@@ -3265,6 +3270,99 @@ public final class ChatTexts {
      */
     public void setOnlyFilesText(String text) {
         onlyFilesText.set(text);
+    }
+
+    /**
+     * The title of the strip above the input's text while one file is attached, which goes out when the reader sends,
+     * <i>1 file to send</i> by default.
+     *
+     * @return the property of the text
+     * @since 1.1.0-RC3
+     */
+    public StringProperty attachedFileTextProperty() {
+        return attachedFileText;
+    }
+
+    /**
+     * Returns the title of the strip of the attached files while one file is attached.
+     *
+     * @return the text
+     * @since 1.1.0-RC3
+     */
+    public String getAttachedFileText() {
+        return attachedFileText.get();
+    }
+
+    /**
+     * Sets the title of the strip of the attached files while one file is attached.
+     *
+     * @param text the text
+     * @since 1.1.0-RC3
+     */
+    public void setAttachedFileText(String text) {
+        attachedFileText.set(text);
+    }
+
+    /**
+     * The title of the strip above the input's text while several files are attached, which go out when the reader
+     * sends, <i>{0} files to send</i> by default: {@code {0}} the number of files.
+     *
+     * @return the property of the text
+     * @since 1.1.0-RC3
+     */
+    public StringProperty attachedFilesTextProperty() {
+        return attachedFilesText;
+    }
+
+    /**
+     * Returns the title of the strip of the attached files while several files are attached.
+     *
+     * @return the text, {@code {0}} the number of files
+     * @since 1.1.0-RC3
+     */
+    public String getAttachedFilesText() {
+        return attachedFilesText.get();
+    }
+
+    /**
+     * Sets the title of the strip of the attached files while several files are attached.
+     *
+     * @param text the text, {@code {0}} the number of files
+     * @since 1.1.0-RC3
+     */
+    public void setAttachedFilesText(String text) {
+        attachedFilesText.set(text);
+    }
+
+    /**
+     * The tooltip and accessible text of the × on the tile of an attached file, which takes the file back before it is
+     * sent, <i>Remove</i> by default.
+     *
+     * @return the property of the text
+     * @since 1.1.0-RC3
+     */
+    public StringProperty removeAttachedTextProperty() {
+        return removeAttachedText;
+    }
+
+    /**
+     * Returns the tooltip and accessible text of the × on an attached file's tile.
+     *
+     * @return the text
+     * @since 1.1.0-RC3
+     */
+    public String getRemoveAttachedText() {
+        return removeAttachedText.get();
+    }
+
+    /**
+     * Sets the tooltip and accessible text of the × on an attached file's tile.
+     *
+     * @param text the text
+     * @since 1.1.0-RC3
+     */
+    public void setRemoveAttachedText(String text) {
+        removeAttachedText.set(text);
     }
 
     /**

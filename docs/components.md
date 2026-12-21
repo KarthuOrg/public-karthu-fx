@@ -861,13 +861,16 @@ dependency.
   says so with the reason, and the input is disabled, keeping what the reader typed. Sending files
   and *Try again* are off meanwhile; *Cancel* and the close button of an upload stay.
 - **Files.** A message's file shows as a card in its bubble: the icon of its type, its name, its
-  size and type. The reader sends files with the paperclip beside the input, by dropping them onto
-  the conversation, which shows a frame that says what a drop does, or with *Share a file* in the
-  tab *Files*; each hands the open room and the files' paths to `onSendFiles` in one call, folders
-  left out. A host with further sources of files, such as the files its backend keeps already,
-  adds a `ChatFileSource` for each to `getFileSources()`, its text and a handler that gets the open
-  room: the paperclip then opens a menu above it, *From this computer...* first, which chooses as
-  before, then the sources' entries in the host's order. The host opens its own dialog there and
+  size and type. The reader attaches files with the paperclip beside the input, by dropping them
+  onto the conversation, which shows a frame that says what a drop does, or with *Share a file* in
+  the tab *Files*, folders left out. They wait in a strip inside the input, above the text, *3
+  files to send*, a tile per file with an × that takes it back, as part of the room's draft. Enter
+  or the paper plane sends the text first, then hands the room and every attached file to
+  `onSendFiles` in one call; with a blank text the files go at once. A host with further sources
+  of files, such as the files its backend keeps already, adds a `ChatFileSource` for each to
+  `getFileSources()`, its text and a handler that gets the open room: the paperclip then opens a
+  menu above it, *From this computer...* first, which attaches as before, then the sources'
+  entries in the host's order. The host opens its own dialog there and
   sends what the reader chose itself. Without sources the paperclip chooses at once, as before; the
   menu is off whenever the paperclip is, and a drop and *Share a file* stay with the computer's
   files. The host sends each file as a message of its own and puts it into the room's `uploads`
@@ -997,7 +1000,7 @@ dependency.
   | `onSend` | `BiFunction<ChatRoom, String, CompletionStage<?>>` | the reader sends a text, given the open room and the Markdown |
   | `onSendSecret` | `BiFunction<ChatRoom, ChatContent.Secret, CompletionStage<?>>` | the reader sends a secret, given the open room and the secret; while it is set the input offers *Secret* |
   | `onLoadOlder` | `Function<ChatRoom, CompletionStage<?>>` | the reader comes within a screen of the oldest loaded message while the room `hasOlder`, also when the loaded messages fill less than a screen, *Try again* after a failure and the search through older messages; not again while its stage runs |
-  | `onSendFiles` | `BiConsumer<ChatRoom, List<Path>>` | the reader sends files by the paperclip, its entry *From this computer...*, a drop or *Share a file* |
+  | `onSendFiles` | `BiConsumer<ChatRoom, List<Path>>` | the reader sends the files attached by the paperclip, its entry *From this computer...*, a drop or *Share a file*, after the text, in one call |
   | `onSave` | `BiConsumer<ChatFile, Path>` | *Save* on a file, given the path the reader chose or the free name in the room's folder |
   | `onCancel` | `Consumer<ChatFile>` | *Cancel* on a file whose transfer waits or moves |
   | `onRetry` | `Consumer<ChatFile>` | *Try again* after a failed upload or save |

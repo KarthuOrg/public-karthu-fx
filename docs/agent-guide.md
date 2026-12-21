@@ -159,7 +159,11 @@ Keep these; most mistakes come from breaking one of them.
     - `onLoadOlder`: put the next page of older messages in front of the room's messages and set
       `hasOlder`, then complete the stage.
     - `onSendFiles`: send each path as a message of its own, its `ChatFile` in the room's `uploads`
-      with its transfer while it moves, two or more paths as one group (rule 31).
+      with its transfer while it moves, two or more paths as one group (rule 31). The view calls it
+      when the reader sends, not when a file is attached: the paperclip, a drop and *Share a file*
+      attach files to the input, and Enter or the paper plane sends the text through `onSend`, then,
+      once its stage completed, every attached file in one call, for the room they were attached
+      in; with a blank text the files go at once.
     - `getFileSources()`: a `ChatFileSource` per further source of files, such as the files the
       backend keeps already; its handler gets the open room, opens the application's own dialog and
       sends what the reader chose there. With a source the paperclip opens a menu, *From this
@@ -218,10 +222,11 @@ Keep these; most mistakes come from breaking one of them.
     sounds off* writes the model's `soundsOff`; an application that keeps the switch in its
     settings instead calls `chatList.setSoundsSwitchVisible(false)` and binds its own switch to
     `soundsOff` both ways, never a second value of its own.
-31. **The files of one drop are one group, which the application gives them and carries.** In
-    `onSendFiles` with two or more paths, make one `ChatFileGroup`, a fresh id and the number of
-    paths, and give it to the `ChatFile` of every upload; so does a source of files that sends
-    several files at once. Carry the group's id and count with each file's message to the other
+31. **The files the reader sends together are one group, which the application gives them and
+    carries.** The view hands the files attached to the input, by a drop, the paperclip or *Share
+    a file*, to `onSendFiles` in one call when the reader sends. In `onSendFiles` with two or more
+    paths, make one `ChatFileGroup`, a fresh id and the number of paths, and give it to the
+    `ChatFile` of every upload; so does a source of files that sends several files at once. Carry the group's id and count with each file's message to the other
     members, and give the `ChatFile` of each such message the same group; a message without them
     shows as a single file. Give the message of a sent upload the upload's own `ChatFile` object,
     so that the file keeps the place where the reader dropped it. Count a group as one unread
@@ -977,9 +982,10 @@ Command lockCommand = registry.addCommand(registry.addGroup("window", "Window"),
   `storeChatLayout` and `openLink` stand for the application's own settings and the browser,
   `reportFailure` for its usual way of reporting a failed action, and `openOwnFilesDialog` for a
   dialog of the application's own, such as of the files its backend keeps already.
-- This `onSendFiles` sends each file alone, so that several files the reader drops at once show
+- This `onSendFiles` sends each file alone, so that several files the reader sends at once show
   as a card each. Take the `onSendFiles` of *Files of one drop* below instead, which gives them
-  one group and so one entry.
+  one group and so one entry. The view calls it when the reader sends: the paperclip and a drop
+  attach the files to the input, and Enter sends the text first, then the files.
 - `SystemFiles` (from 1.1.0-RC3) opens a saved file with the program the system assigns to it and
   shows it selected in Explorer or the Linux file manager; on other systems it hands the URI to
   the host services. Use it for *Open* and *Show in folder*, not `showDocument`, which hands a path
@@ -1074,7 +1080,7 @@ backend.setOnFileMessage((room, received) -> {
 ```
 
 - From 1.1.0-RC3 on. This `onSendFiles` takes the place of the *Chat* sample's. The files of one
-  call with two or more paths, which the reader dropped, pasted or chose together, get one
+  call with two or more paths, the files the reader attached and sent together, get one
   `ChatFileGroup`, a fresh id and the number of paths, in the `ChatFile` of every upload; one path
   goes without a group, as before. A `ChatFileSource` whose dialog sends several files at once
   gives them a group the same way.

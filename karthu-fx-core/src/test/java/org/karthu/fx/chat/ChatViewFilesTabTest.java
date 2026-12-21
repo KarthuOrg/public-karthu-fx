@@ -55,6 +55,7 @@ import static org.karthu.fx.chat.ChatTestHost.relayOut;
 import static org.karthu.fx.chat.ChatTestHost.shown;
 import static org.karthu.fx.chat.ChatTestHost.shownNode;
 import static org.karthu.fx.chat.ChatTestHost.today;
+import static org.karthu.fx.chat.ChatViewAttachedFilesTest.attachedNames;
 import static org.karthu.fx.chat.ChatViewSavingTest.save;
 import static org.karthu.fx.chat.ChatViewUploadsTest.actions;
 import static org.karthu.fx.chat.ChatViewUploadsTest.button;
@@ -334,8 +335,9 @@ class ChatViewFilesTabTest {
     // --- Sharing and saving ------------------------------------------------------------------------------------------
 
     @Test
-    @DisplayName("Share a file is an icon button that chooses files as the paperclip does and hands the room and the files to onSendFiles;"
-            + " it is off without the handler and while the connection is not there")
+    @DisplayName("Share a file is an icon button that chooses files as the paperclip does and attaches them to the"
+            + " input, calling no handler, with the tab Chat shown, where the reader sees them; it is off without"
+            + " onSendFiles and while the connection is not there")
     void shareAFile() {
         ChatTestHost host = new ChatTestHost();
         ChatRoom room = host.direct(host.anna);
@@ -359,9 +361,11 @@ class ChatViewFilesTabTest {
         });
         assertFalse(share.isDisabled());
         share.fire();
-        assertEquals(List.of("Send files to Anna"), titles);
-        assertEquals(List.of(List.of(room, plan, notes)), host.sentFiles);
-        assertTrue(filesShown(view), "the tab stays");
+        relayOut(view);
+        assertEquals(List.of("Attach files for Anna"), titles);
+        assertEquals(List.of(), host.sentFiles, "Share a file sent the files");
+        assertFalse(filesShown(view), "the tab Files stays over the attached files");
+        assertEquals(List.of("Plan.pdf", "Notes.txt"), attachedNames(view));
 
         host.model.setConnection(ChatConnection.notConnected());
         assertTrue(share.isDisabled(), "while the connection is not there");

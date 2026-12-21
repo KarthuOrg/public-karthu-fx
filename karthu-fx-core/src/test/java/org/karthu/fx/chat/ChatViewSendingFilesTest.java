@@ -4,6 +4,7 @@ import javafx.scene.Node;
 import javafx.scene.control.Button;
 import javafx.scene.control.ContextMenu;
 import javafx.scene.control.MenuItem;
+import javafx.scene.input.KeyCode;
 import javafx.scene.layout.Region;
 import javafx.stage.Stage;
 import javafx.stage.Window;
@@ -13,6 +14,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.karthu.fx.chat.ChatViewInputTest.Sends;
 import org.junit.jupiter.params.provider.MethodSource;
 
 import java.io.IOException;
@@ -33,23 +35,29 @@ import static org.junit.jupiter.api.Assertions.fail;
 import static org.karthu.fx.chat.ChatTestHost.laidOut;
 import static org.karthu.fx.chat.ChatTestHost.relayOut;
 import static org.karthu.fx.chat.ChatTestHost.sceneBounds;
+import static org.karthu.fx.chat.ChatTestHost.settle;
 import static org.karthu.fx.chat.ChatTestHost.shownNode;
+import static org.karthu.fx.chat.ChatViewAttachedFilesTest.attachedNames;
+import static org.karthu.fx.chat.ChatViewAttachedFilesTest.strip;
+import static org.karthu.fx.chat.ChatViewAttachedFilesTest.stripTitle;
 import static org.karthu.fx.chat.ChatViewDeletingTest.entries;
 import static org.karthu.fx.chat.ChatViewFilesTest.text;
 import static org.karthu.fx.chat.ChatViewInputTest.input;
+import static org.karthu.fx.chat.ChatViewInputTest.press;
 import static org.karthu.fx.chat.ChatViewInputTest.type;
 
 /**
- * Sending files through the chat view's public interface, driven by a small test host in a themed scene that is never
- * shown: the paperclip, which chooses several files, or with the host's further sources opens a menu of them after
- * <i>From this computer...</i>, and files dragged onto the conversation, with the frame that says what a drop does and
- * that folders are not sent. A test cannot answer a file dialog, so the tests answer the file chooser through the
- * view's seam. The view shows the paperclip's menu only in a shown window, so the tests read the menu the paperclip
- * filled through the seam {@code fileSending().menu()}. Nor can a test make a drag gesture: JavaFX gives no
- * {@code DragEvent} whose {@code Dragboard} holds files without a real drag, so the drop tests hand the dragged files to
- * the view's package-private drop handling ({@code fileSending().dragOver}, {@code dragExited} and {@code drop}), which
- * the view's drag handlers call with the dragboard's files. Besides these seams the tests stay on the public interface.
- * The tests run on the JavaFX thread, as the host drives the view there.
+ * Attaching files through the chat view's public interface, driven by a small test host in a themed scene that is
+ * never shown: the paperclip, which chooses several files, or with the host's further sources opens a menu of them
+ * after <i>From this computer...</i>, and files dragged onto the conversation, with the frame that says what a drop
+ * does and that folders are not attached. Both attach the files to the input, which sends them when the reader sends
+ * ({@link ChatViewAttachedFilesTest}). A test cannot answer a file dialog, so the tests answer the file chooser
+ * through the view's seam. The view shows the paperclip's menu only in a shown window, so the tests read the menu the
+ * paperclip filled through the seam {@code fileSending().menu()}. Nor can a test make a drag gesture: JavaFX gives no
+ * {@code DragEvent} whose {@code Dragboard} holds files without a real drag, so the drop tests hand the dragged files
+ * to the view's package-private drop handling ({@code fileSending().dragOver}, {@code dragExited} and {@code drop}),
+ * which the view's drag handlers call with the dragboard's files. Besides these seams the tests stay on the public
+ * interface. The tests run on the JavaFX thread, as the host drives the view there.
  */
 @ExtendWith(OnFxThread.class)
 class ChatViewSendingFilesTest {
@@ -65,9 +73,9 @@ class ChatViewSendingFilesTest {
     // --- The paperclip -----------------------------------------------------------------------------------------------
 
     @Test
-    @DisplayName("the paperclip chooses several files and hands the room and the files to onSendFiles; a text in the"
-            + " input stays")
-    void paperclipSendsTheChosenFiles() throws IOException {
+    @DisplayName("the paperclip chooses several files and attaches them to the input, calling no handler; a text in"
+            + " the input stays, and Enter sends the text, then the files to onSendFiles in one call")
+    void paperclipAttachesTheChosenFiles() throws IOException {
         ChatTestHost host = new ChatTestHost();
         ChatRoom room = host.direct(host.anna);
         host.model.setOpenRoom(room);
@@ -79,17 +87,27 @@ class ChatViewSendingFilesTest {
             titles.add(title);
             return List.of(plan, photo);
         });
+        Sends sends = new Sends(view);
         type(view, "See the *plan*");
 
         paperclip(view).fire();
+        relayOut(view);
 
-        assertEquals(List.of("Send files to Anna"), titles);
-        assertEquals(List.of(List.of(room, plan, photo)), host.sentFiles);
+        assertEquals(List.of("Attach files for Anna"), titles);
+        assertEquals(List.of(), host.sentFiles, "the paperclip sent the files");
+        assertEquals(List.of("Plan.pdf", "Photo.jpg"), attachedNames(view));
         assertEquals("See the *plan*", input(view).getText());
+
+        press(view, KeyCode.ENTER);
+        sends.last().stage().complete(null);
+        settle(view);
+
+        assertEquals("See the *plan*", sends.last().markdown());
+        assertEquals(List.of(List.of(room, plan, photo)), host.sentFiles);
     }
 
     @Test
-    @DisplayName("a chooser closed without files sends nothing")
+    @DisplayName("a chooser closed without files attaches nothing")
     void paperclipCancelled() {
         ChatTestHost host = new ChatTestHost();
         host.model.setOpenRoom(host.direct(host.anna));
@@ -99,7 +117,9 @@ class ChatViewSendingFilesTest {
         paperclip(view).fire();
         view.fileSending().setChooser((title, owner) -> List.of());
         paperclip(view).fire();
+        relayOut(view);
 
+        assertNull(strip(view), "files attached");
         assertEquals(List.of(), host.sentFiles);
     }
 
@@ -113,16 +133,16 @@ class ChatViewSendingFilesTest {
         Button paperclip = paperclip(view);
 
         assertFalse(paperclip.isFocusTraversable());
-        assertEquals("Send files", paperclip.getTooltip().getText());
-        assertEquals("Send files", paperclip.getAccessibleText());
+        assertEquals("Attach files", paperclip.getTooltip().getText());
+        assertEquals("Attach files", paperclip.getAccessibleText());
         assertTrue(paperclip.isDisabled(), "the paperclip is on without onSendFiles");
 
         view.setOnSendFiles((room, paths) -> { });
         assertFalse(paperclip.isDisabled(), "the paperclip stays off with onSendFiles");
 
-        host.model.getTexts().setSendFilesText("Dateien senden");
-        assertEquals("Dateien senden", paperclip.getTooltip().getText());
-        assertEquals("Dateien senden", paperclip.getAccessibleText());
+        host.model.getTexts().setSendFilesText("Dateien anhängen");
+        assertEquals("Dateien anhängen", paperclip.getTooltip().getText());
+        assertEquals("Dateien anhängen", paperclip.getAccessibleText());
     }
 
     @ParameterizedTest(name = "{0}")
@@ -146,23 +166,30 @@ class ChatViewSendingFilesTest {
         assertNull(frame(view), "a frame shows without the connection");
         assertFalse(view.fileSending().drop(List.of(plan)), "a drop is taken without the connection");
         view.fileSending().choose();
-        assertEquals(List.of(), host.sentFiles);
+        relayOut(view);
+        assertNull(strip(view), "files attached without the connection");
 
         host.model.setConnection(ChatConnection.connected());
         relayOut(view);
 
         assertFalse(paperclip(view).isDisabled(), "the paperclip stays off once connected");
         paperclip(view).fire();
+        relayOut(view);
+        assertEquals(List.of("Plan.pdf"), attachedNames(view));
+        ((Button) shownNode(strip(view), ".chat-file-tile-remove")).fire();
         assertTrue(view.fileSending().drop(List.of(plan)));
-        assertEquals(List.of(List.of(room, plan), List.of(room, plan)), host.sentFiles);
+        relayOut(view);
+        assertEquals(List.of("Plan.pdf"), attachedNames(view));
+        press(view, KeyCode.ENTER);
+        assertEquals(List.of(List.of(room, plan)), host.sentFiles);
     }
 
     // --- Further sources of files ------------------------------------------------------------------------------------
 
     @Test
-    @DisplayName("with further sources the paperclip opens a menu: From this computer... first, which chooses files as"
-            + " the paperclip does without, then the host's items in their order, each handing the open room to its"
-            + " handler; a text in the input stays")
+    @DisplayName("with further sources the paperclip opens a menu: From this computer... first, which chooses files to"
+            + " attach as the paperclip does without, then the host's items in their order, each handing the open room"
+            + " to its handler, which sends what it likes; a text in the input stays")
     void paperclipMenu() throws IOException {
         ChatTestHost host = new ChatTestHost();
         ChatRoom room = host.direct(host.anna);
@@ -190,14 +217,18 @@ class ChatViewSendingFilesTest {
         assertEquals(List.of(), titles, "the paperclip chose files before the reader chose the menu's entry");
 
         entry(menu, "From this computer...").fire();
-        assertEquals(List.of("Send files to Anna"), titles);
-        assertEquals(List.of(List.of(room, plan)), host.sentFiles);
+        relayOut(view);
+        assertEquals(List.of("Attach files for Anna"), titles);
+        assertEquals(List.of("Plan.pdf"), attachedNames(view));
+        assertEquals(List.of(), host.sentFiles, "From this computer... sent the files");
 
         entry(menu, "From the scanner...").fire();
         entry(menu, "From my files...").fire();
+        relayOut(view);
         assertEquals(List.of("scanner Anna", "files Anna"), handed);
-        assertEquals(List.of(List.of(room, plan)), host.sentFiles, "a host's source sent through onSendFiles");
-        assertEquals(List.of("Send files to Anna"), titles, "a host's source asked the computer's chooser");
+        assertEquals(List.of(), host.sentFiles, "a host's source sent through onSendFiles");
+        assertEquals(List.of("Plan.pdf"), attachedNames(view), "a host's source attached files");
+        assertEquals(List.of("Attach files for Anna"), titles, "a host's source asked the computer's chooser");
         assertEquals("See the *plan*", input(view).getText());
     }
 
@@ -227,7 +258,7 @@ class ChatViewSendingFilesTest {
 
         view.getFileSources().clear();
         paperclip(view).fire();
-        assertEquals(List.of("Send files to Family"), titles);
+        assertEquals(List.of("Attach files for Family"), titles);
         assertEquals(List.of(), handed);
     }
 
@@ -290,7 +321,7 @@ class ChatViewSendingFilesTest {
         entry(paperclipMenu(view), "From my files...").fire();
         entry(paperclipMenu(view), "From this computer...").fire();
         assertEquals(List.of(room), handed);
-        assertEquals(List.of("Send files to Anna"), titles);
+        assertEquals(List.of("Attach files for Anna"), titles);
     }
 
     /** Why the reader may not send files, each a case of {@link #menuOffWithThePaperclip(String)}. */
@@ -329,8 +360,9 @@ class ChatViewSendingFilesTest {
 
     @Test
     @DisplayName("files dragged onto the conversation show a frame over it that says what the drop does and names"
-            + " them; the drop hands them to onSendFiles in one call, the frame goes, a text in the input stays")
-    void dropSendsTheFiles() throws IOException {
+            + " them; the drop attaches them in the strip above the input's text and calls no handler, the frame goes,"
+            + " a text in the input stays")
+    void dropAttachesTheFiles() throws IOException {
         ChatTestHost host = new ChatTestHost();
         ChatRoom room = host.direct(host.anna);
         host.model.setOpenRoom(room);
@@ -343,7 +375,7 @@ class ChatViewSendingFilesTest {
         relayOut(view);
 
         Region frame = frame(view);
-        assertEquals("Drop to send 2 files to Anna, each as a message of its own", text(frame, ".chat-drop-title"));
+        assertEquals("Drop to attach 2 files for Anna", text(frame, ".chat-drop-title"));
         assertEquals("Plan.pdf\nNotes.txt", text(frame, ".chat-drop-names"));
         assertNull(shownNode(frame, ".chat-drop-folders"), "folders named without folders");
         assertEquals(sceneBounds(shownNode(view, ".chat-room")), sceneBounds(frame), "not over the conversation");
@@ -351,13 +383,17 @@ class ChatViewSendingFilesTest {
         assertTrue(view.fileSending().drop(List.of(plan, notes)), "the drop is not taken");
         relayOut(view);
 
-        assertEquals(List.of(List.of(room, plan, notes)), host.sentFiles);
+        assertEquals(List.of(), host.sentFiles, "the drop sent the files");
+        assertEquals(List.of("Plan.pdf", "Notes.txt"), attachedNames(view));
+        assertEquals("2 files to send", stripTitle(view));
+        assertTrue(sceneBounds(strip(view)).getMaxY() <= sceneBounds(input(view)).getMinY(),
+                "the strip not above the text");
         assertNull(frame(view), "the frame stays after the drop");
         assertEquals("Two files for you", input(view).getText());
     }
 
     @Test
-    @DisplayName("one file: the frame says it sends the file")
+    @DisplayName("one file: the frame says it attaches the file")
     void dropOneFile() throws IOException {
         ChatTestHost host = new ChatTestHost();
         host.model.setOpenRoom(host.group("Family", host.anna, host.ben));
@@ -367,7 +403,7 @@ class ChatViewSendingFilesTest {
         view.fileSending().dragOver(List.of(plan));
         relayOut(view);
 
-        assertEquals("Drop to send the file to Family", text(frame(view), ".chat-drop-title"));
+        assertEquals("Drop to attach the file for Family", text(frame(view), ".chat-drop-title"));
         assertEquals("Plan.pdf", text(frame(view), ".chat-drop-names"));
     }
 
@@ -387,11 +423,14 @@ class ChatViewSendingFilesTest {
         assertTrue(view.fileSending().dragOver(dragged));
         relayOut(view);
 
-        assertEquals("Drop to send 2 files to Anna, each as a message of its own", text(frame(view), ".chat-drop-title"));
+        assertEquals("Drop to attach 2 files for Anna", text(frame(view), ".chat-drop-title"));
         assertEquals("Plan.pdf\nNotes.txt", text(frame(view), ".chat-drop-names"));
-        assertEquals("Folders are not sent: Photos, School", text(frame(view), ".chat-drop-folders"));
+        assertEquals("Folders are not attached: Photos, School", text(frame(view), ".chat-drop-folders"));
 
         assertTrue(view.fileSending().drop(dragged));
+        relayOut(view);
+        assertEquals(List.of("Plan.pdf", "Notes.txt"), attachedNames(view));
+        press(view, KeyCode.ENTER);
         assertEquals(List.of(List.of(room, plan, notes)), host.sentFiles);
     }
 
@@ -408,11 +447,11 @@ class ChatViewSendingFilesTest {
 
         assertEquals("Only files can be sent.", text(frame(view), ".chat-drop-title"));
         assertNull(shownNode(frame(view), ".chat-drop-names"), "names without files");
-        assertEquals("Folders are not sent: Photos", text(frame(view), ".chat-drop-folders"));
+        assertEquals("Folders are not attached: Photos", text(frame(view), ".chat-drop-folders"));
 
         assertFalse(view.fileSending().drop(List.of(photos)));
         relayOut(view);
-        assertEquals(List.of(), host.sentFiles);
+        assertNull(strip(view), "folders attached");
         assertNull(frame(view));
     }
 
@@ -448,7 +487,7 @@ class ChatViewSendingFilesTest {
         relayOut(view);
 
         assertNull(frame(view));
-        assertEquals(List.of(), host.sentFiles);
+        assertNull(strip(view), "a drag that left attached its files");
     }
 
     @Test
@@ -478,10 +517,10 @@ class ChatViewSendingFilesTest {
         host.model.setOpenRoom(host.direct(host.anna));
         ChatView view = laidOut(host.viewSendingFiles());
         ChatTexts texts = host.model.getTexts();
-        texts.setDropFilesText("{1} Dateien an {0} senden");
-        texts.setDropFileText("Die Datei an {0} senden");
+        texts.setDropFilesText("{1} Dateien für {0} anhängen");
+        texts.setDropFileText("Die Datei für {0} anhängen");
         texts.setMoreFilesText("und {0} weitere");
-        texts.setFoldersNotSentText("Ordner werden nicht gesendet: {0}");
+        texts.setFoldersNotSentText("Ordner werden nicht angehängt: {0}");
         texts.setOnlyFilesText("Nur Dateien werden gesendet.");
         List<Path> files = new ArrayList<>();
         for (int i = 1; i <= 6; i++) {
@@ -492,13 +531,13 @@ class ChatViewSendingFilesTest {
         view.fileSending().dragOver(List.of(files.get(0), files.get(1), files.get(2), files.get(3), files.get(4),
                 files.get(5), photos));
         relayOut(view);
-        assertEquals("6 Dateien an Anna senden", text(frame(view), ".chat-drop-title"));
+        assertEquals("6 Dateien für Anna anhängen", text(frame(view), ".chat-drop-title"));
         assertTrue(text(frame(view), ".chat-drop-names").endsWith("\nund 1 weitere"));
-        assertEquals("Ordner werden nicht gesendet: Photos", text(frame(view), ".chat-drop-folders"));
+        assertEquals("Ordner werden nicht angehängt: Photos", text(frame(view), ".chat-drop-folders"));
 
         view.fileSending().dragOver(List.of(files.getFirst()));
         relayOut(view);
-        assertEquals("Die Datei an Anna senden", text(frame(view), ".chat-drop-title"));
+        assertEquals("Die Datei für Anna anhängen", text(frame(view), ".chat-drop-title"));
 
         view.fileSending().dragOver(List.of(photos));
         relayOut(view);
@@ -538,10 +577,10 @@ class ChatViewSendingFilesTest {
             return null;
         });
 
-        host.model.getTexts().setSendFilesTitleText("Dateien an {0} senden");
+        host.model.getTexts().setSendFilesTitleText("Dateien für {0} anhängen");
         paperclip(view).fire();
 
-        assertEquals(List.of("Dateien an Family senden"), titles);
+        assertEquals(List.of("Dateien für Family anhängen"), titles);
     }
 
     // --- What the view shows -----------------------------------------------------------------------------------------

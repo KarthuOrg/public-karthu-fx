@@ -473,8 +473,9 @@ class ChatViewUploadsTest {
     }
 
     @Test
-    @DisplayName("after the reader sends files the list shows the newest row again, the new uploads at its bottom,"
-            + " also when the reader had scrolled up; a message sent afterwards goes below them, and the list follows")
+    @DisplayName("after the reader sends attached files the list shows the newest row again, the new uploads at its"
+            + " bottom, also when the reader had scrolled up; a message sent afterwards goes below them, and the list"
+            + " follows")
     void sendingFilesShowsTheUploads() {
         ChatTestHost host = new ChatTestHost();
         ChatRoom room = host.direct(host.anna);
@@ -495,6 +496,8 @@ class ChatViewUploadsTest {
         assertFalse(cardTexts(view).contains("Message 30"), "the newest message still in sight");
 
         ((Button) view.lookup(".chat-attach")).fire();
+        settle(view);
+        ChatViewInputTest.press(view, KeyCode.ENTER);
         settle(view);
 
         Region upload = upload(view, "Plan.pdf");

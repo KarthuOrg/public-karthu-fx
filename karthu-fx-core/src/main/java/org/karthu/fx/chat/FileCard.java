@@ -235,8 +235,16 @@ final class FileCard extends HBox {
 
     /** The icon of a file's type: by its MIME type, else by the ending of its name. */
     static Ikon icon(ChatFile file) {
-        String type = file.getType() == null ? "" : file.getType().toLowerCase(Locale.ROOT);
-        String name = file.getName().toLowerCase(Locale.ROOT);
+        return icon(file.getType(), file.getName());
+    }
+
+    /**
+     * The icon of a file's type, given the type and the file's name, such as of a file the reader attached: by its MIME
+     * type, null for none, else by the ending of its name.
+     */
+    static Ikon icon(String mimeType, String fileName) {
+        String type = mimeType == null ? "" : mimeType.toLowerCase(Locale.ROOT);
+        String name = fileName.toLowerCase(Locale.ROOT);
         if (type.startsWith("image/")) {
             return BootstrapIcons.FILE_EARMARK_IMAGE;
         } else if (type.startsWith("audio/")) {

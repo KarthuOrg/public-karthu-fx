@@ -33,6 +33,12 @@ someone who uses the library. The sections follow [Keep a Changelog](https://kee
   reader sends stands among the messages at the time they dropped it, and what others write
   meanwhile goes below it; once sent, it keeps that place while the view shows the room, when the
   application gives its message the upload's `ChatFile`.
+- `ChatView`: files attached before they are sent. The paperclip, a drop and *Share a file* put
+  them in a strip above the text, *3 files to send*, a tile per file with its type's icon, its
+  short name and an × that takes it back; they belong to the room's draft. Enter or the paper
+  plane sends the text first, then all attached files to `onSendFiles` in one call, also with a
+  blank text; when the text fails, both stay. The strip's texts are `ChatTexts.attachedFileText`,
+  `attachedFilesText` and `removeAttachedText`.
 - `ChatView`: files another device uploads, each as a card with its progress on the sender's side,
   among the messages at the time the upload was announced (`ChatRoom.arrivingFiles`,
   `ChatArrivingFile`).

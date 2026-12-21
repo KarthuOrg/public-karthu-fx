@@ -1009,7 +1009,7 @@ its tiles, and the frame of a drop:
 | `chat-file-group-current` | above the tile limit, while an upload of the reader's group waits or moves, the line of the current file under the header, a `Label`: *Now: Plan.pdf (4.2 MB of 18 MB, 2.5 MB/s, 6 s left)* | 11.5px `-fx-text-secondary-color` |
 | `chat-file-group-scroll` | the tiles of an unfolded summary, a `ScrollPane` as high as its tiles, at most three rows (set in code) | transparent, no frame, no padding |
 | `chat-file-group-toggle` | *Show all 22 files*, then *Show fewer*, a `Hyperlink`, not focus traversable, shown above the tile limit | the theme's hyperlink, padding 0 |
-| `chat-file-tile` | a file's tile in a group's card, a `VBox`, centred: the icon box, the name, the bar, the actions on its corner, the whole name in its tooltip; `:done`, `:failed` or `:cancelled` by its file's state, `:search-current` while its file's name holds the search's current hit | 84 wide, padding `6 2`, spacing 3, `-fx-canvas-color`, radius 6 |
+| `chat-file-tile` | a file's tile in a group's card or in the strip of the attached files (`chat-attachments-tiles`), a `VBox`, centred: the icon box, the name, the bar, the actions on its corner, the whole name in its tooltip; `:done`, `:failed` or `:cancelled` by its file's state, `:search-current` while its file's name holds the search's current hit | 84 wide, padding `6 2`, spacing 3, `-fx-canvas-color`, radius 6 |
 | `chat-file-tile-icon-box` | the icon with the mark on its bottom right corner, a `StackPane` | 34 × 32 |
 | `chat-file-tile-icon` | the icon of the file's type, one of Bootstrap's `FILE_EARMARK` icons | 26px `-fx-accent-color`; `-fx-status-error` while the tile is `:failed` or `:cancelled` |
 | `chat-file-tile-mark` | the mark, shown while the tile is `:done` (`CHECK_CIRCLE_FILL`), `:failed` (`EXCLAMATION_CIRCLE_FILL`) or `:cancelled` (`SLASH_CIRCLE_FILL`) | 12px `-fx-status-normal`; `-fx-status-error` while `:failed` or `:cancelled` |
@@ -1078,7 +1078,13 @@ The room's settings, the connection's notice and the input:
 | `chat-room-notice-text` | the notice's text, the host's, a `Label` that wraps | 13px `-fx-text-color`, centred |
 | `chat-room-notice-actions` | the row of the notice's buttons, an `HBox`, centred; shown while the notice has actions | spacing 8 |
 | `chat-room-notice-action` | a button of an action the host offers, with the host's text; disabled while the connection is not there and while the stage of one of the notice's actions runs | the theme's button |
-| `chat-input` | the input below the list, a `VBox`: the text area or the secret's fields, the status line, the tools; `:code` while its switch is on *Code*, `:secret` while it is on *Secret* | padding `8 16 12 16`, spacing 6, `-fx-surface-color` |
+| `chat-input` | the input below the list, a `VBox`: the strip of the attached files, the text area or the secret's fields, the status line, the tools; `:code` while its switch is on *Code*, `:secret` while it is on *Secret* | padding `8 16 12 16`, spacing 6, `-fx-surface-color` |
+| `chat-attachments` | the strip of the files attached to the input, above the text, a `VBox`: the head, the tiles; shown while a file is attached, `:disabled` while the input is | padding `6 8 8 8`, spacing 6, a 1px `-fx-control-border` frame, radius 6; opacity 0.6 while `:disabled` |
+| `chat-attachments-head` | its head, an `HBox`: the icon, the title | spacing 6 |
+| `chat-attachments-icon` | the head's icon, Bootstrap `PAPERCLIP` | 14px `-fx-text-secondary-color` |
+| `chat-attachments-title` | *3 files to send*, *1 file to send*, a `Label` | 12px bold `-fx-text-color` |
+| `chat-attachments-tiles` | the attached files' tiles, a `FlowPane`, 6 apart across and down, in the order attached; each a `chat-file-tile` with the icon box, the icon and the name of a group's tile, without bar, mark and actions, and with the `chat-file-tile-remove` on its top right corner | no look of its own |
+| `chat-file-tile-remove` | the × of an attached file's tile, which takes the file back, a `Button` beside `icon-button`, Bootstrap `X`, *Remove* as tooltip and accessible text, not focus traversable, always shown | padding 1; icon 13px `-fx-text-secondary-color`, `-fx-text-color` under the pointer |
 | `chat-input-text` | the text area, a `TextArea` that wraps, in the font of code while `:code` (set in code) | 76 high, three lines in either font; on `-fx-code-background-color` while `:code` |
 | `chat-input-status` | the line under the text, a `Label`: *Sending ...*, or why a text was not sent while `:failed` | 12px `-fx-text-secondary-color`, padding `0 4` |
 | `chat-input-tools` | the row under it, an `HBox`: the switch, the language or the trim switch, the hint, the paperclip, the send button at the end; nothing in it is cut off: in a narrow chat the hint hides first, then the switch shows its icons only, and the other controls keep their size; the row is never narrower than with the icons and without the hint | spacing 8 |
@@ -1095,7 +1101,7 @@ The room's settings, the connection's notice and the input:
 | `chat-attach` | the paperclip, a `Button` beside `icon-button`, not focus traversable; disabled without `onSendFiles`; with further sources of files (`getFileSources()`) it opens `chat-attach-menu` | the theme's icon button |
 | `chat-attach-icon` | its icon, Bootstrap `PAPERCLIP` | 16px `-fx-text-secondary-color`, `-fx-accent-color` under the pointer |
 | `chat-attach-menu` | the paperclip's menu above it, a `ContextMenu`: *From this computer...* (`chat-attach-computer`), then an entry per source with the application's text (`chat-attach-source`), each a `MenuItem`, disabled while the reader may not send files | the theme's context menu |
-| `chat-send` | the send button, a `Button` beside `icon-button`, not focus traversable; disabled without `onSend` or a text | `-fx-accent-color`, `-fx-accent-hover-color` under the pointer, radius 6, padding `5 12` |
+| `chat-send` | the send button, a `Button` beside `icon-button`, not focus traversable; disabled without `onSend` or a text, but on with a blank text while files are attached and `onSendFiles` is set | `-fx-accent-color`, `-fx-accent-hover-color` under the pointer, radius 6, padding `5 12` |
 | `chat-send-icon` | its icon, the Bootstrap `CURSOR_FILL` turned to a paper plane | 15px `-fx-accent-text-color` |
 
 | Pseudo-class | On | Look |
