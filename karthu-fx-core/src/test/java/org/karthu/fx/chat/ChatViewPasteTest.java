@@ -330,16 +330,13 @@ class ChatViewPasteTest {
     // --- Secret and a room the reader may not send to ----------------------------------------------------------------
 
     @Test
-    @DisplayName("in Secret copied files and an image are not attached, and the line says that files cannot be sent as"
-            + " a secret; text pastes into the secret's fields as before, and Ctrl+Shift+V the paths of copied files")
+    @DisplayName("in Secret copied files and an image pasted into the secret's value are not attached, and the line"
+            + " says that files cannot be sent as a secret; text pastes into the value as before, and Ctrl+Shift+V"
+            + " the paths of copied files")
     void inSecret() throws IOException {
         ChatTestHost host = new ChatTestHost();
         host.model.setOpenRoom(host.direct(host.anna));
-        ChatView view = laidOut(host.viewSendingFiles());
-        view.setOnSendSecret((room, secret) -> new CompletableFuture<>());
-        relayOut(view);
-        secretMode(view).setSelected(true);
-        relayOut(view);
+        ChatView view = inSecretMode(host);
         TestClipboard clipboard = TestClipboard.on(view);
         TestClock.on(view);
         view.setPastedImagesFolder(folder);
@@ -353,14 +350,14 @@ class ChatViewPasteTest {
         assertEquals("Files cannot be sent as a secret.", status(view));
         assertEquals("", ((SecretField) valueField(view)).getValue());
 
-        pressOn(labelField(view), KeyCode.V, true, true);
+        pressOn(valueField(view), KeyCode.V, true, true);
         relayOut(view);
 
-        assertEquals(plan.toString(), labelField(view).getText());
-        assertNull(status(view), "the line stays after the label changed");
+        assertEquals(plan.toString(), ((SecretField) valueField(view)).getValue());
+        assertNull(status(view), "the line stays after the value changed");
 
         clipboard.copyElsewhere(Map.of(DataFormat.IMAGE, ChatViewPastedImageTest.picture()));
-        pressOn(labelField(view), KeyCode.INSERT, true, false);
+        pressOn(valueField(view), KeyCode.INSERT, true, false);
         relayOut(view);
 
         assertEquals("Files cannot be sent as a secret.", status(view));
@@ -375,8 +372,40 @@ class ChatViewPasteTest {
         clipboard.copyElsewhere(copied);
         pressOn(valueField(view), KeyCode.V, false, true);
 
-        assertEquals("s3cr3t\nkey", ((SecretField) valueField(view)).getValue());
+        assertEquals(plan + "s3cr3t\nkey", ((SecretField) valueField(view)).getValue());
         assertEquals(List.of(), attachedNames(view));
+    }
+
+    @Test
+    @DisplayName("the secret's label pastes plain text, as a field of one line: copied files paste their paths, a"
+            + " line break as a space, an image pastes nothing, and neither leaves a note")
+    void secretLabelPastesText() throws IOException {
+        ChatTestHost host = new ChatTestHost();
+        host.model.setOpenRoom(host.direct(host.anna));
+        ChatView view = inSecretMode(host);
+        TestClipboard clipboard = TestClipboard.on(view);
+        TestClock.on(view);
+        view.setPastedImagesFolder(folder);
+        Path plan = Files.createFile(folder.resolve("Plan.pdf"));
+        Path notes = Files.createFile(folder.resolve("Notes.txt"));
+        clipboard.copyElsewhere(copiedFiles(plan, notes));
+
+        pressOn(labelField(view), KeyCode.V, false, true);
+        relayOut(view);
+
+        assertEquals(plan + " " + notes, labelField(view).getText());
+        assertNull(status(view), "a note on the paths pasted into the label");
+
+        clipboard.copyElsewhere(Map.of(DataFormat.IMAGE, ChatViewPastedImageTest.picture()));
+        pressOn(labelField(view), KeyCode.INSERT, true, false);
+        relayOut(view);
+
+        assertEquals(plan + " " + notes, labelField(view).getText());
+        assertNull(status(view), "a note on an image pasted into the label");
+        assertEquals(List.of(), attachedNames(view));
+        try (Stream<Path> entries = Files.list(folder)) {
+            assertEquals(2, entries.count(), "the image written");
+        }
     }
 
     @Test
@@ -427,6 +456,16 @@ class ChatViewPasteTest {
     }
 
     // --- The clipboard and the keys ----------------------------------------------------------------------------------
+
+    /** A view that sends files and secrets, laid out, its input on <i>Secret</i>. */
+    private static ChatView inSecretMode(ChatTestHost host) {
+        ChatView view = laidOut(host.viewSendingFiles());
+        view.setOnSendSecret((room, secret) -> new CompletableFuture<>());
+        relayOut(view);
+        secretMode(view).setSelected(true);
+        relayOut(view);
+        return view;
+    }
 
     /** What a file manager puts on the clipboard for copied files: the files, and their paths as text, a line each. */
     static Map<DataFormat, Object> copiedFiles(Path... files) {

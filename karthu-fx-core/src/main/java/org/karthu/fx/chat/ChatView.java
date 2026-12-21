@@ -190,9 +190,9 @@ import java.util.function.Function;
  * from either field, Shift+Enter makes a new line in the value. The stage goes as for a text; a sent secret leaves the
  * input on <i>Text</i>, and every room keeps its secret's draft, in memory only, masked again when the room opens.
  * Nothing attached goes out in the open beside a secret: files attached before stay in sight, their strip disabled,
- * and wait for the next send on <i>Text</i> or <i>Code</i>; pasting files or an image into the secret's fields
+ * and wait for the next send on <i>Text</i> or <i>Code</i>; pasting files or an image into the secret's value
  * attaches nothing, and the line under the input says <i>Files cannot be sent as a secret.</i>, while a text pastes
- * into them as before.
+ * into it as before. The label, a field of one line, pastes plain text only, the paths of copied files too.
  *
  * <p><b>The connection.</b> While the model's {@linkplain ChatModel#connectionProperty() connection} is not
  * {@linkplain ChatConnection#isConnected() there}, a notice lies above the input, also while no room is open, with

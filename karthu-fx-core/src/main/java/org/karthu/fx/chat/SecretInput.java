@@ -27,18 +27,19 @@ import java.util.function.BiConsumer;
  * which a line break of any kind becomes a space, and the value in a {@link SecretField}, masked, beside the eye, which
  * shows its plain text for editing; and the trim switch, which the input puts into its tools row where <i>Code</i>
  * shows the language. The four are set and cleared together, for a room's draft and after a sent secret, the value
- * masked again each time, so that no part of one secret stays beside another's. Both fields paste by the input's
- * rule, which pastes a text into them as their own paste does and attaches no files.
+ * masked again each time, so that no part of one secret stays beside another's. The value pastes by the input's rule,
+ * which pastes a text into it as its own paste does and attaches no files; the label pastes plain text only, as a
+ * field of one line does, the paths of copied files too.
  */
 final class SecretInput extends VBox {
 
     private final ChatTexts texts;
-    /** The secret's label, one line, whose paste follows the input's rule. */
+    /** The secret's label, one line, which pastes plain text from the view's clipboard. */
     private final TextField label = new TextField() {
 
         @Override
         public void paste() {
-            pasting.accept(this, super::paste);
+            textPasting.accept(this, super::paste);
         }
     };
     /** The secret's value, masked. */
@@ -53,24 +54,25 @@ final class SecretInput extends VBox {
     private final BooleanBinding empty;
     /** Whether the input turns the eye off, not the reader: the value then takes no focus. */
     private boolean masking;
-    /** The input's rule of pasting, given the field pasted into and the field's own paste. */
-    private final BiConsumer<TextInputControl, Runnable> pasting;
+    /** The input's paste of plain text, given the field pasted into and the field's own paste. */
+    private final BiConsumer<TextInputControl, Runnable> textPasting;
 
     /**
      * Makes the fields.
      *
-     * @param texts     the chat's texts
-     * @param roomTitle the title of the open room, which the value's prompt names
-     * @param keys      the input's keys, Enter and Shift+Enter, which both fields hand on before their own
-     * @param edited    what follows an edit of the label or of the value, as the input forgetting why the last one
-     *                  was not sent
-     * @param pasting   the input's rule of pasting, given the field pasted into and the field's own paste, which
-     *                  pastes a text into the field as before and refuses files and images
+     * @param texts       the chat's texts
+     * @param roomTitle   the title of the open room, which the value's prompt names
+     * @param keys        the input's keys, Enter and Shift+Enter, which both fields hand on before their own
+     * @param edited      what follows an edit of the label or of the value, as the input forgetting why the last
+     *                    one was not sent
+     * @param pasting     the input's rule of pasting into the value, given the field and the field's own paste,
+     *                    which pastes a text into the field as before and refuses files and images
+     * @param textPasting the input's paste of plain text into the label, given the field and the field's own paste
      */
     SecretInput(ChatTexts texts, ObservableValue<String> roomTitle, EventHandler<KeyEvent> keys, Runnable edited,
-                BiConsumer<TextInputControl, Runnable> pasting) {
+                BiConsumer<TextInputControl, Runnable> pasting, BiConsumer<TextInputControl, Runnable> textPasting) {
         this.texts = texts;
-        this.pasting = pasting;
+        this.textPasting = textPasting;
         getStyleClass().add("chat-secret-input");
         label.getStyleClass().add("chat-secret-label");
         label.setTextFormatter(new TextFormatter<String>(change -> {

@@ -57,7 +57,8 @@ someone who uses the library. The sections follow [Keep a Changelog](https://kee
   entries in `ChatTexts.inputUndoText` to `inputSelectAllText`, so that its *Paste* also takes
   files and images. Pasted files and images reach `onSendFiles` as dropped files do. In *Secret*
   and in a room with a notice nothing pasted is attached, and the input says why
-  (`ChatTexts.filesNotInSecretText`, `nothingToThisRoomText`); a text pastes as before.
+  (`ChatTexts.filesNotInSecretText`, `nothingToThisRoomText`); a text pastes as before, and the
+  secret's label takes plain text only.
 - `ChatView`: files another device uploads, each as a card with its progress on the sender's side,
   among the messages at the time the upload was announced (`ChatRoom.arrivingFiles`,
   `ChatArrivingFile`).

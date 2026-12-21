@@ -817,9 +817,10 @@ dependency.
   value, and `ChatContent.Secret.toString()` leaves it and the label out, since a label says what
   the secret is for; the stage's reason, which the input shows, must not hold the value either.
   Nothing attached goes beside a secret: files attached before stay in sight, their strip disabled,
-  and go with the next send on *Text* or *Code*; files or an image pasted into the secret's fields
+  and go with the next send on *Text* or *Code*; files or an image pasted into the secret's value
   are not attached, and the input says *Files cannot be sent as a secret.*
-  (`ChatTexts.filesNotInSecretText`), while a text pastes into them as before.
+  (`ChatTexts.filesNotInSecretText`), while a text pastes into it as before. The label, a field of
+  one line, pastes plain text only, the paths of copied files too.
 - **Lines.** A room's `lines` (`ChatLine`, a time, a text and a note) are what happened in it
   besides the messages, in the host's words, such as *Anna invited Ben*: the view shows each
   between the messages by its time, after those sent at or before it, centred, with its time and

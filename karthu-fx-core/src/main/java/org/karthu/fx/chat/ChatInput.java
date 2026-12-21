@@ -92,9 +92,10 @@ import java.util.regex.Pattern;
  * an image alone is written as a PNG file ({@link PastedImages}) and attached once written, to the room it was pasted
  * in. Ctrl+Shift+V pastes what the plain paste passed over, the paths as text beside copied files, the image beside a
  * text, and with one kind only what the plain paste takes. Without the view's {@code onSendFiles} the clipboard counts
- * as text only. A pasted image the reader takes back before sending is deleted. The secret's fields paste by the same
- * rule, a text as they always did, but files and an image are not attached in <i>Secret</i>, and the line says so;
- * nor are they while the reader may not send into the room, as while it has a notice.
+ * as text only. A pasted image the reader takes back before sending is deleted. The secret's value pastes by the same
+ * rule, a text as it always did, but files and an image are not attached in <i>Secret</i>, and the line says so; nor
+ * are they while the reader may not send into the room, as while it has a notice. The secret's label pastes plain
+ * text only, as a field of one line does, the paths of copied files too.
  *
  * <p>The text belongs to the open room: every room keeps its draft, the text, the switch, the secret's label, value and
  * trim switch, the attached files, a stage that runs and what the line under the text says, and another room opens
@@ -183,7 +184,8 @@ final class ChatInput extends VBox {
         text.textProperty().addListener((observable, before, now) -> line.set(null));
         text.visibleProperty().bind(secretMode.selectedProperty().not());
         text.managedProperty().bind(text.visibleProperty());
-        secretInput = new SecretInput(texts, roomTitle, this::keyPressed, () -> line.set(null), this::paste);
+        secretInput = new SecretInput(texts, roomTitle, this::keyPressed, () -> line.set(null), this::paste,
+                (field, ownPaste) -> view.clipboard().pasteText(field, ownPaste));
         secretInput.visibleProperty().bind(secretMode.selectedProperty());
         secretInput.managedProperty().bind(secretInput.visibleProperty());
         secretInput.disableProperty().bind(off);
@@ -488,11 +490,12 @@ final class ChatInput extends VBox {
      * Enter sends, Shift+Enter makes a new line in place of the selection, in the text area and in the secret's value,
      * and nothing in the secret's label; the fields' own Enter never runs. Escape in the text area takes every attached
      * file back and keeps the text; without attached files it goes on. Ctrl+Shift+V (Cmd+Shift+V on the Mac) pastes
-     * what Ctrl+V passes over.
+     * what Ctrl+V passes over, in the text area and in the secret's value, the two text areas that paste by the
+     * input's rule; the secret's label, a text field, pastes plain text only.
      */
     private void keyPressed(KeyEvent event) {
         if (event.getCode() == KeyCode.V && event.isShortcutDown() && event.isShiftDown() && !event.isAltDown()
-                && event.getSource() instanceof TextInputControl field) {
+                && event.getSource() instanceof TextArea field) {
             event.consume();
             pastingOther = true;
             try {
