@@ -77,6 +77,8 @@ public final class ChatTexts {
     private final StringProperty commandContextText =
             new SimpleStringProperty(this, "commandContextText", "Chat");
     private final StringProperty newLineCommandText = new SimpleStringProperty(this, "newLineCommandText", "New line");
+    private final StringProperty pasteOtherCommandText =
+            new SimpleStringProperty(this, "pasteOtherCommandText", "Paste the other content");
     private final StringProperty contextMenuCommandText =
             new SimpleStringProperty(this, "contextMenuCommandText", "Open context menu");
     private final StringProperty inputContextText = new SimpleStringProperty(this, "inputContextText", "Message input");
@@ -146,6 +148,14 @@ public final class ChatTexts {
             new SimpleStringProperty(this, "codePromptText", "Write {1} code for {0}");
     private final StringProperty sendHintText =
             new SimpleStringProperty(this, "sendHintText", "{0} sends, {1} makes a new line");
+    private final StringProperty inputUndoText = new SimpleStringProperty(this, "inputUndoText", "Undo");
+    private final StringProperty inputRedoText = new SimpleStringProperty(this, "inputRedoText", "Redo");
+    private final StringProperty inputCutText = new SimpleStringProperty(this, "inputCutText", "Cut");
+    private final StringProperty inputCopyText = new SimpleStringProperty(this, "inputCopyText", "Copy");
+    private final StringProperty inputPasteText = new SimpleStringProperty(this, "inputPasteText", "Paste");
+    private final StringProperty inputDeleteText = new SimpleStringProperty(this, "inputDeleteText", "Delete");
+    private final StringProperty inputSelectAllText =
+            new SimpleStringProperty(this, "inputSelectAllText", "Select all");
     private final StringProperty sendText =
             new SimpleStringProperty(this, "sendText", "Send");
     private final StringProperty sendingText =
@@ -1361,6 +1371,38 @@ public final class ChatTexts {
      */
     public void setNewLineCommandText(String text) {
         newLineCommandText.set(text);
+    }
+
+    /**
+     * The name of the view's fixed command on Ctrl+Shift+V in the input, which pastes what Ctrl+V passes over: the text
+     * beside copied files, the paths a file manager adds, <i>Paste the other content</i> by default, as the window's
+     * list of keys shows it (see {@link ChatView#registerCommands}).
+     *
+     * @return the property of the text
+     * @since 1.1.0-RC3
+     */
+    public StringProperty pasteOtherCommandTextProperty() {
+        return pasteOtherCommandText;
+    }
+
+    /**
+     * Returns the name of the fixed command on Ctrl+Shift+V in the input.
+     *
+     * @return the text
+     * @since 1.1.0-RC3
+     */
+    public String getPasteOtherCommandText() {
+        return pasteOtherCommandText.get();
+    }
+
+    /**
+     * Sets the name of the fixed command on Ctrl+Shift+V in the input.
+     *
+     * @param text the text
+     * @since 1.1.0-RC3
+     */
+    public void setPasteOtherCommandText(String text) {
+        pasteOtherCommandText.set(text);
     }
 
     /**
@@ -2925,6 +2967,217 @@ public final class ChatTexts {
      */
     public void setSendHintText(String text) {
         sendHintText.set(text);
+    }
+
+    /**
+     * The entry of the input's context menu that undoes the last change of the text, <i>Undo</i> by default.
+     *
+     * @return the property of the text
+     * @since 1.1.0-RC3
+     */
+    public StringProperty inputUndoTextProperty() {
+        return inputUndoText;
+    }
+
+    /**
+     * Returns the entry of the input's context menu that undoes the last change.
+     *
+     * @return the text
+     * @since 1.1.0-RC3
+     */
+    public String getInputUndoText() {
+        return inputUndoText.get();
+    }
+
+    /**
+     * Sets the entry of the input's context menu that undoes the last change.
+     *
+     * @param text the text
+     * @since 1.1.0-RC3
+     */
+    public void setInputUndoText(String text) {
+        inputUndoText.set(text);
+    }
+
+    /**
+     * The entry of the input's context menu that does again the change undone last, <i>Redo</i> by default.
+     *
+     * @return the property of the text
+     * @since 1.1.0-RC3
+     */
+    public StringProperty inputRedoTextProperty() {
+        return inputRedoText;
+    }
+
+    /**
+     * Returns the entry of the input's context menu that does again the change undone last.
+     *
+     * @return the text
+     * @since 1.1.0-RC3
+     */
+    public String getInputRedoText() {
+        return inputRedoText.get();
+    }
+
+    /**
+     * Sets the entry of the input's context menu that does again the change undone last.
+     *
+     * @param text the text
+     * @since 1.1.0-RC3
+     */
+    public void setInputRedoText(String text) {
+        inputRedoText.set(text);
+    }
+
+    /**
+     * The entry of the input's context menu that cuts the selected text to the clipboard, <i>Cut</i> by default.
+     *
+     * @return the property of the text
+     * @since 1.1.0-RC3
+     */
+    public StringProperty inputCutTextProperty() {
+        return inputCutText;
+    }
+
+    /**
+     * Returns the entry of the input's context menu that cuts the selected text.
+     *
+     * @return the text
+     * @since 1.1.0-RC3
+     */
+    public String getInputCutText() {
+        return inputCutText.get();
+    }
+
+    /**
+     * Sets the entry of the input's context menu that cuts the selected text.
+     *
+     * @param text the text
+     * @since 1.1.0-RC3
+     */
+    public void setInputCutText(String text) {
+        inputCutText.set(text);
+    }
+
+    /**
+     * The entry of the input's context menu that copies the selected text to the clipboard, <i>Copy</i> by default.
+     *
+     * @return the property of the text
+     * @since 1.1.0-RC3
+     */
+    public StringProperty inputCopyTextProperty() {
+        return inputCopyText;
+    }
+
+    /**
+     * Returns the entry of the input's context menu that copies the selected text.
+     *
+     * @return the text
+     * @since 1.1.0-RC3
+     */
+    public String getInputCopyText() {
+        return inputCopyText.get();
+    }
+
+    /**
+     * Sets the entry of the input's context menu that copies the selected text.
+     *
+     * @param text the text
+     * @since 1.1.0-RC3
+     */
+    public void setInputCopyText(String text) {
+        inputCopyText.set(text);
+    }
+
+    /**
+     * The entry of the input's context menu that pastes from the clipboard as Ctrl+V does, copied files attached,
+     * text in place of the selection, <i>Paste</i> by default.
+     *
+     * @return the property of the text
+     * @since 1.1.0-RC3
+     */
+    public StringProperty inputPasteTextProperty() {
+        return inputPasteText;
+    }
+
+    /**
+     * Returns the entry of the input's context menu that pastes from the clipboard.
+     *
+     * @return the text
+     * @since 1.1.0-RC3
+     */
+    public String getInputPasteText() {
+        return inputPasteText.get();
+    }
+
+    /**
+     * Sets the entry of the input's context menu that pastes from the clipboard.
+     *
+     * @param text the text
+     * @since 1.1.0-RC3
+     */
+    public void setInputPasteText(String text) {
+        inputPasteText.set(text);
+    }
+
+    /**
+     * The entry of the input's context menu that deletes the selected text, <i>Delete</i> by default.
+     *
+     * @return the property of the text
+     * @since 1.1.0-RC3
+     */
+    public StringProperty inputDeleteTextProperty() {
+        return inputDeleteText;
+    }
+
+    /**
+     * Returns the entry of the input's context menu that deletes the selected text.
+     *
+     * @return the text
+     * @since 1.1.0-RC3
+     */
+    public String getInputDeleteText() {
+        return inputDeleteText.get();
+    }
+
+    /**
+     * Sets the entry of the input's context menu that deletes the selected text.
+     *
+     * @param text the text
+     * @since 1.1.0-RC3
+     */
+    public void setInputDeleteText(String text) {
+        inputDeleteText.set(text);
+    }
+
+    /**
+     * The entry of the input's context menu that selects the whole text, <i>Select all</i> by default.
+     *
+     * @return the property of the text
+     * @since 1.1.0-RC3
+     */
+    public StringProperty inputSelectAllTextProperty() {
+        return inputSelectAllText;
+    }
+
+    /**
+     * Returns the entry of the input's context menu that selects the whole text.
+     *
+     * @return the text
+     * @since 1.1.0-RC3
+     */
+    public String getInputSelectAllText() {
+        return inputSelectAllText.get();
+    }
+
+    /**
+     * Sets the entry of the input's context menu that selects the whole text.
+     *
+     * @param text the text
+     * @since 1.1.0-RC3
+     */
+    public void setInputSelectAllText(String text) {
+        inputSelectAllText.set(text);
     }
 
     // --- Sending -----------------------------------------------------------------------------------------------------

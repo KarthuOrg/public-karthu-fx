@@ -21,7 +21,6 @@ import org.kordamp.ikonli.javafx.FontIcon;
 
 import java.io.File;
 import java.nio.file.Files;
-import java.nio.file.InvalidPathException;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
@@ -310,17 +309,6 @@ final class FileSending {
      * The dragged files as paths, empty when the gesture brings no files or a file that is no path on this platform.
      */
     private static List<Path> draggedEntries(Dragboard dragboard) {
-        if (dragboard == null || !dragboard.hasFiles()) {
-            return List.of();
-        }
-        List<Path> entries = new ArrayList<>();
-        try {
-            for (File file : dragboard.getFiles()) {
-                entries.add(file.toPath());
-            }
-        } catch (InvalidPathException invalid) {
-            return List.of();
-        }
-        return entries;
+        return ChatClipboard.files(dragboard);
     }
 }

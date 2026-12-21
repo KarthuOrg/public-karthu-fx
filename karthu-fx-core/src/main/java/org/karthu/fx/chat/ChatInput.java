@@ -3,7 +3,9 @@ package org.karthu.fx.chat;
 import javafx.beans.binding.Bindings;
 import javafx.beans.binding.BooleanBinding;
 import javafx.beans.property.BooleanProperty;
+import javafx.beans.property.ObjectProperty;
 import javafx.beans.property.SimpleBooleanProperty;
+import javafx.beans.property.SimpleObjectProperty;
 import javafx.beans.property.SimpleStringProperty;
 import javafx.beans.property.StringProperty;
 import javafx.beans.value.ObservableValue;
@@ -14,8 +16,12 @@ import javafx.css.PseudoClass;
 import javafx.geometry.Pos;
 import javafx.scene.control.Button;
 import javafx.scene.control.ComboBox;
+import javafx.scene.control.ContextMenu;
 import javafx.scene.control.Label;
+import javafx.scene.control.MenuItem;
+import javafx.scene.control.SeparatorMenuItem;
 import javafx.scene.control.TextArea;
+import javafx.scene.control.TextInputControl;
 import javafx.scene.control.ToggleButton;
 import javafx.scene.control.ToggleGroup;
 import javafx.scene.control.Tooltip;
@@ -29,6 +35,7 @@ import org.karthu.fx.font.MonospaceFont;
 import org.kordamp.ikonli.bootstrapicons.BootstrapIcons;
 import org.kordamp.ikonli.javafx.FontIcon;
 
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Collection;
@@ -43,6 +50,7 @@ import java.util.concurrent.CompletionStage;
 import java.util.concurrent.ExecutionException;
 import java.util.function.BiConsumer;
 import java.util.function.BiFunction;
+import java.util.function.Function;
 import java.util.function.Supplier;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -50,7 +58,8 @@ import java.util.regex.Pattern;
 /**
  * The input under the conversation: the strip of the files the reader attached ({@link AttachmentStrip}), shown while a
  * file is attached; a text area in which Enter sends and Shift+Enter makes a new line; under it the line that says
- * <i>Sending ...</i> while the host's stage runs, or why the text was not sent; and a row of the switch <i>Text</i> /
+ * <i>Sending ...</i> while the host's stage runs, why the text was not sent, or what a paste left out, which goes as
+ * the reader changes the text; and a row of the switch <i>Text</i> /
  * <i>Code</i> / <i>Secret</i>, the choice of the code's language while the switch is on <i>Code</i>, the trim switch
  * while it is on <i>Secret</i>, the hint that tells the keys, the paperclip and the send button.
  *
@@ -65,17 +74,25 @@ import java.util.regex.Pattern;
  * the text stays and the line says why until the reader changes the text. The stage may complete on any thread: the
  * input takes its outcome onto the JavaFX application thread.
  *
- * <p>The files the reader attaches, by a drop or the paperclip ({@link #attach(Collection)}), wait in the strip and go
- * out when the reader sends: after a text, once its stage completed, all of them in one call of the view's
+ * <p>The files the reader attaches, by a drop, the paperclip or a paste ({@link #attach(Collection)}), wait in the strip
+ * and go out when the reader sends: after a text, once its stage completed, all of them in one call of the view's
  * {@code onSendFiles}, the files attached when the reader sent in the order attached, and the strip lets them go; with
  * a blank text at once. While the stage runs the strip is disabled with the text; when it fails, the files stay with
  * the text. The send button is on while files wait, also with a blank text. Escape in the text area takes every
  * attached file back and keeps the text.
  *
+ * <p>The text area pastes from the view's clipboard by one rule, for Ctrl+V (Cmd+V on the Mac), Shift+Insert and the
+ * <i>Paste</i> of its context menu, which takes the place of JavaFX's so that its <i>Paste</i> follows the rule too:
+ * files win over text, since a file manager adds the paths of copied files as text, and are attached, the folders
+ * among them left out and named in the line under the text, or with only folders the line says that only files can be
+ * sent; else the text replaces the selection. Ctrl+Shift+V pastes what the plain paste passed over, the paths as text
+ * beside copied files, and with one kind only what the plain paste takes. Without the view's {@code onSendFiles} the
+ * clipboard counts as text only.
+ *
  * <p>The text belongs to the open room: every room keeps its draft, the text, the switch, the secret's label, value and
- * trim switch, the attached files, a stage that runs and why a text was not sent, and another room opens with its own,
- * its secret masked. A stage's outcome goes to the draft of the room the text was sent in, so a text never moves to
- * another room, and its files go to that room. The language is the view's, for every room.
+ * trim switch, the attached files, a stage that runs and what the line under the text says, and another room opens
+ * with its own, its secret masked. A stage's outcome goes to the draft of the room the text was sent in, so a text
+ * never moves to another room, and its files go to that room. The language is the view's, for every room.
  */
 final class ChatInput extends VBox {
 
@@ -99,7 +116,14 @@ final class ChatInput extends VBox {
     private final ChatTexts texts;
     /** The files attached to the shown room's draft, above the text. */
     private final AttachmentStrip strip;
-    private final TextArea text = new TextArea();
+    /** The text area, whose paste follows the input's rule ({@link #paste(TextInputControl, boolean)}). */
+    private final TextArea text = new TextArea() {
+
+        @Override
+        public void paste() {
+            ChatInput.this.paste(this, false);
+        }
+    };
     private final Label status = new Label();
     private final ToggleGroup modes = new ToggleGroup();
     private final ToggleButton textMode = new ToggleButton();
@@ -119,8 +143,11 @@ final class ChatInput extends VBox {
     private final StringProperty roomTitle = new SimpleStringProperty(this, "roomTitle", "");
     /** Whether the host's stage of a sent text runs. */
     private final BooleanProperty sending = new SimpleBooleanProperty(this, "sending");
-    /** Why the last text was not sent, while the line says so; null otherwise. */
-    private final StringProperty failure = new SimpleStringProperty(this, "failure");
+    /**
+     * What the line under the text says while no stage runs: why the last text was not sent, or what a paste left out;
+     * null for nothing.
+     */
+    private final ObjectProperty<Line> line = new SimpleObjectProperty<>(this, "line");
     /** Whether the input is off, keeping its text: while the stage of a sent text runs, and without the connection. */
     private final BooleanBinding off;
     /** The drafts of the rooms the input showed, but for the shown room's, which the input's controls hold. */
@@ -140,12 +167,13 @@ final class ChatInput extends VBox {
         text.getStyleClass().add("chat-input-text");
         text.setWrapText(true);
         text.setPrefRowCount(ROWS);
+        text.setContextMenu(textMenu());
         text.addEventFilter(KeyEvent.KEY_PRESSED, this::keyPressed);
         text.disableProperty().bind(off);
-        text.textProperty().addListener((observable, before, now) -> failure.set(null));
+        text.textProperty().addListener((observable, before, now) -> line.set(null));
         text.visibleProperty().bind(secretMode.selectedProperty().not());
         text.managedProperty().bind(text.visibleProperty());
-        secretInput = new SecretInput(texts, roomTitle, this::keyPressed, () -> failure.set(null));
+        secretInput = new SecretInput(texts, roomTitle, this::keyPressed, () -> line.set(null));
         secretInput.visibleProperty().bind(secretMode.selectedProperty());
         secretInput.managedProperty().bind(secretInput.visibleProperty());
         secretInput.disableProperty().bind(off);
@@ -169,7 +197,7 @@ final class ChatInput extends VBox {
     void show(ChatRoom room) {
         if (shown != null) {
             drafts.put(shown, new Draft(text.getText(), mode(), secretInput.typed(), secretInput.isTrimmed(),
-                    List.copyOf(strip.files()), strip.isUnfolded(), sending.get(), failure.get()));
+                    List.copyOf(strip.files()), strip.isUnfolded(), sending.get(), line.get()));
         }
         shown = room;
         Draft draft = room == null ? null : drafts.remove(room);
@@ -182,7 +210,7 @@ final class ChatInput extends VBox {
             boolean offered = restored.mode() != Mode.SECRET || view.getOnSendSecret() != null;
             modeButtons.get(offered ? restored.mode() : Mode.TEXT).setSelected(true);
             sending.set(restored.sending());
-            failure.set(restored.failure());
+            line.set(restored.line());
         } finally {
             restoring = false;
         }
@@ -226,17 +254,66 @@ final class ChatInput extends VBox {
         return true;
     }
 
-    /** The line under the text: <i>Sending ...</i> while the stage runs, why the text was not sent after a failure. */
+    /**
+     * The line under the text: <i>Sending ...</i> while the stage runs, why the text was not sent after a failure, in
+     * the colour of a failure, or what a paste left out.
+     */
     private Label status() {
         status.getStyleClass().add("chat-input-status");
         status.setWrapText(true);
+        ObservableValue<String> said = line.flatMap(
+                shown -> shown.text().apply(texts).map(text -> ChatFormat.fill(text, shown.value())));
         status.textProperty().bind(Bindings.createStringBinding(
-                () -> sending.get() ? texts.getSendingText() : ChatFormat.fill(texts.getNotSentText(), failure.get()),
-                sending, failure, texts.sendingTextProperty(), texts.notSentTextProperty()));
-        status.visibleProperty().bind(sending.or(failure.isNotNull()));
+                () -> sending.get() ? texts.getSendingText() : said.getValue(), sending, said,
+                texts.sendingTextProperty()));
+        status.visibleProperty().bind(sending.or(line.isNotNull()));
         status.managedProperty().bind(status.visibleProperty());
-        failure.addListener((observable, before, now) -> status.pseudoClassStateChanged(FAILED, now != null));
+        line.addListener((observable, before, now) -> status.pseudoClassStateChanged(FAILED, now != null
+                && now.failed()));
         return status;
+    }
+
+    /**
+     * The text area's context menu in place of JavaFX's, whose <i>Paste</i> is off while the clipboard holds no text,
+     * so that its <i>Paste</i> follows the input's rule as Ctrl+V does: <i>Undo</i>, <i>Redo</i>, <i>Cut</i>,
+     * <i>Copy</i>, <i>Paste</i>, <i>Delete</i> and <i>Select all</i>, as JavaFX's has them, each enabled as it applies
+     * when the menu opens, <i>Paste</i> while the clipboard holds something a paste takes.
+     */
+    private ContextMenu textMenu() {
+        MenuItem undo = menuEntry("chat-input-undo", texts.inputUndoTextProperty(), text::undo);
+        MenuItem redo = menuEntry("chat-input-redo", texts.inputRedoTextProperty(), text::redo);
+        MenuItem cut = menuEntry("chat-input-cut", texts.inputCutTextProperty(), text::cut);
+        MenuItem copy = menuEntry("chat-input-copy", texts.inputCopyTextProperty(), text::copy);
+        MenuItem paste = menuEntry("chat-input-paste", texts.inputPasteTextProperty(), text::paste);
+        MenuItem delete = menuEntry("chat-input-delete", texts.inputDeleteTextProperty(),
+                () -> text.deleteText(text.getSelection()));
+        MenuItem selectAll = menuEntry("chat-input-select-all", texts.inputSelectAllTextProperty(), text::selectAll);
+        ContextMenu menu = new ContextMenu(undo, redo, cut, copy, paste, delete, new SeparatorMenuItem(), selectAll);
+        menu.getStyleClass().add("chat-input-menu");
+        menu.setOnShowing(event -> {
+            boolean selected = text.getSelection().getLength() > 0;
+            undo.setDisable(!text.isUndoable());
+            redo.setDisable(!text.isRedoable());
+            cut.setDisable(!selected);
+            copy.setDisable(!selected);
+            paste.setDisable(held().isEmpty());
+            delete.setDisable(!selected);
+        });
+        return menu;
+    }
+
+    /** An entry of the text area's context menu, its text following one of the view's texts. */
+    private static MenuItem menuEntry(String styleClass, StringProperty name, Runnable action) {
+        MenuItem entry = new MenuItem();
+        entry.getStyleClass().add(styleClass);
+        entry.textProperty().bind(name);
+        entry.setOnAction(event -> action.run());
+        return entry;
+    }
+
+    /** Says a note in the line under the text, in place of what it said: a text of the view's filled with a value. */
+    private void note(Function<ChatTexts, StringProperty> text, String value) {
+        line.set(new Line(text, value, false));
     }
 
     /**
@@ -393,9 +470,16 @@ final class ChatInput extends VBox {
     /**
      * Enter sends, Shift+Enter makes a new line in place of the selection, in the text area and in the secret's value,
      * and nothing in the secret's label; the fields' own Enter never runs. Escape in the text area takes every attached
-     * file back and keeps the text; without attached files it goes on.
+     * file back and keeps the text; without attached files it goes on. Ctrl+Shift+V (Cmd+Shift+V on the Mac) pastes
+     * what Ctrl+V passes over.
      */
     private void keyPressed(KeyEvent event) {
+        if (event.getCode() == KeyCode.V && event.isShortcutDown() && event.isShiftDown() && !event.isAltDown()
+                && event.getSource() instanceof TextInputControl field) {
+            event.consume();
+            paste(field, true);
+            return;
+        }
         if (event.getCode() == KeyCode.ESCAPE && event.getSource() == text && !strip.files().isEmpty()
                 && !event.isShiftDown() && !event.isControlDown() && !event.isAltDown() && !event.isMetaDown()) {
             event.consume();
@@ -491,7 +575,7 @@ final class ChatInput extends VBox {
      * @param files the files attached when the reader sent, which follow a text once its stage completed
      */
     private void hand(ChatRoom room, Mode sent, List<Path> files, Supplier<CompletionStage<?>> handler) {
-        failure.set(null);
+        line.set(null);
         sending.set(true);
         view.followNewestAgain();
         CompletionStage<?> stage;
@@ -532,7 +616,7 @@ final class ChatInput extends VBox {
             view.followNewestAgain();
             sendFiles(room, files);
         } else {
-            failure.set(reason(thrown));
+            line.set(Line.failure(reason(thrown)));
         }
         focusText();
     }
@@ -551,17 +635,93 @@ final class ChatInput extends VBox {
         return message == null || message.isBlank() ? reason.getClass().getSimpleName() : message;
     }
 
+    /**
+     * Pastes the clipboard into a field of the input by the input's rule: files win over text, as a file manager adds
+     * the paths of copied files as text, and are attached; else the text replaces the field's selection. The other
+     * paste, Ctrl+Shift+V, takes what the plain one passed over, the text beside files, and with one kind only does
+     * what the plain one does. Without the view's {@code onSendFiles} the clipboard counts as text only.
+     *
+     * @param field the field pasted into
+     * @param other whether the paste takes the other content
+     */
+    private void paste(TextInputControl field, boolean other) {
+        List<Clip> held = held();
+        if (held.isEmpty()) {
+            return;
+        }
+        ChatClipboard clipboard = view.clipboard();
+        switch (held.get(other && held.size() > 1 ? 1 : 0)) {
+            case FILES -> attachPasted(clipboard.getFiles());
+            case TEXT -> field.replaceSelection(clipboard.getString());
+        }
+    }
+
+    /**
+     * What the clipboard holds that a paste takes, in the order the plain paste prefers them: files, which count only
+     * while the view has {@code onSendFiles}, then text that is not empty.
+     */
+    private List<Clip> held() {
+        ChatClipboard clipboard = view.clipboard();
+        List<Clip> held = new ArrayList<>(Clip.values().length);
+        if (view.getOnSendFiles() != null && !clipboard.getFiles().isEmpty()) {
+            held.add(Clip.FILES);
+        }
+        String string = clipboard.getString();
+        if (string != null && !string.isEmpty()) {
+            held.add(Clip.TEXT);
+        }
+        return held;
+    }
+
+    /**
+     * Attaches the pasted files to the shown room's draft and leaves out the folders among them, which the line under
+     * the text names; with only folders the line says that only files can be sent.
+     */
+    private void attachPasted(List<Path> entries) {
+        List<Path> files = entries.stream().filter(entry -> !Files.isDirectory(entry)).toList();
+        List<String> folders = entries.stream().filter(Files::isDirectory).map(AttachedTile::name).toList();
+        if (files.isEmpty()) {
+            note(ChatTexts::onlyFilesTextProperty, null);
+            return;
+        }
+        attach(files);
+        if (!folders.isEmpty()) {
+            note(ChatTexts::foldersNotSentTextProperty, String.join(", ", folders));
+        } else if (line.get() != null && !line.get().failed()) {
+            line.set(null);
+        }
+    }
+
+    /** The kinds of content a paste takes from the clipboard, in the order the plain paste prefers them. */
+    private enum Clip { FILES, TEXT }
+
     /** The modes of the switch. */
     private enum Mode { TEXT, CODE, SECRET }
 
     /**
+     * What the line under the text says while no stage runs: a text of the view's, filled with a value, and whether it
+     * says why a text was not sent, which shows in the colour of a failure.
+     *
+     * @param text   the text's property among the view's texts
+     * @param value  what fills the text's {@code {0}}, null for nothing
+     * @param failed whether the line says why a text was not sent
+     */
+    private record Line(Function<ChatTexts, StringProperty> text, String value, boolean failed) {
+
+        /** The line that says why a text was not sent, <i>Not sent:</i> and the reason. */
+        static Line failure(String reason) {
+            return new Line(ChatTexts::notSentTextProperty, reason, true);
+        }
+    }
+
+    /**
      * A room's draft while another room is shown, in memory only: the text, the mode, the secret's label and value,
      * whether its trim switch is on, the attached files in the order attached and whether their strip is unfolded,
-     * whether the stage of what was sent runs, and why it was not sent, null for no reason. The secret keeps its value
-     * out of the draft's text.
+     * whether the stage of what was sent runs, and what the line under the text says, null for nothing. The secret
+     * keeps its value out of the draft's text.
      */
     private record Draft(String text, Mode mode, ChatContent.Secret secret, boolean trim, List<Path> files,
-                         boolean unfolded, boolean sending, String failure) {
+                         boolean unfolded, boolean sending, Line line) {
 
         /** The draft of a room the reader has not written in. */
         static final Draft EMPTY = new Draft("", Mode.TEXT, new ChatContent.Secret("", ""), false, List.of(), false,
@@ -576,16 +736,16 @@ final class ChatInput extends VBox {
                     : new Draft("", Mode.TEXT, secret, trim, files, unfolded, false, null);
         }
 
-        /** The draft after its send failed for a reason: all of it kept. */
+        /** The draft after its send failed for a reason: all of it kept, the line saying why. */
         Draft failed(String reason) {
-            return new Draft(text, mode, secret, trim, files, unfolded, false, reason);
+            return new Draft(text, mode, secret, trim, files, unfolded, false, Line.failure(reason));
         }
 
         /** The draft after some of its files were sent: without them, its strip folded. */
         Draft without(Collection<Path> sent) {
             List<Path> left = new ArrayList<>(files);
             left.removeAll(sent);
-            return new Draft(text, mode, secret, trim, List.copyOf(left), false, sending, failure);
+            return new Draft(text, mode, secret, trim, List.copyOf(left), false, sending, line);
         }
     }
 

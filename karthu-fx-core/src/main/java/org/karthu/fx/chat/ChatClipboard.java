@@ -3,11 +3,17 @@ package org.karthu.fx.chat;
 import javafx.scene.input.Clipboard;
 import javafx.scene.input.DataFormat;
 
+import java.io.File;
+import java.nio.file.InvalidPathException;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
 
 /**
- * The clipboard the chat view copies to: the system clipboard, which only {@link #SYSTEM} writes, or a recorder in the
- * tests, so that no test touches the clipboard of the machine it runs on. Used on the JavaFX application thread.
+ * The clipboard the chat view copies to and the input pastes from: the system clipboard, which only {@link #SYSTEM}
+ * reads and writes, or a recorder in the tests, so that no test touches the clipboard of the machine it runs on. Used
+ * on the JavaFX application thread.
  */
 interface ChatClipboard {
 
@@ -26,10 +32,37 @@ interface ChatClipboard {
         }
 
         @Override
+        public List<Path> getFiles() {
+            return files(Clipboard.getSystemClipboard());
+        }
+
+        @Override
         public void clear() {
             Clipboard.getSystemClipboard().clear();
         }
     };
+
+    /**
+     * The files a clipboard or a drag holds as paths, in their order, folders among them; none when it holds no files
+     * or a file that is no path on this platform.
+     *
+     * @param clipboard the clipboard, or the dragboard of a drag; null for none
+     * @return the paths
+     */
+    static List<Path> files(Clipboard clipboard) {
+        if (clipboard == null || !clipboard.hasFiles()) {
+            return List.of();
+        }
+        List<Path> paths = new ArrayList<>();
+        try {
+            for (File file : clipboard.getFiles()) {
+                paths.add(file.toPath());
+            }
+        } catch (InvalidPathException invalid) {
+            return List.of();
+        }
+        return List.copyOf(paths);
+    }
 
     /**
      * Puts a content on the clipboard in place of what it held, in each of its formats.
@@ -44,6 +77,13 @@ interface ChatClipboard {
      * @return the text, null for none
      */
     String getString();
+
+    /**
+     * Returns the files the clipboard holds, as a file manager puts copied files there, folders among them.
+     *
+     * @return the paths in their order, none for none
+     */
+    List<Path> getFiles();
 
     /** Empties the clipboard. */
     void clear();

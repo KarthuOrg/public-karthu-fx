@@ -148,8 +148,9 @@ class ChatShowcaseTest {
         CommandRegistry registry = WindowRegistry.of(root.getScene());
 
         assertEquals(List.of("chat.search", "chat.show.chat", "chat.show.files", "chat.send", "chat.new.line",
-                "chat.remove.all.attached", "chat.remove.attached", "chat.context.menu", "chat.search.older",
-                "chat.search.newer", "chat.search.close", "chats.context.menu", "chats.new.room"), ids(registry));
+                "chat.remove.all.attached", "chat.remove.attached", "chat.paste.other", "chat.context.menu",
+                "chat.search.older", "chat.search.newer", "chat.search.close", "chats.context.menu", "chats.new.room"),
+                ids(registry));
         assertEquals("Chat", registry.getCommands().getFirst().getGroup().getName());
 
         view.lookup(".chat-input-text").requestFocus();
@@ -179,7 +180,7 @@ class ChatShowcaseTest {
 
             CommandRegistry registry = WindowRegistry.of(scene);
             assertSame(registry, ((ShortcutsShowcaseController) shortcutsLoader.getController()).registry(), order);
-            assertEquals(43, registry.getCommands().size(), order + ": Shortcuts' 30 and the chat's 13");
+            assertEquals(44, registry.getCommands().size(), order + ": Shortcuts' 30 and the chat's 14");
             Command search = command(registry, "chat.search");
             assertFalse(search.isDisabled(), order + ": the chat's search holds while a room is open");
             MenuBar menuBar = assertInstanceOf(MenuBar.class, shortcuts.lookup("#exampleMenuBar"));

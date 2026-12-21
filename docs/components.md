@@ -791,9 +791,11 @@ dependency.
   message of the stage's exception. The view makes no size check: the host's backend fails the stage
   with the reason. Sending brings the list back to the newest message. Every room keeps its own
   draft: another room opens with what the reader wrote there, and a stage's outcome goes to the
-  room the text was sent in. The row under the input cuts off none of its texts: in a narrow chat
-  the hint of the keys hides first, then the switch shows its icons only, each mode's text in its
-  tooltip; the paperclip and the send button always stay whole.
+  room the text was sent in. The text's context menu holds JavaFX's entries in the chat's texts
+  (`ChatTexts.inputUndoText` to `inputSelectAllText`), its *Paste* pasting as Ctrl+V does (see
+  *Files*). The row under the input cuts off none of its texts: in a narrow chat the hint of the
+  keys hides first, then the switch shows its icons only, each mode's text in its tooltip; the
+  paperclip and the send button always stay whole.
 - **Writing a secret.** While the host sets `onSendSecret`, the switch offers a third mode,
   *Secret*; without it the mode is not there, and taking the handler away turns the input back to
   *Text*. In *Secret* the input holds a field for the label, one line, in which a pasted line break
@@ -862,12 +864,16 @@ dependency.
   and *Try again* are off meanwhile; *Cancel* and the close button of an upload stay.
 - **Files.** A message's file shows as a card in its bubble: the icon of its type, its name, its
   size and type. The reader attaches files with the paperclip beside the input, by dropping them
-  onto the conversation, which shows a frame that says what a drop does, or with *Share a file* in
-  the tab *Files*, folders left out. They wait in a strip inside the input, above the text, *3
-  files to send*, as part of the room's draft: a tile per file with an × that takes it back, an
-  image's thumbnail in place of its icon, and above `groupTileLimit` *Show all 22 files*, as a
-  drop's entry. *Remove all* and Escape in the text take every file back, Delete or Backspace the
-  file whose tile has the focus; the tiles are in the tab order. Enter or the paper plane sends
+  onto the conversation, which shows a frame that says what a drop does, with *Share a file* in
+  the tab *Files*, or by pasting them into the input's text: Ctrl+V (Cmd+V on the Mac),
+  Shift+Insert and the *Paste* of the text's context menu attach the files a file manager copied
+  and paste a text as before. Files win over the paths a file manager adds as text, which
+  Ctrl+Shift+V pastes instead; without `onSendFiles` a paste takes only text. Folders are left out
+  every way, a paste names them under the input. The files wait in a strip inside the input, above
+  the text, *3 files to send*, as part of the room's draft: a tile per file with an × that takes it
+  back, an image's thumbnail in place of its icon, and above `groupTileLimit` *Show all 22 files*,
+  as a drop's entry. *Remove all* and Escape in the text take every file back, Delete or Backspace
+  the file whose tile has the focus; the tiles are in the tab order. Enter or the paper plane sends
   the text first, then hands the room and every attached file to `onSendFiles` in one call; with
   a blank text the files go at once. A host with further sources of files, such as the files its
   backend keeps already, adds a `ChatFileSource` for each to `getFileSources()`, its text and a
@@ -1003,7 +1009,7 @@ dependency.
   | `onSend` | `BiFunction<ChatRoom, String, CompletionStage<?>>` | the reader sends a text, given the open room and the Markdown |
   | `onSendSecret` | `BiFunction<ChatRoom, ChatContent.Secret, CompletionStage<?>>` | the reader sends a secret, given the open room and the secret; while it is set the input offers *Secret* |
   | `onLoadOlder` | `Function<ChatRoom, CompletionStage<?>>` | the reader comes within a screen of the oldest loaded message while the room `hasOlder`, also when the loaded messages fill less than a screen, *Try again* after a failure and the search through older messages; not again while its stage runs |
-  | `onSendFiles` | `BiConsumer<ChatRoom, List<Path>>` | the reader sends the files attached by the paperclip, its entry *From this computer...*, a drop or *Share a file*, after the text, in one call |
+  | `onSendFiles` | `BiConsumer<ChatRoom, List<Path>>` | the reader sends the files attached by the paperclip, its entry *From this computer...*, a drop, *Share a file* or a paste, after the text, in one call |
   | `onSave` | `BiConsumer<ChatFile, Path>` | *Save* on a file, given the path the reader chose or the free name in the room's folder |
   | `onCancel` | `Consumer<ChatFile>` | *Cancel* on a file whose transfer waits or moves |
   | `onRetry` | `Consumer<ChatFile>` | *Try again* after a failed upload or save |

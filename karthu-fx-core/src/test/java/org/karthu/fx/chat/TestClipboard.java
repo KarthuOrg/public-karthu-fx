@@ -2,15 +2,18 @@ package org.karthu.fx.chat;
 
 import javafx.scene.input.DataFormat;
 
+import java.io.File;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
 /**
- * A clipboard for the chat view that records what the view puts on it, so that no test touches the clipboard of the
- * machine it runs on: every content put, with its formats, what it holds now, and how often the view cleared it. A
- * test copies something of its own with {@link #copyElsewhere(String)}, as another program would.
+ * A clipboard for the chat view that records what the view puts on it and holds what a test copies, so that no test
+ * touches the clipboard of the machine it runs on: every content put, with its formats, what it holds now, and how
+ * often the view cleared it. A test copies something of its own with {@link #copyElsewhere(String)} or
+ * {@link #copyElsewhere(Map)}, as another program would, which the input then pastes.
  */
 final class TestClipboard implements ChatClipboard {
 
@@ -39,6 +42,14 @@ final class TestClipboard implements ChatClipboard {
     }
 
     @Override
+    public List<Path> getFiles() {
+        if (!(content.get(DataFormat.FILES) instanceof List<?> files)) {
+            return List.of();
+        }
+        return files.stream().map(file -> ((File) file).toPath()).toList();
+    }
+
+    @Override
     public void clear() {
         content = Map.of();
         clears++;
@@ -47,6 +58,14 @@ final class TestClipboard implements ChatClipboard {
     /** Another program puts a text on the clipboard. */
     void copyElsewhere(String text) {
         content = Map.of(DataFormat.PLAIN_TEXT, text);
+    }
+
+    /**
+     * Another program puts a content on the clipboard, in each of its formats: files as a list of {@link java.io.File},
+     * an image, text, as a file manager or a browser does.
+     */
+    void copyElsewhere(Map<DataFormat, Object> copied) {
+        content = new LinkedHashMap<>(copied);
     }
 
     /** The plain texts the view put, in order. */

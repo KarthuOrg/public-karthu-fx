@@ -19,6 +19,8 @@ enum OwnKey {
     REMOVE_ALL_ATTACHED(".remove.all.attached", Shortcut.of(KeyCode.ESCAPE)),
     /** Delete on the tile of an attached file, which takes the file back; Backspace does the same. */
     REMOVE_ATTACHED(".remove.attached", Shortcut.of(KeyCode.DELETE)),
+    /** Ctrl+Shift+V in the input, which pastes what Ctrl+V passes over, the text beside copied files. */
+    PASTE_OTHER(".paste.other", Shortcut.of(KeyCode.V, Shortcut.Modifier.CTRL, Shortcut.Modifier.SHIFT)),
     /** Shift+F10 in the view or the list, which opens the context menu of the card or the row with the focus. */
     CONTEXT_MENU(".context.menu", Shortcut.of(KeyCode.F10, Shortcut.Modifier.SHIFT)),
     /** Enter in the search's bar, which goes to the next older hit. */
