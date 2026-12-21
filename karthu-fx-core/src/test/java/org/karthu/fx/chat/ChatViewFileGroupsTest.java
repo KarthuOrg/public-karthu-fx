@@ -265,7 +265,7 @@ class ChatViewFileGroupsTest {
     void changesInsideAGroupScrollNothing() {
         ChatTestHost host = new ChatTestHost();
         ChatRoom room = host.group("Family", host.anna, host.ben);
-        ChatFileGroup group = new ChatFileGroup("anna-1", 8);
+        ChatFileGroup group = new ChatFileGroup("anna-1", 6);
         List<ChatMessage> shared = new ArrayList<>();
         for (int minute = 0; minute < 30; minute++) {
             host.write(room, host.anna, "Message " + minute, today(9, minute));
@@ -286,7 +286,7 @@ class ChatViewFileGroupsTest {
             wheel(cards(view).getFirst(), 200);
             settle(view);
         }
-        Region card = group(view, "5 of 8 files");
+        Region card = group(view, "5 of 6 files");
         double top = sceneBounds(card).getMinY();
         double above = sceneBounds(card(view, "Message 14")).getMinY();
 
@@ -294,7 +294,7 @@ class ChatViewFileGroupsTest {
         shared.getFirst().getFile().setTransfer(new ChatTransfer.Moving(500, 1_000, 100, null));
         settle(view);
 
-        card = group(view, "6 of 8 files");
+        card = group(view, "6 files");
         assertEquals(6, tiles(card).size());
         assertEquals(top, sceneBounds(card).getMinY(), 0.5, "the group moved");
         assertEquals(above, sceneBounds(card(view, "Message 14")).getMinY(), 0.5, "the card above it moved");

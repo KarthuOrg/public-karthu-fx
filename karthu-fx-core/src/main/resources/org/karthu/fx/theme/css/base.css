@@ -5335,6 +5335,29 @@ Text {
     -fx-fill: -fx-status-error;
 }
 
+/* A group above the view's tile limit shows its summary: the line of the
+ * current file small and secondary under the header, the link Show all N
+ * files, and once unfolded the tiles in a scroll area without frame or
+ * fill of its own. */
+.chat-view .chat-file-group-current .text {
+    -fx-font-size: 11.5px;
+    -fx-fill: -fx-text-secondary-color;
+}
+
+.chat-view .chat-file-group-toggle {
+    -fx-padding: 0;
+}
+
+.chat-view .chat-file-group-scroll {
+    -fx-background-color: transparent;
+    -fx-background-insets: 0;
+    -fx-padding: 0;
+}
+
+.chat-view .chat-file-group-scroll > .viewport {
+    -fx-background-color: transparent;
+}
+
 .chat-view .chat-attach .chat-attach-icon {
     -fx-icon-size: 16;
     -fx-icon-color: -fx-text-secondary-color;

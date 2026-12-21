@@ -43,6 +43,9 @@ someone who uses the library. The sections follow [Keep a Changelog](https://kee
   cancelled. The application gives the files of one drop a shared `ChatFileGroup`, an id and the
   number of files, and carries it with each file's message (`ChatFile.getGroup`); files without a
   group show one by one, as before.
+- `ChatView`: a drop of more files than the view's tile limit (`groupTileLimit`, 6 by default)
+  stays a compact entry: the header, for the sender the line of the file that goes now, and
+  *Show all 22 files*, which unfolds the tiles in an area of at most three rows that scrolls.
 - `ChatView`: the line *New messages* above a room's unread messages, counted as the host counts
   them, the reader's own and deleted messages left out; it stays above a message the host replaces
   at its index.

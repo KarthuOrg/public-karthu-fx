@@ -1,8 +1,13 @@
 package org.karthu.fx.chat;
 
+import javafx.geometry.Insets;
+import javafx.geometry.Orientation;
 import javafx.geometry.Pos;
+import javafx.scene.Node;
+import javafx.scene.control.Hyperlink;
 import javafx.scene.control.Label;
 import javafx.scene.control.ProgressBar;
+import javafx.scene.control.ScrollPane;
 import javafx.scene.layout.FlowPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
@@ -27,8 +32,14 @@ import java.util.List;
  * among those that move, wait or are done, the current file counting with the part it has done.
  *
  * <p>Below the header a tile per file ({@link FileTile}) in a flow of tiles of one width that wraps in the bubble, in
- * the order of the row's members. A card is reused for another group as the list scrolls: {@link #show} takes the new
- * one. It follows the members' transfers and the texts through weak listeners, so the room never holds on to it.
+ * the order of the row's members. A group of more files than the view's {@linkplain ChatView#groupTileLimitProperty()
+ * tile limit} shows its summary instead: for the reader's group, while one of its uploads waits or moves, the line of
+ * the current file with its transfer's state as the upload's card states it, and the link <i>Show all N files</i>.
+ * The link unfolds the tiles in a scroll area of at most three rows of tiles, and <i>Show fewer</i> folds them again;
+ * the view remembers which groups are unfolded while it shows the room, so a card shows a group as the reader left it.
+ *
+ * <p>A card is reused for another group as the list scrolls: {@link #show} takes the new one. It follows the members'
+ * transfers, the tile limit and the texts through weak listeners, so the room never holds on to it.
  */
 final class GroupCard extends BubbleCard {
 
@@ -38,6 +49,8 @@ final class GroupCard extends BubbleCard {
     private static final double TILE_GAP = 6;
     /** The width of a tile, which the theme gives it too. */
     private static final double TILE_WIDTH = 84;
+    /** How many rows of tiles the scroll area of an unfolded summary shows at most. */
+    private static final int MOST_ROWS = 3;
 
     private final ChatView view;
     private final ChatTexts texts;
@@ -45,9 +58,17 @@ final class GroupCard extends BubbleCard {
     private final Label counter = new Label();
     private final ProgressBar bar = new ProgressBar(0);
     private final FlowPane tiles = new FlowPane(TILE_GAP, TILE_GAP);
+    /** The line of the current file of the reader's group in its summary. */
+    private final Label current = new Label();
+    /** The link that unfolds and folds the tiles of a group above the tile limit. */
+    private final Hyperlink toggle = new Hyperlink();
+    /** The tiles of an unfolded summary, at most three rows high. */
+    private final ScrollPane scroll = new TileArea();
+    private final VBox content = new VBox();
     /** The tiles made so far, reused for the files of every group the card shows. */
     private final List<FileTile> madeTiles = new ArrayList<>();
     private final Watch watch = new Watch(this::showState);
+    private final HBox head;
     private ConversationRow.Group row;
 
     GroupCard(ChatView view) {
@@ -79,8 +100,26 @@ final class GroupCard extends BubbleCard {
         head.setAlignment(Pos.CENTER_LEFT);
         tiles.getStyleClass().add("chat-file-group-tiles");
         tiles.setPrefWrapLength(TILES_A_ROW * TILE_WIDTH + (TILES_A_ROW - 1) * TILE_GAP);
-        VBox content = new VBox(head, tiles);
+        current.getStyleClass().add("chat-file-group-current");
+        current.setMinWidth(0);
+        toggle.getStyleClass().add("chat-file-group-toggle");
+        toggle.setFocusTraversable(false);
+        toggle.setOnAction(event -> {
+            toggle.setVisited(false);
+            if (row != null) {
+                String id = row.group().id();
+                view.setUnfolded(id, !view.isUnfolded(id));
+                showState();
+            }
+        });
+        scroll.getStyleClass().add("chat-file-group-scroll");
+        scroll.setFocusTraversable(false);
+        scroll.setFitToWidth(true);
+        scroll.setHbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
+        scroll.setVbarPolicy(ScrollPane.ScrollBarPolicy.AS_NEEDED);
         content.getStyleClass().add("chat-file-group-content");
+        content.getChildren().setAll(head, tiles);
+        this.head = head;
         bubble.getChildren().add(content);
     }
 
@@ -101,9 +140,12 @@ final class GroupCard extends BubbleCard {
             ChatFile file = file(member);
             watch.values(file.transferProperty(), file.savedToProperty());
         }
-        watch.values(texts.fileGroupSendingTextProperty(), texts.fileGroupSentTextProperty(),
-                texts.fileGroupPartlySentTextProperty(), texts.fileGroupPartlyThereTextProperty(),
-                texts.fileGroupTextProperty(), texts.fileGroupCounterTextProperty());
+        watch.values(view.groupTileLimitProperty(), texts.fileGroupSendingTextProperty(),
+                texts.fileGroupSentTextProperty(), texts.fileGroupPartlySentTextProperty(),
+                texts.fileGroupPartlyThereTextProperty(), texts.fileGroupTextProperty(),
+                texts.fileGroupCounterTextProperty(), texts.fileGroupCurrentFileTextProperty(),
+                texts.fileGroupShowAllTextProperty(), texts.fileGroupShowFewerTextProperty());
+        watch.values(TransferStates.lineTexts(texts));
         showState();
     }
 
@@ -148,7 +190,65 @@ final class GroupCard extends BubbleCard {
         counter.setText(ChatFormat.fill(texts.getFileGroupCounterText(), sent, count));
         bar.setVisible(moving);
         bar.setProgress(counted == 0 ? 0 : done / counted);
-        showTiles(members);
+        showSummary(members, row.fromHere() && sending);
+    }
+
+    /**
+     * Shows the tiles of a group up to the tile limit; above it the summary, folded with the line of the current file
+     * while the reader's group sends, or unfolded with the tiles in the scroll area.
+     */
+    private void showSummary(List<ConversationRow> members, boolean sending) {
+        int count = row.group().count();
+        boolean summary = count > Math.max(0, view.getGroupTileLimit());
+        boolean unfolded = summary && view.isUnfolded(row.group().id());
+        ChatFile now = summary && !unfolded && sending ? currentUpload(members) : null;
+        if (now != null) {
+            current.setText(ChatFormat.fill(texts.getFileGroupCurrentFileText(), now.getName(),
+                    TransferStates.line(now.getTransfer(), texts)));
+        }
+        toggle.setText(unfolded ? texts.getFileGroupShowFewerText()
+                : ChatFormat.fill(texts.getFileGroupShowAllText(), count));
+        scroll.setContent(unfolded ? tiles : null);
+        List<Node> parts = new ArrayList<>(List.of(head));
+        if (now != null) {
+            parts.add(current);
+        }
+        if (!summary) {
+            parts.add(tiles);
+        } else if (unfolded) {
+            parts.add(scroll);
+        }
+        if (summary) {
+            parts.add(toggle);
+        }
+        if (!content.getChildren().equals(parts)) {
+            content.getChildren().setAll(parts);
+        }
+        if (!summary || unfolded) {
+            showTiles(members);
+        }
+    }
+
+    /**
+     * The upload of a group the reader sends that goes now: the one that moves or waits for the connection, else the
+     * one first in the queue; null while none waits or moves.
+     */
+    private static ChatFile currentUpload(List<ConversationRow> members) {
+        ChatFile next = null;
+        int place = Integer.MAX_VALUE;
+        for (ConversationRow member : members) {
+            if (member instanceof ConversationRow.Upload(ChatFile file)) {
+                ChatTransfer transfer = file.getTransfer();
+                if (transfer instanceof ChatTransfer.Moving || transfer instanceof ChatTransfer.WaitingForConnection) {
+                    return file;
+                }
+                if (transfer instanceof ChatTransfer.Waiting waiting && waiting.place() < place) {
+                    next = file;
+                    place = waiting.place();
+                }
+            }
+        }
+        return next;
     }
 
     /** Shows a tile per member, in the members' order. */
@@ -164,6 +264,38 @@ final class GroupCard extends BubbleCard {
             ConversationRow member = members.get(i);
             shown.get(i).show(file(member), member instanceof ConversationRow.Upload,
                     row.fromHere() && member instanceof ConversationRow.Message);
+        }
+    }
+
+    /**
+     * The scroll area of an unfolded summary: as high as its tiles, at most three rows of them, given the width it has,
+     * as the tiles wrap in it.
+     */
+    private final class TileArea extends ScrollPane {
+
+        @Override
+        public Orientation getContentBias() {
+            return Orientation.HORIZONTAL;
+        }
+
+        @Override
+        protected double computePrefHeight(double width) {
+            Insets insets = getInsets();
+            double inner = width < 0 ? -1 : Math.max(0, width - insets.getLeft() - insets.getRight());
+            double tile = madeTiles.isEmpty() ? 0 : madeTiles.getFirst().prefHeight(TILE_WIDTH);
+            double most = MOST_ROWS * tile + (MOST_ROWS - 1) * TILE_GAP + tiles.snappedTopInset()
+                    + tiles.snappedBottomInset();
+            return insets.getTop() + Math.min(tiles.prefHeight(inner), most) + insets.getBottom();
+        }
+
+        @Override
+        protected double computeMinHeight(double width) {
+            return computePrefHeight(width);
+        }
+
+        @Override
+        protected double computeMaxHeight(double width) {
+            return computePrefHeight(width);
         }
     }
 

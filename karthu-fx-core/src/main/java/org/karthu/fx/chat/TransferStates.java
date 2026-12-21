@@ -1,9 +1,14 @@
 package org.karthu.fx.chat;
 
+import javafx.beans.value.ObservableValue;
+
+import java.util.ArrayList;
+import java.util.List;
+
 /**
  * The groups of a file's transfer states the chat's components ask for, in one place: a transfer under way, one that
- * ended, and an upload that was not sent, and how much of a moving transfer is done. No transfer at all belongs to none
- * of them.
+ * ended, and an upload that was not sent, how much of a moving transfer is done, and the line a file's card states a
+ * transfer under way with. No transfer at all belongs to none of them.
  */
 final class TransferStates {
 
@@ -36,6 +41,35 @@ final class TransferStates {
             case ChatTransfer.WaitingForConnection waiting -> fraction(waiting.done(), waiting.total());
             case null, default -> -1;
         };
+    }
+
+    /**
+     * The line of a transfer under way as a file's card states it, from the texts: the place in the queue, the bytes
+     * moved with the speed and the time left, or the next try while it waits for the connection; null for any other
+     * state.
+     */
+    static String line(ChatTransfer transfer, ChatTexts texts) {
+        return switch (transfer) {
+            case ChatTransfer.Waiting waiting -> ChatFormat.fill(texts.getTransferWaitingText(), waiting.place());
+            case ChatTransfer.Moving moving -> moving.timeLeft() == null
+                    ? ChatFormat.fill(texts.getTransferMovingWithoutTimeText(), ChatFormat.size(texts, moving.done()),
+                    ChatFormat.size(texts, moving.total()), ChatFormat.speed(texts, moving.bytesPerSecond()))
+                    : ChatFormat.fill(texts.getTransferMovingText(), ChatFormat.size(texts, moving.done()),
+                    ChatFormat.size(texts, moving.total()), ChatFormat.speed(texts, moving.bytesPerSecond()),
+                    ChatFormat.duration(texts, moving.timeLeft()));
+            case ChatTransfer.WaitingForConnection waiting -> ChatFormat.fill(
+                    texts.getTransferWaitingForConnectionText(), ChatFormat.time(texts, waiting.nextTry()));
+            case null, default -> null;
+        };
+    }
+
+    /** The texts the line of a transfer under way is made of, which a card that shows it follows. */
+    static ObservableValue<?>[] lineTexts(ChatTexts texts) {
+        List<ObservableValue<?>> lineTexts = new ArrayList<>(List.of(texts.transferWaitingTextProperty(),
+                texts.transferMovingTextProperty(), texts.transferMovingWithoutTimeTextProperty(),
+                texts.transferWaitingForConnectionTextProperty()));
+        lineTexts.addAll(List.of(ChatFormat.formatTexts(texts)));
+        return lineTexts.toArray(ObservableValue<?>[]::new);
     }
 
     /** How much of the whole is done, 0 to 1; 0 for a whole of nothing. */

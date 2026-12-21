@@ -4,9 +4,11 @@ import javafx.beans.InvalidationListener;
 import javafx.beans.WeakInvalidationListener;
 import javafx.beans.binding.BooleanBinding;
 import javafx.beans.property.BooleanProperty;
+import javafx.beans.property.IntegerProperty;
 import javafx.beans.property.ObjectProperty;
 import javafx.beans.property.ReadOnlyObjectProperty;
 import javafx.beans.property.SimpleBooleanProperty;
+import javafx.beans.property.SimpleIntegerProperty;
 import javafx.beans.property.SimpleObjectProperty;
 import javafx.beans.value.ObservableValue;
 import javafx.collections.FXCollections;
@@ -26,8 +28,10 @@ import org.karthu.fx.dialog.CustomDialog;
 
 import java.nio.file.Path;
 import java.time.Duration;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Objects;
+import java.util.Set;
 import java.util.concurrent.CompletionStage;
 import java.util.function.BiConsumer;
 import java.util.function.BiFunction;
@@ -268,6 +272,13 @@ import java.util.function.Function;
  * the icon's corner once the file is done (sent from this device, or saved), failed, or cancelled. A group's card
  * takes the keyboard focus in the list like a message's card.
  *
+ * <p>A group of more files than the view's {@linkplain #groupTileLimitProperty() tile limit}, 6 by default, stays a
+ * compact entry: its card shows its summary, the header, for the reader's group while one of its uploads waits or moves
+ * the line of the current file, <i>Now: Plan.pdf (4.2 MB of 18 MB, 2.5 MB/s, 6 s left)</i>, with its transfer's state
+ * as an upload's card states it, and the link <i>Show all 22 files</i>, but no tiles. The link unfolds the tiles in a
+ * scroll area of at most three rows of tiles, and <i>Show fewer</i> folds them again. The view remembers which groups
+ * the reader unfolded while it shows the room, also as the list reuses its rows, and forgets it with another room.
+ *
  * <p><b>Saving.</b> Once the host has set {@link #onSaveProperty() onSave}, the file of every message offers
  * <i>Save</i> while nothing moves, the reader's own files too. How it saves is the room's
  * {@linkplain ChatRoom#saveModeProperty() save mode}: {@link ChatSaveMode#ASK} asks with the platform's save dialog,
@@ -443,7 +454,9 @@ import java.util.function.Function;
  *       {@code chat-file-group-icon} and {@code chat-file-group-lines} with the line {@code chat-file-group-title-line}
  *       of the label {@code chat-file-group-title} and the label {@code chat-file-group-counter} and under it the
  *       progress bar {@code chat-file-group-progress}, and below the header the tiles {@code chat-file-group-tiles}, a
- *       flow pane;</li>
+ *       flow pane; above the tile limit, below the header, the label of the current file
+ *       {@code chat-file-group-current}, the tiles once unfolded in the scroll pane {@code chat-file-group-scroll},
+ *       and the hyperlink {@code chat-file-group-toggle} that unfolds and folds them;</li>
  *   <li>{@code chat-file-tile} a file's tile in a group's card, {@code :done}, {@code :failed} or {@code :cancelled} by
  *       its file's state, holding {@code chat-file-tile-icon-box} with the icon {@code chat-file-tile-icon} and the
  *       mark {@code chat-file-tile-mark} on its corner, the label {@code chat-file-tile-name} and the progress bar
@@ -507,6 +520,8 @@ public class ChatView extends StackPane {
     private static final List<String> CODE_LANGUAGES =
             List.of("Java", "Pascal", "JSON", "YAML", "SQL", "XML", "HTML", "Bash", "PowerShell", "Markdown");
 
+    /** Up to how many files a group shows a tile per file unless the host sets another number. */
+    private static final int GROUP_TILE_LIMIT = 6;
     /** How long <i>Show</i> keeps a secret revealed unless the host sets another time. */
     private static final Duration SECRET_SHOW_TIME = Duration.ofSeconds(10);
     /** After how long a copied secret leaves the clipboard unless the host sets another time. */
@@ -534,6 +549,8 @@ public class ChatView extends StackPane {
     private final ObjectProperty<Consumer<ChatFile>> onOpenFile = new SimpleObjectProperty<>(this, "onOpenFile");
     private final ObjectProperty<Consumer<ChatFile>> onShowInFolder =
             new SimpleObjectProperty<>(this, "onShowInFolder");
+    private final IntegerProperty groupTileLimit =
+            new SimpleIntegerProperty(this, "groupTileLimit", GROUP_TILE_LIMIT);
     private final ObservableList<String> codeLanguages = FXCollections.observableArrayList(CODE_LANGUAGES);
     // How long Show keeps a secret revealed and after how long a copied secret leaves the clipboard: set refuses a time
     // that is not above zero. Line comments, as the properties' documentation is their methods'.
@@ -572,6 +589,8 @@ public class ChatView extends StackPane {
     private final RoomNotice roomNotice = new RoomNotice(this);
     /** The secrets of the open room the reader revealed. */
     private final SecretReveals secretReveals = new SecretReveals(this);
+    /** The ids of the groups of files whose tiles the reader unfolded in the open room. */
+    private final Set<String> unfoldedGroups = new HashSet<>();
     /** Puts a secret on the clipboard and clears it again. */
     private final SecretClipboard secretClipboard = new SecretClipboard(this);
     /** The clock the view's timers run on: the reveal of a secret, and the clearing of the clipboard. */
@@ -1075,6 +1094,56 @@ public class ChatView extends StackPane {
         return fileSending;
     }
 
+    // --- Groups of files ---------------------------------------------------------------------------------------------
+
+    /**
+     * Up to how many files a group of files dropped together shows a tile per file, 6 unless the host sets another
+     * number: a larger group shows its summary, the header and the link <i>Show all N files</i>, which unfolds its
+     * tiles. It goes by the number of files of the {@linkplain ChatFileGroup#count() group}, not by the files present,
+     * so a member sees the summary of a drop of 22 from its first file on. A number below 0 counts as 0, which shows
+     * every group as its summary. A change shows at once.
+     *
+     * @return the property of the tile limit
+     * @since 1.1.0-RC3
+     */
+    public final IntegerProperty groupTileLimitProperty() {
+        return groupTileLimit;
+    }
+
+    /**
+     * Returns up to how many files a group of files shows a tile per file.
+     *
+     * @return the tile limit, as set
+     * @since 1.1.0-RC3
+     */
+    public final int getGroupTileLimit() {
+        return groupTileLimit.get();
+    }
+
+    /**
+     * Sets up to how many files a group of files shows a tile per file.
+     *
+     * @param limit the tile limit; below 0 it counts as 0
+     * @since 1.1.0-RC3
+     */
+    public final void setGroupTileLimit(int limit) {
+        groupTileLimit.set(limit);
+    }
+
+    /** Whether the reader unfolded the tiles of the group of an id in the open room. */
+    boolean isUnfolded(String group) {
+        return unfoldedGroups.contains(group);
+    }
+
+    /** Unfolds or folds the tiles of the group of an id, which the view remembers while it shows the open room. */
+    void setUnfolded(String group, boolean unfolded) {
+        if (unfolded) {
+            unfoldedGroups.add(group);
+        } else {
+            unfoldedGroups.remove(group);
+        }
+    }
+
     // --- Saving files ------------------------------------------------------------------------------------------------
 
     /**
@@ -1540,6 +1609,7 @@ public class ChatView extends StackPane {
     /** Shows the model's open room, or the text that asks for one. */
     private void showOpenRoom() {
         ChatRoom room = model.getOpenRoom();
+        unfoldedGroups.clear();
         roomPane.setVisible(room != null);
         noRoom.setVisible(room == null);
         header.show(room);

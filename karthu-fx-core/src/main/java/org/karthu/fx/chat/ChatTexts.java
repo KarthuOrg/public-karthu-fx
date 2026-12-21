@@ -206,6 +206,12 @@ public final class ChatTexts {
             new SimpleStringProperty(this, "fileGroupText", "{0} files");
     private final StringProperty fileGroupCounterText =
             new SimpleStringProperty(this, "fileGroupCounterText", "{0}/{1}");
+    private final StringProperty fileGroupCurrentFileText =
+            new SimpleStringProperty(this, "fileGroupCurrentFileText", "Now: {0} ({1})");
+    private final StringProperty fileGroupShowAllText =
+            new SimpleStringProperty(this, "fileGroupShowAllText", "Show all {0} files");
+    private final StringProperty fileGroupShowFewerText =
+            new SimpleStringProperty(this, "fileGroupShowFewerText", "Show fewer");
     // Saving files and the chat settings
     private final StringProperty saveFileText =
             new SimpleStringProperty(this, "saveFileText", "Save");
@@ -3813,6 +3819,100 @@ public final class ChatTexts {
      */
     public void setFileGroupCounterText(String text) {
         fileGroupCounterText.set(text);
+    }
+
+    /**
+     * The line of the current file of a group of files the reader sends from this device, shown while the group shows
+     * its summary and one of its uploads waits or moves, <i>Now: {0} ({1})</i> by default: {@code {0}} the file's name
+     * and {@code {1}} its transfer's state as an upload's card states it.
+     *
+     * @return the property of the text
+     * @since 1.1.0-RC3
+     */
+    public StringProperty fileGroupCurrentFileTextProperty() {
+        return fileGroupCurrentFileText;
+    }
+
+    /**
+     * Returns the line of the current file of a group of files the reader sends.
+     *
+     * @return the text, {@code {0}} the file's name and {@code {1}} its transfer's state as an upload's card states it
+     * @since 1.1.0-RC3
+     */
+    public String getFileGroupCurrentFileText() {
+        return fileGroupCurrentFileText.get();
+    }
+
+    /**
+     * Sets the line of the current file of a group of files the reader sends.
+     *
+     * @param text the text, {@code {0}} the file's name and {@code {1}} its transfer's state as an upload's card states
+     *     it
+     * @since 1.1.0-RC3
+     */
+    public void setFileGroupCurrentFileText(String text) {
+        fileGroupCurrentFileText.set(text);
+    }
+
+    /**
+     * The link that unfolds the tiles of a group of more files than the chat view's tile limit, <i>Show all {0}
+     * files</i> by default: {@code {0}} the number of files dropped together.
+     *
+     * @return the property of the text
+     * @since 1.1.0-RC3
+     */
+    public StringProperty fileGroupShowAllTextProperty() {
+        return fileGroupShowAllText;
+    }
+
+    /**
+     * Returns the link that unfolds the tiles of a group of files.
+     *
+     * @return the text, {@code {0}} the number of files dropped together
+     * @since 1.1.0-RC3
+     */
+    public String getFileGroupShowAllText() {
+        return fileGroupShowAllText.get();
+    }
+
+    /**
+     * Sets the link that unfolds the tiles of a group of files.
+     *
+     * @param text the text, {@code {0}} the number of files dropped together
+     * @since 1.1.0-RC3
+     */
+    public void setFileGroupShowAllText(String text) {
+        fileGroupShowAllText.set(text);
+    }
+
+    /**
+     * The link that folds the unfolded tiles of a group of files again, <i>Show fewer</i> by default.
+     *
+     * @return the property of the text
+     * @since 1.1.0-RC3
+     */
+    public StringProperty fileGroupShowFewerTextProperty() {
+        return fileGroupShowFewerText;
+    }
+
+    /**
+     * Returns the link that folds the tiles of a group of files.
+     *
+     * @return the text
+     * @since 1.1.0-RC3
+     */
+    public String getFileGroupShowFewerText() {
+        return fileGroupShowFewerText.get();
+    }
+
+    /**
+     * Sets the link that folds the tiles of a group of files.
+     *
+     * @param text the text
+     * @since 1.1.0-RC3
+     */
+    public void setFileGroupShowFewerText(String text) {
+        fileGroupShowFewerText.set(text);
     }
 
     // --- Saving files ------------------------------------------------------------------------------------------------

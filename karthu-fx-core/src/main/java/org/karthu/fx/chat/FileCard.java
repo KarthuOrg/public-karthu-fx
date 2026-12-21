@@ -195,24 +195,17 @@ final class FileCard extends HBox {
         boolean canOpen = false;
         switch (transfer) {
             case ChatTransfer.Waiting waiting -> {
-                line = ChatFormat.fill(texts.getTransferWaitingText(), waiting.place());
+                line = TransferStates.line(waiting, texts);
                 canCancel = true;
             }
             case ChatTransfer.Moving moving -> {
                 progress = TransferStates.moved(moving);
-                line = moving.timeLeft() == null
-                        ? ChatFormat.fill(texts.getTransferMovingWithoutTimeText(),
-                        ChatFormat.size(texts, moving.done()), ChatFormat.size(texts, moving.total()),
-                        ChatFormat.speed(texts, moving.bytesPerSecond()))
-                        : ChatFormat.fill(texts.getTransferMovingText(), ChatFormat.size(texts, moving.done()),
-                        ChatFormat.size(texts, moving.total()), ChatFormat.speed(texts, moving.bytesPerSecond()),
-                        ChatFormat.duration(texts, moving.timeLeft()));
+                line = TransferStates.line(moving, texts);
                 canCancel = true;
             }
             case ChatTransfer.WaitingForConnection waiting -> {
                 progress = TransferStates.moved(waiting);
-                line = ChatFormat.fill(texts.getTransferWaitingForConnectionText(),
-                        ChatFormat.time(texts, waiting.nextTry()));
+                line = TransferStates.line(waiting, texts);
                 why = waiting.reason();
                 canCancel = true;
             }
