@@ -128,9 +128,9 @@ final class FileTile extends VBox {
         double progress = TransferStates.moved(transfer);
         bar.setVisible(progress >= 0);
         bar.setProgress(Math.max(0, progress));
-        boolean failed = transfer instanceof ChatTransfer.Failed;
-        boolean cancelled = upload && transfer instanceof ChatTransfer.Cancelled;
-        boolean done = transfer instanceof ChatTransfer.Done
+        boolean failed = TransferStates.failed(transfer);
+        boolean cancelled = upload && TransferStates.cancelled(transfer);
+        boolean done = TransferStates.done(transfer)
                 || !TransferStates.underWay(transfer) && !failed && !cancelled
                 && (sent || file.getSavedTo() != null);
         pseudoClassStateChanged(ConversationSearch.SEARCH_CURRENT,

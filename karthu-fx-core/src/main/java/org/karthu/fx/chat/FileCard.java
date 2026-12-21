@@ -198,7 +198,7 @@ final class FileCard extends HBox {
         info.setTooltip(ChatFx.isBlank(why) ? null : reason);
         pseudoClassStateChanged(WAITING, transfer instanceof ChatTransfer.WaitingForConnection);
         pseudoClassStateChanged(NOT_SENT, upload && TransferStates.notSent(transfer));
-        pseudoClassStateChanged(NOT_SAVED, !upload && transfer instanceof ChatTransfer.Failed);
+        pseudoClassStateChanged(NOT_SAVED, !upload && TransferStates.failed(transfer));
         bar.setVisible(progress >= 0);
         bar.setProgress(Math.max(0, progress));
         List<FileOffer> offered = FileOffer.offered(view, file, upload);

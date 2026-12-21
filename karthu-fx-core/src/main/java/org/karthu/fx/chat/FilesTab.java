@@ -222,7 +222,7 @@ final class FilesTab extends VBox {
         if (TransferStates.underWay(transfer)) {
             return 2;
         }
-        if (transfer instanceof ChatTransfer.Failed) {
+        if (TransferStates.failed(transfer)) {
             return 1;
         }
         return file.getSavedTo() == null ? 0 : 3;

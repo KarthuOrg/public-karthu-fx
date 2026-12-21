@@ -74,12 +74,11 @@ enum FileOffer {
     private static List<FileOffer> offered(ChatView view, ChatFile file, boolean upload, boolean retryCancelled) {
         ChatTransfer transfer = file.getTransfer();
         boolean underWay = TransferStates.underWay(transfer);
-        boolean failed = transfer instanceof ChatTransfer.Failed;
-        boolean saved = file.getSavedTo() != null || transfer instanceof ChatTransfer.Done;
-        boolean canOpen = !upload && !underWay && !failed && saved;
+        boolean failed = TransferStates.failed(transfer);
+        boolean canOpen = !upload && !underWay && !failed && TransferStates.saved(file);
         List<FileOffer> offers = new ArrayList<>();
         add(offers, CANCEL, underWay, view);
-        add(offers, RETRY, failed || retryCancelled && upload && transfer instanceof ChatTransfer.Cancelled, view);
+        add(offers, RETRY, failed || retryCancelled && upload && TransferStates.cancelled(transfer), view);
         add(offers, OPEN, canOpen, view);
         add(offers, SHOW_IN_FOLDER, canOpen, view);
         add(offers, SAVE, !upload && !underWay, view);
