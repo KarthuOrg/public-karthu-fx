@@ -41,6 +41,9 @@ import java.util.function.Consumer;
  * alike, and a right click on one of its tiles with what the tile offers for its file ({@link FileTile#entries()}). An
  * upload's card, which is no message, has no menu, nor has a group's card or tile that offers nothing.
  *
+ * <p><i>Delete all</i> on a group of files asks once for the reader's messages of the group, <i>Delete these 3 files
+ * for everyone?</i>, also with Shift held ({@link #askDeleteAll(List)}).
+ *
  * <p>The confirmation is a {@link CustomDialog} with <i>Delete</i> and <i>Cancel</i>, <i>Cancel</i> the default, which
  * the view opens with {@link CustomDialog#show()}, so nothing waits for the answer, and only while the view lies in a
  * shown window. Elsewhere, as in the tests, it is built and asked without showing, and answered through its buttons.
@@ -231,11 +234,33 @@ final class MessageActions {
             return;
         }
         ChatTexts texts = view.texts();
+        ask(texts.getDeleteMessageTitleText(), texts.getDeleteMessageQuestionText(), List.of(message));
+    }
+
+    /**
+     * Asks the reader once whether to delete several messages for everyone, as <i>Delete all</i> on a group of files
+     * does, and hands each to the view's delete handler of the moment once they confirm; the messages the reader may
+     * not delete are left out. For one message it asks as {@link #askDelete(ChatMessage)} does, for none nothing.
+     */
+    void askDeleteAll(List<ChatMessage> messages) {
+        List<ChatMessage> deletable = messages.stream().filter(view::canDelete).toList();
+        if (deletable.size() == 1) {
+            askDelete(deletable.getFirst());
+        } else if (!deletable.isEmpty()) {
+            ChatTexts texts = view.texts();
+            ask(texts.getFileGroupDeleteAllTitleText(),
+                    ChatFormat.fill(texts.getFileGroupDeleteAllQuestionText(), deletable.size()), deletable);
+        }
+    }
+
+    /** Asks the confirmation with <i>Delete</i> and <i>Cancel</i>, which deletes the messages on <i>Delete</i>. */
+    private void ask(String title, String question, List<ChatMessage> messages) {
+        ChatTexts texts = view.texts();
         Window window = ChatFx.showingWindow(view);
         CustomDialog dialog = new CustomDialog.Builder(DialogType.CONFIRMATION)
                 .owner(window)
-                .title(texts.getDeleteMessageTitleText())
-                .headerText(texts.getDeleteMessageQuestionText())
+                .title(title)
+                .headerText(question)
                 .yesButtonText(texts.getDeleteMessageText())
                 .noButtonText(texts.getKeepMessageText())
                 .defaultButton(DefaultButton.CANCEL)
@@ -243,7 +268,7 @@ final class MessageActions {
         Stage stage = dialog.getStage();
         // A button's action reaches the dialog's window after the button has set the answer: Enter, Escape and the
         // buttons. The window's close button answers nothing, and the window's hiding ends the question.
-        stage.addEventHandler(ActionEvent.ACTION, event -> answered(dialog, message));
+        stage.addEventHandler(ActionEvent.ACTION, event -> answered(dialog, messages));
         stage.addEventHandler(WindowEvent.WINDOW_HIDDEN, event -> forget(dialog));
         confirmation = dialog;
         if (window != null) {
@@ -251,11 +276,11 @@ final class MessageActions {
         }
     }
 
-    /** The reader answered the confirmation: the message is deleted if they chose <i>Delete</i>. */
-    private void answered(CustomDialog dialog, ChatMessage message) {
+    /** The reader answered the confirmation: the messages are deleted if they chose <i>Delete</i>. */
+    private void answered(CustomDialog dialog, List<ChatMessage> messages) {
         forget(dialog);
         if (dialog.getResult() == DialogResult.YES) {
-            delete(message);
+            messages.forEach(this::delete);
         }
     }
 

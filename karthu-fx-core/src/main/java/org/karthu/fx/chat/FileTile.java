@@ -7,6 +7,7 @@ import javafx.scene.control.Label;
 import javafx.scene.control.MenuItem;
 import javafx.scene.control.OverrunStyle;
 import javafx.scene.control.ProgressBar;
+import javafx.scene.control.SeparatorMenuItem;
 import javafx.scene.control.Tooltip;
 import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.HBox;
@@ -15,6 +16,7 @@ import javafx.scene.layout.VBox;
 import org.kordamp.ikonli.bootstrapicons.BootstrapIcons;
 import org.kordamp.ikonli.javafx.FontIcon;
 
+import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
@@ -31,10 +33,11 @@ import java.util.Map;
  *
  * <p>The tile offers what a file's card offers for its file ({@link FileOffer}): the first of the actions as an icon
  * button on its top right corner while the pointer is on the tile ({@code chat-file-tile-actions}), all of them in the
- * list's context menu at the tile ({@link #entries()}). Its buttons stay out of the tab order: the tab <i>Files</i>
- * holds every file for the keyboard.
+ * list's context menu at the tile ({@link #entries()}), where the reader's own sent file also offers <i>Delete</i>,
+ * which asks as a message's does. Its buttons stay out of the tab order: the tab <i>Files</i> holds every file for the
+ * keyboard.
  *
- * <p>A tile is reused for another file as the card shows another group: {@link #show(ChatFile, boolean, boolean)}
+ * <p>A tile is reused for another file as the card shows another group: {@link #show(ChatFile, ChatMessage, boolean)}
  * takes the new one.
  */
 final class FileTile extends VBox {
@@ -61,6 +64,8 @@ final class FileTile extends VBox {
     private final Map<FileOffer, Button> buttons = new EnumMap<>(FileOffer.class);
     private ChatFile file;
     private boolean upload;
+    /** The message of the file, null for an upload. */
+    private ChatMessage message;
     /** Whether the pointer is on the tile, which shows the first action as a button. */
     private boolean pointerOn;
 
@@ -106,13 +111,15 @@ final class FileTile extends VBox {
     /**
      * Shows a file's tile.
      *
-     * @param file   the file
-     * @param upload whether the file is an upload, whose cancelled transfer leaves it not sent
-     * @param sent   whether the file is a message of a group of the reader's
+     * @param file    the file
+     * @param message the message of the file, null for an upload, whose cancelled transfer leaves it not sent
+     * @param own     whether the group is the reader's
      */
-    void show(ChatFile file, boolean upload, boolean sent) {
+    void show(ChatFile file, ChatMessage message, boolean own) {
         this.file = file;
-        this.upload = upload;
+        this.message = message;
+        this.upload = message == null;
+        boolean sent = own && message != null;
         icon.setIconCode(FileCard.icon(file));
         name.setText(shortName(file.getName()));
         tooltip.setText(file.getName());
@@ -143,13 +150,25 @@ final class FileTile extends VBox {
 
     /**
      * The entries of the list's context menu at the tile: one per action the tile offers for its file now, in the
-     * order of a file's card, with the texts of the moment; none for none.
+     * order of a file's card, and <i>Delete</i> while the reader may delete the file's message, set apart by a
+     * separator, which asks as a message's <i>Delete</i> does; with the texts of the moment, none for none.
      */
     List<MenuItem> entries() {
         if (file == null) {
             return List.of();
         }
-        return FileOffer.offered(view, file, upload).stream().map(offer -> offer.entry(view, file)).toList();
+        List<MenuItem> entries = new ArrayList<>(FileOffer.offered(view, file, upload).stream()
+                .map(offer -> offer.entry(view, file)).toList());
+        if (view.canDelete(message)) {
+            ChatMessage shown = message;
+            MenuItem delete = new MenuItem(view.texts().getDeleteMessageText());
+            delete.setOnAction(event -> view.actions().askDelete(shown));
+            if (!entries.isEmpty()) {
+                entries.add(new SeparatorMenuItem());
+            }
+            entries.add(delete);
+        }
+        return entries;
     }
 
     /** Lays out the column, and the action's button on the tile's top right corner. */

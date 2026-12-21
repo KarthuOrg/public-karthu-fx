@@ -533,7 +533,7 @@ class ChatViewDeletingTest {
      * The scene of the confirmation the view asks, styled and laid out as it would be when shown, which gives its
      * buttons their skins. The view shows it only in a shown window, so a test answers it here without a window.
      */
-    private static Scene confirmation(ChatView view) {
+    static Scene confirmation(ChatView view) {
         CustomDialog dialog = view.confirmation();
         assertNotNull(dialog, "the view asks no confirmation");
         Scene scene = dialog.getStage().getScene();
@@ -545,13 +545,13 @@ class ChatViewDeletingTest {
     }
 
     /** The texts of a dialog's buttons, from left to right. */
-    private static List<String> buttonTexts(Scene dialog) {
+    static List<String> buttonTexts(Scene dialog) {
         return dialog.getRoot().lookupAll(".custom-dialog-button").stream()
                 .map(node -> ((Button) node).getText())
                 .toList();
     }
 
-    private static Button button(Scene dialog, String text) {
+    static Button button(Scene dialog, String text) {
         return dialog.getRoot().lookupAll(".custom-dialog-button").stream()
                 .map(Button.class::cast)
                 .filter(button -> text.equals(button.getText()))
@@ -607,7 +607,7 @@ class ChatViewDeletingTest {
     }
 
     /** A press and release of a mouse button with Shift held on the middle of a node, as before a right click. */
-    private static void shiftPressed(Node node, MouseButton button) {
+    static void shiftPressed(Node node, MouseButton button) {
         Bounds bounds = sceneBounds(node);
         double x = bounds.getCenterX();
         double y = bounds.getCenterY();

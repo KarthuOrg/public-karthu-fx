@@ -57,6 +57,11 @@ someone who uses the library. The sections follow [Keep a Changelog](https://kee
   message's and holds *Show all files*, *Save all...*, *Cancel all* and *Retry the files not
   sent*. It asks for a folder once, or goes straight into the room's folder when the room saves
   into its folder, and calls `onSave` once per file under a free name (*Photo (2).jpg*).
+- `ChatView`: the sender takes back a drop with *Delete all* in the card's context menu, which
+  asks once, *Delete these 3 files for everyone?*, and calls `onDelete` per message, or one file
+  with *Delete* in its tile's menu, which asks as a message's *Delete* does. A deleted file leaves
+  the tiles and the header's count, and a drop whose files are all deleted shows the placeholder
+  of a deleted message.
 - `ChatView`: the line *New messages* above a room's unread messages, counted as the host counts
   them, the reader's own and deleted messages left out and the files of one drop as one message, so
   that the line stands above the drop's entry when it is the oldest of them; it stays above a

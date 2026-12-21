@@ -224,6 +224,12 @@ public final class ChatTexts {
             new SimpleStringProperty(this, "fileGroupSaveAllTitleText", "Save {0} files");
     private final StringProperty fileGroupShowAllFilesText =
             new SimpleStringProperty(this, "fileGroupShowAllFilesText", "Show all files");
+    private final StringProperty fileGroupDeleteAllText =
+            new SimpleStringProperty(this, "fileGroupDeleteAllText", "Delete all");
+    private final StringProperty fileGroupDeleteAllTitleText =
+            new SimpleStringProperty(this, "fileGroupDeleteAllTitleText", "Delete files");
+    private final StringProperty fileGroupDeleteAllQuestionText =
+            new SimpleStringProperty(this, "fileGroupDeleteAllQuestionText", "Delete these {0} files for everyone?");
     // Saving files and the chat settings
     private final StringProperty saveFileText =
             new SimpleStringProperty(this, "saveFileText", "Save");
@@ -4112,6 +4118,100 @@ public final class ChatTexts {
      */
     public void setFileGroupShowAllFilesText(String text) {
         fileGroupShowAllFilesText.set(text);
+    }
+
+    /**
+     * The entry of the context menu of a group of files that deletes the reader's messages of it for everyone, after a
+     * confirmation, <i>Delete all</i> by default.
+     *
+     * @return the property of the text
+     * @since 1.1.0-RC3
+     */
+    public StringProperty fileGroupDeleteAllTextProperty() {
+        return fileGroupDeleteAllText;
+    }
+
+    /**
+     * Returns the menu entry that deletes the reader's messages of a group of files.
+     *
+     * @return the text
+     * @since 1.1.0-RC3
+     */
+    public String getFileGroupDeleteAllText() {
+        return fileGroupDeleteAllText.get();
+    }
+
+    /**
+     * Sets the menu entry that deletes the reader's messages of a group of files.
+     *
+     * @param text the text
+     * @since 1.1.0-RC3
+     */
+    public void setFileGroupDeleteAllText(String text) {
+        fileGroupDeleteAllText.set(text);
+    }
+
+    /**
+     * The title of the confirmation of <i>Delete all</i> on a group of files, <i>Delete files</i> by default.
+     *
+     * @return the property of the text
+     * @since 1.1.0-RC3
+     */
+    public StringProperty fileGroupDeleteAllTitleTextProperty() {
+        return fileGroupDeleteAllTitleText;
+    }
+
+    /**
+     * Returns the title of the confirmation of <i>Delete all</i>.
+     *
+     * @return the text
+     * @since 1.1.0-RC3
+     */
+    public String getFileGroupDeleteAllTitleText() {
+        return fileGroupDeleteAllTitleText.get();
+    }
+
+    /**
+     * Sets the title of the confirmation of <i>Delete all</i>.
+     *
+     * @param text the text
+     * @since 1.1.0-RC3
+     */
+    public void setFileGroupDeleteAllTitleText(String text) {
+        fileGroupDeleteAllTitleText.set(text);
+    }
+
+    /**
+     * The question of the confirmation of <i>Delete all</i> on a group of files, <i>Delete these {0} files for
+     * everyone?</i> by default: {@code {0}} the number of the reader's messages of the group it deletes, two or more;
+     * for one message the confirmation asks the question of deleting a message,
+     * {@link #deleteMessageQuestionTextProperty()}.
+     *
+     * @return the property of the text
+     * @since 1.1.0-RC3
+     */
+    public StringProperty fileGroupDeleteAllQuestionTextProperty() {
+        return fileGroupDeleteAllQuestionText;
+    }
+
+    /**
+     * Returns the question of the confirmation of <i>Delete all</i>.
+     *
+     * @return the text, {@code {0}} the number of files it deletes
+     * @since 1.1.0-RC3
+     */
+    public String getFileGroupDeleteAllQuestionText() {
+        return fileGroupDeleteAllQuestionText.get();
+    }
+
+    /**
+     * Sets the question of the confirmation of <i>Delete all</i>.
+     *
+     * @param text the text, {@code {0}} the number of files it deletes
+     * @since 1.1.0-RC3
+     */
+    public void setFileGroupDeleteAllQuestionText(String text) {
+        fileGroupDeleteAllQuestionText.set(text);
     }
 
     // --- Saving files ------------------------------------------------------------------------------------------------

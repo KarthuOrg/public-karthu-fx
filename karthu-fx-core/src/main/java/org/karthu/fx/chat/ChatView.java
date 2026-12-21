@@ -290,12 +290,18 @@ import java.util.function.Function;
  * a room that saves into its folder, the names the same <i>Save all...</i> gave before it taken too
  * (<i>Photo (2).jpg</i>). The list's context menu at a group's card, from a right click or from the menu key and
  * Shift+F10 at the card with the keyboard focus, holds <i>Show all files</i> for a folded summary, then <i>Save
- * all...</i>, <i>Cancel all</i> and <i>Retry the files not sent</i> as the header shows them. A tile offers what a file's card offers for its file:
- * <i>Cancel</i>, <i>Try again</i>, <i>Open</i>, <i>Show in folder</i>, <i>Save</i> and the close button, each while it
- * applies and the view has its handler; the first of them as a button on the tile's corner while the pointer is on the
- * tile, all of them in the list's context menu at the tile. A file not sent stays in the group in red until the host
- * takes it out of the room's uploads. The buttons of the card and its tiles stay out of the tab order: the tab
- * <i>Files</i> holds every file for the keyboard.
+ * all...</i>, <i>Cancel all</i> and <i>Retry the files not sent</i> as the header shows them, and, while the reader may
+ * delete a message of the group, <i>Delete all</i>: it asks once in the chat's confirmation, <i>Delete these 3 files
+ * for everyone?</i>, also with Shift held, and on <i>Delete</i> hands each of the reader's messages of the group that is
+ * not deleted to {@code onDelete}. A tile offers what a file's card offers for its file: <i>Cancel</i>, <i>Try
+ * again</i>, <i>Open</i>, <i>Show in folder</i>, <i>Save</i> and the close button, each while it applies and the view
+ * has its handler; the first of them as a button on the tile's corner while the pointer is on the tile, all of them in
+ * the list's context menu at the tile, where the reader's own sent file also offers <i>Delete</i>, which asks and
+ * deletes as a message's does. A file not sent stays in the group in red until the host takes it out of the room's
+ * uploads. The buttons of the card and its tiles stay out of the tab order: the tab <i>Files</i> holds every file for
+ * the keyboard. A deleted member stays in the group's place but shows no tile and counts for nothing in the header; a
+ * group whose members are all deleted, no upload left, shows the placeholder of a deleted message, with the time of the
+ * last deletion.
  *
  * <p>A group of more files than the view's {@linkplain #groupTileLimitProperty() tile limit}, 6 by default, stays a
  * compact entry: its card shows its summary, the header, for the reader's group while one of its uploads waits or moves
@@ -474,8 +480,9 @@ import java.util.function.Function;
  *       label {@code chat-arriving-text}, the progress bar {@code chat-arriving-bar} and the label
  *       {@code chat-arriving-info};</li>
  *   <li>{@code chat-file-group} a group's card of files dropped together in its row of the list where the group's
- *       earliest file stands, a {@code chat-card}, {@code :own} while its sender is the reader, holding in its bubble
- *       {@code chat-file-group-content} with the header {@code chat-file-group-header}, of the icon
+ *       earliest file stands, a {@code chat-card}, {@code :own} while its sender is the reader, holding in its bubble,
+ *       or in its place the placeholder {@code chat-placeholder} in a bubble that is {@code :placeholder} once every
+ *       member is deleted, {@code chat-file-group-content} with the header {@code chat-file-group-header}, of the icon
  *       {@code chat-file-group-icon}, {@code chat-file-group-lines} with the line {@code chat-file-group-title-line}
  *       of the label {@code chat-file-group-title} and the label {@code chat-file-group-counter}, under it the
  *       progress bar {@code chat-file-group-progress} and the label of the files not sent
@@ -1559,8 +1566,9 @@ public class ChatView extends StackPane {
 
     /**
      * The handler of a deletion the reader confirmed, or chose by Shift and a click on the trash, given the host's
-     * message. Null, the default, leaves deleting off: the cards show no trash and their context menus no
-     * <i>Delete</i>. The view deletes nothing by itself; the host deletes the message in its backend and then sets its
+     * message; <i>Delete all</i> on a group of files hands it each of the reader's messages of the group, one after
+     * the other, once the reader confirmed. Null, the default, leaves deleting off: the cards show no trash and their
+     * context menus no <i>Delete</i> and no <i>Delete all</i>. The view deletes nothing by itself; the host deletes the message in its backend and then sets its
      * {@linkplain ChatMessage#deletedAtProperty() deletion time}, which turns the card into its placeholder.
      *
      * @return the property of the delete handler
