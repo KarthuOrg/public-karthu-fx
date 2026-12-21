@@ -31,7 +31,8 @@ someone who uses the library. The sections follow [Keep a Changelog](https://kee
   code, older messages as the reader scrolls up, and deleting and copying a message.
 - `ChatView`: files sent and saved with their progress, and a tab of the room's files. A file the
   reader sends stands among the messages at the time they dropped it, and what others write
-  meanwhile goes below it.
+  meanwhile goes below it; once sent, it keeps that place while the view shows the room, when the
+  application gives its message the upload's `ChatFile`.
 - `ChatView`: files another device uploads, each as a card with its progress on the sender's side,
   among the messages at the time the upload was announced (`ChatRoom.arrivingFiles`,
   `ChatArrivingFile`).

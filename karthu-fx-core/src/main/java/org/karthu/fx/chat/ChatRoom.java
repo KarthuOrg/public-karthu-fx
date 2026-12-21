@@ -181,7 +181,9 @@ public class ChatRoom {
      * {@linkplain ChatFile#transferProperty() transfer}. The host puts a file in when the reader sends it through the
      * view's {@link ChatView#onSendFilesProperty() onSendFiles}, takes it out once its message arrives in
      * {@link #getMessages()}, and when the reader closes the card of a file that was not sent
-     * ({@link ChatView#onDismissProperty() onDismiss}). A change of the list shows at once.
+     * ({@link ChatView#onDismissProperty() onDismiss}). A change of the list shows at once. The host gives the message
+     * of a sent file the upload's {@link ChatFile} object, not a copy: the view then shows the message where the upload
+     * stood while it shows the room.
      *
      * @return the live list of the files the reader sends
      * @since 1.1.0-RC3

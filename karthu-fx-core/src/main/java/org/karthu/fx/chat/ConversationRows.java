@@ -11,7 +11,9 @@ import javafx.collections.WeakListChangeListener;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.IdentityHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.function.BiConsumer;
 import java.util.function.Function;
 
@@ -27,9 +29,16 @@ import java.util.function.Function;
  * <p>A line, an arriving file and an upload stand after the messages sent at or before their time and before the first
  * message sent after it, in the messages' order: a line by its time, an arriving file by the time its upload was
  * announced, an upload by the time the reader dropped it, its file's {@linkplain ChatFile#getSharedAt() time shared}.
- * Rows of the same time stand lines first, then arriving files, then uploads, each in its list's order. While the room
- * has older messages, a line older than the oldest loaded message waits, since older messages would come between; a
- * file is no part of the room's history and never waits, so one older than the oldest loaded message stands first.
+ * Rows of the same time stand lines first, then arriving files, then uploads, each in its list's order; the uploads in
+ * the order the rows first showed them, which is the list's while the host adds them at its end. While the room has
+ * older messages, a line older than the oldest loaded message waits, since older messages would come between; a file
+ * is no part of the room's history and never waits, so one older than the oldest loaded message stands first.
+ *
+ * <p>The rows remember the place of every upload they showed, its {@link Place}, for as long as they follow the room. A
+ * message that carries the same {@link ChatFile} object, the upload sent, stands at that place instead of its own, so
+ * that a file sent while others wrote does not jump to the end once its message arrives; the rows report the upload's
+ * row replaced by the message's. Rows made anew for the room, when the view shows it again, know no such place, and the
+ * message stands at its own.
  */
 final class ConversationRows {
 
@@ -37,10 +46,6 @@ final class ConversationRows {
     private static final int LINE = 0;
     private static final int ARRIVING = 1;
     private static final int UPLOAD = 2;
-
-    /** The order of the rows placed by time: by time, then lines, arriving files and uploads, then in their list. */
-    private static final Comparator<Placed> BY_PLACE = Comparator.comparing(Placed::time)
-            .thenComparingInt(Placed::kind).thenComparingInt(Placed::order);
 
     private final ObservableList<ConversationRow> rows = FXCollections.observableArrayList();
     private final ObservableList<ChatMessage> messages;
@@ -51,8 +56,13 @@ final class ConversationRows {
     /** Learns of a row the rows replaced by another at its index, once the rows hold the new one. */
     private final BiConsumer<ConversationRow, ConversationRow> replaced;
     /**
-     * Whether the rows are the room's messages row for row, as the rows have followed them: no line and no file that
-     * is no message yet among them.
+     * The place of every upload the rows showed, by its file, which a message that carries the file takes over: the
+     * time the reader dropped it and its order among the uploads, in the order the rows first showed them.
+     */
+    private final Map<ChatFile, Place> uploadPlaces = new IdentityHashMap<>();
+    /**
+     * Whether the rows are the room's messages row for row, as the rows have followed them: no line, no file that is
+     * no message yet and no message at a place kept for it among them.
      */
     private boolean onlyMessages;
     private final ListChangeListener<ChatMessage> messagesListener = this::messagesChanged;
@@ -104,20 +114,39 @@ final class ConversationRows {
     }
 
     /**
-     * The room's messages changed: the rows follow, and each message replaced by another at its index the rows report
-     * once they hold the new one. While the rows are the messages row for row and the room has nothing to place among
-     * them, the rows follow the change step by step, as cheap for a room of thousands as for a short one; otherwise
-     * they compare the whole list. So do they when the rows followed the messages already, as when a host's listener
-     * of the messages took the last line out before the rows heard of the change.
+     * The room's messages changed: the rows follow, and each message replaced by another at its index, and the upload
+     * of each sent file that comes in at the upload's place, the rows report once they hold the new one. While the rows
+     * are the messages row for row and the room has nothing to place among them, the rows follow the change step by
+     * step, as cheap for a room of thousands as for a short one; otherwise they compare the whole list. So do they when
+     * the rows followed the messages already, as when a host's listener of the messages took the last line out before
+     * the rows heard of the change.
      */
     private void messagesChanged(ListChangeListener.Change<? extends ChatMessage> change) {
         if (onlyMessages && rows.size() == sizeBefore(change) && lines.isEmpty() && arriving.isEmpty()
-                && uploads.isEmpty()) {
+                && uploads.isEmpty() && !bringsSentFile(change)) {
             followStepByStep(change);
             return;
         }
         follow();
         reportReplaced(change, ConversationRow.Message::new);
+        while (change.next()) {
+            for (ChatMessage message : change.getAddedSubList()) {
+                if (keptPlace(message) != null) {
+                    replaced.accept(new ConversationRow.Upload(message.getFile()),
+                            new ConversationRow.Message(message));
+                }
+            }
+        }
+    }
+
+    /** Whether a change of the room's messages adds a message that carries a file the rows showed as an upload. */
+    private boolean bringsSentFile(ListChangeListener.Change<? extends ChatMessage> change) {
+        boolean brings = false;
+        while (change.next() && !brings) {
+            brings = change.getAddedSubList().stream().anyMatch(message -> keptPlace(message) != null);
+        }
+        change.reset();
+        return brings;
     }
 
     /**
@@ -157,8 +186,10 @@ final class ConversationRows {
     }
 
     /**
-     * The rows placed among the messages by time, in their order: the lines that do not wait, the arriving files and
-     * the uploads. While the room has older messages, the lines older than the oldest loaded message wait.
+     * The rows placed among the messages by time, in their order: the lines that do not wait, the arriving files, the
+     * messages at the places of their uploads and the uploads, each upload at the place the rows remember for it from
+     * the first time they showed it. While the room has older messages, the lines older than the oldest loaded message
+     * wait. A message at its upload's place stands before the upload while the host has not taken the upload out yet.
      */
     private List<Placed> placed() {
         List<Placed> placed = new ArrayList<>(lines.size() + arriving.size() + uploads.size());
@@ -166,30 +197,48 @@ final class ConversationRows {
         for (int i = 0; i < lines.size(); i++) {
             ChatLine line = lines.get(i);
             if (!hasOlder.get() || oldest != null && !line.getTime().isBefore(oldest)) {
-                placed.add(new Placed(line.getTime(), LINE, i, new ConversationRow.Line(line)));
+                placed.add(new Placed(new Place(line.getTime(), LINE, i), new ConversationRow.Line(line)));
             }
         }
         for (int i = 0; i < arriving.size(); i++) {
             ChatArrivingFile file = arriving.get(i);
-            placed.add(new Placed(file.getAnnouncedAt(), ARRIVING, i, new ConversationRow.Arriving(file)));
+            placed.add(new Placed(new Place(file.getAnnouncedAt(), ARRIVING, i), new ConversationRow.Arriving(file)));
         }
-        for (int i = 0; i < uploads.size(); i++) {
-            ChatFile file = uploads.get(i);
-            placed.add(new Placed(file.getSharedAt(), UPLOAD, i, new ConversationRow.Upload(file)));
+        if (!uploadPlaces.isEmpty()) {
+            for (ChatMessage message : messages) {
+                Place kept = keptPlace(message);
+                if (kept != null) {
+                    placed.add(new Placed(kept, new ConversationRow.Message(message)));
+                }
+            }
         }
-        placed.sort(BY_PLACE);
+        for (ChatFile file : uploads) {
+            Place place = uploadPlaces.computeIfAbsent(file,
+                    upload -> new Place(upload.getSharedAt(), UPLOAD, uploadPlaces.size()));
+            placed.add(new Placed(place, new ConversationRow.Upload(file)));
+        }
+        placed.sort(Comparator.comparing(Placed::place));
         return placed;
+    }
+
+    /** The place of the upload whose file the message carries, if the rows showed it as an upload; else null. */
+    private Place keptPlace(ChatMessage message) {
+        ChatFile file = message.getFile();
+        return file == null ? null : uploadPlaces.get(file);
     }
 
     /**
      * The rows of the messages, in the room's order, with the rows placed by time among them: each before the first
-     * message sent after its time, the rest after the last message.
+     * message sent after its time, the rest after the last message. A message at its upload's place is one of these.
      */
     private List<ConversationRow> merged(List<Placed> placed) {
         List<ConversationRow> merged = new ArrayList<>(messages.size() + placed.size());
         int next = 0;
         for (ChatMessage message : messages) {
-            while (next < placed.size() && placed.get(next).time().isBefore(message.getSentAt())) {
+            if (keptPlace(message) != null) {
+                continue;
+            }
+            while (next < placed.size() && placed.get(next).place().time().isBefore(message.getSentAt())) {
                 merged.add(placed.get(next++).row());
             }
             merged.add(new ConversationRow.Message(message));
@@ -236,7 +285,10 @@ final class ConversationRows {
         reportReplaced(change, ConversationRow.Message::new);
     }
 
-    /** Reports each item a change of one of the room's lists replaced by another at its index, as rows. */
+    /**
+     * Reports each item a change of one of the room's lists replaced by another at its index, as rows, and leaves the
+     * change at its start again.
+     */
     private <T> void reportReplaced(ListChangeListener.Change<? extends T> change, Function<T, ConversationRow> row) {
         while (change.next()) {
             if (change.wasReplaced() && !change.wasPermutated() && !change.wasUpdated()) {
@@ -247,12 +299,31 @@ final class ConversationRows {
                 }
             }
         }
+        change.reset();
     }
 
     /**
-     * A row placed among the messages by time: its time, its kind, which orders rows of the same time, and its index in
-     * its list, which orders those of one kind.
+     * Where a row stands among the messages: after the messages sent at or before its time and before the first sent
+     * after it; among the rows of the same time by its kind, lines first, then arriving files, then uploads, and among
+     * those of one kind by its order. A place the rows remember for a row keeps it there while its content changes,
+     * such as an upload that becomes a message sent later.
+     *
+     * @param time  the time the row stands at
+     * @param kind  the kind of the row, which orders rows of the same time
+     * @param order the row's order among those of its time and kind
      */
-    private record Placed(Instant time, int kind, int order, ConversationRow row) {
+    record Place(Instant time, int kind, int order) implements Comparable<Place> {
+
+        private static final Comparator<Place> ORDER = Comparator.comparing(Place::time)
+                .thenComparingInt(Place::kind).thenComparingInt(Place::order);
+
+        @Override
+        public int compareTo(Place other) {
+            return ORDER.compare(this, other);
+        }
+    }
+
+    /** A row placed among the messages and its place. */
+    private record Placed(Place place, ConversationRow row) {
     }
 }

@@ -265,6 +265,17 @@ final class ChatTestHost {
     }
 
     /**
+     * The message of an upload the host's backend sent, at the time given, as a host makes it: the upload taken out of
+     * the room's uploads, then a message of the reader that carries the same file put into its messages.
+     */
+    ChatMessage sent(ChatRoom room, ChatFile upload, Instant sentAt) {
+        room.getUploads().remove(upload);
+        ChatMessage message = new ChatMessage(nextNumber++, upload.getSender(), sentAt, null, upload);
+        room.getMessages().add(message);
+        return message;
+    }
+
+    /**
      * A file a device of the sender uploads into the room, announced today at 10:05, with the bytes arrived so far: an
      * arriving file of the room.
      */

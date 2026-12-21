@@ -21,6 +21,7 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.karthu.fx.form.SearchInput;
 import org.kordamp.ikonli.bootstrapicons.BootstrapIcons;
 
 import java.nio.file.Path;
@@ -54,8 +55,8 @@ import static org.karthu.fx.chat.ChatViewFilesTest.text;
 /**
  * The files the reader sends, the room's uploads, through the chat view's public interface, driven by a small test
  * host in a themed scene that is never shown: each upload as the reader's own card among the messages at the time it
- * was dropped, with the line and the actions of its transfer's state, and the handlers they call. The tests run on the
- * JavaFX thread, as the host drives the view there.
+ * was dropped, with the line and the actions of its transfer's state, and the handlers they call, and a sent file at
+ * its upload's place. The tests run on the JavaFX thread, as the host drives the view there.
  */
 @ExtendWith(OnFxThread.class)
 class ChatViewUploadsTest {
@@ -505,6 +506,157 @@ class ChatViewUploadsTest {
         assertEquals(sceneBounds(list).getMaxY(), sceneBounds(thanks).getMaxY(), 16, "the list does not follow");
         assertTrue(sceneBounds(upload(view, "Plan.pdf")).getMaxY() <= sceneBounds(thanks).getMinY() + 0.5,
                 "the upload not above the message sent after it");
+    }
+
+    // --- A sent file keeps its place ---------------------------------------------------------------------------------
+
+    @Test
+    @DisplayName("once its message arrives with the upload's file, a file the reader sent stands where its upload"
+            + " stood, also when others wrote meanwhile")
+    void sentFileKeepsItsPlace() {
+        ChatTestHost host = new ChatTestHost();
+        ChatRoom room = host.direct(host.anna);
+        host.write(room, host.anna, "Send me the plan", today(9, 0));
+        ChatFile plan = host.upload(room, "Plan.pdf", 18_000_000, new ChatTransfer.Waiting(1), today(10, 0));
+        host.model.setOpenRoom(room);
+        ChatView view = laidOut(host.viewSendingFiles());
+        host.write(room, host.anna, "Take your time", today(10, 5));
+        host.write(room, host.anna, "Still there?", today(10, 40));
+        settle(view);
+
+        host.sent(room, plan, today(11, 0));
+        settle(view);
+
+        assertEquals(List.of(), names(view), "still an upload");
+        assertEquals(List.of("Send me the plan", "Plan.pdf", "Take your time", "Still there?"), rows(view));
+    }
+
+    @Test
+    @DisplayName("the upload's card turning into its message's card at its place does not move the list, also while"
+            + " the card reaches over the list's top and older messages come in front in the same turn")
+    void turningIntoTheMessageMovesNothing() {
+        ChatTestHost host = new ChatTestHost();
+        ChatRoom room = host.direct(host.anna);
+        for (int minute = 0; minute < 30; minute++) {
+            host.write(room, host.anna, "Message " + minute, today(9, minute));
+        }
+        ChatFile plan = host.upload(room, "Plan.pdf", 18_000_000, new ChatTransfer.Waiting(1),
+                today(9, 14).plusSeconds(30));
+        host.model.setOpenRoom(room);
+        ChatView view = laidOut(host.viewSendingFiles());
+        Region list = (Region) shownNode(view, ".chat-messages");
+        for (int step = 0; step < 20 && uploads(view).isEmpty(); step++) {
+            wheel(cards(view).getFirst(), 200);
+            settle(view);
+        }
+        double listTop = sceneBounds(list).getMinY();
+        wheel(cards(view).getFirst(), listTop - sceneBounds(upload(view, "Plan.pdf")).getMinY() - 20);
+        settle(view);
+        double top = sceneBounds(upload(view, "Plan.pdf")).getMinY();
+        assertTrue(top < listTop - 0.5 && sceneBounds(upload(view, "Plan.pdf")).getMaxY() > listTop + 0.5,
+                "the upload does not reach over the list's top");
+        double below = sceneBounds(card(view, "Message 15")).getMinY();
+
+        host.sent(room, plan, today(10, 0));
+        room.getMessages().addAll(0, ChatTestHost.olderPage(room, List.of(host.anna, host.me),
+                List.of("Older 1", "Older 2", "Older 3", "Older 4", "Older 5", "Older 6", "Older 7", "Older 8")));
+        settle(view);
+
+        assertEquals(List.of(), names(view), "still an upload");
+        assertEquals(top, sceneBounds(card(view, "Plan.pdf")).getMinY(), 0.5, "the sent file moved");
+        assertEquals(below, sceneBounds(card(view, "Message 15")).getMinY(), 16, "the message below it moved");
+    }
+
+    @Test
+    @DisplayName("with a sent file at its upload's place, the line New messages stands above what others wrote after"
+            + " it, the search finds the file's name and brings it into view, and older messages put in front leave it"
+            + " at its place")
+    void keptPlaceWithTheLineTheSearchAndOlderMessages() {
+        ChatTestHost host = new ChatTestHost();
+        ChatRoom room = host.direct(host.anna);
+        for (int minute = 0; minute < 20; minute++) {
+            host.write(room, host.anna, "Message " + minute, today(9, minute));
+        }
+        ChatFile plan = host.upload(room, "Plan.pdf", 18_000_000, new ChatTransfer.Waiting(1),
+                today(9, 4).plusSeconds(30));
+        host.model.setOpenRoom(room);
+        ChatView view = laidOut(host.viewSendingFiles());
+        host.write(room, host.anna, "Got your file?", today(10, 0));
+        host.write(room, host.anna, "Hello?", today(10, 1));
+        host.sent(room, plan, today(10, 30));
+        settle(view);
+
+        room.setUnreadCount(2);
+        settle(view);
+        host.model.readerReturns();
+        room.setUnreadCount(0);
+        settle(view);
+        assertEquals(sceneBounds(card(view, "Got your file?")).getMinY(),
+                sceneBounds(shownNode(view, ".chat-unread-line")).getMaxY(), 0.5, "the line not above Got your file?");
+
+        view.conversationSearch().open();
+        ((SearchInput) view.lookup(".chat-search-field")).setText("plan");
+        settle(view);
+        assertEquals("1 of 1", ((Label) shownNode(view, ".chat-search-count")).getText());
+        Region sent = card(view, "Plan.pdf");
+        Bounds list = sceneBounds(shownNode(view, ".chat-messages"));
+        assertTrue(sceneBounds(sent).getMinY() >= list.getMinY() - 0.5
+                && sceneBounds(sent).getMaxY() <= list.getMaxY() + 0.5, "the hit not in sight");
+        assertTrue(shownNode(sent, ".chat-file-name").getPseudoClassStates()
+                .contains(PseudoClass.getPseudoClass("search-current")), "the file's name not marked");
+
+        room.getMessages().addAll(0, ChatTestHost.olderPage(room, List.of(host.anna, host.me),
+                List.of("Older 1", "Older 2", "Older 3", "Older 4", "Older 5", "Older 6", "Older 7", "Older 8")));
+        settle(view);
+        sent = card(view, "Plan.pdf");
+        assertTrue(sceneBounds(card(view, "Message 4")).getMaxY() <= sceneBounds(sent).getMinY() + 0.5,
+                "the sent file not after Message 4");
+        assertTrue(sceneBounds(card(view, "Message 5")).getMinY() >= sceneBounds(sent).getMaxY() - 0.5,
+                "the sent file not before Message 5");
+    }
+
+    @Test
+    @DisplayName("the view forgets the places of sent files when it shows another room: back in the room, a sent file"
+            + " stands at its message")
+    void placesForgottenInAnotherRoom() {
+        ChatTestHost host = new ChatTestHost();
+        ChatRoom room = host.direct(host.anna);
+        ChatRoom other = host.direct(host.ben);
+        host.write(room, host.anna, "Send me the plan", today(9, 0));
+        ChatFile plan = host.upload(room, "Plan.pdf", 18_000_000, new ChatTransfer.Waiting(1), today(10, 0));
+        host.model.setOpenRoom(room);
+        ChatView view = laidOut(host.viewSendingFiles());
+        host.write(room, host.anna, "Take your time", today(10, 5));
+        host.sent(room, plan, today(11, 0));
+        settle(view);
+        assertEquals(List.of("Send me the plan", "Plan.pdf", "Take your time"), rows(view));
+
+        host.model.setOpenRoom(other);
+        settle(view);
+        host.model.setOpenRoom(room);
+        settle(view);
+
+        assertEquals(List.of("Send me the plan", "Take your time", "Plan.pdf"), rows(view));
+    }
+
+    @Test
+    @DisplayName("a message whose file is another object stands at its own place, also with the upload's name: the"
+            + " view matches the file, never its name")
+    void anotherFileStandsAtItsMessage() {
+        ChatTestHost host = new ChatTestHost();
+        ChatRoom room = host.direct(host.anna);
+        host.write(room, host.anna, "Send me the plan", today(9, 0));
+        ChatFile plan = host.upload(room, "Plan.pdf", 18_000_000, new ChatTransfer.Waiting(1), today(10, 0));
+        host.model.setOpenRoom(room);
+        ChatView view = laidOut(host.viewSendingFiles());
+        host.write(room, host.anna, "Take your time", today(10, 5));
+        settle(view);
+
+        room.getUploads().remove(plan);
+        host.share(room, new ChatFile("Plan.pdf", 18_000_000, "application/pdf", host.me, today(11, 0)));
+        settle(view);
+
+        assertEquals(List.of("Send me the plan", "Take your time", "Plan.pdf"), rows(view));
     }
 
     @Test

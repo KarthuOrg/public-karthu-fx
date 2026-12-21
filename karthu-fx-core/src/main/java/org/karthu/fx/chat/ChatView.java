@@ -218,9 +218,14 @@ import java.util.function.Function;
  * order with what was said around it, also while it goes out for an hour. Sending files brings the list back to its
  * newest row, where the cards of the new files stand, so that the reader sees them; what is written afterwards goes
  * below them, and the list follows it while the reader stays at the end. An upload older than the oldest loaded
- * message stands first: it does not wait for older messages, as a line does. An upload's card has no context menu.
- * The view formats the sizes, speeds and times itself. While the connection is not there, the paperclip and its menu
- * are disabled, a drop is refused and <i>Try again</i> is disabled; <i>Cancel</i> and the close button stay.
+ * message stands first: it does not wait for older messages, as a line does. Once a file is sent, the host takes its
+ * upload out of the room and puts its message in, with the upload's {@link ChatFile} object as the message's file, not
+ * a copy: while the view shows the room, that message stands where the upload stood, also when others wrote
+ * meanwhile, so that the card of a file that took an hour does not jump to the end, and the list does not move as the
+ * one card turns into the other. The view matches the object, never the name, and forgets these places when it shows
+ * another room; afterwards the message stands at its own place among the messages. An upload's card has no context
+ * menu. The view formats the sizes, speeds and times itself. While the connection is not there, the paperclip and its
+ * menu are disabled, a drop is refused and <i>Try again</i> is disabled; <i>Cancel</i> and the close button stay.
  *
  * <p><b>Arriving files.</b> A file another device uploads into the open room, an
  * {@linkplain ChatRoom#getArrivingFiles() arriving file} of the room, shows as a card in a row of the list on its

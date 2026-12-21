@@ -874,7 +874,9 @@ dependency.
   transfer: the place in the host's queue, the progress with the speed and the time left, the next
   try while it waits for the connection, or why it was not sent, with *Cancel*, *Try again* and a
   close button. Sending files brings the list back to its newest row, where the new cards stand;
-  what is written afterwards goes below them. The view formats the sizes, speeds and times itself.
+  what is written afterwards goes below them. A sent file whose message carries the upload's
+  `ChatFile` object keeps the upload's place while the view shows the room. The view formats the
+  sizes, speeds and times itself.
 - **Arriving files.** A file another device uploads into the room, before its message exists, is a
   `ChatArrivingFile` in the room's `arrivingFiles`: the host puts it in when its backend announces
   the upload, sets `bytesArrived` as the bytes come in, and takes it out when the upload ended,
