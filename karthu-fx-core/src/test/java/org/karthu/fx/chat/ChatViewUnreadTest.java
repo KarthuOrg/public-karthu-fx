@@ -13,7 +13,6 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
-import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.karthu.fx.chat.ChatTestHost.card;
 import static org.karthu.fx.chat.ChatTestHost.cards;
@@ -23,6 +22,7 @@ import static org.karthu.fx.chat.ChatTestHost.sceneBounds;
 import static org.karthu.fx.chat.ChatTestHost.settle;
 import static org.karthu.fx.chat.ChatTestHost.shownNode;
 import static org.karthu.fx.chat.ChatTestHost.shownText;
+import static org.karthu.fx.chat.ChatTestHost.today;
 import static org.karthu.fx.chat.ChatTestHost.wheel;
 
 /**
@@ -70,6 +70,39 @@ class ChatViewUnreadTest {
             settle(view);
             assertEquals(listTop(view), top(shownNode(view, ".chat-unread-line")), 1.0, "moved as the list measured");
         }
+    }
+
+    @Test
+    @DisplayName("the files of a group another member sent count as one of the unread messages, as the host counts"
+            + " them: New messages stands above the group's card when it is the oldest of them, the reader's own group"
+            + " and a group of deleted files left out, and the room opens with the line at the top of the list")
+    void groupCountsAsOne() {
+        ChatTestHost host = new ChatTestHost();
+        ChatRoom room = host.group("Family", host.anna, host.ben);
+        for (int i = 0; i < 40; i++) {
+            host.write(room, i % 2 == 0 ? host.anna : host.me, "Message " + i);
+        }
+        ChatFileGroup photos = new ChatFileGroup("anna-1", 3);
+        host.share(room, host.anna, "Beach.jpg", today(10, 0), photos);
+        host.share(room, host.anna, "Dinner.jpg", today(10, 1), photos);
+        host.share(room, host.anna, "Sunset.jpg", today(10, 2), photos);
+        ChatFileGroup mine = new ChatFileGroup("lena-1", 2);
+        host.share(room, host.me, "Plan.pdf", today(10, 3), mine);
+        host.share(room, host.me, "Budget.pdf", today(10, 4), mine);
+        ChatFileGroup takenBack = new ChatFileGroup("ben-1", 2);
+        host.share(room, host.ben, "Draft.pdf", today(10, 5), takenBack).setDeletedAt(today(10, 7));
+        host.share(room, host.ben, "Draft 2.pdf", today(10, 6), takenBack).setDeletedAt(today(10, 7));
+        host.write(room, host.ben, "After the photos. " + LONG, today(10, 8));
+        host.write(room, host.anna, "And one more. " + LONG, today(10, 9));
+        room.setUnreadCount(3);
+        host.model.setOpenRoom(room);
+        ChatView view = laidOut(host.view());
+        settle(view);
+
+        Node line = shownNode(view, ".chat-unread-line");
+        assertNotNull(line, "no line in sight");
+        assertEquals(top(card(view, "3 files")), sceneBounds(line).getMaxY(), 0.5, "not above the group");
+        assertEquals(listTop(view), top(line), 1.0, "not at the top of the list");
     }
 
     @Test
@@ -201,7 +234,8 @@ class ChatViewUnreadTest {
                 List.of("Older 0. " + LONG, "Older 1", "Older 2. " + LONG)));
         settle(view);
 
-        assertSame(replacement, view.unreadLineProperty().get(), "the line lost its message");
+        assertEquals(new ConversationRow.Message(replacement), view.unreadLineProperty().get(),
+                "the line lost its message");
         Node line = shownNode(view, ".chat-unread-line");
         assertNotNull(line, "the line vanished or went out of sight");
         assertEquals(top(card(view, "First new. " + LONG)), sceneBounds(line).getMaxY(), 0.5, "not above it");

@@ -7,6 +7,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.karthu.fx.chat.ChatTestHost.card;
@@ -17,6 +18,7 @@ import static org.karthu.fx.chat.ChatTestHost.sceneBounds;
 import static org.karthu.fx.chat.ChatTestHost.settle;
 import static org.karthu.fx.chat.ChatTestHost.shown;
 import static org.karthu.fx.chat.ChatTestHost.shownNode;
+import static org.karthu.fx.chat.ChatTestHost.today;
 import static org.karthu.fx.chat.ChatTestHost.wheel;
 
 /**
@@ -67,6 +69,38 @@ class ChatViewReturnTest {
             settle(view);
             assertEquals(listTop(view), top(shownNode(view, ".chat-unread-line")), 1.0, "moved as the list measured");
         }
+    }
+
+    @Test
+    @DisplayName("a group of files another member sent meanwhile counts as one, where its first file arrived, also"
+            + " when another wrote between its files: the reader at the end who returns sees New messages above the"
+            + " group's card, at the top of the list")
+    void groupCountsAsOne() {
+        ChatTestHost host = new ChatTestHost();
+        ChatRoom room = host.group("Family", host.anna, host.ben);
+        for (int i = 0; i < 40; i++) {
+            host.write(room, i % 2 == 0 ? host.anna : host.me, "Message " + i);
+        }
+        host.model.setOpenRoom(room);
+        ChatView view = laidOut(host.view());
+        settle(view);
+
+        // The window is in the background: the files and a message between them arrive and stay unread.
+        ChatFileGroup photos = new ChatFileGroup("anna-1", 3);
+        host.share(room, host.anna, "Beach.jpg", today(10, 0), photos);
+        host.write(room, host.ben, "Lovely. " + LONG, today(10, 1));
+        host.share(room, host.anna, "Dinner.jpg", today(10, 2), photos);
+        host.share(room, host.anna, "Sunset.jpg", today(10, 3), photos);
+        room.setUnreadCount(2);
+        settle(view);
+        host.model.readerReturns();
+        room.setUnreadCount(0);
+        settle(view);
+
+        Node line = shownNode(view, ".chat-unread-line");
+        assertNotNull(line, "no line in sight");
+        assertEquals(top(card(view, "3 files")), sceneBounds(line).getMaxY(), 0.5, "not above the group");
+        assertEquals(listTop(view), top(line), 1.0, "not at the top of the list");
     }
 
     @Test

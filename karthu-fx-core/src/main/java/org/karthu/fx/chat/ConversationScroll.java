@@ -38,8 +38,11 @@ final class ConversationScroll {
     private ConversationRows rows;
     /** The messages of the room shown; null while no room is open. */
     private List<ChatMessage> roomMessages;
-    /** The message with the line <i>New messages</i> above it, from the opening of its room on; null for none. */
-    private final ReadOnlyObjectWrapper<ChatMessage> unreadLine;
+    /**
+     * The row with the line <i>New messages</i> above it, a message's or a group's, from the opening of its room on;
+     * null for none.
+     */
+    private final ReadOnlyObjectWrapper<ConversationRow> unreadLine;
     /**
      * The unread messages the open room had when it opened or the reader returned to it, while its line waits to be
      * placed; 0 once placed.
@@ -80,8 +83,8 @@ final class ConversationScroll {
         messages.addEventFilter(KeyEvent.KEY_PRESSED, event -> readerMoves());
     }
 
-    /** The message with the line <i>New messages</i> above it; null for none. */
-    ReadOnlyObjectProperty<ChatMessage> unreadLineProperty() {
+    /** The row with the line <i>New messages</i> above it, a message's or a group's; null for none. */
+    ReadOnlyObjectProperty<ConversationRow> unreadLineProperty() {
         return unreadLine.getReadOnlyProperty();
     }
 
@@ -167,17 +170,18 @@ final class ConversationScroll {
     }
 
     /**
-     * Places the line <i>New messages</i> above the first of the open room's last unread messages written by others,
-     * once the room has messages, and holds it at the top of the list. It does so in a layout, after the host put
-     * all the messages it had at hand into the room. Without a message by others the room opens at the newest, and
-     * after the reader's own send it stays there. After the return of a reader who had scrolled up, the line goes in
-     * without moving the list; without a message by others there it stays where it was.
+     * Places the line <i>New messages</i> above the first of the open room's last unread messages written by others, a
+     * group of files counted as one, once the room has messages, and holds it at the top of the list. It does so in a
+     * layout, after the host put all the messages it had at hand into the room. Without a message by others the room
+     * opens at the newest, and after the reader's own send it stays there. After the return of a reader who had
+     * scrolled up, the line goes in without moving the list; without a message by others there it stays where it
+     * was.
      */
     private void placeTheLine() {
         if (unreadToPlace <= 0 || roomMessages == null || roomMessages.isEmpty()) {
             return;
         }
-        ChatMessage first = firstUnread(roomMessages, unreadToPlace);
+        ConversationRow first = firstUnread(rows.rows(), unreadToPlace);
         unreadToPlace = 0;
         boolean withoutMove = lineWithoutMove;
         lineWithoutMove = false;
@@ -191,26 +195,47 @@ final class ConversationScroll {
             followNewest = true;
         } else {
             followNewest = false;
-            place.hold(new ConversationRow.Message(first), 0);
+            place.hold(first, 0);
         }
     }
 
     /**
-     * The first of the last messages written by others that are not deleted, as many as the count; the oldest loaded
-     * one of them when fewer are loaded; null when none is. A deleted message is no unread one: the host counts the
-     * messages by others that were not deleted, so the walk passes over the deleted ones.
+     * The row of the first of the last messages written by others that are not deleted, as many as the count; the
+     * oldest loaded one of them when fewer are loaded; null when none is. The walk counts the rows as the host counts
+     * its unread messages: a group of files as one message where its row stands, at its first file, and a deleted
+     * message as no unread one, so it passes over the deleted ones and over a group without a file of others that is
+     * not deleted.
      */
-    private ChatMessage firstUnread(List<ChatMessage> loaded, int count) {
-        ChatMessage first = null;
+    private ConversationRow firstUnread(List<ConversationRow> loaded, int count) {
+        ConversationRow first = null;
         int found = 0;
         for (int i = loaded.size() - 1; i >= 0 && found < count; i--) {
-            ChatMessage message = loaded.get(i);
-            if (!view.getModel().isReader(message.getAuthor()) && message.getDeletedAt() == null) {
-                first = message;
+            ConversationRow row = loaded.get(i);
+            if (countsAsUnread(row)) {
+                first = row;
                 found++;
             }
         }
         return first;
+    }
+
+    /**
+     * Whether a row counts as one message the host may count as unread: a message of another that is not deleted, or a
+     * group of files that holds one.
+     */
+    private boolean countsAsUnread(ConversationRow row) {
+        return switch (row) {
+            case ConversationRow.Message(ChatMessage message) -> byOthers(message);
+            case ConversationRow.Group group -> group.members().stream()
+                    .anyMatch(member -> member instanceof ConversationRow.Message(ChatMessage message)
+                            && byOthers(message));
+            default -> false;
+        };
+    }
+
+    /** Whether a message was written by another than the reader and is not deleted. */
+    private boolean byOthers(ChatMessage message) {
+        return !view.getModel().isReader(message.getAuthor()) && message.getDeletedAt() == null;
     }
 
     /**
@@ -219,9 +244,8 @@ final class ConversationScroll {
      * it to the replacement.
      */
     private void rowReplaced(ConversationRow before, ConversationRow after) {
-        if (before instanceof ConversationRow.Message(ChatMessage message) && message == unreadLine.get()
-                && after instanceof ConversationRow.Message(ChatMessage replacement)) {
-            unreadLine.set(replacement);
+        if (before.equals(unreadLine.get())) {
+            unreadLine.set(after);
         }
         place.replace(before, after);
     }

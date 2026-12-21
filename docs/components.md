@@ -765,8 +765,10 @@ dependency.
   (`unreadBesidesMessages`), such as an invitation or the reader's removal, which the list counts
   and the line leaves out. With unread messages it draws the line *New messages* above the
   first of them, counting back from the newest and passing over the reader's own and deleted
-  messages, and opens the room with the line at the top, or at the newest message when the unread
-  ones fit below the line; without, at the newest message. A message the host replaces at its index
+  messages; the files of one drop count as one message where their entry stands, as the host
+  counts them once, so the line stands above the entry when it is the oldest of them. It opens
+  the room with the line at the top, or at the newest message when the unread ones fit below the
+  line; without, at the newest message. A message the host replaces at its index
   in the room's `messages` (`set`), as when its author or its file is known only later, keeps the
   line above it. After the reader's own send the view stays at the newest, also when the room's
   messages arrive later. Older messages the host puts in front and new ones after never move the

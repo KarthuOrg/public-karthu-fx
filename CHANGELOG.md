@@ -47,8 +47,9 @@ someone who uses the library. The sections follow [Keep a Changelog](https://kee
   stays a compact entry: the header, for the sender the line of the file that goes now, and
   *Show all 22 files*, which unfolds the tiles in an area of at most three rows that scrolls.
 - `ChatView`: the line *New messages* above a room's unread messages, counted as the host counts
-  them, the reader's own and deleted messages left out; it stays above a message the host replaces
-  at its index.
+  them, the reader's own and deleted messages left out and the files of one drop as one message, so
+  that the line stands above the drop's entry when it is the oldest of them; it stays above a
+  message the host replaces at its index.
 - `ChatModel.readerReturns`: a window that comes back from the background tells the chat, and the
   view draws *New messages* above what arrived meanwhile, moving the list there only for a reader
   who was at the end.

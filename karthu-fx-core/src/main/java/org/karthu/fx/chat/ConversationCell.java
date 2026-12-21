@@ -17,8 +17,8 @@ import java.util.List;
  * kind of card once, when it first shows a row of that kind, and keeps it for its whole life, so the list builds only
  * as many cards as rows fit into the visible area. A message's or a group's card has the keyboard focus while the cell
  * is the list's focused row and the list has the focus. Above the card, the list's first row holds the row that tells
- * about older messages (loading, failed, or the start of the conversation), and the row of the first unread message
- * the line <i>New messages</i>.
+ * about older messages (loading, failed, or the start of the conversation), and the row of the first unread message,
+ * or group of files, the line <i>New messages</i>.
  */
 final class ConversationCell extends ListCell<ConversationRow> {
 
@@ -122,7 +122,7 @@ final class ConversationCell extends ListCell<ConversationRow> {
 
     /**
      * Puts the parts of the row into it: the row about older messages above the list's first row, the line <i>New
-     * messages</i> above the first unread message, and the card.
+     * messages</i> above the first unread message or group of files, and the card.
      */
     private void showParts() {
         if (shown == null) {
@@ -136,8 +136,7 @@ final class ConversationCell extends ListCell<ConversationRow> {
             }
             parts.add(olderRow);
         }
-        ChatMessage message = message();
-        if (message != null && message == view.unreadLineProperty().get()) {
+        if (getItem().equals(view.unreadLineProperty().get())) {
             if (line == null) {
                 line = new UnreadLine(view.texts());
             }

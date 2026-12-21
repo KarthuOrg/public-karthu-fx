@@ -277,14 +277,16 @@ public class ChatRoom {
 
     /**
      * How much of the room the reader has not read, 0 by default, as the host's backend counts it: the messages by
-     * others that were not deleted, and what the host counts besides them, such as an invitation the reader has not
-     * seen, which it states in {@link #unreadBesidesMessagesProperty()}. It rises while the room is closed and goes
-     * back to 0 when the host marks the room read. The chat list shows it in the room's row and in the sums of its
-     * folders. The chat view reads it as the room opens, before the host marks it read, and draws the line <i>New
-     * messages</i> above the first of the unread messages, the count less what the host counts besides them, counting
-     * back from the newest and passing over the reader's own and the deleted ones; it reads it again when the host
-     * tells the model that the reader returns to the open room ({@link ChatModel#readerReturns()}), for a window that
-     * was in the background while messages arrived.
+     * others that were not deleted, the files of a {@linkplain ChatFile#getGroup() group} as one message, which the
+     * host counts for the first of its messages the reader has not seen and not for the later ones, and what the host
+     * counts besides them, such as an invitation the reader has not seen, which it states in
+     * {@link #unreadBesidesMessagesProperty()}. It rises while the room is closed and goes back to 0 when the host
+     * marks the room read. The chat list shows it in the room's row and in the sums of its folders. The chat view
+     * reads it as the room opens, before the host marks it read, and draws the line <i>New messages</i> above the
+     * first of the unread messages, the count less what the host counts besides them, counting back from the newest,
+     * a group of files as one where its card stands, and passing over the reader's own and the deleted ones; it reads
+     * it again when the host tells the model that the reader returns to the open room
+     * ({@link ChatModel#readerReturns()}), for a window that was in the background while messages arrived.
      *
      * @return the property of the unread count
      * @since 1.1.0-RC3
