@@ -36,35 +36,30 @@ someone who uses the library. The sections follow [Keep a Changelog](https://kee
 - `ChatView`: files another device uploads, each as a card with its progress on the sender's side,
   among the messages at the time the upload was announced (`ChatRoom.arrivingFiles`,
   `ChatArrivingFile`).
-- `ChatView`: the files of one drop as one entry, on the sender's side and on the members', where
-  its first file stands: a header that says *Sending 22 files* with the files sent, *22 files
-  sent* on every device of the sender, or for the members *3 of 22 files*, with a bar over all
-  files, and a tile per file with
-  its type's icon, its name shortened in the middle, a small bar and a mark for done, failed or
-  cancelled. The application gives the files of one drop a shared `ChatFileGroup`, an id and the
-  number of files, and carries it with each file's message (`ChatFile.getGroup`); files without a
-  group show one by one, as before.
-- `ChatView`: a drop of more files than the view's tile limit (`groupTileLimit`, 6 by default)
-  stays a compact entry: the header, for the sender the line of the file that goes now, and
-  *Show all 22 files*, which unfolds the tiles in an area of at most three rows that scrolls.
-- `ChatView`: the reader cancels or retries one file of a drop on its tile, and all of them in
-  the card's header (*Cancel all*, *Retry the files not sent*), through `onCancel` and `onRetry`
-  once per file; a file not sent stays in the drop in red with *Try again* and its close button,
-  and a drop of which nothing was sent closes as a whole. A tile offers what a file's card offers,
-  the first action as a button under the pointer and all of them in its context menu.
-- `ChatView`: *Save all...* saves the files of a drop in one go, in the card's header and in its
-  context menu, which opens with a right click and with the menu key or Shift+F10 like a
-  message's and holds *Show all files*, *Save all...*, *Cancel all* and *Retry the files not
-  sent*. It asks for a folder once, or goes straight into the room's folder when the room saves
-  into its folder, and calls `onSave` once per file under a free name (*Photo (2).jpg*).
-- `ChatView`: the sender takes back a drop with *Delete all* in the card's context menu, which
-  asks once, *Delete these 3 files for everyone?*, and calls `onDelete` per message, or one file
-  with *Delete* in its tile's menu, which asks as a message's *Delete* does. A deleted file leaves
-  the tiles and the header's count, and a drop whose files are all deleted shows the placeholder
-  of a deleted message.
-- `ChatView`: the search finds a file of a drop by its name, among the hits of its message as
-  before: the drop's entry comes into view with the file's tile marked, and a folded drop unfolds
-  and stays unfolded when the search moves on.
+- `ChatView`: the files of one drop as one entry, for the sender and for every member, where its
+  first file stands, which keeps its place as the others join it. The application gives the files
+  of one drop a shared `ChatFileGroup`, an id and the number of files, and carries it with each
+  file's message (`ChatFile.getGroup`); files without a group show one by one, as before. The
+  entry's header says *Sending 22 files* with the files sent (*3/22*), *22 files sent* on every
+  device of the sender, or *3 of 22 files* for the members, over a bar of all files; a tile per
+  file shows its type's icon, its name shortened in the middle, a small bar and a mark for done,
+  failed or cancelled.
+- `ChatView.groupTileLimit`, 6 by default: a drop of more files stays a compact entry, its header,
+  for the sender the line of the file that goes now, and *Show all 22 files*, which unfolds the
+  tiles in an area of at most three rows that scrolls. A search hit in the name of a drop's file
+  brings the entry into view, unfolded, with the file's tile marked.
+- `ChatView`: a drop's actions go through the handlers of single files, once per file, so the
+  application adds none. A tile offers what a file's card offers, the first action as a button
+  under the pointer and all of them in its context menu, for the sender's own sent file also
+  *Delete*. The header offers *Cancel all* and *Retry the files not sent* (`onCancel`,
+  `onRetry`), and *Save all...*, which asks for a folder once, or goes straight into the room's
+  folder when the room saves into its folder, and calls `onSave` per file under a free name
+  (*Photo (2).jpg*). The entry's context menu, from a right click, the menu key or Shift+F10,
+  holds these, *Show all files* and *Delete all*, which asks once, *Delete these 3 files for
+  everyone?*, and calls `onDelete` per message. A file not sent stays in the drop in red with *Try
+  again* and its close button, a drop of which nothing was sent closes as a whole, a deleted file
+  leaves the tiles and the header's count, and a drop whose files are all deleted shows the
+  placeholder of a deleted message.
 - `ChatView`: the line *New messages* above a room's unread messages, counted as the host counts
   them, the reader's own and deleted messages left out and the files of one drop as one message, so
   that the line stands above the drop's entry when it is the oldest of them; it stays above a

@@ -44,9 +44,11 @@ import javafx.stage.Window;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 import org.karthu.fx.chat.ChatAction;
 import org.karthu.fx.chat.ChatContent;
 import org.karthu.fx.chat.ChatFile;
+import org.karthu.fx.chat.ChatFileGroup;
 import org.karthu.fx.chat.ChatFileSource;
 import org.karthu.fx.chat.ChatLayout;
 import org.karthu.fx.chat.ChatLine;
@@ -115,6 +117,7 @@ import org.kordamp.ikonli.javafx.FontIcon;
 
 import java.io.IOException;
 import java.math.BigDecimal;
+import java.net.URLConnection;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -122,14 +125,18 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Base64;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
+import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionStage;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.TimeUnit;
+import java.util.function.BiConsumer;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -1012,6 +1019,109 @@ class AgentGuideSamplesTest {
         });
     }
 
+    @Test
+    @DisplayName("Files of one drop: the uploads of one send of several paths with one group, the message of a sent"
+            + " upload with the upload's ChatFile, another member's files with the group their messages carry, a"
+            + " group counted once as unread, and the view's tile limit")
+    void chatFilesOfOneDrop(@TempDir Path folder) throws Exception {
+        Path beachPhoto = Files.writeString(folder.resolve("Beach.jpg"), "beach");
+        Path dunePhoto = Files.writeString(folder.resolve("Dune.jpg"), "dune");
+        Path plan = Files.writeString(folder.resolve("Plan.pdf"), "plan");
+        onFxThread(() -> {
+            ChatModel model = new ChatModel();
+            ChatPerson lena = new ChatPerson("lena", "Lena");
+            ChatPerson anna = new ChatPerson("anna", "Anna");
+            model.setMe(lena);
+            ChatRoom withAnna = new ChatRoom("room-17", ChatRoomKind.DIRECT, "Anna");
+            withAnna.getMembers().addAll(lena, anna);
+            ChatRoom family = new ChatRoom("room-31", ChatRoomKind.GROUP, "Family");
+            family.getMembers().addAll(lena, anna);
+            model.getRooms().addAll(withAnna, family);
+            ChatView view = new ChatView(model);
+
+            view.setGroupTileLimit(8);
+            view.setOnSendFiles((room, paths) -> {
+                ChatFileGroup group = paths.size() < 2 ? null
+                        : new ChatFileGroup(UUID.randomUUID().toString(), paths.size());
+                for (Path path : paths) {
+                    String name = path.getFileName().toString();
+                    ChatFile upload = new ChatFile(name, path.toFile().length(),
+                            URLConnection.guessContentTypeFromName(name), model.getMe(), Instant.now(), group);
+                    room.getUploads().add(upload);
+                    backend.upload(room, path, upload);
+                }
+            });
+            backend.setOnSent((room, upload, sent) -> {
+                room.getUploads().remove(upload);
+                room.getMessages().add(new ChatMessage(sent.number(), model.getMe(), sent.sentAt(), null, upload));
+                room.getFiles().add(upload);
+            });
+            Set<String> countedGroups = new HashSet<>();
+            backend.setOnFileMessage((room, received) -> {
+                ChatFileGroup group = received.groupId() == null ? null
+                        : new ChatFileGroup(received.groupId(), received.groupCount());
+                ChatFile file = new ChatFile(received.name(), received.size(), received.type(), received.sender(),
+                        received.sentAt(), group);
+                room.getMessages().add(
+                        new ChatMessage(received.number(), received.sender(), received.sentAt(), null, file));
+                room.getFiles().add(file);
+                boolean firstOfItsGroup = group == null || countedGroups.add(group.id());
+                if (firstOfItsGroup && received.sender() != model.getMe() && room != model.getOpenRoom()) {
+                    room.setUnreadCount(room.getUnreadCount() + 1);
+                }
+            });
+
+            BorderPane window = new BorderPane(view);
+            Scene scene = new Scene(window, 1100, 700);
+            ThemeManager.apply(scene);
+            model.setOpenRoom(withAnna);
+            view.getOnSendFiles().accept(withAnna, List.of(beachPhoto, dunePhoto));
+            view.getOnSendFiles().accept(withAnna, List.of(plan));
+            List<ChatFile> uploads = List.copyOf(withAnna.getUploads());
+            assertEquals(3, uploads.size());
+            ChatFileGroup drop = uploads.getFirst().getGroup();
+            assertNotNull(drop, "the files of one send of two paths without a group");
+            assertEquals(2, drop.count());
+            assertEquals(drop, uploads.get(1).getGroup(), "the files of one send in different groups");
+            assertNull(uploads.get(2).getGroup(), "a single file with a group");
+            assertEquals("image/jpeg", uploads.getFirst().getType());
+            assertEquals(5, uploads.getFirst().getSize());
+            assertTrue(backend.calls.contains("upload room-17 Beach.jpg in " + drop.id() + " of 2"),
+                    "the group's id and count not sent along: " + backend.calls);
+            window.applyCss();
+            window.layout();
+            assertEquals(1, view.lookupAll(".chat-file-group").stream()
+                    .filter(card -> card.getScene() != null && card.isVisible())
+                    .count(), "the drop not one card");
+            assertEquals(8, view.getGroupTileLimit());
+
+            ChatFile beach = uploads.getFirst();
+            backend.sent(withAnna, beach, 57, Instant.parse("2026-12-08T10:02:00Z"));
+            assertFalse(withAnna.getUploads().contains(beach), "the sent file still an upload");
+            assertSame(beach, withAnna.getMessages().getLast().getFile(), "the message got a copy of the upload");
+            assertTrue(withAnna.getFiles().contains(beach));
+
+            for (String name : List.of("Sea.jpg", "Sun.jpg", "Sand.jpg")) {
+                backend.receive(family, new FileMessage(60 + family.getMessages().size(), anna,
+                        Instant.parse("2026-12-08T10:05:00Z"), name, 1_000, "image/jpeg", "anna-drop-12", 3));
+            }
+            assertEquals(3, family.getMessages().size());
+            assertEquals(new ChatFileGroup("anna-drop-12", 3), family.getMessages().getLast().getFile().getGroup());
+            assertEquals(1, family.getUnreadCount(), "a drop of three files not counted once");
+            backend.receive(family, new FileMessage(63, anna, Instant.parse("2026-12-08T10:06:00Z"), "Notes.txt",
+                    200, "text/plain", null, 0));
+            assertNull(family.getMessages().getLast().getFile().getGroup());
+            assertEquals(2, family.getUnreadCount(), "a single file not counted");
+            backend.receive(withAnna, new FileMessage(64, anna, Instant.parse("2026-12-08T10:07:00Z"), "Map.png",
+                    300, "image/png", "anna-drop-13", 2));
+            assertEquals(0, withAnna.getUnreadCount(), "a file counted in the open room");
+            model.setOpenRoom(family);
+            backend.receive(withAnna, new FileMessage(65, anna, Instant.parse("2026-12-08T10:08:00Z"), "Way.png",
+                    300, "image/png", "anna-drop-13", 2));
+            assertEquals(0, withAnna.getUnreadCount(), "the later file of a drop the reader saw counted");
+        });
+    }
+
     /** Stands for the application's connection to its chat server: it notes what the application asked of it. */
     private final ChatBackend backend = new ChatBackend();
 
@@ -1080,6 +1190,8 @@ class AgentGuideSamplesTest {
     private static final class ChatBackend {
 
         private final List<String> calls = new ArrayList<>();
+        private SentHandler onSent;
+        private BiConsumer<ChatRoom, FileMessage> onFileMessage;
 
         CompletionStage<Void> send(ChatRoom room, String markdown) {
             calls.add("send " + room.getId() + " " + markdown);
@@ -1099,6 +1211,39 @@ class AgentGuideSamplesTest {
 
         void upload(ChatRoom room, Path path) {
             calls.add("upload " + room.getId() + " " + path.getFileName());
+        }
+
+        /**
+         * Sends a file the reader sends as a message of its own, with the id and count of its group, if any, and
+         * reports the message once the server took it ({@link #sent}).
+         */
+        void upload(ChatRoom room, Path path, ChatFile upload) {
+            ChatFileGroup group = upload.getGroup();
+            calls.add("upload " + room.getId() + " " + path.getFileName()
+                    + (group == null ? "" : " in " + group.id() + " of " + group.count()));
+        }
+
+        /** Takes the application's handler of an upload the server took, as its message. */
+        void setOnSent(SentHandler handler) {
+            onSent = handler;
+        }
+
+        /** Takes the application's handler of a file's message the server delivers. */
+        void setOnFileMessage(BiConsumer<ChatRoom, FileMessage> handler) {
+            onFileMessage = handler;
+        }
+
+        /** The server took an upload: its message, with the number and the time the server gave it. */
+        void sent(ChatRoom room, ChatFile upload, long number, Instant sentAt) {
+            ChatFileGroup group = upload.getGroup();
+            onSent.sent(room, upload, new FileMessage(number, upload.getSender(), sentAt, upload.getName(),
+                    upload.getSize(), upload.getType(), group == null ? null : group.id(),
+                    group == null ? 0 : group.count()));
+        }
+
+        /** The server delivers a file's message into a room, on the JavaFX Application Thread. */
+        void receive(ChatRoom room, FileMessage message) {
+            onFileMessage.accept(room, message);
         }
 
         void cancel(ChatFile file) {
@@ -1165,6 +1310,20 @@ class AgentGuideSamplesTest {
             calls.add(call);
             return CompletableFuture.completedFuture(null);
         }
+    }
+
+    /**
+     * What a chat server delivers of a file's message: its number, sender and time, the file's name, size and type,
+     * and the id and count of the file's group that the sender's application sent along, null and 0 without.
+     */
+    private record FileMessage(long number, ChatPerson sender, Instant sentAt, String name, long size, String type,
+            String groupId, int groupCount) {
+    }
+
+    /** The application's handler of an upload the server took, given the room, the upload and its message. */
+    @FunctionalInterface
+    private interface SentHandler {
+        void sent(ChatRoom room, ChatFile upload, FileMessage message);
     }
 
     /** Runs a sample on the JavaFX application thread, as an application builds its window there, and waits. */
