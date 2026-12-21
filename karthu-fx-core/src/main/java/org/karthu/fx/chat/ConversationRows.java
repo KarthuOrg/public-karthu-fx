@@ -56,11 +56,6 @@ import java.util.function.Function;
  */
 final class ConversationRows {
 
-    /** The kinds of the rows placed by time, in the order rows of the same time stand. */
-    private static final int LINE = 0;
-    private static final int ARRIVING = 1;
-    private static final int UPLOAD = 2;
-
     private final ObservableList<ConversationRow> rows = FXCollections.observableArrayList();
     private final ObservableList<ChatMessage> messages;
     private final ObservableList<ChatLine> lines;
@@ -252,12 +247,12 @@ final class ConversationRows {
         for (int i = 0; i < lines.size(); i++) {
             ChatLine line = lines.get(i);
             if (!hasOlder.get() || oldest != null && !line.getTime().isBefore(oldest)) {
-                placed.add(new Placed(new Place(line.getTime(), LINE, i), new ConversationRow.Line(line)));
+                placed.add(new Placed(new Place(line.getTime(), Kind.LINE, i), new ConversationRow.Line(line)));
             }
         }
         for (int i = 0; i < arriving.size(); i++) {
             ChatArrivingFile file = arriving.get(i);
-            placed.add(new Placed(new Place(file.getAnnouncedAt(), ARRIVING, i), new ConversationRow.Arriving(file)));
+            placed.add(new Placed(new Place(file.getAnnouncedAt(), Kind.ARRIVING, i), new ConversationRow.Arriving(file)));
         }
         if (!uploadPlaces.isEmpty()) {
             for (ChatMessage message : messages) {
@@ -269,7 +264,7 @@ final class ConversationRows {
         }
         for (ChatFile file : uploads) {
             Place place = uploadPlaces.computeIfAbsent(file,
-                    upload -> new Place(upload.getSharedAt(), UPLOAD, uploadsPlaced++));
+                    upload -> new Place(upload.getSharedAt(), Kind.UPLOAD, uploadsPlaced++));
             placed.add(new Placed(place, new ConversationRow.Upload(file)));
         }
         placed.sort(Comparator.comparing(Placed::place));
@@ -461,15 +456,25 @@ final class ConversationRows {
      * @param kind  the kind of the row, which orders rows of the same time
      * @param order the row's order among those of its time and kind
      */
-    record Place(Instant time, int kind, int order) implements Comparable<Place> {
+    record Place(Instant time, Kind kind, int order) implements Comparable<Place> {
 
         private static final Comparator<Place> ORDER = Comparator.comparing(Place::time)
-                .thenComparingInt(Place::kind).thenComparingInt(Place::order);
+                .thenComparing(Place::kind).thenComparingInt(Place::order);
 
         @Override
         public int compareTo(Place other) {
             return ORDER.compare(this, other);
         }
+    }
+
+    /** The kinds of the rows placed by time, in the order rows of the same time stand. */
+    enum Kind {
+        /** A line of the room, such as a member who joined. */
+        LINE,
+        /** A file another device uploads into the room. */
+        ARRIVING,
+        /** A file the reader sends, or the message it became. */
+        UPLOAD
     }
 
     /** A row placed among the messages and its place. */
