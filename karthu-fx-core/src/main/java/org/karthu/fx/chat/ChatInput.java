@@ -134,7 +134,7 @@ final class ChatInput extends VBox {
         this.texts = view.texts();
         off = sending.or(view.getModel().connectedProperty().not());
         getStyleClass().add("chat-input");
-        strip = new AttachmentStrip(texts);
+        strip = new AttachmentStrip(texts, view.groupTileLimitProperty());
         strip.disableProperty().bind(off);
         text.getStyleClass().add("chat-input-text");
         text.setWrapText(true);
@@ -168,7 +168,7 @@ final class ChatInput extends VBox {
     void show(ChatRoom room) {
         if (shown != null) {
             drafts.put(shown, new Draft(text.getText(), mode(), secretInput.typed(), secretInput.isTrimmed(),
-                    List.copyOf(strip.files()), sending.get(), failure.get()));
+                    List.copyOf(strip.files()), strip.isUnfolded(), sending.get(), failure.get()));
         }
         shown = room;
         Draft draft = room == null ? null : drafts.remove(room);
@@ -177,7 +177,7 @@ final class ChatInput extends VBox {
             Draft restored = draft != null ? draft : Draft.EMPTY;
             text.setText(restored.text());
             secretInput.set(restored.secret(), restored.trim());
-            strip.setAll(restored.files());
+            strip.setAll(restored.files(), restored.unfolded());
             boolean offered = restored.mode() != Mode.SECRET || view.getOnSendSecret() != null;
             modeButtons.get(offered ? restored.mode() : Mode.TEXT).setSelected(true);
             sending.set(restored.sending());
@@ -447,7 +447,7 @@ final class ChatInput extends VBox {
             return;
         }
         if (room == shown) {
-            strip.files().removeAll(files);
+            strip.sent(files);
         } else {
             Draft draft = drafts.get(room);
             if (draft != null) {
@@ -548,35 +548,36 @@ final class ChatInput extends VBox {
 
     /**
      * A room's draft while another room is shown, in memory only: the text, the mode, the secret's label and value,
-     * whether its trim switch is on, the attached files in the order attached, whether the stage of what was sent runs,
-     * and why it was not sent, null for no reason. The secret keeps its value out of the draft's text.
+     * whether its trim switch is on, the attached files in the order attached and whether their strip is unfolded,
+     * whether the stage of what was sent runs, and why it was not sent, null for no reason. The secret keeps its value
+     * out of the draft's text.
      */
     private record Draft(String text, Mode mode, ChatContent.Secret secret, boolean trim, List<Path> files,
-                         boolean sending, String failure) {
+                         boolean unfolded, boolean sending, String failure) {
 
         /** The draft of a room the reader has not written in. */
         static final Draft EMPTY = new Draft("", Mode.TEXT, new ChatContent.Secret("", ""), false, List.of(), false,
-                null);
+                false, null);
 
         /**
          * The draft after what it held in a mode was sent, its text or its secret: without it, on <i>Text</i>; the
          * files stay until they are sent themselves.
          */
         Draft sent(Mode sent) {
-            return sent == Mode.SECRET ? new Draft(text, Mode.TEXT, EMPTY.secret(), false, files, false, null)
-                    : new Draft("", Mode.TEXT, secret, trim, files, false, null);
+            return sent == Mode.SECRET ? new Draft(text, Mode.TEXT, EMPTY.secret(), false, files, unfolded, false, null)
+                    : new Draft("", Mode.TEXT, secret, trim, files, unfolded, false, null);
         }
 
         /** The draft after its send failed for a reason: all of it kept. */
         Draft failed(String reason) {
-            return new Draft(text, mode, secret, trim, files, false, reason);
+            return new Draft(text, mode, secret, trim, files, unfolded, false, reason);
         }
 
-        /** The draft after some of its files were sent: without them. */
+        /** The draft after some of its files were sent: without them, its strip folded. */
         Draft without(Collection<Path> sent) {
             List<Path> left = new ArrayList<>(files);
             left.removeAll(sent);
-            return new Draft(text, mode, secret, trim, List.copyOf(left), sending, failure);
+            return new Draft(text, mode, secret, trim, List.copyOf(left), false, sending, failure);
         }
     }
 

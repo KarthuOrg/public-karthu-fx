@@ -1,12 +1,19 @@
 package org.karthu.fx.chat;
 
 import javafx.beans.binding.Bindings;
+import javafx.beans.property.BooleanProperty;
+import javafx.beans.property.SimpleBooleanProperty;
+import javafx.beans.value.ObservableIntegerValue;
 import javafx.collections.FXCollections;
 import javafx.collections.ListChangeListener;
 import javafx.collections.ObservableList;
+import javafx.geometry.Insets;
+import javafx.geometry.Orientation;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
+import javafx.scene.control.Hyperlink;
 import javafx.scene.control.Label;
+import javafx.scene.control.ScrollPane;
 import javafx.scene.layout.FlowPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.VBox;
@@ -26,24 +33,41 @@ import java.util.Map;
  * takes no room otherwise: a head of the paperclip icon and the title, <i>1 file to send</i> or <i>3 files to send</i>,
  * over a tile per file ({@link AttachedTile}) in a flow that wraps, each with its × that takes the file back.
  *
+ * <p>Many files show by the rules of a group's card ({@link GroupCard}): up to the view's tile limit a tile per file,
+ * above it, a limit below 0 counting as 0, the head and the link <i>Show all 22 files</i>, which unfolds the tiles in
+ * a scroll area of at most three rows, and <i>Show fewer</i>, which folds them again. The strip folds again once its
+ * files went or were all taken back.
+ *
  * <p>Every way of attaching adds its files through {@link #add(Collection)}, in the order attached, a file attached
- * already skipped without a note. The input puts a room's files in with {@link #setAll(Collection)} when it shows the
- * room's draft, and reads them for the draft and for the send through {@link #files()}.
+ * already skipped without a note. The input puts a room's files in with {@link #setAll(Collection, boolean)} when it
+ * shows the room's draft, reads them for the draft and for the send through {@link #files()} and
+ * {@link #isUnfolded()}, and lets the sent files go through {@link #sent(Collection)}.
  */
 final class AttachmentStrip extends VBox {
 
     /** The space between two tiles, across and down, as in a group's card. */
     private static final double TILE_GAP = 6;
+    /** The rows of tiles an unfolded summary shows at most, as a group's card. */
+    private static final int MOST_ROWS = 3;
 
     private final ChatTexts texts;
+    /** Up to how many files the strip shows a tile per file, the view's tile limit of a group's card. */
+    private final ObservableIntegerValue tileLimit;
     private final ObservableList<Path> files = FXCollections.observableArrayList();
     private final Label title = new Label();
+    private final HBox head;
     private final FlowPane tiles = new FlowPane(TILE_GAP, TILE_GAP);
+    /** <i>Show all 7 files</i> above the tile limit, <i>Show fewer</i> while unfolded. */
+    private final Hyperlink toggle = new Hyperlink();
+    /** The tiles of an unfolded summary. */
+    private final ScrollPane scroll = new TileArea();
+    private final BooleanProperty unfolded = new SimpleBooleanProperty(this, "unfolded");
     /** The tiles of the files the strip shows, each made once while its file stays. */
     private final Map<Path, AttachedTile> madeTiles = new HashMap<>();
 
-    AttachmentStrip(ChatTexts texts) {
+    AttachmentStrip(ChatTexts texts, ObservableIntegerValue tileLimit) {
         this.texts = texts;
+        this.tileLimit = tileLimit;
         getStyleClass().add("chat-attachments");
         FontIcon icon = FontIcon.of(BootstrapIcons.PAPERCLIP);
         icon.getStyleClass().add("chat-attachments-icon");
@@ -52,14 +76,36 @@ final class AttachmentStrip extends VBox {
         title.textProperty().bind(Bindings.createStringBinding(() -> files.size() == 1 ? texts.getAttachedFileText()
                         : ChatFormat.fill(texts.getAttachedFilesText(), files.size()),
                 files, texts.attachedFileTextProperty(), texts.attachedFilesTextProperty()));
-        HBox head = new HBox(icon, title);
+        head = new HBox(icon, title);
         head.getStyleClass().add("chat-attachments-head");
         head.setAlignment(Pos.CENTER_LEFT);
         tiles.getStyleClass().add("chat-attachments-tiles");
+        toggle.getStyleClass().add("chat-attachments-toggle");
+        toggle.textProperty().bind(Bindings.createStringBinding(() -> unfolded.get()
+                        ? texts.getFileGroupShowFewerText()
+                        : ChatFormat.fill(texts.getFileGroupShowAllText(), files.size()),
+                unfolded, files, texts.fileGroupShowAllTextProperty(), texts.fileGroupShowFewerTextProperty()));
+        toggle.setOnAction(event -> {
+            toggle.setVisited(false);
+            unfolded.set(!unfolded.get());
+        });
+        scroll.getStyleClass().add("chat-attachments-scroll");
+        scroll.setFocusTraversable(false);
+        scroll.setFitToWidth(true);
+        scroll.setHbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
+        scroll.setVbarPolicy(ScrollPane.ScrollBarPolicy.AS_NEEDED);
         getChildren().addAll(head, tiles);
         visibleProperty().bind(Bindings.isNotEmpty(files));
         managedProperty().bind(visibleProperty());
-        files.addListener((ListChangeListener<Path>) change -> showTiles());
+        files.addListener((ListChangeListener<Path>) change -> {
+            if (files.isEmpty()) {
+                unfolded.set(false);
+            }
+            showTiles();
+            arrange();
+        });
+        tileLimit.addListener((limit, was, is) -> arrange());
+        unfolded.addListener((property, was, is) -> arrange());
     }
 
     /** The attached files, in the order attached: the list the strip shows, which the input reads and changes. */
@@ -78,9 +124,37 @@ final class AttachmentStrip extends VBox {
         files.addAll(fresh);
     }
 
-    /** Shows the attached files of a room's draft in place of those shown. */
-    void setAll(Collection<Path> attached) {
+    /** Shows the attached files of a room's draft in place of those shown, unfolded or not as the draft was. */
+    void setAll(Collection<Path> attached, boolean unfold) {
         files.setAll(attached);
+        unfolded.set(unfold && !attached.isEmpty());
+    }
+
+    /** Lets the files that were sent go and folds the strip, as it is once its files went. */
+    void sent(Collection<Path> sent) {
+        files.removeAll(sent);
+        unfolded.set(false);
+    }
+
+    /** Whether the reader unfolded the tiles of more files than the tile limit. */
+    boolean isUnfolded() {
+        return unfolded.get();
+    }
+
+    /**
+     * Shows the head, and a tile per file up to the tile limit; above it the link, under the tiles in the scroll area
+     * while unfolded. A limit below 0 counts as 0.
+     */
+    private void arrange() {
+        boolean summary = files.size() > Math.max(0, tileLimit.get());
+        boolean open = summary && unfolded.get();
+        scroll.setContent(open ? tiles : null);
+        List<Node> parts = !summary ? List.of(head, tiles)
+                : open ? List.of(head, scroll, toggle)
+                : List.of(head, toggle);
+        if (!getChildren().equals(parts)) {
+            getChildren().setAll(parts);
+        }
     }
 
     /** Shows a tile per attached file, in their order, reusing the tile of a file that stays. */
@@ -91,5 +165,37 @@ final class AttachmentStrip extends VBox {
             shown.add(madeTiles.computeIfAbsent(file, made -> new AttachedTile(made, texts, files::remove)));
         }
         tiles.getChildren().setAll(shown);
+    }
+
+    /**
+     * The scroll area of an unfolded summary: as high as its tiles, at most three rows of them, given the width it has,
+     * as the tiles wrap in it.
+     */
+    private final class TileArea extends ScrollPane {
+
+        @Override
+        public Orientation getContentBias() {
+            return Orientation.HORIZONTAL;
+        }
+
+        @Override
+        protected double computePrefHeight(double width) {
+            Insets insets = getInsets();
+            double inner = width < 0 ? -1 : Math.max(0, width - insets.getLeft() - insets.getRight());
+            double tile = tiles.getChildren().isEmpty() ? 0 : tiles.getChildren().getFirst().prefHeight(-1);
+            double most = MOST_ROWS * tile + (MOST_ROWS - 1) * TILE_GAP + tiles.snappedTopInset()
+                    + tiles.snappedBottomInset();
+            return insets.getTop() + Math.min(tiles.prefHeight(inner), most) + insets.getBottom();
+        }
+
+        @Override
+        protected double computeMinHeight(double width) {
+            return computePrefHeight(width);
+        }
+
+        @Override
+        protected double computeMaxHeight(double width) {
+            return computePrefHeight(width);
+        }
     }
 }

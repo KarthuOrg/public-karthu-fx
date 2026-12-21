@@ -201,8 +201,12 @@ import java.util.function.Function;
  * the view, which shows a frame over the conversation that says what a drop does, names the files, and names the
  * folders a drop leaves out. Neither sends: the files wait in a strip inside the input, above the text, under the head
  * <i>3 files to send</i>, a tile per file as a group's card shows it, each with an &times; that takes the file back,
- * and the view shows the tab <i>Chat</i>, where the reader sees them. A file attached already is skipped. The
- * attached files belong to the room's draft, as its text does. Enter or the paper plane sends the text first, through
+ * and the view shows the tab <i>Chat</i>, where the reader sees them. An image, by its type or its ending, shows a
+ * thumbnail scaled from its file in place of the type's icon, loaded in the background; a file that cannot be read as
+ * an image keeps the icon. More files than the {@linkplain #groupTileLimitProperty() tile limit} show as a group's
+ * card does, the head and <i>Show all 22 files</i>, which unfolds the tiles in a scroll area of at most three rows. A
+ * file attached already is skipped. The attached files belong to the room's draft, as its text does, and so does
+ * whether their strip is unfolded; it folds again once its files went or were taken back. Enter or the paper plane sends the text first, through
  * {@code onSend}, and once its stage completed the input clears and hands the room and every attached file, in the
  * order attached, to {@link #onSendFilesProperty() onSendFiles} in one call, also when the reader opened another room
  * meanwhile; with a blank text the files go at once, and the paper plane is on while files wait. When the text's
@@ -564,7 +568,10 @@ import java.util.function.Function;
  *       {@code chat-attachments-icon} and the label {@code chat-attachments-title}, and the tiles
  *       {@code chat-attachments-tiles}, a flow pane, each a {@code chat-file-tile} with the
  *       {@code chat-file-tile-icon-box}, {@code chat-file-tile-icon} and {@code chat-file-tile-name} of a group's tile,
- *       and on its top right corner the &times; {@code chat-file-tile-remove}, an {@code icon-button};</li>
+ *       an image's thumbnail {@code chat-file-tile-thumbnail}, an {@code ImageView} in the icon's place once loaded,
+ *       and on its top right corner the &times; {@code chat-file-tile-remove}, an {@code icon-button}; above the tile
+ *       limit the link {@code chat-attachments-toggle}, <i>Show all 22 files</i> or <i>Show fewer</i>, a
+ *       {@code Hyperlink}, under the tiles in the scroll area {@code chat-attachments-scroll} while unfolded;</li>
  *   <li>{@code chat-attach-menu} the paperclip's menu while the view has further sources of files, a
  *       {@code ContextMenu} of the entry {@code chat-attach-computer}, <i>From this computer...</i>, and the
  *       sources' entries, each a {@code chat-attach-source}.</li>
@@ -1176,8 +1183,9 @@ public class ChatView extends StackPane {
      * Up to how many files a group of files dropped together shows a tile per file, 6 unless the host sets another
      * number: a larger group shows its summary, the header and the link <i>Show all N files</i>, which unfolds its
      * tiles. It goes by the number of files of the {@linkplain ChatFileGroup#count() group}, not by the files present,
-     * so a member sees the summary of a drop of 22 from its first file on. A number below 0 counts as 0, which shows
-     * every group as its summary. A change shows at once.
+     * so a member sees the summary of a drop of 22 from its first file on. The strip of the files attached to the input
+     * follows the same limit. A number below 0 counts as 0, which shows every group as its summary. A change shows at
+     * once.
      *
      * @return the property of the tile limit
      * @since 1.1.0-RC3

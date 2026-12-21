@@ -5448,8 +5448,27 @@ Text {
     -fx-fill: -fx-text-color;
 }
 
+/* A tile in the strip has room for an image's thumbnail, 72 × 48, in
+ * place of the type's icon; every tile of the strip keeps that box, so
+ * that its rows stay even. The × lies on the canvas colour, so that it
+ * shows over a thumbnail's corner. */
+.chat-view .chat-attachments .chat-file-tile-icon-box {
+    -fx-min-width: 72;
+    -fx-pref-width: 72;
+    -fx-max-width: 72;
+    -fx-min-height: 48;
+    -fx-pref-height: 48;
+    -fx-max-height: 48;
+}
+
 .chat-view .chat-file-tile-remove {
     -fx-padding: 1;
+    -fx-background-color: -fx-canvas-color;
+    -fx-background-radius: 3;
+}
+
+.chat-view .chat-file-tile-remove:hover {
+    -fx-background-color: -fx-hover-color;
 }
 
 .chat-view .chat-file-tile-remove .ikonli-font-icon {
@@ -5459,6 +5478,21 @@ Text {
 
 .chat-view .chat-file-tile-remove:hover .ikonli-font-icon {
     -fx-icon-color: -fx-text-color;
+}
+
+/* Above the tile limit the group card's link and scroll area. */
+.chat-view .chat-attachments-toggle {
+    -fx-padding: 0;
+}
+
+.chat-view .chat-attachments-scroll {
+    -fx-background-color: transparent;
+    -fx-background-insets: 0;
+    -fx-padding: 0;
+}
+
+.chat-view .chat-attachments-scroll > .viewport {
+    -fx-background-color: transparent;
 }
 
 /* --- The tab Files ---------------------------------------------------- */
