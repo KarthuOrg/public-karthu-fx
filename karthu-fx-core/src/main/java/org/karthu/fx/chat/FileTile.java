@@ -35,8 +35,8 @@ import java.util.Map;
  * <p>The tile offers what a file's card offers for its file, and <i>Try again</i> also for a cancelled upload
  * ({@link FileOffer#offeredOnTile}): the first of the actions as an icon button on its top right corner while the
  * pointer is on the tile ({@code chat-file-tile-actions}), all of them in the list's context menu at the tile
- * ({@link #entries()}), where the reader's own sent file also offers <i>Delete</i>, which asks as a message's does. Its buttons stay out of the tab order: the tab <i>Files</i> holds every file for the
- * keyboard.
+ * ({@link #entries()}), where the reader's own sent file also offers <i>Delete</i>, which asks as a message's does.
+ * Its buttons stay out of the tab order: the tab <i>Files</i> holds every file for the keyboard.
  *
  * <p>A tile is reused for another file as the card shows another group: {@link #show(ChatFile, ChatMessage, boolean)}
  * takes the new one.

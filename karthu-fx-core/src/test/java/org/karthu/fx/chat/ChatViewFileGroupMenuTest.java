@@ -149,6 +149,43 @@ class ChatViewFileGroupMenuTest {
     }
 
     @Test
+    @DisplayName("the menu key opens the menu of the group with the keyboard focus also while the list has scrolled it"
+            + " out of view, as a message's, and its entries do what the header does")
+    void menuByKeyboardOutOfView() {
+        ChatTestHost host = new ChatTestHost();
+        ChatRoom room = host.direct(host.anna);
+        ChatFileGroup group = new ChatFileGroup("drop-1", 8);
+        ChatFile failed = host.upload(room, "A.pdf", 1_000, new ChatTransfer.Failed("Refused"), today(8, 0), group);
+        ChatFile waiting = host.upload(room, "B.pdf", 1_000, new ChatTransfer.Waiting(1), today(8, 0), group);
+        for (int number = 1; number <= 30; number++) {
+            host.write(room, host.anna, "Message " + number);
+        }
+        host.model.setOpenRoom(room);
+        ChatView view = laidOut(host.viewSavingFiles());
+        ListView<?> list = (ListView<?>) view.lookup(".chat-messages");
+        list.requestFocus();
+        press(list, KeyCode.HOME, false);
+        assertEquals(1, ChatViewFileGroupsTest.groups(view).size(), "the group in view");
+        for (int step = 0; step < 10 && !ChatViewFileGroupsTest.groups(view).isEmpty(); step++) {
+            ChatTestHost.wheel(ChatTestHost.cards(view).getLast(), -300);
+            relayOut(view);
+        }
+        assertEquals(List.of(), ChatViewFileGroupsTest.groups(view), "the group in view");
+
+        press(list, KeyCode.CONTEXT_MENU, false);
+
+        ContextMenu menu = list.getContextMenu();
+        assertEquals(List.of("Show all files", "Cancel all", "Retry the files not sent"), entries(menu));
+        entry(menu, "Cancel all").fire();
+        entry(menu, "Retry the files not sent").fire();
+        assertEquals(List.of(waiting), host.cancelled);
+        assertEquals(List.of(failed), host.retried);
+        entry(menu, "Show all files").fire();
+        press(list, KeyCode.HOME, false);
+        assertEquals(2, tiles(group(view, "Sending 8 files")).size(), "the group unfolded");
+    }
+
+    @Test
     @DisplayName("Save all..., its folder dialog's title and the menu's entries take their texts from ChatTexts,"
             + " following their changes; Save all... is an icon button out of the tab order")
     void texts() {

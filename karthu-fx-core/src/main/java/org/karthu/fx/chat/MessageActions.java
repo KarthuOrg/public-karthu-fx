@@ -37,9 +37,11 @@ import java.util.function.Consumer;
  * the card with the keyboard focus and shows it at that card. The menu key and Shift+F10 make such a request, since
  * not every platform turns them into one (JavaFX on Linux does not). A right click on a card's text opens the text's own
  * menu instead, with its <i>Copy</i> for the selection, into which the card puts its entries. A group's card fills the
- * menu with what it offers for the whole group ({@link GroupCard#entries()}), from a right click and from the keyboard
- * alike, and a right click on one of its tiles with what the tile offers for its file ({@link FileTile#entries()}). An
- * upload's card, which is no message, has no menu, nor has a group's card or tile that offers nothing.
+ * menu with what it offers for the whole group ({@link GroupCard#entries(ChatView, ConversationRow.Group)}), from a
+ * right click and from the keyboard alike, and a right click on one of its tiles with what the tile offers for its file
+ * ({@link FileTile#entries()}). A message or a group with the keyboard focus that the list has scrolled out of view
+ * still has its menu from the keyboard, shown where the request places it. An upload's card, which is no message, has
+ * no menu, nor has a group's card or tile that offers nothing.
  *
  * <p><i>Delete all</i> on a group of files asks once for the reader's messages of the group, <i>Delete these 3 files
  * for everyone?</i>, also with Shift held ({@link #askDeleteAll(List)}).
@@ -71,9 +73,10 @@ final class MessageActions {
 
     /**
      * Fills the cards' context menu for a request from a message's card, a group's card or a tile of it, which the
-     * list then shows at the pointer, or for a request from the keyboard at the list, for the card with the keyboard
-     * focus, and shows it at that card. A request from an upload's card or from no card, as from below the last one,
-     * opens no menu, nor does a group's card or tile that offers nothing.
+     * list then shows at the pointer, or for a request from the keyboard at the list, for the row with the keyboard
+     * focus, and shows it at that row's card, or where the request places it while the row is out of sight. A request
+     * from an upload's card or from no card, as from below the last one, opens no menu, nor does a group's card or tile
+     * that offers nothing.
      */
     private void menuRequested(ContextMenuEvent event) {
         ConversationCell cell = cellAround(event.getTarget());
@@ -82,12 +85,11 @@ final class MessageActions {
         if (tile != null) {
             entries = tile.entries();
         } else if (cell != null) {
-            entries = entries(cell);
+            entries = entries(cell.isEmpty() ? null : cell.getItem());
         } else if (event.isKeyboardTrigger()) {
             cell = focusedCell();
-            // A message out of sight still has its menu; a group's comes from its card.
-            entries = list.getFocusModel().getFocusedItem() instanceof ConversationRow.Message row
-                    ? entries(row.message()) : cell != null ? entries(cell) : List.of();
+            // The focused row's menu, also while the row is out of sight.
+            entries = entries(list.getFocusModel().getFocusedItem());
         } else {
             entries = List.of();
         }
@@ -101,11 +103,13 @@ final class MessageActions {
         }
     }
 
-    /** The entries for the card a cell shows: a message's or a group's, none for another. */
-    private List<MenuItem> entries(ConversationCell cell) {
-        ChatMessage message = cell.message();
-        GroupCard group = cell.groupCard();
-        return message != null ? entries(message) : group != null ? group.entries() : List.of();
+    /** The entries for a row of the list: a message's or a group's, none for another or none. */
+    private List<MenuItem> entries(ConversationRow row) {
+        return switch (row) {
+            case ConversationRow.Message(ChatMessage message) -> entries(message);
+            case ConversationRow.Group group -> GroupCard.entries(view, group);
+            case null, default -> List.of();
+        };
     }
 
     /**

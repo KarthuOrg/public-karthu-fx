@@ -277,33 +277,32 @@ import java.util.function.Function;
  * once the file is done (sent by the reader, or saved), failed, or cancelled. A group's card takes the keyboard focus
  * in the list like a message's card.
  *
- * <p>The reader acts on a whole group in its header, and on one file on its tile, through the handlers of single
- * files, called once per file. At the header's end stand, while the view has their handlers, <i>Cancel all</i> while a
- * file of the group waits or moves, which hands each such file to {@code onCancel}; <i>Retry the files not sent</i>
- * while an upload of the group failed or was cancelled, which hands each such upload to {@code onRetry} and is off
- * while the connection is not there; <i>Save all...</i> while a file of the group offers <i>Save</i>; and the close
- * button while every file of the group is an upload that was not sent, a deleted file counting as sent, which hands
- * each upload to {@code onDismiss}.
- * <i>Save all...</i> saves every file of the group that offers <i>Save</i> into one folder: in a room that saves into
- * its folder into that folder without a question, else into a folder the reader chooses once in the platform's folder
- * dialog, which starts where the save dialog starts and becomes the room's folder as the folder of a chosen path does;
- * closing the dialog saves nothing. It hands each file to {@code onSave} with its name made free in the folder, as in
- * a room that saves into its folder, the names the same <i>Save all...</i> gave before it taken too
- * (<i>Photo (2).jpg</i>). The list's context menu at a group's card, from a right click or from the menu key and
- * Shift+F10 at the card with the keyboard focus, holds <i>Show all files</i> for a folded summary, then <i>Save
- * all...</i>, <i>Cancel all</i> and <i>Retry the files not sent</i> as the header shows them, and, while the reader may
- * delete a message of the group, <i>Delete all</i>: it asks once in the chat's confirmation, <i>Delete these 3 files
- * for everyone?</i>, also with Shift held, and on <i>Delete</i> hands each of the reader's messages of the group that is
- * not deleted to {@code onDelete}. A tile offers what a file's card offers for its file: <i>Cancel</i>, <i>Try
- * again</i>, <i>Open</i>, <i>Show in folder</i>, <i>Save</i> and the close button, each while it applies and the view
- * has its handler, and <i>Try again</i> also for a cancelled upload, which an upload's own card does not offer; the
- * first of them as a button on the tile's corner while the pointer is on the tile, all of them in the list's context
- * menu at the tile, where the reader's own sent file also offers <i>Delete</i>, which asks and deletes as a message's
- * does. A file not sent, failed or cancelled, stays in the group in red with <i>Try again</i> and its close button
- * until the host takes it out of the room's uploads. The buttons of the card and its tiles stay out of the tab order:
- * the tab <i>Files</i> holds every file for the keyboard. A deleted member stays in the group's place but shows no
- * tile and counts for nothing in the header; a group whose members are all deleted, no upload left, shows the
- * placeholder of a deleted message, with the time of the last deletion.
+ * <p>The reader acts on a whole group in its header, and on one file on its tile, through the handlers of single files,
+ * called once per file. At the header's end stand, while the view has their handlers, <i>Cancel all</i> while a file of
+ * the group waits or moves, which hands each such file to {@code onCancel}; <i>Retry the files not sent</i> while an
+ * upload of the group failed or was cancelled, which hands each such upload to {@code onRetry} and is off while the
+ * connection is not there; <i>Save all...</i> while a file of the group offers <i>Save</i>; and the close button while
+ * every file of the group is an upload that was not sent, a deleted file counting as sent, which hands each upload to
+ * {@code onDismiss}. <i>Save all...</i> saves every file of the group that offers <i>Save</i> into one folder: in a
+ * room that saves into its folder into that folder without a question, else into a folder the reader chooses once in
+ * the platform's folder dialog, which starts where the save dialog starts and becomes the room's folder as the folder
+ * of a chosen path does; closing the dialog saves nothing. It hands each file to {@code onSave} with its name made free
+ * in the folder, as in a room that saves into its folder, the names the same <i>Save all...</i> gave before it taken
+ * too (<i>Photo (2).jpg</i>). The list's context menu at a group's card, from a right click or from the menu key and
+ * Shift+F10 at the card with the keyboard focus, also while the list has scrolled it out of view, holds <i>Show all
+ * files</i> for a folded summary, then <i>Save all...</i>, <i>Cancel all</i> and <i>Retry the files not sent</i> as the
+ * header shows them, and, while the reader may delete a message of the group, <i>Delete all</i>: it asks once in the
+ * chat's confirmation, <i>Delete these 3 files for everyone?</i>, also with Shift held, and on <i>Delete</i> hands each
+ * of the reader's messages of the group that is not deleted to {@code onDelete}. A tile offers what a file's card
+ * offers for its file: <i>Cancel</i>, <i>Try again</i>, <i>Open</i>, <i>Show in folder</i>, <i>Save</i> and the close
+ * button, each while it applies and the view has its handler, and <i>Try again</i> also for a cancelled upload, which
+ * an upload's own card does not offer; the first of them as a button on the tile's corner while the pointer is on the
+ * tile, all of them in the list's context menu at the tile, where the reader's own sent file also offers <i>Delete</i>,
+ * which asks and deletes as a message's does. A file not sent, failed or cancelled, stays in the group in red with
+ * <i>Try again</i> and its close button until the host takes it out of the room's uploads. The buttons of the card and
+ * its tiles stay out of the tab order: the tab <i>Files</i> holds every file for the keyboard. A deleted member stays
+ * in the group's place but shows no tile and counts for nothing in the header; a group whose members are all deleted,
+ * no upload left, shows the placeholder of a deleted message, with the time of the last deletion.
  *
  * <p>A group of more files than the view's {@linkplain #groupTileLimitProperty() tile limit}, 6 by default, stays a
  * compact entry: its card shows its summary, the header, for the reader's group while one of its uploads waits or moves
@@ -1190,12 +1189,18 @@ public class ChatView extends StackPane {
         return unfoldedGroups.contains(group);
     }
 
-    /** Unfolds or folds the tiles of the group of an id, which the view remembers while it shows the open room. */
+    /**
+     * Unfolds or folds the tiles of the group of an id, which the view remembers while it shows the open room, and
+     * shows it so on the group's card if the list holds it; a card that comes into view later reads it when it shows.
+     */
     void setUnfolded(String group, boolean unfolded) {
-        if (unfolded) {
-            unfoldedGroups.add(group);
-        } else {
-            unfoldedGroups.remove(group);
+        boolean changed = unfolded ? unfoldedGroups.add(group) : unfoldedGroups.remove(group);
+        if (changed) {
+            for (Node node : messages.lookupAll(".chat-file-group")) {
+                if (node instanceof GroupCard card) {
+                    card.showUnfolded(group);
+                }
+            }
         }
     }
 
