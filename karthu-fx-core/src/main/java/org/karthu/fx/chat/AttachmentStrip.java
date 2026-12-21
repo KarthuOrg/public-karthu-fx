@@ -27,6 +27,7 @@ import java.util.Collection;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Consumer;
 
 /**
  * The strip of the files the reader attached to the open room's draft, inside the input above its text: they wait
@@ -44,7 +45,10 @@ import java.util.Map;
  * <p>Every way of attaching adds its files through {@link #add(Collection)}, in the order attached, a file attached
  * already skipped without a note. The input puts a room's files in with {@link #setAll(Collection, boolean)} when it
  * shows the room's draft, reads them for the draft and for the send through {@link #files()} and
- * {@link #isUnfolded()}, and lets the sent files go through {@link #sent(Collection)}.
+ * {@link #isUnfolded()}, and lets the sent files go through {@link #sent(Collection)}. Every way of taking files back,
+ * the ×, <i>Remove all</i>, Delete or Backspace and the input's Escape ({@link #takeBackAll()}), tells the input which
+ * files the reader took back, so that it deletes the files of pasted images among them; a room's files put in their
+ * place, or sent, are not taken back.
  */
 final class AttachmentStrip extends VBox {
 
@@ -64,6 +68,8 @@ final class AttachmentStrip extends VBox {
     private final Hyperlink removeAll = new Hyperlink();
     /** Gives the input's text area the focus, where it goes once the strip has no tile for it. */
     private final Runnable focusText;
+    /** Takes the files the reader took back, in their order, once they left the strip. */
+    private final Consumer<List<Path>> takenBack;
     /** <i>Show all 7 files</i> above the tile limit, <i>Show fewer</i> while unfolded. */
     private final Hyperlink toggle = new Hyperlink();
     /** The tiles of an unfolded summary. */
@@ -78,11 +84,14 @@ final class AttachmentStrip extends VBox {
      * @param texts     the texts of the head, the tiles and the link
      * @param tileLimit the view's tile limit of a group's card
      * @param focusText gives the input's text area the focus
+     * @param takenBack takes the files the reader took back, in their order, once they left the strip
      */
-    AttachmentStrip(ChatTexts texts, ObservableIntegerValue tileLimit, Runnable focusText) {
+    AttachmentStrip(ChatTexts texts, ObservableIntegerValue tileLimit, Runnable focusText,
+                    Consumer<List<Path>> takenBack) {
         this.texts = texts;
         this.tileLimit = tileLimit;
         this.focusText = focusText;
+        this.takenBack = takenBack;
         getStyleClass().add("chat-attachments");
         FontIcon icon = FontIcon.of(BootstrapIcons.PAPERCLIP);
         icon.getStyleClass().add("chat-attachments-icon");
@@ -99,7 +108,7 @@ final class AttachmentStrip extends VBox {
         removeAll.setFocusTraversable(false);
         removeAll.setOnAction(event -> {
             removeAll.setVisited(false);
-            files.clear();
+            takeBackAll();
             focusText.run();
         });
         head = new HBox(icon, title, removeAll);
@@ -162,6 +171,11 @@ final class AttachmentStrip extends VBox {
         unfolded.set(false);
     }
 
+    /** Takes every attached file back: <i>Remove all</i>, and Escape in the input's text area. */
+    void takeBackAll() {
+        takeBack(List.copyOf(files));
+    }
+
     /** Whether the reader unfolded the tiles of more files than the tile limit. */
     boolean isUnfolded() {
         return unfolded.get();
@@ -192,7 +206,7 @@ final class AttachmentStrip extends VBox {
         if (index < 0) {
             return;
         }
-        files.remove(index);
+        takeBack(List.of(file));
         AttachedTile next = files.isEmpty() ? null : madeTiles.get(files.get(Math.min(index, files.size() - 1)));
         if (next != null) {
             next.requestFocus();
@@ -201,13 +215,19 @@ final class AttachmentStrip extends VBox {
         }
     }
 
+    /** Takes files back, which leave the strip, and tells the input which. */
+    private void takeBack(List<Path> back) {
+        files.removeAll(back);
+        takenBack.accept(back);
+    }
+
     /** Shows a tile per attached file, in their order, reusing the tile of a file that stays. */
     private void showTiles() {
         madeTiles.keySet().retainAll(files);
         List<Node> shown = new ArrayList<>();
         for (Path file : files) {
             shown.add(madeTiles.computeIfAbsent(file,
-                    made -> new AttachedTile(made, texts, files::remove, this::takeBackFocused)));
+                    made -> new AttachedTile(made, texts, back -> takeBack(List.of(back)), this::takeBackFocused)));
         }
         tiles.getChildren().setAll(shown);
     }

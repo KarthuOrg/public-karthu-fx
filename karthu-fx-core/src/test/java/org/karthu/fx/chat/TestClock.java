@@ -1,15 +1,20 @@
 package org.karthu.fx.chat;
 
 import java.time.Duration;
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 
 /**
  * A clock for the chat view's timers that a test advances itself, so that no test waits: an action runs when the test
- * advances the clock to its time, in the order of the times, and a cancelled one never runs.
+ * advances the clock to its time, in the order of the times, and a cancelled one never runs. Its local time starts at
+ * 21 December 2026, 15:36:38, and moves as the test advances it.
  */
 final class TestClock implements ChatClock {
+
+    /** The local time the clock starts at. */
+    private static final LocalDateTime START = LocalDateTime.of(2026, 12, 21, 15, 36, 38);
 
     /** An action waiting for its time, in the order it was planned. */
     private record Planned(Duration at, long order, Runnable action) {
@@ -38,6 +43,11 @@ final class TestClock implements ChatClock {
         Planned plan = new Planned(now.plus(delay), order++, action);
         planned.add(plan);
         return () -> planned.remove(plan);
+    }
+
+    @Override
+    public LocalDateTime now() {
+        return START.plus(now);
     }
 
     /** Advances the clock by a number of seconds, running every action whose time comes, in order. */

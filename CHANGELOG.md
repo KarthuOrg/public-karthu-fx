@@ -44,13 +44,17 @@ someone who uses the library. The sections follow [Keep a Changelog](https://kee
   in one call, also with a blank text; when the text fails, both stay. The strip's texts are
   `ChatTexts.attachedFileText`, `attachedFilesText`, `removeAttachedText` and
   `removeAllAttachedText`.
-- `ChatView`: files copied in a file manager paste into the input. Ctrl+V (Cmd+V on the Mac),
-  Shift+Insert and *Paste* in the text's context menu attach them, the folders left out and named
-  under the input, and paste a text as before; files win over the paths a file manager adds as
-  text, which Ctrl+Shift+V pastes instead, the view's fixed command `<prefix>.paste.other`
-  (`ChatTexts.pasteOtherCommandText`). The text's context menu is the view's own, with JavaFX's
+- `ChatView`: files copied in a file manager and images, such as a screenshot, paste into the
+  input. Ctrl+V (Cmd+V on the Mac), Shift+Insert and *Paste* in the text's context menu attach
+  them, the folders left out and named under the input, and paste a text as before; files win
+  over the paths a file manager adds as text, and text over the picture an office program adds to
+  it. Ctrl+Shift+V pastes what Ctrl+V passed over, the view's fixed command `<prefix>.paste.other`
+  (`ChatTexts.pasteOtherCommandText`). A pasted image becomes a PNG file in a temp folder of the
+  view, named after the moment of the paste, *Image 2026-12-21 15.36.38.png*
+  (`ChatTexts.pastedImageText`), attached once written; taken back before sending it is deleted,
+  sent it stays until the program ends. The text's context menu is the view's own, with JavaFX's
   entries in `ChatTexts.inputUndoText` to `inputSelectAllText`, so that its *Paste* also takes
-  files. Pasted files reach `onSendFiles` as dropped ones do.
+  files and images. Pasted files and images reach `onSendFiles` as dropped files do.
 - `ChatView`: files another device uploads, each as a card with its progress on the sender's side,
   among the messages at the time the upload was announced (`ChatRoom.arrivingFiles`,
   `ChatArrivingFile`).

@@ -161,10 +161,12 @@ Keep these; most mistakes come from breaking one of them.
     - `onSendFiles`: send each path as a message of its own, its `ChatFile` in the room's `uploads`
       with its transfer while it moves, two or more paths as one group (rule 31). The view calls it
       when the reader sends, not when a file is attached: the paperclip, a drop, *Share a file* and
-      a paste of files copied in a file manager (Ctrl+V in the input) attach files to the input, and
-      Enter or the paper plane sends the text through `onSend`, then, once its stage completed,
-      every attached file in one call, for the room they were attached in; with a blank text the
-      files go at once. Pasted files need nothing of their own: they arrive here as dropped ones do.
+      a paste of files copied in a file manager or of an image (Ctrl+V in the input) attach files to
+      the input, and Enter or the paper plane sends the text through `onSend`, then, once its stage
+      completed, every attached file in one call, for the room they were attached in; with a blank
+      text the files go at once. Pasted files need nothing of their own: they arrive here as dropped
+      ones do, a pasted image as a PNG file in the view's temp folder, which stays until the
+      program ends: read it as any other path.
     - `getFileSources()`: a `ChatFileSource` per further source of files, such as the files the
       backend keeps already; its handler gets the open room, opens the application's own dialog and
       sends what the reader chose there. With a source the paperclip opens a menu, *From this

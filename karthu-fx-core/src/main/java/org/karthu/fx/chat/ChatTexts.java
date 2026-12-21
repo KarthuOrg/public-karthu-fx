@@ -178,6 +178,8 @@ public final class ChatTexts {
             new SimpleStringProperty(this, "foldersNotSentText", "Folders are not attached: {0}");
     private final StringProperty onlyFilesText =
             new SimpleStringProperty(this, "onlyFilesText", "Only files can be sent.");
+    private final StringProperty pastedImageText =
+            new SimpleStringProperty(this, "pastedImageText", "Image {0}");
     private final StringProperty attachedFileText =
             new SimpleStringProperty(this, "attachedFileText", "1 file to send");
     private final StringProperty attachedFilesText =
@@ -1375,8 +1377,9 @@ public final class ChatTexts {
 
     /**
      * The name of the view's fixed command on Ctrl+Shift+V in the input, which pastes what Ctrl+V passes over: the text
-     * beside copied files, the paths a file manager adds, <i>Paste the other content</i> by default, as the window's
-     * list of keys shows it (see {@link ChatView#registerCommands}).
+     * beside copied files, the paths a file manager adds, or the image beside a text, the picture an office program
+     * adds, <i>Paste the other content</i> by default, as the window's list of keys shows it (see
+     * {@link ChatView#registerCommands}).
      *
      * @return the property of the text
      * @since 1.1.0-RC3
@@ -3091,7 +3094,7 @@ public final class ChatTexts {
 
     /**
      * The entry of the input's context menu that pastes from the clipboard as Ctrl+V does, copied files attached,
-     * text in place of the selection, <i>Paste</i> by default.
+     * text in place of the selection, else an image attached, <i>Paste</i> by default.
      *
      * @return the property of the text
      * @since 1.1.0-RC3
@@ -3525,6 +3528,39 @@ public final class ChatTexts {
      */
     public void setOnlyFilesText(String text) {
         onlyFilesText.set(text);
+    }
+
+    /**
+     * The name of an image pasted into the input, without its ending {@code .png}, <i>Image {0}</i> by default: {0}
+     * the date and time of the paste in local time, {@code 2026-12-21 15.36.38}, its time with dots, since Windows
+     * allows no colon in a file's name. A character no file's name may hold becomes an underscore, and a name taken in
+     * the folder of pasted images gets a number, <i>Image 2026-12-21 15.36.38 (2).png</i>.
+     *
+     * @return the property of the text
+     * @since 1.1.0-RC3
+     */
+    public StringProperty pastedImageTextProperty() {
+        return pastedImageText;
+    }
+
+    /**
+     * Returns the name of an image pasted into the input.
+     *
+     * @return the text
+     * @since 1.1.0-RC3
+     */
+    public String getPastedImageText() {
+        return pastedImageText.get();
+    }
+
+    /**
+     * Sets the name of an image pasted into the input.
+     *
+     * @param text the text
+     * @since 1.1.0-RC3
+     */
+    public void setPastedImageText(String text) {
+        pastedImageText.set(text);
     }
 
     /**

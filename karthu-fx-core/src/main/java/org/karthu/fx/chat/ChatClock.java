@@ -3,11 +3,12 @@ package org.karthu.fx.chat;
 import javafx.animation.PauseTransition;
 
 import java.time.Duration;
+import java.time.LocalDateTime;
 
 /**
  * The clock the chat view's timers run on: how long a secret stays revealed, the countdown of a copied secret and the
- * clearing of the clipboard. Every action runs on the JavaFX application thread. The view has one, which a test
- * replaces with a clock it advances itself, so that no test waits.
+ * clearing of the clipboard; and the local time a pasted image is named after. Every action runs on the JavaFX
+ * application thread. The view has one, which a test replaces with a clock it advances itself, so that no test waits.
  */
 interface ChatClock {
 
@@ -27,4 +28,13 @@ interface ChatClock {
      * @return what cancels the action; nothing once it ran
      */
     Runnable after(Duration delay, Runnable action);
+
+    /**
+     * Returns the date and time now, in local time.
+     *
+     * @return the local time now
+     */
+    default LocalDateTime now() {
+        return LocalDateTime.now();
+    }
 }

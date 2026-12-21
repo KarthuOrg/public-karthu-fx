@@ -13,6 +13,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.function.BiConsumer;
+import java.util.function.Predicate;
 
 /**
  * How the reader saves a file of the open room: <i>Save</i> on a file's card calls {@link #save(ChatFile)}, which
@@ -156,17 +157,27 @@ final class FileSaving {
         this.chooser = chooser;
     }
 
+    /** The name in the folder by {@link #numbered}, neither taken nor one of the paths given. */
+    private Path freePath(Path folder, String name, Set<Path> given) {
+        return numbered(folder, name, path -> given.contains(path) || taken(path));
+    }
+
     /**
      * The name in the folder, or the first of <i>name (2).ending</i>, <i>name (3).ending</i> and onward that is not
-     * taken, nor one of the paths given; a name without an ending, or whose only dot is its first character, gets the
-     * number at its end.
+     * taken; a name without an ending, or whose only dot is its first character, gets the number at its end. The rule
+     * by which the view numbers a file's name in a folder, also a pasted image's.
+     *
+     * @param folder the folder
+     * @param name   the name, a file's name as it may stand in a folder
+     * @param taken  whether a path is taken
+     * @return the first path of the name not taken
      */
-    private Path freePath(Path folder, String name, Set<Path> given) {
+    static Path numbered(Path folder, String name, Predicate<Path> taken) {
         Path path = folder.resolve(name);
         int dot = name.lastIndexOf('.');
         String stem = dot > 0 ? name.substring(0, dot) : name;
         String ending = dot > 0 ? name.substring(dot) : "";
-        for (int number = 2; given.contains(path) || taken(path); number++) {
+        for (int number = 2; taken.test(path); number++) {
             path = folder.resolve(stem + " (" + number + ")" + ending);
         }
         return path;

@@ -201,23 +201,33 @@ import java.util.function.Function;
  * icon of the file's type, its name, and its size and type, with the message's text under it when it has one. The
  * reader attaches files with the paperclip beside the input, which chooses several files, by dragging files onto
  * the view, which shows a frame over the conversation that says what a drop does, names the files, and names the
- * folders a drop leaves out, or by pasting files a file manager copied into the input's text area: Ctrl+V (Cmd+V on
- * the Mac), Shift+Insert and the <i>Paste</i> of the text area's context menu attach them, the folders among them left
- * out and named in the line under the input, and paste a text as before. Files win over text, since a file manager
- * adds the paths of copied files as text, and Ctrl+Shift+V pastes the paths as text instead; without
- * {@code onSendFiles} the clipboard counts as text only. None of these sends: the files wait in a strip inside the
- * input, above the text, under the head <i>3 files to send</i>, a tile per file as a group's card shows it, each with
- * an &times; that takes the file back, and the view shows the tab <i>Chat</i>, where the reader sees them. An image,
- * by its type or its ending, shows a thumbnail scaled from its file in place of the type's icon, loaded in the
- * background; a file that cannot be read as an image keeps the icon. More files than the
- * {@linkplain #groupTileLimitProperty() tile limit} show as a group's
- * card does, the head and <i>Show all 22 files</i>, which unfolds the tiles in a scroll area of at most three rows. A
- * file attached already is skipped. <i>Remove all</i> in the strip's head and Escape in the text area take every
- * attached file back and keep the text; Escape without attached files goes on as before. The tiles are in the tab
- * order, unlike a group's, and Delete or Backspace takes back the file whose tile has the focus, the focus going to
- * the next tile, else to the one before, else to the text area. The attached files belong to the room's draft, as
- * its text does, and so does whether their strip is unfolded; it folds again once its files went or were taken back.
- * Enter or the paper plane sends the text first, through {@code onSend}, and once its stage completed the input
+ * folders a drop leaves out, or by pasting into the input's text area files a file manager copied, or an image, such
+ * as a screenshot: Ctrl+V (Cmd+V on the Mac), Shift+Insert and the <i>Paste</i> of the text area's context menu attach
+ * them, the folders among them left out and named in the line under the input, and paste a text as before. Files win
+ * over text, since a file manager adds the paths of copied files as text, and text wins over an image, since an
+ * office program adds a picture of copied text; Ctrl+Shift+V pastes what Ctrl+V passed over, the paths as text, or
+ * the image beside a text. Without {@code onSendFiles} the clipboard counts as text only. None of these sends: the
+ * files wait in a strip inside the input, above the text, under the head <i>3 files to send</i>, a tile per file as a
+ * group's card shows it, each with an &times; that takes the file back, and the view shows the tab <i>Chat</i>, where
+ * the reader sees them. An image, by its type or its ending, shows a thumbnail scaled from its file in place of the
+ * type's icon, loaded in the background; a file that cannot be read as an image keeps the icon. More files than the
+ * {@linkplain #groupTileLimitProperty() tile limit} show as a group's card does, the head and <i>Show all 22
+ * files</i>, which unfolds the tiles in a scroll area of at most three rows. A file attached already is skipped.
+ * <i>Remove all</i> in the strip's head and Escape in the text area take every attached file back and keep the text;
+ * Escape without attached files goes on as before. The tiles are in the tab order, unlike a group's, and Delete or
+ * Backspace takes back the file whose tile has the focus, the focus going to the next tile, else to the one before,
+ * else to the text area. The attached files belong to the room's draft, as its text does, and so does whether their
+ * strip is unfolded; it folds again once its files went or were taken back.
+ *
+ * <p>A pasted image becomes a PNG file in a temp folder the view creates on first use, named after the moment of the
+ * paste in local time, <i>Image 2026-12-21 15.36.38.png</i> by the {@linkplain ChatTexts#pastedImageTextProperty()
+ * text} of its name, a name taken numbered as a save into a folder numbers it (<i>Image 2026-12-21 15.36.38
+ * (2).png</i>). The view writes it in the background, so that a large screenshot does not hold up the reader's
+ * typing, and attaches it once written, to the room it was pasted in. Taken back before sending, its file is deleted
+ * at once; sent, it stays, so that its upload, a late one or a retry too, finds it. The folder and every file in it go
+ * when the program ends. The host gets a pasted image's path in {@code onSendFiles} and reads it as any other.
+ *
+ * <p>Enter or the paper plane sends the text first, through {@code onSend}, and once its stage completed the input
  * clears and hands the room and every attached file, in the order attached, to
  * {@link #onSendFilesProperty() onSendFiles} in one call, also when the reader opened another room meanwhile; with a
  * blank text the files go at once, and the paper plane is on while files wait. When the text's stage fails, the text
@@ -681,6 +691,8 @@ public class ChatView extends StackPane {
     private final Set<String> unfoldedGroups = new HashSet<>();
     /** Puts a secret on the clipboard and clears it again. */
     private final SecretClipboard secretClipboard = new SecretClipboard(this);
+    /** The files of the images pasted into the input. */
+    private final PastedImages pastedImages = new PastedImages(this);
     /** The clock the view's timers run on: the reveal of a secret, and the clearing of the clipboard. */
     private ChatClock clock = ChatClock.FX;
     /** The clipboard the view copies to. */
@@ -1030,13 +1042,14 @@ public class ChatView extends StackPane {
     /**
      * The handler of the files the reader sends, given the room and the files' paths in the order the reader attached
      * them; folders are left out. The view calls it when the reader sends, not when a file is attached: the files
-     * attached by the paperclip, by dropping them onto the conversation or by pasting them into the input wait in the
-     * input until the reader presses Enter or the paper plane, and then go after the text, once its stage completed,
-     * all in one call, for the room they were attached in, also when the reader opened another room meanwhile; with a
-     * blank text they go at once. The host sends each file as a message of its own, two or more of one call as a group,
-     * and puts each into the room's {@linkplain ChatRoom#getUploads() uploads} meanwhile. Null, the default, leaves
-     * attaching files off: the paperclip is disabled, also with further {@linkplain #getFileSources() sources of
-     * files}, a drop is refused, and a paste takes only text.
+     * attached by the paperclip, by dropping them onto the conversation or by pasting them or an image into the input
+     * wait in the input until the reader presses Enter or the paper plane, and then go after the text, once its stage
+     * completed, all in one call, for the room they were attached in, also when the reader opened another room
+     * meanwhile; with a blank text they go at once. A pasted image comes as the path of a PNG file in a temp folder of
+     * the view, which stays until the program ends. The host sends each file as a message of its own, two or more of
+     * one call as a group, and puts each into the room's {@linkplain ChatRoom#getUploads() uploads} meanwhile. Null,
+     * the default, leaves attaching files off: the paperclip is disabled, also with further
+     * {@linkplain #getFileSources() sources of files}, a drop is refused, and a paste takes only text.
      *
      * @return the property of the handler of the files the reader sends
      * @since 1.1.0-RC3
@@ -1692,17 +1705,31 @@ public class ChatView extends StackPane {
         return actions.confirmation();
     }
 
-    /** The clipboard the view copies to: the cards' <i>Copy text</i>, and a secret's copy. */
+    /** The clipboard the view copies to and pastes from: the cards' <i>Copy text</i>, a secret's copy, the input. */
     ChatClipboard clipboard() {
         return clipboard;
     }
 
     /**
-     * Replaces the clipboard the view copies to, the system clipboard by default. Package-private: the tests' seam, so
-     * that no test touches the clipboard of the machine it runs on; it is no part of the API.
+     * Replaces the clipboard the view copies to and pastes from, the system clipboard by default. Package-private: the
+     * tests' seam, so that no test touches the clipboard of the machine it runs on; it is no part of the API.
      */
     void setClipboard(ChatClipboard clipboard) {
         this.clipboard = Objects.requireNonNull(clipboard, "clipboard");
+    }
+
+    /** The files of the images pasted into the input. */
+    PastedImages pastedImages() {
+        return pastedImages;
+    }
+
+    /**
+     * Puts the files of the images pasted into the input into a folder, in place of the temp folder the view creates
+     * on first use. Package-private: the tests' seam, so that a test finds the files in a folder of its own; it is no
+     * part of the API.
+     */
+    void setPastedImagesFolder(Path folder) {
+        pastedImages.setFolder(folder);
     }
 
     /**

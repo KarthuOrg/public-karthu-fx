@@ -866,14 +866,18 @@ dependency.
   size and type. The reader attaches files with the paperclip beside the input, by dropping them
   onto the conversation, which shows a frame that says what a drop does, with *Share a file* in
   the tab *Files*, or by pasting them into the input's text: Ctrl+V (Cmd+V on the Mac),
-  Shift+Insert and the *Paste* of the text's context menu attach the files a file manager copied
-  and paste a text as before. Files win over the paths a file manager adds as text, which
-  Ctrl+Shift+V pastes instead; without `onSendFiles` a paste takes only text. Folders are left out
-  every way, a paste names them under the input. The files wait in a strip inside the input, above
-  the text, *3 files to send*, as part of the room's draft: a tile per file with an × that takes it
-  back, an image's thumbnail in place of its icon, and above `groupTileLimit` *Show all 22 files*,
-  as a drop's entry. *Remove all* and Escape in the text take every file back, Delete or Backspace
-  the file whose tile has the focus; the tiles are in the tab order. Enter or the paper plane sends
+  Shift+Insert and the *Paste* of the text's context menu attach the files a file manager copied,
+  or an image such as a screenshot, and paste a text as before. Files win over the paths a file
+  manager adds as text, and text over the picture an office program adds to it; Ctrl+Shift+V
+  pastes what Ctrl+V passed over. Without `onSendFiles` a paste takes only text. Folders are left
+  out every way, a paste names them under the input. A pasted image becomes a PNG file in a temp
+  folder of the view, *Image 2026-12-21 15.36.38.png* (`ChatTexts.pastedImageText`), attached once
+  written; taken back before sending it is deleted, sent it stays until the program ends, and the
+  host reads its path as any other. The files wait in a strip inside the input, above the text,
+  *3 files to send*, as part of the room's draft: a tile per file with an × that takes it back, an
+  image's thumbnail in place of its icon, and above `groupTileLimit` *Show all 22 files*, as a
+  drop's entry. *Remove all* and Escape in the text take every file back, Delete or Backspace the
+  file whose tile has the focus; the tiles are in the tab order. Enter or the paper plane sends
   the text first, then hands the room and every attached file to `onSendFiles` in one call; with
   a blank text the files go at once. A host with further sources of files, such as the files its
   backend keeps already, adds a `ChatFileSource` for each to `getFileSources()`, its text and a
@@ -1009,7 +1013,7 @@ dependency.
   | `onSend` | `BiFunction<ChatRoom, String, CompletionStage<?>>` | the reader sends a text, given the open room and the Markdown |
   | `onSendSecret` | `BiFunction<ChatRoom, ChatContent.Secret, CompletionStage<?>>` | the reader sends a secret, given the open room and the secret; while it is set the input offers *Secret* |
   | `onLoadOlder` | `Function<ChatRoom, CompletionStage<?>>` | the reader comes within a screen of the oldest loaded message while the room `hasOlder`, also when the loaded messages fill less than a screen, *Try again* after a failure and the search through older messages; not again while its stage runs |
-  | `onSendFiles` | `BiConsumer<ChatRoom, List<Path>>` | the reader sends the files attached by the paperclip, its entry *From this computer...*, a drop, *Share a file* or a paste, after the text, in one call |
+  | `onSendFiles` | `BiConsumer<ChatRoom, List<Path>>` | the reader sends the files attached by the paperclip, its entry *From this computer...*, a drop, *Share a file* or a paste, a pasted image as a PNG file in the view's temp folder, after the text, in one call |
   | `onSave` | `BiConsumer<ChatFile, Path>` | *Save* on a file, given the path the reader chose or the free name in the room's folder |
   | `onCancel` | `Consumer<ChatFile>` | *Cancel* on a file whose transfer waits or moves |
   | `onRetry` | `Consumer<ChatFile>` | *Try again* after a failed upload or save |

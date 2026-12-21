@@ -25,6 +25,7 @@ import javafx.scene.control.TextInputControl;
 import javafx.scene.control.ToggleButton;
 import javafx.scene.control.ToggleGroup;
 import javafx.scene.control.Tooltip;
+import javafx.scene.image.Image;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
 import javafx.scene.layout.HBox;
@@ -85,9 +86,11 @@ import java.util.regex.Pattern;
  * <i>Paste</i> of its context menu, which takes the place of JavaFX's so that its <i>Paste</i> follows the rule too:
  * files win over text, since a file manager adds the paths of copied files as text, and are attached, the folders
  * among them left out and named in the line under the text, or with only folders the line says that only files can be
- * sent; else the text replaces the selection. Ctrl+Shift+V pastes what the plain paste passed over, the paths as text
- * beside copied files, and with one kind only what the plain paste takes. Without the view's {@code onSendFiles} the
- * clipboard counts as text only.
+ * sent; text wins over an image, since an office program adds a picture of copied text, and replaces the selection;
+ * an image alone is written as a PNG file ({@link PastedImages}) and attached once written, to the room it was pasted
+ * in. Ctrl+Shift+V pastes what the plain paste passed over, the paths as text beside copied files, the image beside a
+ * text, and with one kind only what the plain paste takes. Without the view's {@code onSendFiles} the clipboard counts
+ * as text only. A pasted image the reader takes back before sending is deleted.
  *
  * <p>The text belongs to the open room: every room keeps its draft, the text, the switch, the secret's label, value and
  * trim switch, the attached files, a stage that runs and what the line under the text says, and another room opens
@@ -162,7 +165,8 @@ final class ChatInput extends VBox {
         this.texts = view.texts();
         off = sending.or(view.getModel().connectedProperty().not());
         getStyleClass().add("chat-input");
-        strip = new AttachmentStrip(texts, view.groupTileLimitProperty(), text::requestFocus);
+        strip = new AttachmentStrip(texts, view.groupTileLimitProperty(), text::requestFocus,
+                view.pastedImages()::takenBack);
         strip.disableProperty().bind(off);
         text.getStyleClass().add("chat-input-text");
         text.setWrapText(true);
@@ -252,6 +256,13 @@ final class ChatInput extends VBox {
         }
         field.requestFocus();
         return true;
+    }
+
+    /** Takes a note away from the line under the text, which keeps why a text was not sent. */
+    private void clearNote() {
+        if (line.get() != null && !line.get().failed()) {
+            line.set(null);
+        }
     }
 
     /**
@@ -483,7 +494,7 @@ final class ChatInput extends VBox {
         if (event.getCode() == KeyCode.ESCAPE && event.getSource() == text && !strip.files().isEmpty()
                 && !event.isShiftDown() && !event.isControlDown() && !event.isAltDown() && !event.isMetaDown()) {
             event.consume();
-            strip.files().clear();
+            strip.takeBackAll();
             return;
         }
         if (event.getCode() != KeyCode.ENTER) {
@@ -546,6 +557,7 @@ final class ChatInput extends VBox {
                 drafts.put(room, draft.without(files));
             }
         }
+        view.pastedImages().sent(files);
         handler.accept(room, files);
         if (room == shown) {
             view.followNewestAgain();
@@ -637,9 +649,11 @@ final class ChatInput extends VBox {
 
     /**
      * Pastes the clipboard into a field of the input by the input's rule: files win over text, as a file manager adds
-     * the paths of copied files as text, and are attached; else the text replaces the field's selection. The other
-     * paste, Ctrl+Shift+V, takes what the plain one passed over, the text beside files, and with one kind only does
-     * what the plain one does. Without the view's {@code onSendFiles} the clipboard counts as text only.
+     * the paths of copied files as text, and are attached; text wins over an image, as an office program adds a
+     * picture of copied text, and replaces the field's selection; an image alone is attached once written. The other
+     * paste, Ctrl+Shift+V, takes what the plain one passed over, the text beside files, the image beside a text, and
+     * with one kind only does what the plain one does. Without the view's {@code onSendFiles} the clipboard counts as
+     * text only.
      *
      * @param field the field pasted into
      * @param other whether the paste takes the other content
@@ -653,22 +667,27 @@ final class ChatInput extends VBox {
         switch (held.get(other && held.size() > 1 ? 1 : 0)) {
             case FILES -> attachPasted(clipboard.getFiles());
             case TEXT -> field.replaceSelection(clipboard.getString());
+            case IMAGE -> attachImage(clipboard.getImage());
         }
     }
 
     /**
-     * What the clipboard holds that a paste takes, in the order the plain paste prefers them: files, which count only
-     * while the view has {@code onSendFiles}, then text that is not empty.
+     * What the clipboard holds that a paste takes, in the order the plain paste prefers them: files, then text that is
+     * not empty, then an image; files and an image count only while the view has {@code onSendFiles}.
      */
     private List<Clip> held() {
         ChatClipboard clipboard = view.clipboard();
+        boolean takesFiles = view.getOnSendFiles() != null;
         List<Clip> held = new ArrayList<>(Clip.values().length);
-        if (view.getOnSendFiles() != null && !clipboard.getFiles().isEmpty()) {
+        if (takesFiles && !clipboard.getFiles().isEmpty()) {
             held.add(Clip.FILES);
         }
         String string = clipboard.getString();
         if (string != null && !string.isEmpty()) {
             held.add(Clip.TEXT);
+        }
+        if (takesFiles && clipboard.getImage() != null) {
+            held.add(Clip.IMAGE);
         }
         return held;
     }
@@ -687,13 +706,29 @@ final class ChatInput extends VBox {
         attach(files);
         if (!folders.isEmpty()) {
             note(ChatTexts::foldersNotSentTextProperty, String.join(", ", folders));
-        } else if (line.get() != null && !line.get().failed()) {
-            line.set(null);
+        } else {
+            clearNote();
         }
     }
 
+    /**
+     * Writes a pasted image as a PNG file in the background and attaches the file once written, to the draft of the
+     * room it was pasted in, also when the reader opened another room meanwhile.
+     */
+    private void attachImage(Image image) {
+        clearNote();
+        ChatRoom room = shown;
+        view.pastedImages().write(image, file -> {
+            if (room == shown) {
+                attach(List.of(file));
+            } else {
+                drafts.put(room, drafts.getOrDefault(room, Draft.EMPTY).with(file));
+            }
+        });
+    }
+
     /** The kinds of content a paste takes from the clipboard, in the order the plain paste prefers them. */
-    private enum Clip { FILES, TEXT }
+    private enum Clip { FILES, TEXT, IMAGE }
 
     /** The modes of the switch. */
     private enum Mode { TEXT, CODE, SECRET }
@@ -739,6 +774,16 @@ final class ChatInput extends VBox {
         /** The draft after its send failed for a reason: all of it kept, the line saying why. */
         Draft failed(String reason) {
             return new Draft(text, mode, secret, trim, files, unfolded, false, Line.failure(reason));
+        }
+
+        /** The draft with a file attached after its files, unless it holds the file already. */
+        Draft with(Path file) {
+            if (files.contains(file)) {
+                return this;
+            }
+            List<Path> more = new ArrayList<>(files);
+            more.add(file);
+            return new Draft(text, mode, secret, trim, List.copyOf(more), unfolded, sending, line);
         }
 
         /** The draft after some of its files were sent: without them, its strip folded. */

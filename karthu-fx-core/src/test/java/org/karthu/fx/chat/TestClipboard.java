@@ -1,5 +1,6 @@
 package org.karthu.fx.chat;
 
+import javafx.scene.image.Image;
 import javafx.scene.input.DataFormat;
 
 import java.io.File;
@@ -47,6 +48,11 @@ final class TestClipboard implements ChatClipboard {
             return List.of();
         }
         return files.stream().map(file -> ((File) file).toPath()).toList();
+    }
+
+    @Override
+    public Image getImage() {
+        return content.get(DataFormat.IMAGE) instanceof Image image ? image : null;
     }
 
     @Override

@@ -1,5 +1,6 @@
 package org.karthu.fx.chat;
 
+import javafx.scene.image.Image;
 import javafx.scene.input.Clipboard;
 import javafx.scene.input.DataFormat;
 
@@ -34,6 +35,12 @@ interface ChatClipboard {
         @Override
         public List<Path> getFiles() {
             return files(Clipboard.getSystemClipboard());
+        }
+
+        @Override
+        public Image getImage() {
+            Clipboard clipboard = Clipboard.getSystemClipboard();
+            return clipboard.hasImage() ? clipboard.getImage() : null;
         }
 
         @Override
@@ -84,6 +91,13 @@ interface ChatClipboard {
      * @return the paths in their order, none for none
      */
     List<Path> getFiles();
+
+    /**
+     * Returns the image the clipboard holds, as a screenshot tool or a copied picture puts it there.
+     *
+     * @return the image, null for none
+     */
+    Image getImage();
 
     /** Empties the clipboard. */
     void clear();
