@@ -7,13 +7,10 @@ import javafx.beans.value.ObservableIntegerValue;
 import javafx.collections.FXCollections;
 import javafx.collections.ListChangeListener;
 import javafx.collections.ObservableList;
-import javafx.geometry.Insets;
-import javafx.geometry.Orientation;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
 import javafx.scene.control.Hyperlink;
 import javafx.scene.control.Label;
-import javafx.scene.control.ScrollPane;
 import javafx.scene.layout.FlowPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
@@ -52,18 +49,13 @@ import java.util.function.Consumer;
  */
 final class AttachmentStrip extends VBox {
 
-    /** The space between two tiles, across and down, as in a group's card. */
-    private static final double TILE_GAP = 6;
-    /** The rows of tiles an unfolded summary shows at most, as a group's card. */
-    private static final int MOST_ROWS = 3;
-
     private final ChatTexts texts;
     /** Up to how many files the strip shows a tile per file, the view's tile limit of a group's card. */
     private final ObservableIntegerValue tileLimit;
     private final ObservableList<Path> files = FXCollections.observableArrayList();
     private final Label title = new Label();
     private final HBox head;
-    private final FlowPane tiles = new FlowPane(TILE_GAP, TILE_GAP);
+    private final FlowPane tiles = TileArea.flow();
     /** <i>Remove all</i> at the head's end. */
     private final Hyperlink removeAll = new Hyperlink();
     /** Gives the input's text area the focus, where it goes once the strip has no tile for it. */
@@ -72,8 +64,8 @@ final class AttachmentStrip extends VBox {
     private final Consumer<List<Path>> takenBack;
     /** <i>Show all 7 files</i> above the tile limit, <i>Show fewer</i> while unfolded. */
     private final Hyperlink toggle = new Hyperlink();
-    /** The tiles of an unfolded summary. */
-    private final ScrollPane scroll = new TileArea();
+    /** The tiles of an unfolded summary, at most three rows high, as a group's card. */
+    private final TileArea scroll = new TileArea(tiles, "chat-attachments-scroll");
     private final BooleanProperty unfolded = new SimpleBooleanProperty(this, "unfolded");
     /** The tiles of the files the strip shows, each made once while its file stays. */
     private final Map<Path, AttachedTile> madeTiles = new HashMap<>();
@@ -124,11 +116,6 @@ final class AttachmentStrip extends VBox {
             toggle.setVisited(false);
             unfolded.set(!unfolded.get());
         });
-        scroll.getStyleClass().add("chat-attachments-scroll");
-        scroll.setFocusTraversable(false);
-        scroll.setFitToWidth(true);
-        scroll.setHbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
-        scroll.setVbarPolicy(ScrollPane.ScrollBarPolicy.AS_NEEDED);
         getChildren().addAll(head, tiles);
         visibleProperty().bind(Bindings.isNotEmpty(files));
         managedProperty().bind(visibleProperty());
@@ -186,9 +173,9 @@ final class AttachmentStrip extends VBox {
      * while unfolded. A limit below 0 counts as 0.
      */
     private void arrange() {
-        boolean summary = files.size() > Math.max(0, tileLimit.get());
+        boolean summary = TileArea.folds(files.size(), tileLimit.get());
         boolean open = summary && unfolded.get();
-        scroll.setContent(open ? tiles : null);
+        scroll.unfold(open);
         List<Node> parts = !summary ? List.of(head, tiles)
                 : open ? List.of(head, scroll, toggle)
                 : List.of(head, toggle);
@@ -230,37 +217,5 @@ final class AttachmentStrip extends VBox {
                     made -> new AttachedTile(made, texts, back -> takeBack(List.of(back)), this::takeBackFocused)));
         }
         tiles.getChildren().setAll(shown);
-    }
-
-    /**
-     * The scroll area of an unfolded summary: as high as its tiles, at most three rows of them, given the width it has,
-     * as the tiles wrap in it.
-     */
-    private final class TileArea extends ScrollPane {
-
-        @Override
-        public Orientation getContentBias() {
-            return Orientation.HORIZONTAL;
-        }
-
-        @Override
-        protected double computePrefHeight(double width) {
-            Insets insets = getInsets();
-            double inner = width < 0 ? -1 : Math.max(0, width - insets.getLeft() - insets.getRight());
-            double tile = tiles.getChildren().isEmpty() ? 0 : tiles.getChildren().getFirst().prefHeight(-1);
-            double most = MOST_ROWS * tile + (MOST_ROWS - 1) * TILE_GAP + tiles.snappedTopInset()
-                    + tiles.snappedBottomInset();
-            return insets.getTop() + Math.min(tiles.prefHeight(inner), most) + insets.getBottom();
-        }
-
-        @Override
-        protected double computeMinHeight(double width) {
-            return computePrefHeight(width);
-        }
-
-        @Override
-        protected double computeMaxHeight(double width) {
-            return computePrefHeight(width);
-        }
     }
 }

@@ -36,7 +36,6 @@ import org.karthu.fx.font.MonospaceFont;
 import org.kordamp.ikonli.bootstrapicons.BootstrapIcons;
 import org.kordamp.ikonli.javafx.FontIcon;
 
-import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Collection;
@@ -732,15 +731,14 @@ final class ChatInput extends VBox {
      * the text names; with only folders the line says that only files can be sent.
      */
     private void attachPasted(List<Path> entries) {
-        List<Path> files = entries.stream().filter(entry -> !Files.isDirectory(entry)).toList();
-        List<String> folders = entries.stream().filter(Files::isDirectory).map(AttachedTile::name).toList();
-        if (files.isEmpty()) {
+        FileAttaching.Entries pasted = FileAttaching.Entries.of(entries);
+        if (pasted.files().isEmpty()) {
             note(ChatTexts::onlyFilesTextProperty, null);
             return;
         }
-        attach(files);
-        if (!folders.isEmpty()) {
-            note(ChatTexts::foldersNotAttachedTextProperty, String.join(", ", folders));
+        attach(pasted.files());
+        if (!pasted.folders().isEmpty()) {
+            note(ChatTexts::foldersNotAttachedTextProperty, String.join(", ", pasted.folders()));
         } else {
             clearNote();
         }

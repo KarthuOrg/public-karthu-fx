@@ -53,6 +53,8 @@ final class FileCard extends HBox {
     private static final PseudoClass NOT_SENT = PseudoClass.getPseudoClass("not-sent");
     /** On the card of a file of a message whose save failed. */
     private static final PseudoClass NOT_SAVED = PseudoClass.getPseudoClass("not-saved");
+    /** The endings of the images JavaFX reads, for a name whose type the host or the platform does not know. */
+    private static final List<String> IMAGE_ENDINGS = List.of(".png", ".jpg", ".jpeg", ".gif", ".bmp");
 
     private final ChatView view;
     private final ChatTexts texts;
@@ -245,7 +247,7 @@ final class FileCard extends HBox {
     static Ikon icon(String mimeType, String fileName) {
         String type = mimeType == null ? "" : mimeType.toLowerCase(Locale.ROOT);
         String name = fileName.toLowerCase(Locale.ROOT);
-        if (type.startsWith("image/")) {
+        if (image(mimeType, fileName)) {
             return BootstrapIcons.FILE_EARMARK_IMAGE;
         } else if (type.startsWith("audio/")) {
             return BootstrapIcons.FILE_EARMARK_MUSIC;
@@ -269,5 +271,16 @@ final class FileCard extends HBox {
             return BootstrapIcons.FILE_EARMARK_TEXT;
         }
         return BootstrapIcons.FILE_EARMARK;
+    }
+
+    /**
+     * Whether a file is an image, given its type and its name: by its MIME type, null for none, or by an ending of the
+     * images JavaFX reads, for a name whose type the host or the platform does not know. The rule of the image's icon,
+     * and of the thumbnail an attached file shows.
+     */
+    static boolean image(String mimeType, String fileName) {
+        String name = fileName.toLowerCase(Locale.ROOT);
+        return mimeType != null && mimeType.toLowerCase(Locale.ROOT).startsWith("image/")
+                || IMAGE_ENDINGS.stream().anyMatch(name::endsWith);
     }
 }

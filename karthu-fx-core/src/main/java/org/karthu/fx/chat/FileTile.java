@@ -2,6 +2,7 @@ package org.karthu.fx.chat;
 
 import javafx.css.PseudoClass;
 import javafx.geometry.Pos;
+import javafx.scene.Node;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.control.MenuItem;
@@ -10,6 +11,7 @@ import javafx.scene.control.ProgressBar;
 import javafx.scene.control.Tooltip;
 import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.HBox;
+import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import org.kordamp.ikonli.bootstrapicons.BootstrapIcons;
@@ -85,11 +87,7 @@ final class FileTile extends VBox {
         StackPane iconBox = new StackPane(icon, mark);
         iconBox.getStyleClass().add("chat-file-tile-icon-box");
         StackPane.setAlignment(mark, Pos.BOTTOM_RIGHT);
-        name.getStyleClass().add("chat-file-tile-name");
-        name.setMinWidth(0);
-        name.setMaxWidth(Double.MAX_VALUE);
-        name.setAlignment(Pos.CENTER);
-        name.setTextOverrun(OverrunStyle.CENTER_ELLIPSIS);
+        makeName(name);
         name.setTooltip(tooltip);
         bar.getStyleClass().add("chat-file-tile-progress");
         bar.setVisible(false);
@@ -198,9 +196,34 @@ final class FileTile extends VBox {
     @Override
     protected void layoutChildren() {
         super.layoutChildren();
-        double width = snapSizeX(actions.prefWidth(-1));
-        double height = snapSizeY(actions.prefHeight(-1));
-        actions.resizeRelocate(getWidth() - snappedRightInset() - width, snappedTopInset(), width, height);
+        layOutOnCorner(this, actions);
+    }
+
+    /**
+     * Makes a label the line of a file's name under a tile's icon, as every tile of a file shows it, a group's and an
+     * attached file's: centred, as wide as the tile and never wider, a name the tile cannot hold shortened in the
+     * middle.
+     */
+    static void makeName(Label name) {
+        name.getStyleClass().add("chat-file-tile-name");
+        name.setMinWidth(0);
+        name.setMaxWidth(Double.MAX_VALUE);
+        name.setAlignment(Pos.CENTER);
+        name.setTextOverrun(OverrunStyle.CENTER_ELLIPSIS);
+    }
+
+    /**
+     * Lays out a node of a tile that is not in its column, the actions of a group's tile or the × of an attached file's,
+     * on the tile's top right corner, over its icon's row, at its preferred size.
+     *
+     * @param tile   the tile, which lays out its column first
+     * @param corner the node, unmanaged
+     */
+    static void layOutOnCorner(Region tile, Node corner) {
+        double width = tile.snapSizeX(corner.prefWidth(-1));
+        double height = tile.snapSizeY(corner.prefHeight(-1));
+        corner.resizeRelocate(tile.getWidth() - tile.snappedRightInset() - width, tile.snappedTopInset(), width,
+                height);
     }
 
     /**

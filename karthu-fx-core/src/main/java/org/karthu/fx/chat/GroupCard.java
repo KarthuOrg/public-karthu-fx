@@ -2,8 +2,6 @@ package org.karthu.fx.chat;
 
 import javafx.beans.value.ObservableValue;
 import javafx.css.PseudoClass;
-import javafx.geometry.Insets;
-import javafx.geometry.Orientation;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
 import javafx.scene.control.Button;
@@ -11,7 +9,6 @@ import javafx.scene.control.Hyperlink;
 import javafx.scene.control.Label;
 import javafx.scene.control.MenuItem;
 import javafx.scene.control.ProgressBar;
-import javafx.scene.control.ScrollPane;
 import javafx.scene.layout.FlowPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
@@ -74,12 +71,8 @@ final class GroupCard extends BubbleCard {
 
     /** How many tiles a row of the flow holds while the bubble has the room. */
     private static final int TILES_A_ROW = 5;
-    /** The space between two tiles, across and down. */
-    private static final double TILE_GAP = 6;
     /** The width of a tile, which the theme gives it too. */
     private static final double TILE_WIDTH = 84;
-    /** How many rows of tiles the scroll area of an unfolded summary shows at most. */
-    private static final int MOST_ROWS = 3;
     /**
      * The width of a group's bubble while the row has the room, folded or unfolded, with or without tiles: a row of
      * five tiles and the header's actions.
@@ -101,13 +94,13 @@ final class GroupCard extends BubbleCard {
     private final Button saveAll = new Button();
     /** The card's close button, while every member is an upload not sent. */
     private final Button dismiss = new Button();
-    private final FlowPane tiles = new FlowPane(TILE_GAP, TILE_GAP);
+    private final FlowPane tiles = TileArea.flow();
     /** The line of the current file of the reader's group in its summary. */
     private final Label current = new Label();
     /** The link that unfolds and folds the tiles of a group above the tile limit. */
     private final Hyperlink toggle = new Hyperlink();
     /** The tiles of an unfolded summary, at most three rows high. */
-    private final ScrollPane scroll = new TileArea();
+    private final TileArea scroll = new TileArea(tiles, "chat-file-group-scroll");
     private final VBox content = new VBox();
     /** The placeholder of a deleted message, for a group whose members are all deleted. */
     private final Label placeholder = new Label(null, FontIcon.of(BootstrapIcons.TRASH));
@@ -153,7 +146,7 @@ final class GroupCard extends BubbleCard {
         head.getStyleClass().add("chat-file-group-header");
         head.setAlignment(Pos.CENTER_LEFT);
         tiles.getStyleClass().add("chat-file-group-tiles");
-        tiles.setPrefWrapLength(TILES_A_ROW * TILE_WIDTH + (TILES_A_ROW - 1) * TILE_GAP);
+        tiles.setPrefWrapLength(TILES_A_ROW * TILE_WIDTH + (TILES_A_ROW - 1) * TileArea.TILE_GAP);
         current.getStyleClass().add("chat-file-group-current");
         current.setMinWidth(0);
         toggle.getStyleClass().add("chat-file-group-toggle");
@@ -165,11 +158,6 @@ final class GroupCard extends BubbleCard {
                 view.setUnfolded(id, !view.isUnfolded(id));
             }
         });
-        scroll.getStyleClass().add("chat-file-group-scroll");
-        scroll.setFocusTraversable(false);
-        scroll.setFitToWidth(true);
-        scroll.setHbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
-        scroll.setVbarPolicy(ScrollPane.ScrollBarPolicy.AS_NEEDED);
         content.getStyleClass().add("chat-file-group-content");
         // One width, folded or not, so the card does not widen as it unfolds.
         content.setPrefWidth(BUBBLE_WIDTH);
@@ -323,7 +311,7 @@ final class GroupCard extends BubbleCard {
 
     /** Whether a group shows its summary: it has more files than the view's tile limit, below 0 counting as 0. */
     private static boolean summary(ChatView view, ConversationRow.Group row) {
-        return row.group().count() > Math.max(0, view.getGroupTileLimit());
+        return TileArea.folds(row.group().count(), view.getGroupTileLimit());
     }
 
     /** A group's bubble keeps its width where a text's share of the row would be narrower. */
@@ -469,7 +457,7 @@ final class GroupCard extends BubbleCard {
         }
         toggle.setText(unfolded ? texts.getFileGroupShowFewerText()
                 : ChatFormat.fill(texts.getFileGroupShowAllText(), count));
-        scroll.setContent(unfolded ? tiles : null);
+        scroll.unfold(unfolded);
         List<Node> parts = new ArrayList<>(List.of(head));
         if (now != null) {
             parts.add(current);
@@ -521,37 +509,5 @@ final class GroupCard extends BubbleCard {
             madeTiles.get(i).show(null, null, false);
         }
         filledTiles = Math.min(filledTiles, from);
-    }
-
-    /**
-     * The scroll area of an unfolded summary: as high as its tiles, at most three rows of them, given the width it has,
-     * as the tiles wrap in it.
-     */
-    private final class TileArea extends ScrollPane {
-
-        @Override
-        public Orientation getContentBias() {
-            return Orientation.HORIZONTAL;
-        }
-
-        @Override
-        protected double computePrefHeight(double width) {
-            Insets insets = getInsets();
-            double inner = width < 0 ? -1 : Math.max(0, width - insets.getLeft() - insets.getRight());
-            double tile = madeTiles.isEmpty() ? 0 : madeTiles.getFirst().prefHeight(TILE_WIDTH);
-            double most = MOST_ROWS * tile + (MOST_ROWS - 1) * TILE_GAP + tiles.snappedTopInset()
-                    + tiles.snappedBottomInset();
-            return insets.getTop() + Math.min(tiles.prefHeight(inner), most) + insets.getBottom();
-        }
-
-        @Override
-        protected double computeMinHeight(double width) {
-            return computePrefHeight(width);
-        }
-
-        @Override
-        protected double computeMaxHeight(double width) {
-            return computePrefHeight(width);
-        }
     }
 }

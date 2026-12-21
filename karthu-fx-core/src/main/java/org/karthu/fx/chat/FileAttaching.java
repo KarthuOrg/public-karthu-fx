@@ -253,8 +253,8 @@ final class FileAttaching {
             frame.setVisible(true);
             return false;
         }
-        List<Path> files = files(entries);
-        List<String> folderNames = entries.stream().filter(Files::isDirectory).map(FileAttaching::name).toList();
+        Entries dragged = Entries.of(entries);
+        List<Path> files = dragged.files();
         String room = view.getModel().getOpenRoom().getTitle();
         if (files.isEmpty()) {
             title.setText(texts.getOnlyFilesText());
@@ -265,8 +265,8 @@ final class FileAttaching {
         }
         names.setVisible(!files.isEmpty());
         names.setText(names(files));
-        folders.setVisible(!folderNames.isEmpty());
-        folders.setText(ChatFormat.fill(texts.getFoldersNotAttachedText(), String.join(", ", folderNames)));
+        folders.setVisible(!dragged.folders().isEmpty());
+        folders.setText(ChatFormat.fill(texts.getFoldersNotAttachedText(), String.join(", ", dragged.folders())));
         frame.setVisible(true);
         return !files.isEmpty();
     }
@@ -284,7 +284,7 @@ final class FileAttaching {
      */
     boolean drop(List<Path> entries) {
         dragExited();
-        List<Path> files = files(entries);
+        List<Path> files = Entries.of(entries).files();
         if (!canAttach() || view.input().inSecret() || files.isEmpty()) {
             return false;
         }
@@ -302,11 +302,6 @@ final class FileAttaching {
         view.showChatTab();
     }
 
-    /** The entries that are no folders, in their order. */
-    private static List<Path> files(List<Path> entries) {
-        return entries.stream().filter(entry -> !Files.isDirectory(entry)).toList();
-    }
-
     /** The names of the first files, one per line, and how many more there are. */
     private String names(List<Path> files) {
         String shown = files.stream().limit(NAMES_SHOWN).map(FileAttaching::name).collect(Collectors.joining("\n"));
@@ -314,8 +309,8 @@ final class FileAttaching {
                 : shown + "\n" + ChatFormat.fill(texts.getMoreFilesText(), files.size() - NAMES_SHOWN);
     }
 
-    /** The last part of a path, the whole path for one without. */
-    private static String name(Path path) {
+    /** The last part of a path, the name a tile, the frame or a note shows for it; the whole path for one without. */
+    static String name(Path path) {
         Path name = path.getFileName();
         return name == null ? path.toString() : name.toString();
     }
@@ -341,5 +336,29 @@ final class FileAttaching {
      */
     private static List<Path> draggedEntries(Dragboard dragboard) {
         return ChatClipboard.files(dragboard);
+    }
+
+    /**
+     * Entries dropped or pasted, split as every way of attaching splits them: the files, which are attached, and the
+     * names of the folders, which are left out and named, each in the entries' order.
+     *
+     * @param files   the entries that are no folders
+     * @param folders the names of the entries that are folders
+     */
+    record Entries(List<Path> files, List<String> folders) {
+
+        /** Splits entries into the files and the names of the folders. */
+        static Entries of(List<Path> entries) {
+            List<Path> files = new ArrayList<>();
+            List<String> folders = new ArrayList<>();
+            for (Path entry : entries) {
+                if (Files.isDirectory(entry)) {
+                    folders.add(name(entry));
+                } else {
+                    files.add(entry);
+                }
+            }
+            return new Entries(List.copyOf(files), List.copyOf(folders));
+        }
     }
 }
