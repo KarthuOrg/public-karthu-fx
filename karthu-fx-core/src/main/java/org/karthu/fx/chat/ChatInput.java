@@ -89,12 +89,13 @@ import java.util.regex.Pattern;
  * among them left out and named in the line under the text, or with only folders the line says that only files can be
  * sent; text wins over an image, since an office program adds a picture of copied text, and replaces the selection;
  * an image alone is written as a PNG file ({@link PastedImages}) and attached once written, to the room it was pasted
- * in, or, when it cannot be written, that room's line says so. Ctrl+Shift+V pastes what the plain paste passed over, the paths as text beside copied files, the image beside a
- * text, and with one kind only what the plain paste takes. Without the view's {@code onSendFiles} the clipboard counts
- * as text only. A pasted image the reader takes back before sending is deleted. The secret's value pastes by the same
- * rule, a text as it always did, but files and an image are not attached in <i>Secret</i>, and the line says so; nor
- * are they while the reader may not send into the room, as while it has a notice. The secret's label pastes plain
- * text only, as a field of one line does, the paths of copied files too.
+ * in, or, when it cannot be written, that room's line says so. Ctrl+Shift+V pastes what the plain paste passed over,
+ * the paths as text beside copied files, the image beside a text, and with one kind only what the plain paste takes.
+ * Without the view's {@code onSendFiles} the clipboard counts as text only. A pasted image the reader takes back
+ * before sending is deleted. The secret's value pastes by the same rule, a text as it always did, but files and an
+ * image are not attached in <i>Secret</i>, and the line says so; nor are they while the reader may not send into the
+ * room, as while it has a notice. The secret's label pastes plain text only, as a field of one line does, the paths
+ * of copied files too.
  *
  * <p>The text belongs to the open room: every room keeps its draft, the text, the switch, the secret's label, value and
  * trim switch, the attached files, a stage that runs and what the line under the text says, and another room opens

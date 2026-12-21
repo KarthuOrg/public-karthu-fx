@@ -58,7 +58,7 @@ public class ChatFile {
 
     /**
      * Creates a file of a group of files sent together that does not move and was not saved. Every file of the
-     * group gets the same group, the uploads of one drop as the messages the other members receive.
+     * group gets the same group, the uploads of one send as the messages the other members receive.
      *
      * @param name     the file's name, such as <i>Projektplan-v3.pdf</i>, without a folder
      * @param size     the file's size in bytes

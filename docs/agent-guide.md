@@ -1032,8 +1032,8 @@ Command lockCommand = registry.addCommand(registry.addGroup("window", "Window"),
 - The list and the view share the model: a click on a row opens its room in the view. The view's
   commands hold while the focus is in it: Ctrl+F searches the conversation, Ctrl+Shift+1 and
   Ctrl+Shift+2 show the tabs *Chat* and *Files*. The keys it handles itself (Enter, Shift+Enter,
-  Escape, Delete, Shift+F10) it adds as fixed commands, so do not add them again; the list adds its
-  Shift+F10 the same way, with a prefix of its own. Register them once, before the registry gets
+  Escape, Delete, Ctrl+Shift+V, Shift+F10) it adds as fixed commands, so do not add them again;
+  the list adds its Shift+F10 the same way, with a prefix of its own. Register them once, before the registry gets
   the user's keys back with `setChangedShortcuts`.
 - A room's `saveMode` and `saveFolder` are the reader's per device: store them when they change, as
   the layout, and set them again at start. Tell the model the reader's storage with
@@ -1045,7 +1045,9 @@ Command lockCommand = registry.addCommand(registry.addGroup("window", "Window"),
   `CANCEL` and `RETRY` give the same icons with the chat's texts as tooltips, and
   `ColumnFit.apply(table)` the same column widths.
 - Translate through the model's texts, such as `model.getTexts().setUnreadText("{0} ungelesen")`,
-  which the tab's badge follows here, and `setChooseConversationText`.
+  which the tab's badge follows here, and `setChooseConversationText`. The input's context menu is
+  the view's own, so its entries *Undo* to *Select all* are texts of the model too
+  (`setInputUndoText` to `setInputSelectAllText`): translate them with the others.
 
 ### Files of one send
 

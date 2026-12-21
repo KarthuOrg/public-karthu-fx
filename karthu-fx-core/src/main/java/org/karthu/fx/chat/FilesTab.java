@@ -144,7 +144,7 @@ final class FilesTab extends VBox {
     }
 
     /**
-     * <i>Share a file</i>, which chooses files to send into the room as the paperclip does, off without the view's
+     * <i>Share a file</i>, which chooses files to attach to the input as the paperclip does, off without the view's
      * {@code onSendFiles} and while the reader {@linkplain ChatView#maySend() may not send} into the room. An icon
      * button, its text as tooltip and accessible text, so that the search field gets the room.
      */

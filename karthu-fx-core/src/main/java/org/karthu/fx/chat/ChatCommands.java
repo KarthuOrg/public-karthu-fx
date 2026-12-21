@@ -137,9 +137,10 @@ final class ChatCommands {
     /**
      * The keys the view handles itself, as fixed commands without an action: Enter, which sends, Shift+Enter, which
      * makes a new line, Escape, which takes every attached file back, Delete, which takes back the file whose tile has
-     * the focus, and Ctrl+Shift+V, which pastes what Ctrl+V passes over, in a context of the input; Shift+F10, which opens the context menu of the card with the keyboard
-     * focus, in the view's; Enter, Shift+Enter and Escape, which go to the next older and the next newer hit and close
-     * the search, in a context of the search's bar. The view handles them before the registry hears them.
+     * the focus, and Ctrl+Shift+V, which pastes what Ctrl+V passes over, in a context of the input; Shift+F10, which
+     * opens the context menu of the card with the keyboard focus, in the view's; Enter, Shift+Enter and Escape, which
+     * go to the next older and the next newer hit and close the search, in a context of the search's bar. The view
+     * handles them before the registry hears them.
      */
     private void addOwnKeys() {
         CommandContext input = registry.addContext(idPrefix + ".input", texts.getInputContextText(), view.input());

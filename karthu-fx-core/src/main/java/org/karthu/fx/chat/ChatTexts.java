@@ -5084,8 +5084,8 @@ public final class ChatTexts {
     }
 
     /**
-     * The button of the tab <i>Files</i> that chooses files to send into the conversation, <i>Share a file</i> by
-     * default.
+     * The button of the tab <i>Files</i> that chooses files to attach to the input, which go into the conversation
+     * when the reader sends, <i>Share a file</i> by default.
      *
      * @return the property of the text
      * @since 1.1.0-RC3

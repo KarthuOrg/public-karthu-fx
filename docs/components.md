@@ -990,16 +990,17 @@ dependency.
   the application's `CommandRegistry`, in a context of the view's own: *Search in conversation* on
   Ctrl+F, *Show Chat tab* on Ctrl+Shift+1 and *Show Files tab* on Ctrl+Shift+2. The keys the view
   handles itself follow as fixed commands, which the keys dialog shows: *Send* on Enter, *New
-  line* on Shift+Enter, *Remove all* on Escape and *Remove* on Delete in a context of the input,
-  *Open context menu* on Shift+F10, and *Older
-  match*, *Newer match* and *Close the search* on Enter, Shift+Enter and Escape in a context of the
+  line* on Shift+Enter, *Remove all* on Escape, *Remove* on Delete and *Paste the other content* on
+  Ctrl+Shift+V in a context of the input, *Open context menu* on Shift+F10, and *Older match*,
+  *Newer match* and *Close the search* on Enter, Shift+Enter and Escape in a context of the
   search's bar. Ctrl+F opens a search above the messages that finds the loaded messages' texts as
   their cards show them, a secret's label but never its value, and their files' names, as a Markdown
   view's search does: the search as one piece, case and accents ignored. The hits come newest first,
   with a counter (*3 of 12*): Enter goes to the next older hit, Shift+Enter to the next newer one.
   A hit in the name of a file of a group brings the group's entry into view with the file's tile
-  marked, and unfolds a folded entry, which stays unfolded afterwards. At the oldest loaded hit, or without a hit, while the room `hasOlder`, *Search older messages*
-  loads older pages through `onLoadOlder` until one brings a hit. Escape closes the search, and so
+  marked, and unfolds a folded entry, which stays unfolded afterwards. At the oldest loaded hit,
+  or without a hit, while the room `hasOlder`, *Search older messages* loads older pages through
+  `onLoadOlder` until one brings a hit. Escape closes the search, and so
   does another room. On the tab *Files* Ctrl+F puts the focus into the files' search field. Without
   a registry the view has no keys of its own.
 - **The tab Files.** The tabs *Chat* and *Files* in the header switch between the conversation with
@@ -1040,7 +1041,7 @@ dependency.
   `Confirm` and `AskName` are `CustomDialog`s; the room's settings, the dialog of `AskPersons` and
   the list's *New room* are dialogs in their look. Every one opens with `show()`, so nothing waits
   for the answer, and only while the component lies in a window that is showing. The
-  save dialog and the choice of files to send are the platform's dialogs, modal to the view's
+  save dialog and the choice of files to attach are the platform's dialogs, modal to the view's
   window, and open only while it shows too, as does the paperclip's menu of further sources.
 - **Texts and styling.** Every text the components show is a property of the model's `ChatTexts`
   with an English default, so a host translates the chat in one place

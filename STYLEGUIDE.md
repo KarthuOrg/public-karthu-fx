@@ -1079,7 +1079,7 @@ The room's settings, the connection's notice and the input:
 | `chat-room-notice-actions` | the row of the notice's buttons, an `HBox`, centred; shown while the notice has actions | spacing 8 |
 | `chat-room-notice-action` | a button of an action the host offers, with the host's text; disabled while the connection is not there and while the stage of one of the notice's actions runs | the theme's button |
 | `chat-input` | the input below the list, a `VBox`: the strip of the attached files, the text area or the secret's fields, the status line, the tools; `:code` while its switch is on *Code*, `:secret` while it is on *Secret* | padding `8 16 12 16`, spacing 6, `-fx-surface-color` |
-| `chat-attachments` | the strip of the files attached to the input, above the text, a `VBox`: the head, the tiles up to the view's `groupTileLimit`, above it the scroll area while unfolded and the link; shown while a file is attached, `:disabled` while the input is and in *Secret*, where the files wait | padding `6 8 8 8`, spacing 6, a 1px `-fx-control-border` frame, radius 6; opacity 0.6 while `:disabled` |
+| `chat-attachments` | the strip of the files attached to the input, above the text, a `VBox`: the head, the tiles up to the view's `groupTileLimit`, above it the scroll area while unfolded and the link; shown while a file is attached, `:disabled` while the input is and in *Secret*, where the files wait | padding `6 8 8 8`, spacing 6, a 1px `-fx-control-border` frame, radius 6; opacity 0.5 while `:disabled`, as a disabled control |
 | `chat-attachments-head` | its head, an `HBox`: the icon, the title, *Remove all* at its end | spacing 6 |
 | `chat-attachments-icon` | the head's icon, Bootstrap `PAPERCLIP` | 14px `-fx-text-secondary-color` |
 | `chat-attachments-title` | *3 files to send*, *1 file to send*, a `Label` that takes the head's room | 12px bold `-fx-text-color` |
@@ -1122,7 +1122,7 @@ The room's settings, the connection's notice and the input:
 | `:done` | `chat-file-tile`, while its file's transfer is done, or nothing of it waits, moves, failed or was cancelled and it is the reader's sent file or a saved one | its mark `CHECK_CIRCLE_FILL` in `-fx-status-normal` |
 | `:failed`, `:cancelled` | `chat-file-tile`, while its file's transfer failed, or the upload was cancelled | its icon, mark and name in `-fx-status-error` |
 | `:focused` | `chat-file-tile` in `chat-attachments`, while it has the keyboard focus | a 1px `-fx-accent-color` frame inside its radius |
-| `:disabled` | `chat-attachments`, while the input is, as while a text is sent and without the connection, and while the input is on *Secret*, where the files wait | opacity 0.6 |
+| `:disabled` | `chat-attachments`, while the input is, as while a text is sent and without the connection, and while the input is on *Secret*, where the files wait | opacity 0.5, as a disabled control |
 | `:waiting` | `chat-file`, while its file waits for the connection | the bar and the line in `-fx-status-paused` |
 | `:not-sent` | `chat-file`, an upload that was not sent | the line in `-fx-status-error` |
 | `:not-sent` | `chat-upload`, while its file was not sent | the bubble without fill in a dashed 1px `-fx-danger-border` frame (segments 5, 4), radius 8 |

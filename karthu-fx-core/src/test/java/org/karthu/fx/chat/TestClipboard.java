@@ -14,8 +14,9 @@ import java.util.Map;
 /**
  * A clipboard for the chat view that records what the view puts on it and holds what a test copies, so that no test
  * touches the clipboard of the machine it runs on: every content put, with its formats, what it holds now, how often
- * the view cleared it and how often it took the image. A test copies something of its own with {@link #copyElsewhere(String)} or
- * {@link #copyElsewhere(Map)}, as another program would, which the input then pastes.
+ * the view cleared it and how often it took the image. A test copies something of its own with
+ * {@link #copyElsewhere(String)} or {@link #copyElsewhere(Map)}, as another program would, which the input then
+ * pastes.
  */
 final class TestClipboard implements ChatClipboard {
 

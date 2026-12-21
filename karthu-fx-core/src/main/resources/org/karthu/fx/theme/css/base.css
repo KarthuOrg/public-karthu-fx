@@ -5235,7 +5235,7 @@ Text {
     -fx-fill: -fx-text-secondary-color;
 }
 
-/* The files of one drop (chat-file-group): a card on its sender's side
+/* The files of one send (chat-file-group): a card on its sender's side
  * whose bubble holds the header over the tiles. The header has the files
  * icon in the accent colour, the title in bold, the counter in bold and a
  * size larger, and the overall bar. The tiles, 84px wide, lie in a flow
@@ -5419,8 +5419,9 @@ Text {
  * text in a frame of the control border, its head of the paperclip icon
  * and the title in bold, over the tiles of a group's card on the canvas
  * colour, each with its quiet × on its top right corner. Faded while it
- * is disabled, as the input is while a text is sent and without the
- * connection, and in Secret, where its files wait. */
+ * is disabled, as the theme fades a disabled control, as the input is
+ * while a text is sent and without the connection, and in Secret, where
+ * its files wait. */
 .chat-view .chat-attachments {
     -fx-padding: 6 8 8 8;
     -fx-spacing: 6;
@@ -5430,7 +5431,7 @@ Text {
 }
 
 .chat-view .chat-attachments:disabled {
-    -fx-opacity: 0.6;
+    -fx-opacity: 0.5;
 }
 
 .chat-view .chat-attachments-head {

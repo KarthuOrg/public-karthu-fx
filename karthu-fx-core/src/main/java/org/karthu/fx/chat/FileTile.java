@@ -213,8 +213,8 @@ final class FileTile extends VBox {
     }
 
     /**
-     * Lays out a node of a tile that is not in its column, the actions of a group's tile or the × of an attached file's,
-     * on the tile's top right corner, over its icon's row, at its preferred size.
+     * Lays out a node of a tile that is not in its column, the actions of a group's tile or the × of an attached
+     * file's, on the tile's top right corner, over its icon's row, at its preferred size.
      *
      * @param tile   the tile, which lays out its column first
      * @param corner the node, unmanaged
