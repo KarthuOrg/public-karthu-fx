@@ -189,6 +189,10 @@ import java.util.function.Function;
  * which takes the whitespace at the value's start and end away on sending. An empty value sends nothing. Enter sends
  * from either field, Shift+Enter makes a new line in the value. The stage goes as for a text; a sent secret leaves the
  * input on <i>Text</i>, and every room keeps its secret's draft, in memory only, masked again when the room opens.
+ * Nothing attached goes out in the open beside a secret: files attached before stay in sight, their strip disabled,
+ * and wait for the next send on <i>Text</i> or <i>Code</i>; pasting files or an image into the secret's fields
+ * attaches nothing, and the line under the input says <i>Files cannot be sent as a secret.</i>, while a text pastes
+ * into them as before.
  *
  * <p><b>The connection.</b> While the model's {@linkplain ChatModel#connectionProperty() connection} is not
  * {@linkplain ChatConnection#isConnected() there}, a notice lies above the input, also while no room is open, with
@@ -421,9 +425,11 @@ import java.util.function.Function;
  * input's place: the host's text, centred, over a button per {@linkplain ChatAction action} the host offers, such as
  * an invitation's <i>Accept</i> and <i>Decline</i>, or only a text, such as why the reader no longer writes there.
  * Meanwhile the reader sends nothing into the room: the input with its paperclip is gone, a drop of files is refused
- * and <i>Share a file</i> is disabled, Enter sends nothing; the reader still reads, saves and deletes. The buttons
- * are disabled while the connection is not there, and all of them while the stage an action returned runs. The host
- * sets the notice to null to give the input back, with the room's draft:
+ * and <i>Share a file</i> is disabled, Enter sends nothing, and files or an image pasted into the input, should it
+ * keep the focus, are not attached, its line saying <i>Nothing can be sent to this room.</i>; the reader still reads,
+ * saves and deletes. The buttons are disabled while the connection is not there, and all of them while the stage an
+ * action returned runs. The host sets the notice to null to give the input back, with the room's draft, the files
+ * attached before the notice among it:
  * <pre>{@code
  * room.setNotice(new ChatNotice("Anna invites you to this room.", List.of(
  *         new ChatAction.Run("Accept", () -> backend.accept(room)),

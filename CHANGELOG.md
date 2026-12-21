@@ -41,7 +41,8 @@ someone who uses the library. The sections follow [Keep a Changelog](https://kee
   the focus; the tiles are in the tab order, and the keys are the view's fixed commands
   `<prefix>.remove.all.attached` and `<prefix>.remove.attached`. The files belong to the room's
   draft. Enter or the paper plane sends the text first, then all attached files to `onSendFiles`
-  in one call, also with a blank text; when the text fails, both stay. The strip's texts are
+  in one call, also with a blank text; when the text fails, both stay. In *Secret* the strip is
+  disabled and its files wait, since a secret goes alone. The strip's texts are
   `ChatTexts.attachedFileText`, `attachedFilesText`, `removeAttachedText` and
   `removeAllAttachedText`.
 - `ChatView`: files copied in a file manager and images, such as a screenshot, paste into the
@@ -54,7 +55,9 @@ someone who uses the library. The sections follow [Keep a Changelog](https://kee
   (`ChatTexts.pastedImageText`), attached once written; taken back before sending it is deleted,
   sent it stays until the program ends. The text's context menu is the view's own, with JavaFX's
   entries in `ChatTexts.inputUndoText` to `inputSelectAllText`, so that its *Paste* also takes
-  files and images. Pasted files and images reach `onSendFiles` as dropped files do.
+  files and images. Pasted files and images reach `onSendFiles` as dropped files do. In *Secret*
+  and in a room with a notice nothing pasted is attached, and the input says why
+  (`ChatTexts.filesNotInSecretText`, `nothingToThisRoomText`); a text pastes as before.
 - `ChatView`: files another device uploads, each as a card with its progress on the sender's side,
   among the messages at the time the upload was announced (`ChatRoom.arrivingFiles`,
   `ChatArrivingFile`).

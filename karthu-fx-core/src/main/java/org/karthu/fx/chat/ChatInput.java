@@ -67,7 +67,9 @@ import java.util.regex.Pattern;
  * <p>In <i>Secret</i>, offered while the view's {@code onSendSecret} is set, a {@link SecretInput}, the secret's label,
  * one line, and its value, masked, with the eye beside it, takes the text area's place; Enter sends from both,
  * the label without the spaces at its ends, the value as typed or, with the trim switch on, without the whitespace at
- * its ends. A sent secret leaves the input on <i>Text</i>, the text area's text kept.
+ * its ends. A sent secret leaves the input on <i>Text</i>, the text area's text kept. The attached files stay in
+ * sight, their strip disabled, and wait: a secret goes alone, and the files go with the next send on <i>Text</i> or
+ * <i>Code</i>.
  *
  * <p>Sending hands the open room and the text to the view's {@code onSend}: a text as it is written, Markdown, code as
  * one fenced block in the chosen language. While the stage runs, the input is disabled and keeps the text; when the
@@ -90,7 +92,9 @@ import java.util.regex.Pattern;
  * an image alone is written as a PNG file ({@link PastedImages}) and attached once written, to the room it was pasted
  * in. Ctrl+Shift+V pastes what the plain paste passed over, the paths as text beside copied files, the image beside a
  * text, and with one kind only what the plain paste takes. Without the view's {@code onSendFiles} the clipboard counts
- * as text only. A pasted image the reader takes back before sending is deleted.
+ * as text only. A pasted image the reader takes back before sending is deleted. The secret's fields paste by the same
+ * rule, a text as they always did, but files and an image are not attached in <i>Secret</i>, and the line says so;
+ * nor are they while the reader may not send into the room, as while it has a notice.
  *
  * <p>The text belongs to the open room: every room keeps its draft, the text, the switch, the secret's label, value and
  * trim switch, the attached files, a stage that runs and what the line under the text says, and another room opens
@@ -169,7 +173,7 @@ final class ChatInput extends VBox {
         getStyleClass().add("chat-input");
         strip = new AttachmentStrip(texts, view.groupTileLimitProperty(), text::requestFocus,
                 view.pastedImages()::takenBack);
-        strip.disableProperty().bind(off);
+        strip.disableProperty().bind(off.or(secretMode.selectedProperty()));
         text.getStyleClass().add("chat-input-text");
         text.setWrapText(true);
         text.setPrefRowCount(ROWS);
@@ -179,7 +183,7 @@ final class ChatInput extends VBox {
         text.textProperty().addListener((observable, before, now) -> line.set(null));
         text.visibleProperty().bind(secretMode.selectedProperty().not());
         text.managedProperty().bind(text.visibleProperty());
-        secretInput = new SecretInput(texts, roomTitle, this::keyPressed, () -> line.set(null));
+        secretInput = new SecretInput(texts, roomTitle, this::keyPressed, () -> line.set(null), this::paste);
         secretInput.visibleProperty().bind(secretMode.selectedProperty());
         secretInput.managedProperty().bind(secretInput.visibleProperty());
         secretInput.disableProperty().bind(off);
@@ -673,10 +677,17 @@ final class ChatInput extends VBox {
             return;
         }
         ChatClipboard clipboard = view.clipboard();
-        switch (held.get(other && held.size() > 1 ? 1 : 0)) {
-            case FILES -> attachPasted(clipboard.getFiles());
-            case TEXT -> clipboard.pasteText(field, ownPaste);
-            case IMAGE -> attachImage(clipboard.getImage());
+        Clip taken = held.get(other && held.size() > 1 ? 1 : 0);
+        if (taken == Clip.TEXT) {
+            clipboard.pasteText(field, ownPaste);
+        } else if (!view.maySend().get()) {
+            note(ChatTexts::nothingToThisRoomTextProperty, null);
+        } else if (secretMode.isSelected()) {
+            note(ChatTexts::filesNotInSecretTextProperty, null);
+        } else if (taken == Clip.FILES) {
+            attachPasted(clipboard.getFiles());
+        } else {
+            attachImage(clipboard.getImage());
         }
     }
 

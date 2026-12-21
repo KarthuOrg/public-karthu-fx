@@ -7,6 +7,7 @@ import javafx.event.EventHandler;
 import javafx.geometry.Pos;
 import javafx.scene.control.Label;
 import javafx.scene.control.TextField;
+import javafx.scene.control.TextInputControl;
 import javafx.scene.control.TextFormatter;
 import javafx.scene.control.ToggleButton;
 import javafx.scene.control.Tooltip;
@@ -19,18 +20,27 @@ import org.karthu.fx.font.MonospaceFont;
 import org.kordamp.ikonli.bootstrapicons.BootstrapIcons;
 import org.kordamp.ikonli.javafx.FontIcon;
 
+import java.util.function.BiConsumer;
+
 /**
  * The secret's part of the chat's input, which takes the text area's place in <i>Secret</i>: the label, one line in
  * which a line break of any kind becomes a space, and the value in a {@link SecretField}, masked, beside the eye, which
  * shows its plain text for editing; and the trim switch, which the input puts into its tools row where <i>Code</i>
  * shows the language. The four are set and cleared together, for a room's draft and after a sent secret, the value
- * masked again each time, so that no part of one secret stays beside another's.
+ * masked again each time, so that no part of one secret stays beside another's. Both fields paste by the input's
+ * rule, which pastes a text into them as their own paste does and attaches no files.
  */
 final class SecretInput extends VBox {
 
     private final ChatTexts texts;
-    /** The secret's label, one line. */
-    private final TextField label = new TextField();
+    /** The secret's label, one line, whose paste follows the input's rule. */
+    private final TextField label = new TextField() {
+
+        @Override
+        public void paste() {
+            pasting.accept(this, super::paste);
+        }
+    };
     /** The secret's value, masked. */
     private final SecretField value = new SecretField();
     /** The eye, which shows the value's plain text while it is chosen. */
@@ -43,6 +53,8 @@ final class SecretInput extends VBox {
     private final BooleanBinding empty;
     /** Whether the input turns the eye off, not the reader: the value then takes no focus. */
     private boolean masking;
+    /** The input's rule of pasting, given the field pasted into and the field's own paste. */
+    private final BiConsumer<TextInputControl, Runnable> pasting;
 
     /**
      * Makes the fields.
@@ -52,9 +64,13 @@ final class SecretInput extends VBox {
      * @param keys      the input's keys, Enter and Shift+Enter, which both fields hand on before their own
      * @param edited    what follows an edit of the label or of the value, as the input forgetting why the last one
      *                  was not sent
+     * @param pasting   the input's rule of pasting, given the field pasted into and the field's own paste, which
+     *                  pastes a text into the field as before and refuses files and images
      */
-    SecretInput(ChatTexts texts, ObservableValue<String> roomTitle, EventHandler<KeyEvent> keys, Runnable edited) {
+    SecretInput(ChatTexts texts, ObservableValue<String> roomTitle, EventHandler<KeyEvent> keys, Runnable edited,
+                BiConsumer<TextInputControl, Runnable> pasting) {
         this.texts = texts;
+        this.pasting = pasting;
         getStyleClass().add("chat-secret-input");
         label.getStyleClass().add("chat-secret-label");
         label.setTextFormatter(new TextFormatter<String>(change -> {
@@ -71,6 +87,7 @@ final class SecretInput extends VBox {
         value.setWrapText(true);
         value.setPrefRowCount(ChatInput.ROWS);
         value.addEventFilter(KeyEvent.KEY_PRESSED, keys);
+        value.setPasting(ownPaste -> pasting.accept(value, ownPaste));
         value.revisionProperty().addListener((observable, before, now) -> edited.run());
         ObservableValue<String> valuePrompt = Bindings.createStringBinding(
                 () -> ChatFormat.fill(texts.getSecretPromptText(), roomTitle.getValue()), roomTitle,

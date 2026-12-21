@@ -816,6 +816,10 @@ dependency.
   label, value and switch, in memory only, and shows it masked again. Nothing of the view logs the
   value, and `ChatContent.Secret.toString()` leaves it and the label out, since a label says what
   the secret is for; the stage's reason, which the input shows, must not hold the value either.
+  Nothing attached goes beside a secret: files attached before stay in sight, their strip
+  disabled, and go with the next send on *Text* or *Code*; files or an image pasted into the
+  secret's fields are not attached, and the input says *Files cannot be sent as a secret.*
+  (`ChatTexts.filesNotInSecretText`), while a text pastes into them as before.
 - **Lines.** A room's `lines` (`ChatLine`, a time, a text and a note) are what happened in it
   besides the messages, in the host's words, such as *Anna invited Ben*: the view shows each
   between the messages by its time, after those sent at or before it, centred, with its time and
@@ -826,8 +830,10 @@ dependency.
 - **The room's notice and mark.** A room's `notice` (`ChatNotice`: the host's text and actions, each
   a `ChatAction` with the host's text, such as *Accept* and *Decline*) takes the input's place while
   the room is open on *Chat*: the reader sends nothing into the room meanwhile, neither a text nor
-  files, and the buttons are disabled while the connection is not there. Null gives the input back
-  with its draft. A room's `mark`, the host's word for its state such as *Invitation* or *Removed*,
+  files, and the buttons are disabled while the connection is not there. Files or an image pasted
+  meanwhile are not attached, and the input says *Nothing can be sent to this room.*
+  (`ChatTexts.nothingToThisRoomText`). Null gives the input back with its draft, the files
+  attached before among it. A room's `mark`, the host's word for its state such as *Invitation* or *Removed*,
   shows after the title on its row of the list, and a screen reader says it after the title.
 - **Members, New room and the rooms' actions in the list.** A room's `memberLines`
   (`ChatMemberLine`: a person, the host's state such as *Creator* or *Invited until 17 Dec*, and the

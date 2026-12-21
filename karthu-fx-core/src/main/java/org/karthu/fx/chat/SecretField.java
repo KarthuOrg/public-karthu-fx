@@ -10,6 +10,8 @@ import javafx.scene.input.ContextMenuEvent;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
 
+import java.util.function.Consumer;
+
 /**
  * The field of a secret's value in the chat's input: a text area of several lines that shows one dot per character
  * while it is {@linkplain #maskedProperty() masked}, its line breaks kept, with the caret and the selection of a text
@@ -24,7 +26,7 @@ import javafx.scene.input.KeyEvent;
  * <p>The field never puts its value on the clipboard: cut and copy do nothing but count, masked or not, by a call and
  * by a key, and it has no context menu. While it is masked, undo and redo do nothing either, since the text area would
  * undo its dots past the filter. Showing and masking set the text area's text anew, which also forgets what it could
- * undo.
+ * undo. A paste follows the rule the input sets, which gets the field's own paste for a text.
  */
 final class SecretField extends TextArea {
 
@@ -40,6 +42,8 @@ final class SecretField extends TextArea {
     private boolean setting;
     /** How often a cut or a copy reached the field's own, which do nothing. */
     private int refusals;
+    /** What a paste does, given the field's own paste: the own paste, unless the input set its rule. */
+    private Consumer<Runnable> pasting = Runnable::run;
 
     SecretField() {
         getStyleClass().add("chat-secret-field");
@@ -98,6 +102,17 @@ final class SecretField extends TextArea {
     @Override
     public void copy() {
         refusals++;
+    }
+
+    /** Pastes by the rule set, which gets the field's own paste, a text through the filter as typed. */
+    @Override
+    public void paste() {
+        pasting.accept(super::paste);
+    }
+
+    /** Sets what a paste does, given the field's own paste. */
+    void setPasting(Consumer<Runnable> pasting) {
+        this.pasting = pasting;
     }
 
     /** Shows the value, as dots or as plain text, keeping the caret and the selection where they were. */

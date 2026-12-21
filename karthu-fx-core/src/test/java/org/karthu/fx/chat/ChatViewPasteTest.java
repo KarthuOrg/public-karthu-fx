@@ -4,6 +4,7 @@ import javafx.event.Event;
 import javafx.scene.Node;
 import javafx.scene.control.ContextMenu;
 import javafx.scene.control.MenuItem;
+import javafx.scene.control.TextArea;
 import javafx.scene.input.DataFormat;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
@@ -25,9 +26,12 @@ import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.CompletableFuture;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
@@ -39,8 +43,12 @@ import static org.karthu.fx.chat.ChatTestHost.relayOut;
 import static org.karthu.fx.chat.ChatTestHost.shownNode;
 import static org.karthu.fx.chat.ChatViewAttachedFilesTest.attachedNames;
 import static org.karthu.fx.chat.ChatViewInputTest.input;
+import static org.karthu.fx.chat.ChatViewInputTest.press;
 import static org.karthu.fx.chat.ChatViewInputTest.status;
 import static org.karthu.fx.chat.ChatViewInputTest.type;
+import static org.karthu.fx.chat.ChatViewSecretInputTest.labelField;
+import static org.karthu.fx.chat.ChatViewSecretInputTest.secretMode;
+import static org.karthu.fx.chat.ChatViewSecretInputTest.valueField;
 
 /**
  * Pasting into the chat view's input through its public interface, driven by a small test host in a themed scene that
@@ -317,6 +325,105 @@ class ChatViewPasteTest {
 
         assertEquals("See you at threethree", input(view).getText());
         assertEquals(List.of(), attachedNames(view));
+    }
+
+    // --- Secret and a room the reader may not send to ----------------------------------------------------------------
+
+    @Test
+    @DisplayName("in Secret copied files and an image are not attached, and the line says that files cannot be sent as"
+            + " a secret; text pastes into the secret's fields as before, and Ctrl+Shift+V the paths of copied files")
+    void inSecret() throws IOException {
+        ChatTestHost host = new ChatTestHost();
+        host.model.setOpenRoom(host.direct(host.anna));
+        ChatView view = laidOut(host.viewSendingFiles());
+        view.setOnSendSecret((room, secret) -> new CompletableFuture<>());
+        relayOut(view);
+        secretMode(view).setSelected(true);
+        relayOut(view);
+        TestClipboard clipboard = TestClipboard.on(view);
+        TestClock.on(view);
+        view.setPastedImagesFolder(folder);
+        Path plan = Files.createFile(folder.resolve("Plan.pdf"));
+        clipboard.copyElsewhere(copiedFiles(plan));
+
+        pressOn(valueField(view), KeyCode.V, false, true);
+        relayOut(view);
+
+        assertEquals(List.of(), attachedNames(view));
+        assertEquals("Files cannot be sent as a secret.", status(view));
+        assertEquals("", ((SecretField) valueField(view)).getValue());
+
+        pressOn(labelField(view), KeyCode.V, true, true);
+        relayOut(view);
+
+        assertEquals(plan.toString(), labelField(view).getText());
+        assertNull(status(view), "the line stays after the label changed");
+
+        clipboard.copyElsewhere(Map.of(DataFormat.IMAGE, ChatViewPastedImageTest.picture()));
+        pressOn(labelField(view), KeyCode.INSERT, true, false);
+        relayOut(view);
+
+        assertEquals("Files cannot be sent as a secret.", status(view));
+        assertEquals(List.of(), attachedNames(view));
+        try (Stream<Path> entries = Files.list(folder)) {
+            assertEquals(List.of(plan), entries.toList(), "the image written");
+        }
+
+        Map<DataFormat, Object> copied = new LinkedHashMap<>();
+        copied.put(DataFormat.PLAIN_TEXT, "s3cr3t\nkey");
+        copied.put(DataFormat.IMAGE, ChatViewPastedImageTest.picture());
+        clipboard.copyElsewhere(copied);
+        pressOn(valueField(view), KeyCode.V, false, true);
+
+        assertEquals("s3cr3t\nkey", ((SecretField) valueField(view)).getValue());
+        assertEquals(List.of(), attachedNames(view));
+    }
+
+    @Test
+    @DisplayName("in a room with a notice, which the reader may not send to, copied files and an image are not attached"
+            + " and the line says that nothing can be sent to the room; text pastes as before, and files attached"
+            + " before stay in the draft and wait until the notice goes")
+    void roomWithANotice() throws IOException {
+        ChatTestHost host = new ChatTestHost();
+        ChatRoom room = host.direct(host.anna);
+        host.model.setOpenRoom(room);
+        ChatView view = laidOut(host.viewSendingFiles());
+        TestClipboard clipboard = TestClipboard.on(view);
+        TestClock.on(view);
+        view.setPastedImagesFolder(folder);
+        Path plan = Files.createFile(folder.resolve("Plan.pdf"));
+        Path notes = Files.createFile(folder.resolve("Notes.txt"));
+        view.fileSending().drop(List.of(plan));
+        room.setNotice(new ChatNotice("You left this room."));
+        relayOut(view);
+        // The notice takes the input's place: the keys reach its text area as they would if it kept the focus.
+        TextArea hidden = (TextArea) view.lookup(".chat-input-text");
+        clipboard.copyElsewhere("Bye");
+
+        pressOn(hidden, KeyCode.V, false, true);
+
+        assertEquals("Bye", hidden.getText());
+
+        clipboard.copyElsewhere(copiedFiles(notes));
+        pressOn(hidden, KeyCode.V, false, true);
+        clipboard.copyElsewhere(Map.of(DataFormat.IMAGE, ChatViewPastedImageTest.picture()));
+        pressOn(hidden, KeyCode.V, false, true);
+        pressOn(hidden, KeyCode.ENTER, false, false);
+        assertFalse(view.fileSending().drop(List.of(notes)), "a drop attached");
+        room.setNotice(null);
+        relayOut(view);
+
+        assertEquals(List.of("Plan.pdf"), attachedNames(view));
+        assertEquals("Nothing can be sent to this room.", status(view));
+        assertEquals(List.of(), host.sentFiles);
+        try (Stream<Path> entries = Files.list(folder)) {
+            assertEquals(2, entries.count(), "the image written");
+        }
+
+        input(view).clear();
+        press(view, KeyCode.ENTER);
+
+        assertEquals(List.of(List.of(room, plan)), host.sentFiles);
     }
 
     // --- The clipboard and the keys ----------------------------------------------------------------------------------

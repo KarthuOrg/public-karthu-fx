@@ -180,6 +180,10 @@ public final class ChatTexts {
             new SimpleStringProperty(this, "onlyFilesText", "Only files can be sent.");
     private final StringProperty pastedImageText =
             new SimpleStringProperty(this, "pastedImageText", "Image {0}");
+    private final StringProperty filesNotInSecretText =
+            new SimpleStringProperty(this, "filesNotInSecretText", "Files cannot be sent as a secret.");
+    private final StringProperty nothingToThisRoomText =
+            new SimpleStringProperty(this, "nothingToThisRoomText", "Nothing can be sent to this room.");
     private final StringProperty attachedFileText =
             new SimpleStringProperty(this, "attachedFileText", "1 file to send");
     private final StringProperty attachedFilesText =
@@ -3561,6 +3565,71 @@ public final class ChatTexts {
      */
     public void setPastedImageText(String text) {
         pastedImageText.set(text);
+    }
+
+    /**
+     * What the line under the input says when the reader pastes files or an image while writing a secret, which
+     * attaches nothing, <i>Files cannot be sent as a secret.</i> by default.
+     *
+     * @return the property of the text
+     * @since 1.1.0-RC3
+     */
+    public StringProperty filesNotInSecretTextProperty() {
+        return filesNotInSecretText;
+    }
+
+    /**
+     * Returns what the line under the input says when files or an image are pasted while the reader writes a secret.
+     *
+     * @return the text
+     * @since 1.1.0-RC3
+     */
+    public String getFilesNotInSecretText() {
+        return filesNotInSecretText.get();
+    }
+
+    /**
+     * Sets what the line under the input says when files or an image are pasted while the reader writes a secret.
+     *
+     * @param text the text
+     * @since 1.1.0-RC3
+     */
+    public void setFilesNotInSecretText(String text) {
+        filesNotInSecretText.set(text);
+    }
+
+    /**
+     * What the line under the input says when the reader pastes files or an image into a room they may not send to,
+     * one with a {@linkplain ChatRoom#noticeProperty() notice}, which attaches nothing, <i>Nothing can be sent to this
+     * room.</i> by default.
+     *
+     * @return the property of the text
+     * @since 1.1.0-RC3
+     */
+    public StringProperty nothingToThisRoomTextProperty() {
+        return nothingToThisRoomText;
+    }
+
+    /**
+     * Returns what the line under the input says when files or an image are pasted into a room the reader may not send
+     * to.
+     *
+     * @return the text
+     * @since 1.1.0-RC3
+     */
+    public String getNothingToThisRoomText() {
+        return nothingToThisRoomText.get();
+    }
+
+    /**
+     * Sets what the line under the input says when files or an image are pasted into a room the reader may not send
+     * to.
+     *
+     * @param text the text
+     * @since 1.1.0-RC3
+     */
+    public void setNothingToThisRoomText(String text) {
+        nothingToThisRoomText.set(text);
     }
 
     /**

@@ -1,5 +1,6 @@
 package org.karthu.fx.chat;
 
+import javafx.css.PseudoClass;
 import javafx.event.Event;
 import javafx.scene.Node;
 import javafx.scene.control.Button;
@@ -25,6 +26,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.CompletableFuture;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -46,6 +48,8 @@ import static org.karthu.fx.chat.ChatViewInputTest.press;
 import static org.karthu.fx.chat.ChatViewInputTest.sendButton;
 import static org.karthu.fx.chat.ChatViewInputTest.status;
 import static org.karthu.fx.chat.ChatViewInputTest.type;
+import static org.karthu.fx.chat.ChatViewSecretInputTest.secretMode;
+import static org.karthu.fx.chat.ChatViewSecretInputTest.valueField;
 import static org.karthu.fx.chat.ChatViewSendingFilesTest.paperclip;
 
 /**
@@ -387,6 +391,50 @@ class ChatViewAttachedFilesTest {
         assertFalse(strip(view).isDisabled(), "the strip stays off once connected");
         assertEquals(List.of("Plan.pdf"), attachedNames(view));
         press(view, KeyCode.ENTER);
+        assertEquals(List.of(List.of(room, plan)), host.sentFiles);
+    }
+
+    @Test
+    @DisplayName("in Secret the attached files stay in sight, their strip disabled, and Enter sends only the secret;"
+            + " back on Text or Code the strip is enabled and the files go with the next send")
+    void filesWaitInSecret() throws IOException {
+        ChatTestHost host = new ChatTestHost();
+        ChatRoom room = host.direct(host.anna);
+        host.model.setOpenRoom(room);
+        ChatView view = laidOut(host.viewSendingFiles());
+        List<ChatContent.Secret> secrets = new ArrayList<>();
+        view.setOnSendSecret((to, secret) -> {
+            secrets.add(secret);
+            return CompletableFuture.completedFuture(null);
+        });
+        Path plan = Files.createFile(folder.resolve("Plan.pdf"));
+        view.fileSending().drop(List.of(plan));
+        relayOut(view);
+        secretMode(view).setSelected(true);
+        relayOut(view);
+
+        assertTrue(strip(view).isDisabled(), "the strip is on in Secret");
+        assertTrue(strip(view).getPseudoClassStates().contains(PseudoClass.getPseudoClass("disabled")), "no :disabled");
+        assertEquals(List.of("Plan.pdf"), attachedNames(view));
+
+        codeMode(view).setSelected(true);
+        relayOut(view);
+
+        assertFalse(strip(view).isDisabled(), "the strip stays off on Code");
+
+        secretMode(view).setSelected(true);
+        relayOut(view);
+        ChatViewSecretInputTest.type(view, "s3cr3t");
+        ChatViewSecretInputTest.press(valueField(view), KeyCode.ENTER, false);
+        relayOut(view);
+
+        assertEquals(List.of(new ChatContent.Secret("", "s3cr3t")), secrets);
+        assertEquals(List.of(), host.sentFiles, "files sent with the secret");
+        assertEquals(List.of("Plan.pdf"), attachedNames(view));
+        assertFalse(strip(view).isDisabled(), "the strip stays off on Text after the secret");
+
+        press(view, KeyCode.ENTER);
+
         assertEquals(List.of(List.of(room, plan)), host.sentFiles);
     }
 
