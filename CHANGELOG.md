@@ -54,10 +54,11 @@ someone who uses the library. The sections follow [Keep a Changelog](https://kee
   it. Ctrl+Shift+V pastes what Ctrl+V passed over, the view's fixed command `<prefix>.paste.other`
   (`ChatTexts.pasteOtherCommandText`). A pasted image becomes a PNG file in a temp folder of the
   view, named after the moment of the paste, *Image 2026-12-21 15.36.38.png*
-  (`ChatTexts.pastedImageText`), attached once written; taken back before sending it is deleted,
-  sent it stays until the program ends. The text's context menu is the view's own, with JavaFX's
-  entries in `ChatTexts.inputUndoText` to `inputSelectAllText`, so that its *Paste* also takes
-  files and images. Pasted files and images reach `onSendFiles` as dropped files do. In *Secret*
+  (`ChatTexts.pastedImageText`), attached once written, or, when it cannot be written, not
+  attached, the input saying so (`ChatTexts.imageNotPastedText`); taken back before sending it is
+  deleted, sent it stays until the program ends. The text's context menu is the view's own, with
+  JavaFX's entries in `ChatTexts.inputUndoText` to `inputSelectAllText`, so that its *Paste* also
+  takes files and images. Pasted files and images reach `onSendFiles` as dropped files do. In *Secret*
   and in a room with a notice nothing pasted is attached, and the input says why
   (`ChatTexts.filesNotInSecretText`, `nothingToThisRoomText`); a text pastes as before, and the
   secret's label takes plain text only.

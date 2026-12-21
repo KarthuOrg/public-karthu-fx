@@ -231,7 +231,10 @@ import java.util.function.Function;
  * paste in local time, <i>Image 2026-12-21 15.36.38.png</i> by the {@linkplain ChatTexts#pastedImageTextProperty()
  * text} of its name; a name that is taken gets a number, as a save into a folder does, <i>Image 2026-12-21 15.36.38
  * (2).png</i>. The view writes it in the background, so that a large screenshot does not hold up the reader's
- * typing, and attaches it once written, to the room it was pasted in. Taken back before sending, its file is deleted
+ * typing, and attaches it once written, to the room it was pasted in. An image that cannot be written, as when the
+ * temp folder is full, or that JavaFX could not decode, attaches nothing, and the line under that room's input says
+ * <i>The image could not be pasted.</i> ({@linkplain ChatTexts#imageNotPastedTextProperty() its text}), without the
+ * system's reason, which is in no language of the application's. Taken back before sending, its file is deleted
  * at once; sent, it stays, so that its upload, a late one or a retry too, finds it. The folder and every file in it go
  * when the program ends. The host gets a pasted image's path in {@code onSendFiles} and reads it as any other.
  *

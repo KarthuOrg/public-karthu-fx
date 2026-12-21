@@ -180,6 +180,8 @@ public final class ChatTexts {
             new SimpleStringProperty(this, "onlyFilesText", "Only files can be sent.");
     private final StringProperty pastedImageText =
             new SimpleStringProperty(this, "pastedImageText", "Image {0}");
+    private final StringProperty imageNotPastedText =
+            new SimpleStringProperty(this, "imageNotPastedText", "The image could not be pasted.");
     private final StringProperty filesNotInSecretText =
             new SimpleStringProperty(this, "filesNotInSecretText", "Files cannot be sent as a secret.");
     private final StringProperty nothingToThisRoomText =
@@ -3565,6 +3567,39 @@ public final class ChatTexts {
      */
     public void setPastedImageText(String text) {
         pastedImageText.set(text);
+    }
+
+    /**
+     * What the line under the input says when an image pasted into it cannot be written as a file, as when the temp
+     * folder is full or cannot be made, or JavaFX could not decode the image, which then is not attached, <i>The image
+     * could not be pasted.</i> by default. It names no reason: the reason the system gives is in no language of the
+     * application's.
+     *
+     * @return the property of the text
+     * @since 1.1.0-RC3
+     */
+    public StringProperty imageNotPastedTextProperty() {
+        return imageNotPastedText;
+    }
+
+    /**
+     * Returns what the line under the input says when a pasted image cannot be written as a file.
+     *
+     * @return the text
+     * @since 1.1.0-RC3
+     */
+    public String getImageNotPastedText() {
+        return imageNotPastedText.get();
+    }
+
+    /**
+     * Sets what the line under the input says when a pasted image cannot be written as a file.
+     *
+     * @param text the text
+     * @since 1.1.0-RC3
+     */
+    public void setImageNotPastedText(String text) {
+        imageNotPastedText.set(text);
     }
 
     /**

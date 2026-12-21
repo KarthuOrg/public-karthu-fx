@@ -883,7 +883,9 @@ dependency.
   pastes what Ctrl+V passed over. Without `onSendFiles` a paste takes only text. Folders are left
   out every way, a paste names them under the input. A pasted image becomes a PNG file in a temp
   folder of the view, *Image 2026-12-21 15.36.38.png* (`ChatTexts.pastedImageText`), attached once
-  written; taken back before sending it is deleted, sent it stays until the program ends, and the
+  written, or, when it cannot be written, as into a full temp folder, or JavaFX could not decode it,
+  not attached, the input saying *The image could not be pasted.*
+  (`ChatTexts.imageNotPastedText`); taken back before sending it is deleted, sent it stays until the program ends, and the
   host reads its path as any other. The files wait in a strip inside the input, above the text,
   *3 files to send*, as part of the room's draft: a tile per file with an × that takes it back, an
   image's thumbnail in place of its icon, and above `groupTileLimit` *Show all 22 files*, as a

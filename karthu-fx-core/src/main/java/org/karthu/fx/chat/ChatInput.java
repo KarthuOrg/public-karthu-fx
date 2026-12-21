@@ -90,7 +90,7 @@ import java.util.regex.Pattern;
  * among them left out and named in the line under the text, or with only folders the line says that only files can be
  * sent; text wins over an image, since an office program adds a picture of copied text, and replaces the selection;
  * an image alone is written as a PNG file ({@link PastedImages}) and attached once written, to the room it was pasted
- * in. Ctrl+Shift+V pastes what the plain paste passed over, the paths as text beside copied files, the image beside a
+ * in, or, when it cannot be written, that room's line says so. Ctrl+Shift+V pastes what the plain paste passed over, the paths as text beside copied files, the image beside a
  * text, and with one kind only what the plain paste takes. Without the view's {@code onSendFiles} the clipboard counts
  * as text only. A pasted image the reader takes back before sending is deleted. The secret's value pastes by the same
  * rule, a text as it always did, but files and an image are not attached in <i>Secret</i>, and the line says so; nor
@@ -748,16 +748,31 @@ final class ChatInput extends VBox {
 
     /**
      * Writes a pasted image as a PNG file in the background and attaches the file once written, to the draft of the
-     * room it was pasted in, also when the reader opened another room meanwhile.
+     * room it was pasted in, also when the reader opened another room meanwhile. An image that cannot be written, or
+     * that the clipboard could not decode, attaches nothing, and the line under the text of that room says so, since
+     * a paste without a visible effect looks like a fault.
+     *
+     * @param image the image, null for one the clipboard could not decode
      */
     private void attachImage(Image image) {
         clearNote();
         ChatRoom room = shown;
+        Line notPasted = new Line(ChatTexts::imageNotPastedTextProperty, null, false);
+        if (image == null) {
+            line.set(notPasted);
+            return;
+        }
         view.pastedImages().write(image, file -> {
             if (room == shown) {
                 attach(List.of(file));
             } else {
                 drafts.put(room, drafts.getOrDefault(room, Draft.EMPTY).with(file));
+            }
+        }, () -> {
+            if (room == shown) {
+                line.set(notPasted);
+            } else {
+                drafts.put(room, drafts.getOrDefault(room, Draft.EMPTY).saying(notPasted));
             }
         });
     }
@@ -819,6 +834,11 @@ final class ChatInput extends VBox {
             List<Path> more = new ArrayList<>(files);
             more.add(file);
             return new Draft(text, mode, secret, trim, List.copyOf(more), unfolded, sending, line);
+        }
+
+        /** The draft with what the line under the text says in place of what it said. */
+        Draft saying(Line said) {
+            return new Draft(text, mode, secret, trim, files, unfolded, sending, said);
         }
 
         /** The draft after some of its files were sent: without them, its strip folded. */

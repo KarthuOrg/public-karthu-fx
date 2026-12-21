@@ -26,6 +26,7 @@ import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.fail;
 import static org.karthu.fx.chat.ChatTestHost.fxEvents;
@@ -37,6 +38,8 @@ import static org.karthu.fx.chat.ChatViewAttachedFilesTest.attachedTiles;
 import static org.karthu.fx.chat.ChatViewAttachedFilesTest.strip;
 import static org.karthu.fx.chat.ChatViewInputTest.input;
 import static org.karthu.fx.chat.ChatViewInputTest.press;
+import static org.karthu.fx.chat.ChatViewInputTest.status;
+import static org.karthu.fx.chat.ChatViewInputTest.type;
 import static org.karthu.fx.chat.ChatViewPasteTest.disabledEntries;
 import static org.karthu.fx.chat.ChatViewPasteTest.pressOn;
 import static org.karthu.fx.chat.ChatViewPasteTest.shortcut;
@@ -269,6 +272,65 @@ class ChatViewPastedImageTest {
     }
 
     @Test
+    @DisplayName("an image that cannot be written, as into a folder that is a file, or one without pixels, which JavaFX"
+            + " could not decode, is not attached, and the line under the input says so, in the application's text")
+    void notWritten() throws IOException {
+        ChatTestHost host = new ChatTestHost();
+        host.model.setOpenRoom(host.direct(host.anna));
+        ChatView view = laidOut(host.viewSendingFiles());
+        TestClock.on(view);
+        view.setPastedImagesFolder(Files.createFile(folder.resolve("Images")));
+        TestClipboard clipboard = TestClipboard.on(view);
+        clipboard.copyElsewhere(Map.of(DataFormat.IMAGE, picture()));
+
+        shortcut(view, KeyCode.V);
+        noted(view);
+
+        assertEquals("The image could not be pasted.", status(view));
+        assertNull(strip(view), "an image attached");
+
+        host.model.getTexts().setImageNotPastedText("Das Bild ließ sich nicht einfügen.");
+        view.setPastedImagesFolder(folder);
+        type(view, "See");
+        clipboard.copyElsewhere(Map.of(DataFormat.IMAGE, new Image(folder.resolve("Missing.png").toUri().toString())));
+        shortcut(view, KeyCode.V);
+        noted(view);
+
+        assertEquals("Das Bild ließ sich nicht einfügen.", status(view));
+        assertNull(strip(view), "an image without pixels attached");
+        assertEquals(List.of("Images"), folderEntries());
+        assertEquals("See", input(view).getText());
+    }
+
+    @Test
+    @DisplayName("the note of an image that cannot be written goes to the room it was pasted in, also when the reader"
+            + " opened another room meanwhile")
+    void notWrittenToTheRoomPastedIn() throws IOException {
+        ChatTestHost host = new ChatTestHost();
+        ChatRoom anna = host.direct(host.anna);
+        ChatRoom ben = host.direct(host.ben);
+        host.model.setOpenRoom(anna);
+        ChatView view = laidOut(host.viewSendingFiles());
+        TestClock.on(view);
+        view.setPastedImagesFolder(Files.createFile(folder.resolve("Images")));
+        TestClipboard.on(view).copyElsewhere(Map.of(DataFormat.IMAGE, picture()));
+
+        shortcut(view, KeyCode.V);
+        host.model.setOpenRoom(ben);
+        relayOut(view);
+        fxEventsFor(Duration.ofMillis(300));
+        relayOut(view);
+
+        assertNull(status(view), "the note in another room");
+
+        host.model.setOpenRoom(anna);
+        relayOut(view);
+
+        assertEquals("The image could not be pasted.", status(view));
+        assertNull(strip(view), "an image attached");
+    }
+
+    @Test
     @DisplayName("without onSendFiles an image counts for nothing: Ctrl+V attaches nothing and the context menu offers"
             + " no Paste")
     void withoutTheHandlerNoImage() {
@@ -358,6 +420,20 @@ class ChatViewPastedImageTest {
             return entries.map(entry -> entry.getFileName().toString()).sorted().toList();
         } catch (IOException failed) {
             return fail(failed);
+        }
+    }
+
+    /**
+     * Runs the JavaFX thread's events until the line under the input says something, as a pasted image fails to be
+     * written in the background, and lays the view out.
+     */
+    private static void noted(ChatView view) {
+        long until = System.nanoTime() + TimeUnit.SECONDS.toNanos(3);
+        relayOut(view);
+        while (status(view) == null) {
+            assertTrue(System.nanoTime() < until, "the line says nothing");
+            fxEventsFor(Duration.ofMillis(10));
+            relayOut(view);
         }
     }
 

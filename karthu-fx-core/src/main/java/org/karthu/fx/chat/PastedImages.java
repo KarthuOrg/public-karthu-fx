@@ -24,8 +24,9 @@ import java.util.function.Consumer;
  * view's clock, <i>Image 2026-12-21 15.36.38.png</i> by the view's texts, a name taken in the folder numbered by the
  * rule of saving ({@link FileSaving#numbered}). The images are written one after the other on a thread of their own,
  * so that a large screenshot does not hold up the reader's typing, and each file is handed on, on the JavaFX
- * application thread, once written, in the order pasted. An image that cannot be written is not handed on, its file
- * gone.
+ * application thread, once written, in the order pasted. An image that cannot be written, as when the temp folder is
+ * full or cannot be made, or one JavaFX could not decode, is not handed on, its file gone; the failure is told on the
+ * JavaFX application thread instead, so that the input can say why the paste attached nothing.
  *
  * <p>The file of a pasted image the reader takes back before sending is deleted at once; a sent one stays, so that its
  * upload, a late one or a retry too, finds the file. The files of the folder, and the folder the view created, go when
@@ -64,20 +65,23 @@ final class PastedImages {
 
     /**
      * Writes a pasted image as a PNG file named after the moment of the paste, in the background, and hands the file
-     * on, on the JavaFX application thread, once it is written. An image that cannot be written, or whose folder cannot
-     * be made, is not handed on.
+     * on, on the JavaFX application thread, once it is written. An image that cannot be written, whose folder cannot
+     * be made, or that has no pixels to read, as one JavaFX could not decode, is not handed on: the failure is told
+     * instead, on the JavaFX application thread, and the reader can paste the image again.
      *
      * @param image   the image, which nothing may write to meanwhile
      * @param written takes the written file
+     * @param failed  runs when the image cannot be written
      */
-    void write(Image image, Consumer<Path> written) {
+    void write(Image image, Consumer<Path> written, Runnable failed) {
         String name = FileSaving.safeName(
                 ChatFormat.fill(view.texts().getPastedImageText(), MOMENT.format(view.clock().now())) + ".png");
         Path file;
         try {
             file = FileSaving.numbered(folder(), name,
                     path -> writing.contains(path) || Files.exists(path, LinkOption.NOFOLLOW_LINKS));
-        } catch (IOException failed) {
+        } catch (IOException notMade) {
+            failed.run();
             return;
         }
         writing.add(file);
@@ -87,8 +91,8 @@ final class PastedImages {
             try {
                 PngEncoder.write(image, file);
                 done = true;
-            } catch (IOException | IllegalArgumentException failed) {
-                // Not attached: the reader sees no tile and can paste the image again.
+            } catch (IOException | IllegalArgumentException notWritten) {
+                // Told below, on the JavaFX application thread.
             } finally {
                 if (!done) {
                     delete(file);
@@ -99,6 +103,8 @@ final class PastedImages {
                     if (attach) {
                         unsent.add(file);
                         written.accept(file);
+                    } else {
+                        failed.run();
                     }
                 });
             }
