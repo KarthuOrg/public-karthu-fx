@@ -230,9 +230,7 @@ final class ConversationScroll {
     private boolean countsAsUnread(ConversationRow row) {
         return switch (row) {
             case ConversationRow.Message(ChatMessage message) -> byOthers(message);
-            case ConversationRow.Group group -> group.members().stream()
-                    .anyMatch(member -> member instanceof ConversationRow.Message(ChatMessage message)
-                            && byOthers(message));
+            case ConversationRow.Group group -> group.holdsMessageBy(author -> !view.getModel().isReader(author));
             default -> false;
         };
     }

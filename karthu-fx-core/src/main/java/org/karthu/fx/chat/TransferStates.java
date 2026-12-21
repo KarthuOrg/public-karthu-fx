@@ -6,9 +6,10 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * The groups of a file's transfer states the chat's components ask for, in one place: a transfer under way, one that
- * ended, and an upload that was not sent, how much of a moving transfer is done, and the line a file's card states a
- * transfer under way with. No transfer at all belongs to none of them.
+ * The checks of a file's transfer state the chat's components ask for, in one place: a transfer under way, one that
+ * started, one that ended, done, failed or cancelled, an upload that was not sent and a file that is saved; how much of
+ * a moving transfer is done, and the line a file's card states a transfer under way with. No transfer at all passes
+ * none of the checks.
  */
 final class TransferStates {
 
@@ -17,18 +18,42 @@ final class TransferStates {
 
     /** Whether a transfer waits or moves: in the queue, moving, or waiting for the connection. */
     static boolean underWay(ChatTransfer transfer) {
-        return transfer instanceof ChatTransfer.Waiting || transfer instanceof ChatTransfer.Moving
-                || transfer instanceof ChatTransfer.WaitingForConnection;
+        return transfer instanceof ChatTransfer.Waiting || started(transfer);
+    }
+
+    /** Whether a transfer left the queue and has not ended: it moves, or it waits for the connection. */
+    static boolean started(ChatTransfer transfer) {
+        return transfer instanceof ChatTransfer.Moving || transfer instanceof ChatTransfer.WaitingForConnection;
     }
 
     /** Whether a transfer ended: done, failed or cancelled. */
     static boolean ended(ChatTransfer transfer) {
-        return transfer instanceof ChatTransfer.Done || notSent(transfer);
+        return done(transfer) || notSent(transfer);
+    }
+
+    /** Whether a transfer is done. */
+    static boolean done(ChatTransfer transfer) {
+        return transfer instanceof ChatTransfer.Done;
+    }
+
+    /** Whether a transfer failed. */
+    static boolean failed(ChatTransfer transfer) {
+        return transfer instanceof ChatTransfer.Failed;
+    }
+
+    /** Whether the reader cancelled a transfer. */
+    static boolean cancelled(ChatTransfer transfer) {
+        return transfer instanceof ChatTransfer.Cancelled;
     }
 
     /** Whether a transfer ended without the file: cancelled or failed, which leaves an upload not sent. */
     static boolean notSent(ChatTransfer transfer) {
-        return transfer instanceof ChatTransfer.Cancelled || transfer instanceof ChatTransfer.Failed;
+        return cancelled(transfer) || failed(transfer);
+    }
+
+    /** Whether this device has a file: it is saved, or its transfer, its save, is done. */
+    static boolean saved(ChatFile file) {
+        return file.getSavedTo() != null || done(file.getTransfer());
     }
 
     /**

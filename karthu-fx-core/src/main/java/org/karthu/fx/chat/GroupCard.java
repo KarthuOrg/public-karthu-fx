@@ -18,11 +18,11 @@ import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
+import org.karthu.fx.chat.ConversationRow.Member;
 import org.kordamp.ikonli.Ikon;
 import org.kordamp.ikonli.bootstrapicons.BootstrapIcons;
 import org.kordamp.ikonli.javafx.FontIcon;
 
-import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Consumer;
@@ -178,7 +178,7 @@ final class GroupCard extends BubbleCard {
                 () -> hand(view.getOnRetry(), uploads(file -> TransferStates.notSent(file.getTransfer()))));
         retryAll.disableProperty().bind(view.getModel().connectedProperty().not());
         action(saveAll, "chat-file-group-save", BootstrapIcons.DOWNLOAD, texts.fileGroupSaveAllTextProperty(),
-                () -> view.fileSaving().saveAll(offering(FileOffer.SAVE)));
+                () -> view.fileSaving().saveAll(offering(row.present(), FileOffer.SAVE)));
         action(dismiss, "chat-file-group-dismiss", BootstrapIcons.X, texts.dismissUploadTextProperty(),
                 () -> hand(view.getOnDismiss(), uploads(file -> true)));
         HBox actions = new HBox(cancelAll, retryAll, saveAll, dismiss);
@@ -202,20 +202,7 @@ final class GroupCard extends BubbleCard {
 
     /** The files of the group's members present that pass the test, in the members' order. */
     private List<ChatFile> files(Predicate<ChatFile> test) {
-        return present().stream().map(GroupCard::file).filter(test).toList();
-    }
-
-    /**
-     * The group's members that are not deleted, in the members' order: a deleted member keeps the group's place among
-     * the rows, but shows no tile and counts for nothing.
-     */
-    private List<ConversationRow> present() {
-        return row.members().stream().filter(member -> !deleted(member)).toList();
-    }
-
-    /** Whether a member is a message that is deleted. */
-    private static boolean deleted(ConversationRow member) {
-        return member instanceof ConversationRow.Message(ChatMessage message) && message.getDeletedAt() != null;
+        return row.present().stream().map(Member::file).filter(test).toList();
     }
 
     /**
@@ -227,7 +214,7 @@ final class GroupCard extends BubbleCard {
      */
     List<MenuItem> entries() {
         List<MenuItem> entries = new ArrayList<>();
-        if (row == null || present().isEmpty()) {
+        if (row == null || row.present().isEmpty()) {
             return entries;
         }
         String id = row.group().id();
@@ -246,7 +233,7 @@ final class GroupCard extends BubbleCard {
         addEntry(entries, cancelAll, texts.getFileGroupCancelAllText());
         addEntry(entries, retryAll, texts.getFileGroupRetryText());
         List<ChatMessage> deletable = new ArrayList<>();
-        for (ConversationRow member : row.members()) {
+        for (Member member : row.members()) {
             if (member instanceof ConversationRow.Message(ChatMessage message) && view.canDelete(message)) {
                 deletable.add(message);
             }
@@ -273,11 +260,11 @@ final class GroupCard extends BubbleCard {
         }
     }
 
-    /** The files of the group's members present for which the view offers an action now, in the members' order. */
-    private List<ChatFile> offering(FileOffer offer) {
+    /** The files of members present for which the view offers an action now, in the members' order. */
+    private List<ChatFile> offering(List<Member> present, FileOffer offer) {
         List<ChatFile> files = new ArrayList<>();
-        for (ConversationRow member : present()) {
-            ChatFile file = file(member);
+        for (Member member : present) {
+            ChatFile file = member.file();
             if (FileOffer.offered(view, file, member instanceof ConversationRow.Upload).contains(offer)) {
                 files.add(file);
             }
@@ -288,11 +275,8 @@ final class GroupCard extends BubbleCard {
     /** The group's uploads that pass the test, in the members' order. */
     private List<ChatFile> uploads(Predicate<ChatFile> test) {
         return row.members().stream()
-                .<ChatFile>mapMulti((member, files) -> {
-                    if (member instanceof ConversationRow.Upload(ChatFile file)) {
-                        files.accept(file);
-                    }
-                })
+                .filter(member -> member instanceof ConversationRow.Upload)
+                .map(Member::file)
                 .filter(test).toList();
     }
 
@@ -336,8 +320,8 @@ final class GroupCard extends BubbleCard {
         showPerson(group.sender(), group.time());
         header.getChildren().setAll(isOwn() ? List.of(time, name) : List.of(name, time));
         header.setAlignment(isOwn() ? Pos.BASELINE_RIGHT : Pos.BASELINE_LEFT);
-        for (ConversationRow member : group.members()) {
-            ChatFile file = file(member);
+        for (Member member : group.members()) {
+            ChatFile file = member.file();
             watch.values(file.transferProperty(), file.savedToProperty());
             if (member instanceof ConversationRow.Message(ChatMessage message)) {
                 watch.values(message.deletedAtProperty());
@@ -363,8 +347,10 @@ final class GroupCard extends BubbleCard {
      * deleted members only shows the placeholder of a deleted message.
      */
     private void showState() {
-        List<ConversationRow> members = present();
-        if (members.isEmpty()) {
+        boolean own = isOwn();
+        ConversationRow.Group.Totals totals = row.totals(own);
+        List<Member> present = totals.present();
+        if (present.isEmpty()) {
             showDeleted();
             return;
         }
@@ -373,57 +359,27 @@ final class GroupCard extends BubbleCard {
             bubble.pseudoClassStateChanged(PLACEHOLDER, false);
         }
         int count = row.group().count();
-        boolean own = isOwn();
-        int sent = 0;
-        boolean sending = false;
-        // The overall bar: the files done among those that move, wait or are done, the current one with its part.
-        double done = 0;
-        int counted = 0;
-        boolean moving = false;
-        // The uploads not sent, failed or cancelled.
-        int unsent = 0;
-        for (ConversationRow member : members) {
-            ChatTransfer transfer = file(member).getTransfer();
-            boolean upload = member instanceof ConversationRow.Upload;
-            boolean underWay = TransferStates.underWay(transfer);
-            sending |= upload && underWay;
-            moving |= underWay;
-            if (upload && TransferStates.notSent(transfer)) {
-                unsent++;
-            }
-            boolean sentFile = !upload || transfer instanceof ChatTransfer.Done;
-            if (sentFile) {
-                sent++;
-            }
-            if (underWay) {
-                done += Math.max(0, TransferStates.moved(transfer));
-                counted++;
-            } else if (own && sentFile || transfer instanceof ChatTransfer.Done) {
-                done++;
-                counted++;
-            }
-        }
+        int sent = totals.sent();
         if (own) {
-            title.setText(sending ? ChatFormat.fill(texts.getFileGroupSendingText(), count)
+            title.setText(totals.sending() ? ChatFormat.fill(texts.getFileGroupSendingText(), count)
                     : sent >= count ? ChatFormat.fill(texts.getFileGroupSentText(), count)
                     : ChatFormat.fill(texts.getFileGroupPartlySentText(), sent, count));
         } else {
-            title.setText(members.size() < count
-                    ? ChatFormat.fill(texts.getFileGroupPartlyThereText(), members.size(), count)
+            title.setText(present.size() < count
+                    ? ChatFormat.fill(texts.getFileGroupPartlyThereText(), present.size(), count)
                     : ChatFormat.fill(texts.getFileGroupText(), count));
         }
-        counter.setVisible(own && sending);
+        counter.setVisible(own && totals.sending());
         counter.setText(ChatFormat.fill(texts.getFileGroupCounterText(), sent, count));
-        bar.setVisible(moving);
-        bar.setProgress(counted == 0 ? 0 : done / counted);
-        notSent.setVisible(!moving && unsent > 0);
-        notSent.setText(ChatFormat.fill(texts.getFileGroupNotSentText(), unsent));
-        cancelAll.setVisible(moving && view.getOnCancel() != null);
-        retryAll.setVisible(unsent > 0 && view.getOnRetry() != null);
-        saveAll.setVisible(!offering(FileOffer.SAVE).isEmpty());
-        // Every member, the deleted ones too: a deleted message was sent.
-        dismiss.setVisible(unsent == row.members().size() && view.getOnDismiss() != null);
-        showSummary(members, own && sending);
+        bar.setVisible(totals.moving());
+        bar.setProgress(totals.progress());
+        notSent.setVisible(!totals.moving() && totals.unsent() > 0);
+        notSent.setText(ChatFormat.fill(texts.getFileGroupNotSentText(), totals.unsent()));
+        cancelAll.setVisible(totals.moving() && view.getOnCancel() != null);
+        retryAll.setVisible(totals.unsent() > 0 && view.getOnRetry() != null);
+        saveAll.setVisible(!offering(present, FileOffer.SAVE).isEmpty());
+        dismiss.setVisible(totals.nothingSent() && view.getOnDismiss() != null);
+        showSummary(present, own && totals.sending());
     }
 
     /**
@@ -431,12 +387,7 @@ final class GroupCard extends BubbleCard {
      * members are all deleted, no upload left; the header's actions with it go.
      */
     private void showDeleted() {
-        Instant last = null;
-        for (ConversationRow member : row.members()) {
-            Instant deletedAt = ((ConversationRow.Message) member).message().getDeletedAt();
-            last = last == null || deletedAt.isAfter(last) ? deletedAt : last;
-        }
-        placeholder.setText(ChatFormat.fill(texts.getDeletedText(), ChatFormat.time(texts, last)));
+        placeholder.setText(ChatFormat.fill(texts.getDeletedText(), ChatFormat.time(texts, row.lastDeletion())));
         for (Button action : List.of(cancelAll, retryAll, saveAll, dismiss)) {
             action.setVisible(false);
         }
@@ -448,11 +399,11 @@ final class GroupCard extends BubbleCard {
      * Shows the tiles of a group up to the tile limit; above it the summary, folded with the line of the current file
      * while the reader's group sends, or unfolded with the tiles in the scroll area.
      */
-    private void showSummary(List<ConversationRow> members, boolean sending) {
+    private void showSummary(List<Member> present, boolean sending) {
         int count = row.group().count();
         boolean summary = count > Math.max(0, view.getGroupTileLimit());
         boolean unfolded = summary && view.isUnfolded(row.group().id());
-        ChatFile now = summary && !unfolded && sending ? currentUpload(members) : null;
+        ChatFile now = summary && !unfolded && sending ? row.currentUpload() : null;
         if (now != null) {
             current.setText(ChatFormat.fill(texts.getFileGroupCurrentFileText(), now.getName(),
                     TransferStates.line(now.getTransfer(), texts)));
@@ -476,44 +427,22 @@ final class GroupCard extends BubbleCard {
             content.getChildren().setAll(parts);
         }
         if (!summary || unfolded) {
-            showTiles(members);
+            showTiles(present);
         }
     }
 
-    /**
-     * The upload of a group the reader sends that goes now: the one that moves or waits for the connection, else the
-     * one first in the queue; null while none waits or moves.
-     */
-    private static ChatFile currentUpload(List<ConversationRow> members) {
-        ChatFile next = null;
-        int place = Integer.MAX_VALUE;
-        for (ConversationRow member : members) {
-            if (member instanceof ConversationRow.Upload(ChatFile file)) {
-                ChatTransfer transfer = file.getTransfer();
-                if (transfer instanceof ChatTransfer.Moving || transfer instanceof ChatTransfer.WaitingForConnection) {
-                    return file;
-                }
-                if (transfer instanceof ChatTransfer.Waiting waiting && waiting.place() < place) {
-                    next = file;
-                    place = waiting.place();
-                }
-            }
-        }
-        return next;
-    }
-
-    /** Shows a tile per member, in the members' order. */
-    private void showTiles(List<ConversationRow> members) {
-        while (madeTiles.size() < members.size()) {
+    /** Shows a tile per member present, in the members' order. */
+    private void showTiles(List<Member> present) {
+        while (madeTiles.size() < present.size()) {
             madeTiles.add(new FileTile(view));
         }
-        List<FileTile> shown = madeTiles.subList(0, members.size());
+        List<FileTile> shown = madeTiles.subList(0, present.size());
         if (!tiles.getChildren().equals(shown)) {
             tiles.getChildren().setAll(shown);
         }
-        for (int i = 0; i < members.size(); i++) {
-            ConversationRow member = members.get(i);
-            shown.get(i).show(file(member),
+        for (int i = 0; i < present.size(); i++) {
+            Member member = present.get(i);
+            shown.get(i).show(member.file(),
                     member instanceof ConversationRow.Message(ChatMessage message) ? message : null, isOwn());
         }
     }
@@ -548,11 +477,5 @@ final class GroupCard extends BubbleCard {
         protected double computeMaxHeight(double width) {
             return computePrefHeight(width);
         }
-    }
-
-    /** The file of a member of a group: its message's, or the upload. */
-    private static ChatFile file(ConversationRow member) {
-        return member instanceof ConversationRow.Message(ChatMessage message) ? message.getFile()
-                : ((ConversationRow.Upload) member).file();
     }
 }

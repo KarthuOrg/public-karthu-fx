@@ -7,6 +7,7 @@ import javafx.collections.FXCollections;
 import javafx.collections.ListChangeListener;
 import javafx.collections.ObservableList;
 import javafx.collections.WeakListChangeListener;
+import org.karthu.fx.chat.ConversationRow.Member;
 
 import java.time.Instant;
 import java.util.ArrayList;
@@ -194,7 +195,7 @@ final class ConversationRows {
     private void follow() {
         List<Placed> placed = placed();
         List<ConversationRow> wanted = merged(placed);
-        boolean grouping = wanted.stream().anyMatch(row -> groupedFile(row) != null);
+        boolean grouping = wanted.stream().anyMatch(row -> grouped(row) != null);
         if (grouping) {
             wanted = folded(wanted);
         }
@@ -302,34 +303,29 @@ final class ConversationRows {
     private List<ConversationRow> folded(List<ConversationRow> merged) {
         Map<String, Members> groups = new HashMap<>();
         for (ConversationRow row : merged) {
-            ChatFile file = groupedFile(row);
-            if (file != null) {
-                groups.computeIfAbsent(file.getGroup().id(), id -> new Members(row, file.getGroup())).add(row);
+            if (grouped(row) instanceof Member member) {
+                ChatFileGroup group = member.file().getGroup();
+                groups.computeIfAbsent(group.id(), id -> new Members(member, group)).add(member);
             }
         }
         List<ConversationRow> folded = new ArrayList<>(merged.size());
         for (ConversationRow row : merged) {
-            ChatFile file = groupedFile(row);
-            if (file == null) {
-                folded.add(row);
-            } else {
-                Members members = groups.get(file.getGroup().id());
-                if (members.first == row) {
+            if (grouped(row) instanceof Member member) {
+                Members members = groups.get(member.file().getGroup().id());
+                if (members.first == member) {
                     folded.add(members.row());
                 }
+            } else {
+                folded.add(row);
             }
         }
         return folded;
     }
 
-    /** The file of a message or an upload that belongs to a group, null for any other row. */
-    private static ChatFile groupedFile(ConversationRow row) {
-        ChatFile file = switch (row) {
-            case ConversationRow.Message(ChatMessage message) -> message.getFile();
-            case ConversationRow.Upload(ChatFile upload) -> upload;
-            default -> null;
-        };
-        return file == null || file.getGroup() == null ? null : file;
+    /** The row as a member of a group, a message or an upload whose file belongs to one; null for any other row. */
+    private static Member grouped(ConversationRow row) {
+        return row instanceof Member member && member.file() != null && member.file().getGroup() != null ? member
+                : null;
     }
 
     /**
@@ -339,46 +335,37 @@ final class ConversationRows {
      */
     private final class Members {
 
-        private final ConversationRow first;
+        private final Member first;
         private final ChatFileGroup group;
-        private final List<ConversationRow> received = new ArrayList<>();
-        private final List<ConversationRow> fromHere = new ArrayList<>();
+        private final List<Member> received = new ArrayList<>();
+        private final List<Member> fromHere = new ArrayList<>();
 
-        Members(ConversationRow first, ChatFileGroup group) {
+        Members(Member first, ChatFileGroup group) {
             this.first = first;
             this.group = group;
         }
 
-        void add(ConversationRow row) {
-            boolean here = row instanceof ConversationRow.Upload
-                    || row instanceof ConversationRow.Message(ChatMessage message) && keptPlace(message) != null;
-            (here ? fromHere : received).add(row);
+        void add(Member member) {
+            boolean here = member instanceof ConversationRow.Upload
+                    || member instanceof ConversationRow.Message(ChatMessage message) && keptPlace(message) != null;
+            (here ? fromHere : received).add(member);
         }
 
         ConversationRow.Group row() {
-            List<ConversationRow> members = new ArrayList<>(received.size() + fromHere.size());
+            List<Member> members = new ArrayList<>(received.size() + fromHere.size());
             members.addAll(received);
             members.addAll(fromHere);
-            return new ConversationRow.Group(group, sender(first), time(first), List.copyOf(members));
+            return new ConversationRow.Group(group, first.sender(), time(first), List.copyOf(members));
         }
-    }
-
-    /** Who sends a member of a group: its message's author, or the sender of an upload, the reader. */
-    private static ChatPerson sender(ConversationRow member) {
-        return member instanceof ConversationRow.Message(ChatMessage message) ? message.getAuthor()
-                : ((ConversationRow.Upload) member).file().getSender();
     }
 
     /**
-     * The time of a member of a group: its message's, or for an upload and a message at its upload's place the time
-     * the reader dropped it.
+     * The time of a member of a group: its own, or for a message at its upload's place the time the reader dropped
+     * the upload.
      */
-    private Instant time(ConversationRow member) {
-        if (member instanceof ConversationRow.Message(ChatMessage message)) {
-            Place kept = keptPlace(message);
-            return kept == null ? message.getSentAt() : kept.time();
-        }
-        return ((ConversationRow.Upload) member).file().getSharedAt();
+    private Instant time(Member member) {
+        Place kept = member instanceof ConversationRow.Message(ChatMessage message) ? keptPlace(message) : null;
+        return kept == null ? member.time() : kept.time();
     }
 
     /** The size the room's messages had before a change. */
