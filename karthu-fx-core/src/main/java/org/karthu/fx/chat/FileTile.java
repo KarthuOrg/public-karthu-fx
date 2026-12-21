@@ -39,7 +39,7 @@ import java.util.Map;
  * Its buttons stay out of the tab order: the tab <i>Files</i> holds every file for the keyboard.
  *
  * <p>A tile is reused for another file as the card shows another group: {@link #show(ChatFile, ChatMessage, boolean)}
- * takes the new one.
+ * takes the new one, or none for a tile the card does not show, which then holds nothing of a file or a message.
  */
 final class FileTile extends VBox {
 
@@ -110,9 +110,9 @@ final class FileTile extends VBox {
     }
 
     /**
-     * Shows a file's tile.
+     * Shows a file's tile, or none.
      *
-     * @param file    the file
+     * @param file    the file, null for none
      * @param message the message of the file, null for an upload, whose cancelled transfer leaves it not sent
      * @param own     whether the group is the reader's
      */
@@ -120,6 +120,12 @@ final class FileTile extends VBox {
         this.file = file;
         this.message = message;
         this.upload = message == null;
+        if (file == null) {
+            name.setText(null);
+            tooltip.setText(null);
+            showActions();
+            return;
+        }
         boolean sent = own && message != null;
         icon.setIconCode(FileCard.icon(file));
         name.setText(shortName(file.getName()));

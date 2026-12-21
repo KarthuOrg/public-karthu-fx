@@ -24,6 +24,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.karthu.fx.form.SearchInput;
 import org.kordamp.ikonli.bootstrapicons.BootstrapIcons;
 
+import java.lang.ref.WeakReference;
 import java.nio.file.Path;
 import java.time.Duration;
 import java.time.Instant;
@@ -637,6 +638,30 @@ class ChatViewUploadsTest {
         settle(view);
 
         assertEquals(List.of("Send me the plan", "Take your time", "Plan.pdf"), rows(view));
+    }
+
+    @Test
+    @DisplayName("the view lets go of an upload the host took out once the messages change, while the room shows: a"
+            + " file sent keeps its place while its message is there")
+    void closedUploadLetGo() {
+        ChatTestHost host = new ChatTestHost();
+        ChatRoom room = host.direct(host.anna);
+        host.write(room, host.anna, "Send me the plan", today(9, 0));
+        host.upload(room, "Plan.pdf", 18_000_000, new ChatTransfer.Cancelled(), today(10, 0));
+        ChatFile sent = host.upload(room, "Sent.pdf", 1_000, new ChatTransfer.Waiting(1), today(10, 1));
+        host.model.setOpenRoom(room);
+        ChatView view = laidOut(host.viewSendingFiles());
+        WeakReference<ChatFile> closed = new WeakReference<>(room.getUploads().getFirst());
+
+        room.getUploads().removeFirst();
+        settle(view);
+        host.write(room, host.anna, "Take your time", today(10, 5));
+        host.sent(room, sent, today(11, 0));
+        settle(view);
+        ChatViewMembersTest.collectGarbage();
+
+        assertNull(closed.get(), "the closed upload still held");
+        assertEquals(List.of("Send me the plan", "Sent.pdf", "Take your time"), rows(view));
     }
 
     @Test

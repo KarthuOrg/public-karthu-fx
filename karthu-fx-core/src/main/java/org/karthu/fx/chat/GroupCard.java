@@ -112,6 +112,8 @@ final class GroupCard extends BubbleCard {
     private final Label placeholder = new Label(null, FontIcon.of(BootstrapIcons.TRASH));
     /** The tiles made so far, reused for the files of every group the card shows. */
     private final List<FileTile> madeTiles = new ArrayList<>();
+    /** How many of the tiles made, from the first, may hold a file: those shown last, the others hold nothing. */
+    private int filledTiles;
     private final Watch watch = new Watch(this::showState);
     private final HBox head;
     private ConversationRow.Group row;
@@ -364,6 +366,7 @@ final class GroupCard extends BubbleCard {
         row = group;
         if (group == null) {
             showPerson(null, null);
+            emptyTiles(0);
             tiles.getChildren().clear();
             return;
         }
@@ -440,6 +443,7 @@ final class GroupCard extends BubbleCard {
      */
     private void showDeleted() {
         placeholder.setText(ChatFormat.fill(texts.getDeletedText(), ChatFormat.time(texts, row.lastDeletion())));
+        emptyTiles(0);
         for (Button action : List.of(cancelAll, retryAll, saveAll, dismiss)) {
             action.setVisible(false);
         }
@@ -480,6 +484,8 @@ final class GroupCard extends BubbleCard {
         }
         if (!summary || unfolded) {
             showTiles(present);
+        } else {
+            emptyTiles(0);
         }
     }
 
@@ -497,6 +503,19 @@ final class GroupCard extends BubbleCard {
             shown.get(i).show(member.file(),
                     member instanceof ConversationRow.Message(ChatMessage message) ? message : null, isOwn());
         }
+        emptyTiles(present.size());
+        filledTiles = present.size();
+    }
+
+    /**
+     * Lets the tiles from an index on hold nothing of a file or a message, since the card does not show them, so that
+     * it holds on to no file of a group it showed before or a file the group no longer holds.
+     */
+    private void emptyTiles(int from) {
+        for (int i = from; i < filledTiles; i++) {
+            madeTiles.get(i).show(null, null, false);
+        }
+        filledTiles = Math.min(filledTiles, from);
     }
 
     /**

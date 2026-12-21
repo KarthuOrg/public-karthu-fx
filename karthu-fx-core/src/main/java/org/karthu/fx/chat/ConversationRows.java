@@ -11,11 +11,13 @@ import org.karthu.fx.chat.ConversationRow.Member;
 
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.function.BiConsumer;
 import java.util.function.Function;
 
@@ -37,11 +39,13 @@ import java.util.function.Function;
  * older messages, a line older than the oldest loaded message waits, since older messages would come between; a file
  * is no part of the room's history and never waits, so one older than the oldest loaded message stands first.
  *
- * <p>The rows remember the place of every upload they showed, its {@link Place}, for as long as they follow the room. A
- * message that carries the same {@link ChatFile} object, the upload sent, stands at that place instead of its own, so
- * that a file sent while others wrote does not jump to the end once its message arrives; the rows report the upload's
- * row replaced by the message's. Rows made anew for the room, when the view shows it again, know no such place, and the
- * message stands at its own.
+ * <p>The rows remember the place of every upload they showed, its {@link Place}, while they follow the room. A message
+ * that carries the same {@link ChatFile} object, the upload sent, stands at that place instead of its own, so that a
+ * file sent while others wrote does not jump to the end once its message arrives; the rows report the upload's row
+ * replaced by the message's. They forget the place of a file that is neither an upload of the room nor the file of one
+ * of its messages, such as an upload the host closed, when the messages change next: not when the uploads change, since
+ * a host takes a sent upload out before it puts its message in. Rows made anew for the room, when the view shows it
+ * again, know no such place, and the message stands at its own.
  *
  * <p>The messages and uploads whose files have a {@linkplain ChatFile#getGroup() group} of one id are one row, the
  * group's ({@link ConversationRow.Group}), where the earliest of them would stand alone: each is placed as above, at
@@ -66,10 +70,13 @@ final class ConversationRows {
     /** Learns of a row the rows replaced by another at its index, once the rows hold the new one. */
     private final BiConsumer<ConversationRow, ConversationRow> replaced;
     /**
-     * The place of every upload the rows showed, by its file, which a message that carries the file takes over: the
-     * time the reader dropped it and its order among the uploads, in the order the rows first showed them.
+     * The place of every upload the rows showed that is still an upload or the file of a message, by its file, which a
+     * message that carries the file takes over: the time the reader dropped it and its order among the uploads, in the
+     * order the rows first showed them.
      */
     private final Map<ChatFile, Place> uploadPlaces = new IdentityHashMap<>();
+    /** How many uploads the rows placed so far, which gives the next its order. */
+    private int uploadsPlaced;
     /**
      * Whether the rows are the room's messages row for row, as the rows have followed them: no line, no file that is
      * no message yet and no message at a place kept for it among them.
@@ -146,6 +153,7 @@ final class ConversationRows {
      * the rows heard of the change.
      */
     private void messagesChanged(ListChangeListener.Change<? extends ChatMessage> change) {
+        forgetPlaces();
         if (onlyMessages && rows.size() == sizeBefore(change) && lines.isEmpty() && arriving.isEmpty()
                 && uploads.isEmpty() && !bringsPlacedFile(change)) {
             followStepByStep(change);
@@ -261,11 +269,33 @@ final class ConversationRows {
         }
         for (ChatFile file : uploads) {
             Place place = uploadPlaces.computeIfAbsent(file,
-                    upload -> new Place(upload.getSharedAt(), UPLOAD, uploadPlaces.size()));
+                    upload -> new Place(upload.getSharedAt(), UPLOAD, uploadsPlaced++));
             placed.add(new Placed(place, new ConversationRow.Upload(file)));
         }
         placed.sort(Comparator.comparing(Placed::place));
         return placed;
+    }
+
+    /**
+     * Forgets the places of the files that are neither among the room's uploads nor the file of one of its messages, so
+     * that the rows hold on to no file the room let go; a file sent keeps its place while its message is there.
+     */
+    private void forgetPlaces() {
+        if (uploadPlaces.isEmpty()) {
+            return;
+        }
+        Set<ChatFile> gone = Collections.newSetFromMap(new IdentityHashMap<>());
+        gone.addAll(uploadPlaces.keySet());
+        uploads.forEach(gone::remove);
+        if (gone.isEmpty()) {
+            return;
+        }
+        for (ChatMessage message : messages) {
+            if (message.getFile() != null) {
+                gone.remove(message.getFile());
+            }
+        }
+        uploadPlaces.keySet().removeAll(gone);
     }
 
     /** The place of the upload whose file the message carries, if the rows showed it as an upload; else null. */

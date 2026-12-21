@@ -16,6 +16,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.io.TempDir;
 
+import java.lang.ref.WeakReference;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
@@ -235,6 +236,31 @@ class ChatViewFileGroupActionsTest {
         relayOut(view);
         assertEquals(List.of("A.pdf", "B.pdf", "D.pdf"), tileNames(group(view, "Sending 4 files")),
                 "a closed file still a tile");
+    }
+
+    @Test
+    @DisplayName("the card lets go of a file the host took out of the group, and of the group it showed before, once"
+            + " the messages change")
+    void closedFileLetGo() {
+        ChatTestHost host = new ChatTestHost();
+        ChatRoom room = host.direct(host.anna);
+        ChatFileGroup group = new ChatFileGroup("drop-1", 3);
+        host.upload(room, "A.pdf", 1_000, new ChatTransfer.Waiting(1), today(10, 0), group);
+        host.upload(room, "B.pdf", 1_000, new ChatTransfer.Waiting(2), today(10, 0), group);
+        host.upload(room, "C.pdf", 1_000, new ChatTransfer.Cancelled(), today(10, 0), group);
+        host.model.setOpenRoom(room);
+        ChatView view = laidOut(host.viewSendingFiles());
+        assertEquals(List.of("A.pdf", "B.pdf", "C.pdf"), tileNames(group(view, "Sending 3 files")));
+        WeakReference<ChatFile> closed = new WeakReference<>(room.getUploads().getLast());
+
+        room.getUploads().removeLast();
+        relayOut(view);
+        host.write(room, host.anna, "Got them?", today(10, 5));
+        relayOut(view);
+        ChatViewMembersTest.collectGarbage();
+
+        assertNull(closed.get(), "the closed file still held");
+        assertEquals(List.of("A.pdf", "B.pdf"), tileNames(group(view, "Sending 3 files")));
     }
 
     @Test

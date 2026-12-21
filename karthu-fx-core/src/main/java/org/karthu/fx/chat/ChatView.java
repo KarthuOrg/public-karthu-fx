@@ -231,9 +231,12 @@ import java.util.function.Function;
  * a copy: while the view shows the room, that message stands where the upload stood, also when others wrote
  * meanwhile, so that the card of a file that took an hour does not jump to the end, and the list does not move as the
  * one card turns into the other. The view matches the object, never the name, and forgets these places when it shows
- * another room; afterwards the message stands at its own place among the messages. An upload's card has no context
- * menu. The view formats the sizes, speeds and times itself. While the connection is not there, the paperclip and its
- * menu are disabled, a drop is refused and <i>Try again</i> is disabled; <i>Cancel</i> and the close button stay.
+ * another room; afterwards the message stands at its own place among the messages. It also forgets the place of a file
+ * that is neither an upload of the room nor the file of one of its messages, such as a closed upload, when the
+ * messages change next, so that it holds on to no file the room let go: the host puts the message of a sent file in
+ * right after it takes the upload out. An upload's card has no context menu. The view formats the sizes, speeds and
+ * times itself. While the connection is not there, the paperclip and its menu are disabled, a drop is refused and
+ * <i>Try again</i> is disabled; <i>Cancel</i> and the close button stay.
  *
  * <p><b>Arriving files.</b> A file another device uploads into the open room, an
  * {@linkplain ChatRoom#getArrivingFiles() arriving file} of the room, shows as a card in a row of the list on its
