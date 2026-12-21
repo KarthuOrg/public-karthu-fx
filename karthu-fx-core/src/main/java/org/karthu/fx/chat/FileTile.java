@@ -32,10 +32,10 @@ import java.util.Map;
  * {@code :cancelled} after the reader cancelled its upload. The tile is {@code :search-current} while the search's
  * current hit lies in the name of its message's file ({@link ConversationSearch}).
  *
- * <p>The tile offers what a file's card offers for its file ({@link FileOffer}): the first of the actions as an icon
- * button on its top right corner while the pointer is on the tile ({@code chat-file-tile-actions}), all of them in the
- * list's context menu at the tile ({@link #entries()}), where the reader's own sent file also offers <i>Delete</i>,
- * which asks as a message's does. Its buttons stay out of the tab order: the tab <i>Files</i> holds every file for the
+ * <p>The tile offers what a file's card offers for its file, and <i>Try again</i> also for a cancelled upload
+ * ({@link FileOffer#offeredOnTile}): the first of the actions as an icon button on its top right corner while the
+ * pointer is on the tile ({@code chat-file-tile-actions}), all of them in the list's context menu at the tile
+ * ({@link #entries()}), where the reader's own sent file also offers <i>Delete</i>, which asks as a message's does. Its buttons stay out of the tab order: the tab <i>Files</i> holds every file for the
  * keyboard.
  *
  * <p>A tile is reused for another file as the card shows another group: {@link #show(ChatFile, ChatMessage, boolean)}
@@ -151,7 +151,7 @@ final class FileTile extends VBox {
 
     /** Shows the button of the first action the tile offers while the pointer is on it, else none. */
     private void showActions() {
-        List<FileOffer> offered = file == null ? List.of() : FileOffer.offered(view, file, upload);
+        List<FileOffer> offered = file == null ? List.of() : FileOffer.offeredOnTile(view, file, upload);
         FileOffer first = pointerOn && !offered.isEmpty() ? offered.getFirst() : null;
         buttons.forEach((offer, button) -> button.setVisible(offer == first));
     }
@@ -165,7 +165,7 @@ final class FileTile extends VBox {
         if (file == null) {
             return List.of();
         }
-        List<MenuItem> entries = new ArrayList<>(FileOffer.offered(view, file, upload).stream()
+        List<MenuItem> entries = new ArrayList<>(FileOffer.offeredOnTile(view, file, upload).stream()
                 .map(offer -> offer.entry(view, file)).toList());
         if (view.canDelete(message)) {
             ChatMessage shown = message;

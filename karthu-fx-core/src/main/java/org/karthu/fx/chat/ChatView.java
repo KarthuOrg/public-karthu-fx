@@ -295,13 +295,14 @@ import java.util.function.Function;
  * for everyone?</i>, also with Shift held, and on <i>Delete</i> hands each of the reader's messages of the group that is
  * not deleted to {@code onDelete}. A tile offers what a file's card offers for its file: <i>Cancel</i>, <i>Try
  * again</i>, <i>Open</i>, <i>Show in folder</i>, <i>Save</i> and the close button, each while it applies and the view
- * has its handler; the first of them as a button on the tile's corner while the pointer is on the tile, all of them in
- * the list's context menu at the tile, where the reader's own sent file also offers <i>Delete</i>, which asks and
- * deletes as a message's does. A file not sent stays in the group in red until the host takes it out of the room's
- * uploads. The buttons of the card and its tiles stay out of the tab order: the tab <i>Files</i> holds every file for
- * the keyboard. A deleted member stays in the group's place but shows no tile and counts for nothing in the header; a
- * group whose members are all deleted, no upload left, shows the placeholder of a deleted message, with the time of the
- * last deletion.
+ * has its handler, and <i>Try again</i> also for a cancelled upload, which an upload's own card does not offer; the
+ * first of them as a button on the tile's corner while the pointer is on the tile, all of them in the list's context
+ * menu at the tile, where the reader's own sent file also offers <i>Delete</i>, which asks and deletes as a message's
+ * does. A file not sent, failed or cancelled, stays in the group in red with <i>Try again</i> and its close button
+ * until the host takes it out of the room's uploads. The buttons of the card and its tiles stay out of the tab order:
+ * the tab <i>Files</i> holds every file for the keyboard. A deleted member stays in the group's place but shows no
+ * tile and counts for nothing in the header; a group whose members are all deleted, no upload left, shows the
+ * placeholder of a deleted message, with the time of the last deletion.
  *
  * <p>A group of more files than the view's {@linkplain #groupTileLimitProperty() tile limit}, 6 by default, stays a
  * compact entry: its card shows its summary, the header, for the reader's group while one of its uploads waits or moves

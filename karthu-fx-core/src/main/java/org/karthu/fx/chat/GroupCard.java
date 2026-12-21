@@ -58,10 +58,10 @@ import java.util.function.Predicate;
  * ({@code :placeholder}), with the time of the last deletion.
  *
  * <p>Below the header a tile per file ({@link FileTile}) in a flow of tiles of one width that wraps in the bubble, in
- * the order of the row's members, each offering what a file's card offers for its file. A group of more files than the
- * view's {@linkplain ChatView#groupTileLimitProperty() tile limit} shows its summary instead: for the reader's group, while one of its uploads waits or moves, the line of
- * the current file with its transfer's state as the upload's card states it, and the link <i>Show all N files</i>.
- * The link unfolds the tiles in a scroll area of at most three rows of tiles, and <i>Show fewer</i> folds them again;
+ * the order of the row's members, each offering what a file's card offers for its file, and <i>Try again</i> also for
+ * a cancelled upload. A group of more files than the view's {@linkplain ChatView#groupTileLimitProperty() tile limit}
+ * shows its summary instead: for the reader's group, while one of its uploads waits or moves, the line of the current
+ * file with its transfer's state as the upload's card states it, and the link <i>Show all N files</i>. The link unfolds the tiles in a scroll area of at most three rows of tiles, and <i>Show fewer</i> folds them again;
  * the view remembers which groups are unfolded while it shows the room, so a card shows a group as the reader left it.
  *
  * <p>A card is reused for another group as the list scrolls: {@link #show} takes the new one. It follows the members'

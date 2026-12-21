@@ -189,7 +189,8 @@ class ChatViewFileGroupActionsTest {
     @Test
     @DisplayName("a tile of an upload offers what an upload's card offers for its file, the first as a button while"
             + " the pointer is on the tile, all of them in its context menu, each handing the host's file to its"
-            + " handler: Cancel while it waits or moves, Try again and Close after a failure, Close once cancelled")
+            + " handler: Cancel while it waits or moves, Try again and Close after a failure and once cancelled,"
+            + " which a lone upload's card does not offer")
     void tilesOfUploads() {
         ChatTestHost host = new ChatTestHost();
         ChatRoom room = host.direct(host.anna);
@@ -205,10 +206,10 @@ class ChatViewFileGroupActionsTest {
 
         assertEquals(List.of(List.of(), List.of(), List.of(), List.of()), tiles.stream().map(tile -> buttons(tile))
                 .toList(), "buttons while the pointer is elsewhere");
-        assertEquals(List.of(List.of("Cancel"), List.of("Try again"), List.of("Close"), List.of()),
+        assertEquals(List.of(List.of("Cancel"), List.of("Try again"), List.of("Try again"), List.of()),
                 tiles.stream().map(tile -> hovered(tile)).toList(), "the buttons under the pointer");
-        assertEquals(List.of(List.of("Cancel"), List.of("Try again", "Close"), List.of("Close"), List.of()),
-                tiles.stream().map(tile -> entries(rightClick(tile))).toList(), "the menus");
+        assertEquals(List.of(List.of("Cancel"), List.of("Try again", "Close"), List.of("Try again", "Close"),
+                List.of()), tiles.stream().map(tile -> entries(rightClick(tile))).toList(), "the menus");
 
         pointer(tiles.get(0), MouseEvent.MOUSE_ENTERED);
         tileButton(tiles.get(0)).fire();
@@ -218,11 +219,12 @@ class ChatViewFileGroupActionsTest {
         entry(rightClick(tiles.get(1)), "Close").fire();
         pointer(tiles.get(2), MouseEvent.MOUSE_ENTERED);
         tileButton(tiles.get(2)).fire();
+        entry(rightClick(tiles.get(2)), "Close").fire();
 
         assertEquals(List.of(a), host.cancelled);
-        assertEquals(List.of(b, b), host.retried);
+        assertEquals(List.of(b, b, c), host.retried);
         assertEquals(List.of(b, c), host.dismissed);
-        assertFalse(tileButton(tiles.get(2)).isFocusTraversable(), "a tile's close button in the tab order");
+        assertFalse(tileButton(tiles.get(2)).isFocusTraversable(), "a tile's Try again in the tab order");
         pointer(tiles.get(0), MouseEvent.MOUSE_ENTERED);
         assertFalse(tileButton(tiles.get(0)).isFocusTraversable(), "a tile's Cancel in the tab order");
 
@@ -277,33 +279,40 @@ class ChatViewFileGroupActionsTest {
     }
 
     @Test
-    @DisplayName("without the connection a tile's Try again is off and its Cancel and Close stay on; a handler that"
-            + " is not set leaves its action out of the tile")
+    @DisplayName("without the connection a tile's Try again is off, also a cancelled upload's, and its Cancel and"
+            + " Close stay on; a handler that is not set leaves its action out of the tile")
     void tilesWithoutTheConnectionAndWithoutHandlers() {
         ChatTestHost host = new ChatTestHost();
         ChatRoom room = host.direct(host.anna);
-        ChatFileGroup group = new ChatFileGroup("drop-1", 2);
+        ChatFileGroup group = new ChatFileGroup("drop-1", 3);
         host.upload(room, "A.pdf", 1_000, new ChatTransfer.Waiting(1), today(10, 0), group);
         host.upload(room, "B.pdf", 1_000, new ChatTransfer.Failed("Refused"), today(10, 0), group);
+        host.upload(room, "C.pdf", 1_000, new ChatTransfer.Cancelled(), today(10, 0), group);
         host.model.setOpenRoom(room);
         ChatView view = laidOut(host.viewSendingFiles());
         host.model.setConnection(ChatConnection.reconnecting(today(14, 32), "Timeout"));
         relayOut(view);
-        List<Region> tiles = tiles(group(view, "Sending 2 files"));
+        List<Region> tiles = tiles(group(view, "Sending 3 files"));
 
-        pointer(tiles.get(0), MouseEvent.MOUSE_ENTERED);
-        pointer(tiles.get(1), MouseEvent.MOUSE_ENTERED);
+        for (Region tile : tiles) {
+            pointer(tile, MouseEvent.MOUSE_ENTERED);
+        }
         assertFalse(tileButton(tiles.get(0)).isDisabled(), "Cancel off");
-        assertTrue(tileButton(tiles.get(1)).isDisabled(), "Try again on without the connection");
-        assertTrue(entry(rightClick(tiles.get(1)), "Try again").isDisable(), "the menu's Try again on");
-        assertFalse(entry(rightClick(tiles.get(1)), "Close").isDisable(), "the menu's Close off");
+        for (Region notSent : tiles.subList(1, 3)) {
+            assertTrue(tileButton(notSent).isDisabled(), "Try again on without the connection");
+            assertTrue(entry(rightClick(notSent), "Try again").isDisable(), "the menu's Try again on");
+            assertFalse(entry(rightClick(notSent), "Close").isDisable(), "the menu's Close off");
+        }
 
         view.setOnCancel(null);
         view.setOnRetry(null);
         relayOut(view);
 
-        assertEquals(List.of(List.of(), List.of("Close")), tiles.stream().map(tile -> hovered(tile)).toList());
+        assertEquals(List.of(List.of(), List.of("Close"), List.of("Close")),
+                tiles.stream().map(tile -> hovered(tile)).toList());
         assertEquals(List.of(), entries(rightClick(tiles.get(0))));
+        pointer(tiles.get(2), MouseEvent.MOUSE_ENTERED);
+        assertFalse(tileButton(tiles.get(2)).isFocusTraversable(), "a tile's close button in the tab order");
     }
 
     @Test

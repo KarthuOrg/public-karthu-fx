@@ -897,12 +897,12 @@ dependency.
   tooltip, a small bar while it moves and a mark for done, failed or cancelled. Above the view's
   `groupTileLimit`, 6 unless set, the entry shows its summary instead, for the sender with the
   line of the file that goes now, and *Show all 22 files*, which unfolds the tiles in an area of at
-  most three rows that scrolls. A tile offers what a file's card offers; the header *Cancel all*,
-  *Retry the files not sent* and *Save all...*, which asks for a folder once; the entry's context
-  menu these and *Delete all*, which asks once. Each calls the view's handler of a single file once
-  per file, so the host adds no handler. The host counts a drop as one unread message, the search
-  marks a file's tile, and the tab *Files* keeps one row per file. Files without a group show one
-  by one, as before.
+  most three rows that scrolls. A tile offers what a file's card offers, and *Try again* also for a
+  cancelled upload; the header *Cancel all*, *Retry the files not sent* and *Save all...*, which
+  asks for a folder once; the entry's context menu these and *Delete all*, which asks once. Each
+  calls the view's handler of a single file once per file, so the host adds no handler. The host
+  counts a drop as one unread message, the search marks a file's tile, and the tab *Files* keeps
+  one row per file. Files without a group show one by one, as before.
 - **Saving.** With `onSave` set, every message's file offers *Save* while nothing moves. The room's
   `saveMode` says how: `ASK` asks with the platform's save dialog, which starts in the room's
   `saveFolder` or the reader's *Downloads* folder, and makes the chosen folder the room's; `FOLDER`

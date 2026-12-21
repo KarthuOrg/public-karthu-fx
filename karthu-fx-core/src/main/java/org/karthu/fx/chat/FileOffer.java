@@ -15,15 +15,20 @@ import java.util.function.Supplier;
 /**
  * An action the chat view offers for a file, in the order a file's card shows them: <i>Cancel</i>, <i>Try again</i>,
  * <i>Open</i>, <i>Show in folder</i>, <i>Save</i> and the close button. A file's card, in the conversation and in the tab
- * <i>Files</i>, and a file's tile in a group's card offer what {@link #offered} gives for the file's state, so that a
- * file offers the same wherever it shows. Each hands the file to the view's handler of the moment, <i>Save</i> through
- * the view's {@link FileSaving}, and shows only while the view has that handler.
+ * <i>Files</i>, offers what {@link #offered} gives for the file's state, and a file's tile in a group's card what
+ * {@link #offeredOnTile} gives, the same and <i>Try again</i> also for a cancelled upload, so that a file offers the
+ * same wherever it shows, and a file of a group that the reader cancelled can still go. Each hands the file to the
+ * view's handler of the moment, <i>Save</i> through the view's {@link FileSaving}, and shows only while the view has
+ * that handler.
  */
 enum FileOffer {
 
     /** <i>Cancel</i> a transfer that waits or moves, {@link ChatView#getOnCancel()}. */
     CANCEL(ChatFileAction.CANCEL, ChatView::getOnCancel),
-    /** <i>Try again</i> after a failed transfer, {@link ChatView#getOnRetry()}, off while the connection is not there. */
+    /**
+     * <i>Try again</i> after a failed transfer, and on a tile after a cancelled upload, {@link ChatView#getOnRetry()},
+     * off while the connection is not there.
+     */
     RETRY(ChatFileAction.RETRY, ChatView::getOnRetry),
     /** <i>Open</i> a saved file, {@link ChatView#getOnOpenFile()}. */
     OPEN(ChatFileAction.OPEN, ChatView::getOnOpenFile),
@@ -53,6 +58,20 @@ enum FileOffer {
      * @param upload whether the file is an upload, which is not saved and closes once it was not sent
      */
     static List<FileOffer> offered(ChatView view, ChatFile file, boolean upload) {
+        return offered(view, file, upload, false);
+    }
+
+    /**
+     * What the view offers for a file on its tile in a group's card: what {@link #offered} gives, and <i>Try again</i>
+     * also for an upload that was cancelled, which stays in the group in red until the host takes it out.
+     *
+     * @param upload whether the file is an upload, which is not saved and closes once it was not sent
+     */
+    static List<FileOffer> offeredOnTile(ChatView view, ChatFile file, boolean upload) {
+        return offered(view, file, upload, true);
+    }
+
+    private static List<FileOffer> offered(ChatView view, ChatFile file, boolean upload, boolean retryCancelled) {
         ChatTransfer transfer = file.getTransfer();
         boolean underWay = TransferStates.underWay(transfer);
         boolean failed = transfer instanceof ChatTransfer.Failed;
@@ -60,7 +79,7 @@ enum FileOffer {
         boolean canOpen = !upload && !underWay && !failed && saved;
         List<FileOffer> offers = new ArrayList<>();
         add(offers, CANCEL, underWay, view);
-        add(offers, RETRY, failed, view);
+        add(offers, RETRY, failed || retryCancelled && upload && transfer instanceof ChatTransfer.Cancelled, view);
         add(offers, OPEN, canOpen, view);
         add(offers, SHOW_IN_FOLDER, canOpen, view);
         add(offers, SAVE, !upload && !underWay, view);
