@@ -486,7 +486,7 @@ class ChatViewUploadsTest {
         ChatView view = host.view();
         view.setOnSendFiles((to, paths) -> paths.forEach(path -> host.upload(to, path.getFileName().toString(),
                 1_000, new ChatTransfer.Waiting(1))));
-        view.fileSending().setChooser((title, owner) -> List.of(Path.of("Plan.pdf")));
+        view.fileAttaching().setChooser((title, owner) -> List.of(Path.of("Plan.pdf")));
         laidOut(view);
         Region list = (Region) shownNode(view, ".chat-messages");
         for (int step = 0; step < 10; step++) {

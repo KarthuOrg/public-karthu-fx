@@ -49,7 +49,7 @@ import java.util.stream.Collectors;
  * {@link #setChooser(BiFunction)}. They are package-private, and so is the {@link #menu()}: the tests' seam, since a
  * test can neither make a drag gesture nor answer a file dialog, and sees no menu of a window that does not show.
  */
-final class FileSending {
+final class FileAttaching {
 
     /** How many names of dragged files the frame shows at most. */
     private static final int NAMES_SHOWN = 5;
@@ -64,7 +64,7 @@ final class FileSending {
      * Asks the reader for the files to attach, given the dialog's title and the showing window it is modal to, null for
      * none; null or empty when they chose none.
      */
-    private BiFunction<String, Window, List<Path>> chooser = FileSending::showChooser;
+    private BiFunction<String, Window, List<Path>> chooser = FileAttaching::showChooser;
     /** The paperclip's menu while the view has further sources of files, filled each time it opens. */
     private final ContextMenu menu = new ContextMenu();
     /**
@@ -73,7 +73,7 @@ final class FileSending {
      */
     private final BooleanBinding menuOff;
 
-    FileSending(ChatView view) {
+    FileAttaching(ChatView view) {
         this.view = view;
         this.texts = view.texts();
         FontIcon icon = FontIcon.of(BootstrapIcons.UPLOAD);
@@ -97,7 +97,7 @@ final class FileSending {
         view.addEventHandler(DragEvent.DRAG_EXITED, event -> dragExited());
         view.addEventHandler(DragEvent.DRAG_DROPPED, this::onDragDropped);
         menu.getStyleClass().add("chat-attach-menu");
-        menuOff = Bindings.createBooleanBinding(() -> !canSend(), view.getModel().openRoomProperty(),
+        menuOff = Bindings.createBooleanBinding(() -> !canAttach(), view.getModel().openRoomProperty(),
                 view.onSendFilesProperty(), view.maySend());
         menuOff.addListener((observable, before, off) -> {
             if (off && menu.isShowing()) {
@@ -115,7 +115,7 @@ final class FileSending {
      * Whether the reader may attach files: a room is open, the view has the handler of the files the reader sends, and
      * the reader {@linkplain ChatView#maySend() may send} into the room.
      */
-    private boolean canSend() {
+    private boolean canAttach() {
         return view.getModel().getOpenRoom() != null && view.getOnSendFiles() != null && view.maySend().get();
     }
 
@@ -129,7 +129,7 @@ final class FileSending {
      * @param anchor the paperclip, above which the menu opens
      */
     void paperclip(Node anchor) {
-        if (!canSend()) {
+        if (!canAttach()) {
             return;
         }
         if (view.getFileSources().isEmpty()) {
@@ -175,7 +175,7 @@ final class FileSending {
      * sends what the reader chose; nothing while the reader may not send files.
      */
     private void chooseFrom(ChatFileSource source) {
-        if (canSend() && !refusedInSecret()) {
+        if (canAttach() && !refusedInSecret()) {
             source.action().accept(view.getModel().getOpenRoom());
         }
     }
@@ -185,11 +185,11 @@ final class FileSending {
      * and attaches those they chose; in <i>Secret</i> it asks for none.
      */
     void choose() {
-        if (!canSend() || refusedInSecret()) {
+        if (!canAttach() || refusedInSecret()) {
             return;
         }
         ChatRoom room = view.getModel().getOpenRoom();
-        List<Path> chosen = chooser.apply(ChatFormat.fill(texts.getSendFilesTitleText(), room.getTitle()),
+        List<Path> chosen = chooser.apply(ChatFormat.fill(texts.getAttachFilesTitleText(), room.getTitle()),
                 ChatFx.showingWindow(view));
         if (chosen != null && !chosen.isEmpty()) {
             attach(chosen);
@@ -242,7 +242,7 @@ final class FileSending {
      * @return true when a drop attaches files
      */
     boolean dragOver(List<Path> entries) {
-        if (!canSend() || entries.isEmpty()) {
+        if (!canAttach() || entries.isEmpty()) {
             dragExited();
             return false;
         }
@@ -254,7 +254,7 @@ final class FileSending {
             return false;
         }
         List<Path> files = files(entries);
-        List<String> folderNames = entries.stream().filter(Files::isDirectory).map(FileSending::name).toList();
+        List<String> folderNames = entries.stream().filter(Files::isDirectory).map(FileAttaching::name).toList();
         String room = view.getModel().getOpenRoom().getTitle();
         if (files.isEmpty()) {
             title.setText(texts.getOnlyFilesText());
@@ -266,7 +266,7 @@ final class FileSending {
         names.setVisible(!files.isEmpty());
         names.setText(names(files));
         folders.setVisible(!folderNames.isEmpty());
-        folders.setText(ChatFormat.fill(texts.getFoldersNotSentText(), String.join(", ", folderNames)));
+        folders.setText(ChatFormat.fill(texts.getFoldersNotAttachedText(), String.join(", ", folderNames)));
         frame.setVisible(true);
         return !files.isEmpty();
     }
@@ -285,7 +285,7 @@ final class FileSending {
     boolean drop(List<Path> entries) {
         dragExited();
         List<Path> files = files(entries);
-        if (!canSend() || view.input().inSecret() || files.isEmpty()) {
+        if (!canAttach() || view.input().inSecret() || files.isEmpty()) {
             return false;
         }
         attach(files);
@@ -309,7 +309,7 @@ final class FileSending {
 
     /** The names of the first files, one per line, and how many more there are. */
     private String names(List<Path> files) {
-        String shown = files.stream().limit(NAMES_SHOWN).map(FileSending::name).collect(Collectors.joining("\n"));
+        String shown = files.stream().limit(NAMES_SHOWN).map(FileAttaching::name).collect(Collectors.joining("\n"));
         return files.size() <= NAMES_SHOWN ? shown
                 : shown + "\n" + ChatFormat.fill(texts.getMoreFilesText(), files.size() - NAMES_SHOWN);
     }

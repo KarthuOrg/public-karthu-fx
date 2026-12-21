@@ -60,9 +60,9 @@ import static org.karthu.fx.chat.ChatViewSecretInputTest.secretMode;
  * does and that folders are not attached. Both attach the files to the input, which sends them when the reader sends
  * ({@link ChatViewAttachedFilesTest}). A test cannot answer a file dialog, so the tests answer the file chooser
  * through the view's seam. The view shows the paperclip's menu only in a shown window, so the tests read the menu the
- * paperclip filled through the seam {@code fileSending().menu()}. Nor can a test make a drag gesture: JavaFX gives no
+ * paperclip filled through the seam {@code fileAttaching().menu()}. Nor can a test make a drag gesture: JavaFX gives no
  * {@code DragEvent} whose {@code Dragboard} holds files without a real drag, so the drop tests hand the dragged files
- * to the view's package-private drop handling ({@code fileSending().dragOver}, {@code dragExited} and {@code drop}),
+ * to the view's package-private drop handling ({@code fileAttaching().dragOver}, {@code dragExited} and {@code drop}),
  * which the view's drag handlers call with the dragboard's files. Besides these seams the tests stay on the public
  * interface. The tests run on the JavaFX thread, as the host drives the view there.
  */
@@ -90,7 +90,7 @@ class ChatViewSendingFilesTest {
         Path plan = Files.createFile(folder.resolve("Plan.pdf"));
         Path photo = Files.createFile(folder.resolve("Photo.jpg"));
         List<String> titles = new ArrayList<>();
-        view.fileSending().setChooser((title, owner) -> {
+        view.fileAttaching().setChooser((title, owner) -> {
             titles.add(title);
             return List.of(plan, photo);
         });
@@ -120,9 +120,9 @@ class ChatViewSendingFilesTest {
         host.model.setOpenRoom(host.direct(host.anna));
         ChatView view = laidOut(host.viewSendingFiles());
 
-        view.fileSending().setChooser((title, owner) -> null);
+        view.fileAttaching().setChooser((title, owner) -> null);
         paperclip(view).fire();
-        view.fileSending().setChooser((title, owner) -> List.of());
+        view.fileAttaching().setChooser((title, owner) -> List.of());
         paperclip(view).fire();
         relayOut(view);
 
@@ -147,7 +147,7 @@ class ChatViewSendingFilesTest {
         view.setOnSendFiles((room, paths) -> { });
         assertFalse(paperclip.isDisabled(), "the paperclip stays off with onSendFiles");
 
-        host.model.getTexts().setSendFilesText("Dateien anhängen");
+        host.model.getTexts().setAttachFilesText("Dateien anhängen");
         assertEquals("Dateien anhängen", paperclip.getTooltip().getText());
         assertEquals("Dateien anhängen", paperclip.getAccessibleText());
     }
@@ -162,17 +162,17 @@ class ChatViewSendingFilesTest {
         host.model.setOpenRoom(room);
         ChatView view = laidOut(host.viewSendingFiles());
         Path plan = Files.createFile(folder.resolve("Plan.pdf"));
-        view.fileSending().setChooser((title, owner) -> List.of(plan));
+        view.fileAttaching().setChooser((title, owner) -> List.of(plan));
 
         host.model.setConnection(connection);
         relayOut(view);
 
         assertTrue(paperclip(view).isDisabled(), "the paperclip is on without the connection");
-        assertFalse(view.fileSending().dragOver(List.of(plan)), "a drag is accepted without the connection");
+        assertFalse(view.fileAttaching().dragOver(List.of(plan)), "a drag is accepted without the connection");
         relayOut(view);
         assertNull(frame(view), "a frame shows without the connection");
-        assertFalse(view.fileSending().drop(List.of(plan)), "a drop is taken without the connection");
-        view.fileSending().choose();
+        assertFalse(view.fileAttaching().drop(List.of(plan)), "a drop is taken without the connection");
+        view.fileAttaching().choose();
         relayOut(view);
         assertNull(strip(view), "files attached without the connection");
 
@@ -184,7 +184,7 @@ class ChatViewSendingFilesTest {
         relayOut(view);
         assertEquals(List.of("Plan.pdf"), attachedNames(view));
         ((Button) shownNode(strip(view), ".chat-file-tile-remove")).fire();
-        assertTrue(view.fileSending().drop(List.of(plan)));
+        assertTrue(view.fileAttaching().drop(List.of(plan)));
         relayOut(view);
         assertEquals(List.of("Plan.pdf"), attachedNames(view));
         press(view, KeyCode.ENTER);
@@ -204,7 +204,7 @@ class ChatViewSendingFilesTest {
         ChatView view = laidOut(host.viewSendingFiles());
         Path plan = Files.createFile(folder.resolve("Plan.pdf"));
         List<String> titles = new ArrayList<>();
-        view.fileSending().setChooser((title, owner) -> {
+        view.fileAttaching().setChooser((title, owner) -> {
             titles.add(title);
             return List.of(plan);
         });
@@ -248,7 +248,7 @@ class ChatViewSendingFilesTest {
         host.model.setOpenRoom(room);
         ChatView view = laidOut(host.viewSendingFiles());
         List<String> titles = new ArrayList<>();
-        view.fileSending().setChooser((title, owner) -> {
+        view.fileAttaching().setChooser((title, owner) -> {
             titles.add(title);
             return null;
         });
@@ -281,7 +281,7 @@ class ChatViewSendingFilesTest {
         ChatView view = laidOut(host.viewSendingFiles());
         BiConsumer<ChatRoom, List<Path>> onSendFiles = view.getOnSendFiles();
         List<String> titles = new ArrayList<>();
-        view.fileSending().setChooser((title, owner) -> {
+        view.fileAttaching().setChooser((title, owner) -> {
             titles.add(title);
             return null;
         });
@@ -316,7 +316,7 @@ class ChatViewSendingFilesTest {
         assertTrue(shownPaperclip == null || shownPaperclip.isDisabled(), "the paperclip is on: " + why);
         assertTrue(menu.getItems().stream().allMatch(MenuItem::isDisable), "an entry stays on: " + why);
         menu.getItems().forEach(MenuItem::fire);
-        view.fileSending().paperclip(view.lookup(".chat-attach"));
+        view.fileAttaching().paperclip(view.lookup(".chat-attach"));
         assertEquals(List.of(), titles, "the chooser was asked: " + why);
         assertEquals(List.of(), handed, "a source was called: " + why);
 
@@ -378,7 +378,7 @@ class ChatViewSendingFilesTest {
         Path notes = Files.createFile(folder.resolve("Notes.txt"));
         type(view, "Two files for you");
 
-        assertTrue(view.fileSending().dragOver(List.of(plan, notes)), "the drag is refused");
+        assertTrue(view.fileAttaching().dragOver(List.of(plan, notes)), "the drag is refused");
         relayOut(view);
 
         Region frame = frame(view);
@@ -387,7 +387,7 @@ class ChatViewSendingFilesTest {
         assertNull(shownNode(frame, ".chat-drop-folders"), "folders named without folders");
         assertEquals(sceneBounds(shownNode(view, ".chat-room")), sceneBounds(frame), "not over the conversation");
 
-        assertTrue(view.fileSending().drop(List.of(plan, notes)), "the drop is not taken");
+        assertTrue(view.fileAttaching().drop(List.of(plan, notes)), "the drop is not taken");
         relayOut(view);
 
         assertEquals(List.of(), host.sentFiles, "the drop sent the files");
@@ -407,7 +407,7 @@ class ChatViewSendingFilesTest {
         ChatView view = laidOut(host.viewSendingFiles());
         Path plan = Files.createFile(folder.resolve("Plan.pdf"));
 
-        view.fileSending().dragOver(List.of(plan));
+        view.fileAttaching().dragOver(List.of(plan));
         relayOut(view);
 
         assertEquals("Drop to attach the file for Family", text(frame(view), ".chat-drop-title"));
@@ -427,14 +427,14 @@ class ChatViewSendingFilesTest {
         Path school = Files.createDirectory(folder.resolve("School"));
         List<Path> dragged = List.of(plan, photos, notes, school);
 
-        assertTrue(view.fileSending().dragOver(dragged));
+        assertTrue(view.fileAttaching().dragOver(dragged));
         relayOut(view);
 
         assertEquals("Drop to attach 2 files for Anna", text(frame(view), ".chat-drop-title"));
         assertEquals("Plan.pdf\nNotes.txt", text(frame(view), ".chat-drop-names"));
         assertEquals("Folders are not attached: Photos, School", text(frame(view), ".chat-drop-folders"));
 
-        assertTrue(view.fileSending().drop(dragged));
+        assertTrue(view.fileAttaching().drop(dragged));
         relayOut(view);
         assertEquals(List.of("Plan.pdf", "Notes.txt"), attachedNames(view));
         press(view, KeyCode.ENTER);
@@ -449,14 +449,14 @@ class ChatViewSendingFilesTest {
         ChatView view = laidOut(host.viewSendingFiles());
         Path photos = Files.createDirectory(folder.resolve("Photos"));
 
-        assertFalse(view.fileSending().dragOver(List.of(photos)), "a drag of folders is accepted");
+        assertFalse(view.fileAttaching().dragOver(List.of(photos)), "a drag of folders is accepted");
         relayOut(view);
 
         assertEquals("Only files can be sent.", text(frame(view), ".chat-drop-title"));
         assertNull(shownNode(frame(view), ".chat-drop-names"), "names without files");
         assertEquals("Folders are not attached: Photos", text(frame(view), ".chat-drop-folders"));
 
-        assertFalse(view.fileSending().drop(List.of(photos)));
+        assertFalse(view.fileAttaching().drop(List.of(photos)));
         relayOut(view);
         assertNull(strip(view), "folders attached");
         assertNull(frame(view));
@@ -473,7 +473,7 @@ class ChatViewSendingFilesTest {
             photos.add(Files.createFile(folder.resolve("Photo-" + i + ".jpg")));
         }
 
-        view.fileSending().dragOver(photos);
+        view.fileAttaching().dragOver(photos);
         relayOut(view);
 
         assertEquals("Photo-1.jpg\nPhoto-2.jpg\nPhoto-3.jpg\nPhoto-4.jpg\nPhoto-5.jpg\nand 3 more",
@@ -488,9 +488,9 @@ class ChatViewSendingFilesTest {
         ChatView view = laidOut(host.viewSendingFiles());
         Path plan = Files.createFile(folder.resolve("Plan.pdf"));
 
-        view.fileSending().dragOver(List.of(plan));
+        view.fileAttaching().dragOver(List.of(plan));
         relayOut(view);
-        view.fileSending().dragExited();
+        view.fileAttaching().dragExited();
         relayOut(view);
 
         assertNull(frame(view));
@@ -506,12 +506,12 @@ class ChatViewSendingFilesTest {
         Path plan = Files.createFile(folder.resolve("Plan.pdf"));
         List<Path> dragged = List.of(plan);
 
-        assertFalse(view.fileSending().dragOver(dragged), "accepted without an open room");
+        assertFalse(view.fileAttaching().dragOver(dragged), "accepted without an open room");
         host.model.setOpenRoom(room);
-        assertFalse(view.fileSending().dragOver(dragged), "accepted without onSendFiles");
-        assertFalse(view.fileSending().drop(dragged), "taken without onSendFiles");
+        assertFalse(view.fileAttaching().dragOver(dragged), "accepted without onSendFiles");
+        assertFalse(view.fileAttaching().drop(dragged), "taken without onSendFiles");
         view.setOnSendFiles((r, paths) -> fail("sent " + paths));
-        assertFalse(view.fileSending().dragOver(List.of()), "accepted without files");
+        assertFalse(view.fileAttaching().dragOver(List.of()), "accepted without files");
         relayOut(view);
 
         assertNull(frame(view));
@@ -527,14 +527,14 @@ class ChatViewSendingFilesTest {
         Path plan = Files.createFile(folder.resolve("Plan.pdf"));
         Path photos = Files.createDirectory(folder.resolve("Photos"));
 
-        assertFalse(view.fileSending().dragOver(List.of(plan, photos)), "a drag is accepted in Secret");
+        assertFalse(view.fileAttaching().dragOver(List.of(plan, photos)), "a drag is accepted in Secret");
         relayOut(view);
 
         assertEquals("Files cannot be sent as a secret.", text(frame(view), ".chat-drop-title"));
         assertNull(shownNode(frame(view), ".chat-drop-names"), "names in Secret");
         assertNull(shownNode(frame(view), ".chat-drop-folders"), "folders in Secret");
 
-        assertFalse(view.fileSending().drop(List.of(plan)), "a drop is taken in Secret");
+        assertFalse(view.fileAttaching().drop(List.of(plan)), "a drop is taken in Secret");
         relayOut(view);
 
         assertNull(frame(view));
@@ -552,7 +552,7 @@ class ChatViewSendingFilesTest {
         ChatView view = inSecret(host);
         Path plan = Files.createFile(folder.resolve("Plan.pdf"));
         List<String> titles = new ArrayList<>();
-        view.fileSending().setChooser((title, owner) -> {
+        view.fileAttaching().setChooser((title, owner) -> {
             titles.add(title);
             return List.of(plan);
         });
@@ -607,7 +607,7 @@ class ChatViewSendingFilesTest {
         texts.setDropFilesText("{1} Dateien für {0} anhängen");
         texts.setDropFileText("Die Datei für {0} anhängen");
         texts.setMoreFilesText("und {0} weitere");
-        texts.setFoldersNotSentText("Ordner werden nicht angehängt: {0}");
+        texts.setFoldersNotAttachedText("Ordner werden nicht angehängt: {0}");
         texts.setOnlyFilesText("Nur Dateien werden gesendet.");
         List<Path> files = new ArrayList<>();
         for (int i = 1; i <= 6; i++) {
@@ -615,18 +615,18 @@ class ChatViewSendingFilesTest {
         }
         Path photos = Files.createDirectory(folder.resolve("Photos"));
 
-        view.fileSending().dragOver(List.of(files.get(0), files.get(1), files.get(2), files.get(3), files.get(4),
+        view.fileAttaching().dragOver(List.of(files.get(0), files.get(1), files.get(2), files.get(3), files.get(4),
                 files.get(5), photos));
         relayOut(view);
         assertEquals("6 Dateien für Anna anhängen", text(frame(view), ".chat-drop-title"));
         assertTrue(text(frame(view), ".chat-drop-names").endsWith("\nund 1 weitere"));
         assertEquals("Ordner werden nicht angehängt: Photos", text(frame(view), ".chat-drop-folders"));
 
-        view.fileSending().dragOver(List.of(files.getFirst()));
+        view.fileAttaching().dragOver(List.of(files.getFirst()));
         relayOut(view);
         assertEquals("Die Datei für Anna anhängen", text(frame(view), ".chat-drop-title"));
 
-        view.fileSending().dragOver(List.of(photos));
+        view.fileAttaching().dragOver(List.of(photos));
         relayOut(view);
         assertEquals("Nur Dateien werden gesendet.", text(frame(view), ".chat-drop-title"));
     }
@@ -640,7 +640,7 @@ class ChatViewSendingFilesTest {
         host.model.setOpenRoom(host.direct(host.anna));
         ChatView view = laidOut(host.viewSendingFiles());
         List<Window> owners = new ArrayList<>();
-        view.fileSending().setChooser((title, owner) -> {
+        view.fileAttaching().setChooser((title, owner) -> {
             owners.add(owner);
             return null;
         });
@@ -659,12 +659,12 @@ class ChatViewSendingFilesTest {
         host.model.setOpenRoom(host.group("Family", host.anna));
         ChatView view = laidOut(host.viewSendingFiles());
         List<String> titles = new ArrayList<>();
-        view.fileSending().setChooser((title, owner) -> {
+        view.fileAttaching().setChooser((title, owner) -> {
             titles.add(title);
             return null;
         });
 
-        host.model.getTexts().setSendFilesTitleText("Dateien für {0} anhängen");
+        host.model.getTexts().setAttachFilesTitleText("Dateien für {0} anhängen");
         paperclip(view).fire();
 
         assertEquals(List.of("Dateien für Family anhängen"), titles);
@@ -692,7 +692,7 @@ class ChatViewSendingFilesTest {
      * it only in a shown window, so a test reads its entries here.
      */
     static ContextMenu paperclipMenu(ChatView view) {
-        return view.fileSending().menu();
+        return view.fileAttaching().menu();
     }
 
     /** The menu's entry of the given text. */

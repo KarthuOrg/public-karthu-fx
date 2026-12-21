@@ -183,7 +183,7 @@ class ChatViewPastedImageTest {
         for (int second = 38; second < 42; second++) {
             pasted.add(folder.resolve("Image 2026-12-21 15.36." + second + ".png"));
         }
-        view.fileSending().drop(List.of(plan));
+        view.fileAttaching().drop(List.of(plan));
         relayOut(view);
 
         ((Button) shownNode(attachedTiles(view).getFirst(), ".chat-file-tile-remove")).fire();
@@ -208,7 +208,7 @@ class ChatViewPastedImageTest {
 
         shortcut(view, KeyCode.V);
         written(view, 1);
-        view.fileSending().drop(List.of(plan));
+        view.fileAttaching().drop(List.of(plan));
         relayOut(view);
         Path last = folder.resolve("Image 2026-12-21 15.36.42.png");
         assertTrue(Files.exists(last), "not written");
@@ -239,7 +239,7 @@ class ChatViewPastedImageTest {
         assertEquals(List.of(List.of(room, file)), host.sentFiles);
         assertTrue(Files.exists(file), "the sent file deleted");
 
-        view.fileSending().drop(List.of(file));
+        view.fileAttaching().drop(List.of(file));
         relayOut(view);
         press(view, KeyCode.ESCAPE);
 

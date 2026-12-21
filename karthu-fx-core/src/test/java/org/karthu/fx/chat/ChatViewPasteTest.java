@@ -422,7 +422,7 @@ class ChatViewPasteTest {
         view.setPastedImagesFolder(folder);
         Path plan = Files.createFile(folder.resolve("Plan.pdf"));
         Path notes = Files.createFile(folder.resolve("Notes.txt"));
-        view.fileSending().drop(List.of(plan));
+        view.fileAttaching().drop(List.of(plan));
         room.setNotice(new ChatNotice("You left this room."));
         relayOut(view);
         // The notice takes the input's place: the keys reach its text area as they would if it kept the focus.
@@ -438,7 +438,7 @@ class ChatViewPasteTest {
         clipboard.copyElsewhere(Map.of(DataFormat.IMAGE, ChatViewPastedImageTest.picture()));
         pressOn(hidden, KeyCode.V, false, true);
         pressOn(hidden, KeyCode.ENTER, false, false);
-        assertFalse(view.fileSending().drop(List.of(notes)), "a drop attached");
+        assertFalse(view.fileAttaching().drop(List.of(notes)), "a drop attached");
         room.setNotice(null);
         relayOut(view);
 

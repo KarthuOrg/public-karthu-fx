@@ -72,13 +72,13 @@ class ChatViewAttachmentStripTest {
         host.model.setOpenRoom(host.direct(host.anna));
         ChatView view = laidOut(host.viewSendingFiles());
 
-        view.fileSending().drop(files(6));
+        view.fileAttaching().drop(files(6));
         relayOut(view);
 
         assertEquals(6, attachedTiles(view).size());
         assertNull(toggle(view), "a link up to the limit");
 
-        view.fileSending().drop(files(7));
+        view.fileAttaching().drop(files(7));
         relayOut(view);
 
         assertEquals(List.of(), attachedTiles(view), "tiles above the limit");
@@ -93,7 +93,7 @@ class ChatViewAttachmentStripTest {
         ChatTestHost host = new ChatTestHost();
         host.model.setOpenRoom(host.direct(host.anna));
         ChatView view = laidOut(host.viewSendingFiles());
-        view.fileSending().drop(files(20));
+        view.fileAttaching().drop(files(20));
         relayOut(view);
 
         toggle(view).fire();
@@ -128,7 +128,7 @@ class ChatViewAttachmentStripTest {
         ChatTexts texts = host.model.getTexts();
         texts.setFileGroupShowAllText("Alle {0} Dateien zeigen");
         texts.setFileGroupShowFewerText("Weniger zeigen");
-        view.fileSending().drop(files(3));
+        view.fileAttaching().drop(files(3));
 
         view.setGroupTileLimit(-2);
         relayOut(view);
@@ -155,12 +155,12 @@ class ChatViewAttachmentStripTest {
         ChatRoom ben = host.direct(host.ben);
         host.model.setOpenRoom(anna);
         ChatView view = laidOut(host.viewSendingFiles());
-        view.fileSending().drop(files(8));
+        view.fileAttaching().drop(files(8));
         relayOut(view);
         toggle(view).fire();
 
         host.model.setOpenRoom(ben);
-        view.fileSending().drop(files(7));
+        view.fileAttaching().drop(files(7));
         relayOut(view);
 
         assertEquals("Show all 7 files", toggle(view).getText(), "Ben's strip unfolded with Anna's");
@@ -182,12 +182,12 @@ class ChatViewAttachmentStripTest {
         host.model.setOpenRoom(anna);
         ChatView view = laidOut(host.viewSendingFiles());
         Sends sends = new Sends(view);
-        view.fileSending().drop(files(7));
+        view.fileAttaching().drop(files(7));
         relayOut(view);
         toggle(view).fire();
 
         press(view, KeyCode.ENTER);
-        view.fileSending().drop(files(7));
+        view.fileAttaching().drop(files(7));
         relayOut(view);
 
         assertEquals("Show all 7 files", toggle(view).getText(), "the strip stays unfolded after sending");
@@ -199,7 +199,7 @@ class ChatViewAttachmentStripTest {
         sends.last().stage().complete(null);
         settle(view);
         host.model.setOpenRoom(anna);
-        view.fileSending().drop(files(7));
+        view.fileAttaching().drop(files(7));
         relayOut(view);
 
         assertEquals(2, host.sentFiles.size());
@@ -210,7 +210,7 @@ class ChatViewAttachmentStripTest {
         for (Region tile : attachedTiles(view)) {
             ((Button) shownNode(tile, ".chat-file-tile-remove")).fire();
         }
-        view.fileSending().drop(files(7));
+        view.fileAttaching().drop(files(7));
         relayOut(view);
 
         assertEquals("Show all 7 files", toggle(view).getText(), "the strip stays unfolded after taking all back");
@@ -230,7 +230,7 @@ class ChatViewAttachmentStripTest {
         Path broken = Files.writeString(folder.resolve("Broken.jpg"), "no image");
         Path notes = Files.createFile(folder.resolve("Notes.txt"));
 
-        view.fileSending().drop(List.of(beach, broken, notes));
+        view.fileAttaching().drop(List.of(beach, broken, notes));
         loaded(view);
 
         List<Region> tiles = attachedTiles(view);

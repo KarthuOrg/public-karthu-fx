@@ -145,15 +145,15 @@ class ChatViewNoticeTest {
         ChatView view = laidOut(host.viewSendingFiles());
         Path plan = Files.writeString(temp.resolve("plan.txt"), "plan");
 
-        assertFalse(view.fileSending().dragOver(List.of(plan)), "a drag is accepted");
-        assertFalse(view.fileSending().drop(List.of(plan)), "a drop is taken");
+        assertFalse(view.fileAttaching().dragOver(List.of(plan)), "a drag is accepted");
+        assertFalse(view.fileAttaching().drop(List.of(plan)), "a drop is taken");
         assertTrue(view.lookup(".chat-files-share").isDisabled(), "Share a file is enabled");
         assertEquals(List.of(), host.sentFiles);
 
         room.setNotice(null);
         relayOut(view);
         assertFalse(view.lookup(".chat-files-share").isDisabled(), "Share a file stays disabled");
-        assertTrue(view.fileSending().drop(List.of(plan)), "the drop is not taken");
+        assertTrue(view.fileAttaching().drop(List.of(plan)), "the drop is not taken");
         relayOut(view);
         assertEquals(List.of("plan.txt"), attachedNames(view));
     }

@@ -691,7 +691,7 @@ public class ChatView extends StackPane {
     /** The page of the tab <i>Files</i>. */
     private final FilesTab files;
     /** The paperclip's choice of files and the files dropped onto the view. */
-    private final FileSending fileSending;
+    private final FileAttaching fileAttaching;
     /** <i>Save</i> on a file's card: where the file goes, asked or in the room's folder. */
     private final FileSaving fileSaving = new FileSaving(this);
     /** The dialog of the open room's settings, which the header's settings button opens. */
@@ -758,8 +758,8 @@ public class ChatView extends StackPane {
         roomPane.setTop(header);
         roomPane.setCenter(pages());
         input = new ChatInput(this);
-        fileSending = new FileSending(this);
-        BorderPane frame = new BorderPane(new StackPane(roomPane, noRoom, fileSending.frame()));
+        fileAttaching = new FileAttaching(this);
+        BorderPane frame = new BorderPane(new StackPane(roomPane, noRoom, fileAttaching.frame()));
         // The connection's notice above the input, shown also while no room is open.
         frame.setBottom(new VBox(new ConnectionNotice(model), roomNotice, input));
         getChildren().add(frame);
@@ -1219,8 +1219,8 @@ public class ChatView extends StackPane {
      * How the reader attaches files: the paperclip's choice and the drop onto the view, and the seams of the tests for
      * both.
      */
-    FileSending fileSending() {
-        return fileSending;
+    FileAttaching fileAttaching() {
+        return fileAttaching;
     }
 
     // --- Groups of files ---------------------------------------------------------------------------------------------

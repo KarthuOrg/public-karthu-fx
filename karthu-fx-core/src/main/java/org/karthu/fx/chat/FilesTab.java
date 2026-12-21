@@ -154,7 +154,7 @@ final class FilesTab extends VBox {
         share.getGraphic().getStyleClass().add("chat-files-share-icon");
         share.setMinWidth(Region.USE_PREF_SIZE);
         share.disableProperty().bind(view.onSendFilesProperty().isNull().or(view.maySend().not()));
-        share.setOnAction(event -> view.fileSending().choose());
+        share.setOnAction(event -> view.fileAttaching().choose());
         return share;
     }
 

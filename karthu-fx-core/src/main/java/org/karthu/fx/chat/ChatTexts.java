@@ -162,10 +162,10 @@ public final class ChatTexts {
             new SimpleStringProperty(this, "sendingText", "Sending ...");
     private final StringProperty notSentText =
             new SimpleStringProperty(this, "notSentText", "Not sent: {0}");
-    private final StringProperty sendFilesText =
-            new SimpleStringProperty(this, "sendFilesText", "Attach files");
-    private final StringProperty sendFilesTitleText =
-            new SimpleStringProperty(this, "sendFilesTitleText", "Attach files for {0}");
+    private final StringProperty attachFilesText =
+            new SimpleStringProperty(this, "attachFilesText", "Attach files");
+    private final StringProperty attachFilesTitleText =
+            new SimpleStringProperty(this, "attachFilesTitleText", "Attach files for {0}");
     private final StringProperty fromThisComputerText =
             new SimpleStringProperty(this, "fromThisComputerText", "From this computer...");
     private final StringProperty dropFileText =
@@ -174,8 +174,8 @@ public final class ChatTexts {
             new SimpleStringProperty(this, "dropFilesText", "Drop to attach {1} files for {0}");
     private final StringProperty moreFilesText =
             new SimpleStringProperty(this, "moreFilesText", "and {0} more");
-    private final StringProperty foldersNotSentText =
-            new SimpleStringProperty(this, "foldersNotSentText", "Folders are not attached: {0}");
+    private final StringProperty foldersNotAttachedText =
+            new SimpleStringProperty(this, "foldersNotAttachedText", "Folders are not attached: {0}");
     private final StringProperty onlyFilesText =
             new SimpleStringProperty(this, "onlyFilesText", "Only files can be sent.");
     private final StringProperty pastedImageText =
@@ -3294,8 +3294,8 @@ public final class ChatTexts {
      * @return the property of the text
      * @since 1.1.0-RC3
      */
-    public StringProperty sendFilesTextProperty() {
-        return sendFilesText;
+    public StringProperty attachFilesTextProperty() {
+        return attachFilesText;
     }
 
     /**
@@ -3304,8 +3304,8 @@ public final class ChatTexts {
      * @return the text
      * @since 1.1.0-RC3
      */
-    public String getSendFilesText() {
-        return sendFilesText.get();
+    public String getAttachFilesText() {
+        return attachFilesText.get();
     }
 
     /**
@@ -3314,8 +3314,8 @@ public final class ChatTexts {
      * @param text the text
      * @since 1.1.0-RC3
      */
-    public void setSendFilesText(String text) {
-        sendFilesText.set(text);
+    public void setAttachFilesText(String text) {
+        attachFilesText.set(text);
     }
 
     /**
@@ -3325,8 +3325,8 @@ public final class ChatTexts {
      * @return the property of the text
      * @since 1.1.0-RC3
      */
-    public StringProperty sendFilesTitleTextProperty() {
-        return sendFilesTitleText;
+    public StringProperty attachFilesTitleTextProperty() {
+        return attachFilesTitleText;
     }
 
     /**
@@ -3335,8 +3335,8 @@ public final class ChatTexts {
      * @return the text, {@code {0}} the room's title
      * @since 1.1.0-RC3
      */
-    public String getSendFilesTitleText() {
-        return sendFilesTitleText.get();
+    public String getAttachFilesTitleText() {
+        return attachFilesTitleText.get();
     }
 
     /**
@@ -3345,8 +3345,8 @@ public final class ChatTexts {
      * @param text the text, {@code {0}} the room's title
      * @since 1.1.0-RC3
      */
-    public void setSendFilesTitleText(String text) {
-        sendFilesTitleText.set(text);
+    public void setAttachFilesTitleText(String text) {
+        attachFilesTitleText.set(text);
     }
 
     /**
@@ -3475,34 +3475,35 @@ public final class ChatTexts {
     }
 
     /**
-     * The line of the frame over the conversation that names the dragged folders, which a drop leaves out, <i>Folders
-     * are not attached: {0}</i> by default: {@code {0}} the folders' names, separated by commas.
+     * The line of the frame over the conversation that names the dragged folders, which a drop leaves out, and of the
+     * line under the input that names the folders a paste left out, <i>Folders are not attached: {0}</i> by default:
+     * {@code {0}} the folders' names, separated by commas.
      *
      * @return the property of the text
      * @since 1.1.0-RC3
      */
-    public StringProperty foldersNotSentTextProperty() {
-        return foldersNotSentText;
+    public StringProperty foldersNotAttachedTextProperty() {
+        return foldersNotAttachedText;
     }
 
     /**
-     * Returns the line of the frame over the conversation that names the dragged folders.
+     * Returns the line that names the folders a drop or a paste leaves out.
      *
      * @return the text, {@code {0}} the folders' names, separated by commas
      * @since 1.1.0-RC3
      */
-    public String getFoldersNotSentText() {
-        return foldersNotSentText.get();
+    public String getFoldersNotAttachedText() {
+        return foldersNotAttachedText.get();
     }
 
     /**
-     * Sets the line of the frame over the conversation that names the dragged folders.
+     * Sets the line that names the folders a drop or a paste leaves out.
      *
      * @param text the text, {@code {0}} the folders' names, separated by commas
      * @since 1.1.0-RC3
      */
-    public void setFoldersNotSentText(String text) {
-        foldersNotSentText.set(text);
+    public void setFoldersNotAttachedText(String text) {
+        foldersNotAttachedText.set(text);
     }
 
     /**

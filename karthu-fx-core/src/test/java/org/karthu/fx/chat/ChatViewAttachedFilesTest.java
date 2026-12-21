@@ -93,8 +93,8 @@ class ChatViewAttachedFilesTest {
         Path plan = Files.createFile(folder.resolve("Plan.pdf"));
         Path notes = Files.createFile(folder.resolve("Notes.txt"));
         Path photo = Files.createFile(folder.resolve("Photo.jpg"));
-        view.fileSending().drop(List.of(plan, notes));
-        view.fileSending().drop(List.of(photo));
+        view.fileAttaching().drop(List.of(plan, notes));
+        view.fileAttaching().drop(List.of(photo));
         type(view, "Here are the files:");
 
         press(view, KeyCode.ENTER);
@@ -125,7 +125,7 @@ class ChatViewAttachedFilesTest {
         ChatView view = laidOut(host.viewSendingFiles());
         Sends sends = new Sends(view);
         Path plan = Files.createFile(folder.resolve("Plan.pdf"));
-        view.fileSending().drop(List.of(plan));
+        view.fileAttaching().drop(List.of(plan));
         type(view, "The plan");
 
         press(view, KeyCode.ENTER);
@@ -162,7 +162,7 @@ class ChatViewAttachedFilesTest {
 
         assertTrue(sendButton(view).isDisabled(), "the paper plane is on without text and files");
 
-        view.fileSending().drop(List.of(plan, notes));
+        view.fileAttaching().drop(List.of(plan, notes));
         type(view, " \n ");
         relayOut(view);
 
@@ -179,7 +179,7 @@ class ChatViewAttachedFilesTest {
                 "the strip still takes room");
         assertTrue(sendButton(view).isDisabled(), "the paper plane stays on without files");
 
-        view.fileSending().drop(List.of(notes));
+        view.fileAttaching().drop(List.of(notes));
         sendButton(view).fire();
 
         assertEquals(List.of(List.of(room, plan, notes), List.of(room, notes)), host.sentFiles);
@@ -197,14 +197,14 @@ class ChatViewAttachedFilesTest {
         Sends sends = new Sends(view);
         Path plan = Files.createFile(folder.resolve("Plan.pdf"));
         Path notes = Files.createFile(folder.resolve("Notes.txt"));
-        view.fileSending().drop(List.of(plan));
+        view.fileAttaching().drop(List.of(plan));
         type(view, "For Anna");
         press(view, KeyCode.ENTER);
 
         host.model.setOpenRoom(ben);
         relayOut(view);
         assertNull(strip(view), "Anna's files in Ben's room");
-        view.fileSending().drop(List.of(notes));
+        view.fileAttaching().drop(List.of(notes));
         sends.last().stage().complete(null);
         settle(view);
 
@@ -230,12 +230,12 @@ class ChatViewAttachedFilesTest {
         new Sends(view);
         Path plan = Files.createFile(folder.resolve("Plan.pdf"));
         Path notes = Files.createFile(folder.resolve("Notes.txt"));
-        view.fileSending().drop(List.of(plan));
+        view.fileAttaching().drop(List.of(plan));
 
         host.model.setOpenRoom(ben);
         relayOut(view);
         assertNull(strip(view), "Anna's files in Ben's room");
-        view.fileSending().drop(List.of(notes));
+        view.fileAttaching().drop(List.of(notes));
         host.model.setOpenRoom(anna);
         relayOut(view);
 
@@ -260,10 +260,10 @@ class ChatViewAttachedFilesTest {
         Path plan = Files.createFile(folder.resolve("Plan.pdf"));
         Path notes = Files.createFile(folder.resolve("Notes.txt"));
         Path photo = Files.createFile(folder.resolve("Photo.jpg"));
-        view.fileSending().setChooser((title, owner) -> List.of(photo, plan));
+        view.fileAttaching().setChooser((title, owner) -> List.of(photo, plan));
 
-        view.fileSending().drop(List.of(plan, notes, plan));
-        view.fileSending().drop(List.of(notes));
+        view.fileAttaching().drop(List.of(plan, notes, plan));
+        view.fileAttaching().drop(List.of(notes));
         paperclip(view).fire();
         relayOut(view);
 
@@ -285,7 +285,7 @@ class ChatViewAttachedFilesTest {
         ChatView view = laidOut(host.viewSendingFiles());
         Path plan = Files.createFile(folder.resolve("Projektplan-v3.pdf"));
         Path notes = Files.createFile(folder.resolve("Notes.txt"));
-        view.fileSending().drop(List.of(plan, notes));
+        view.fileAttaching().drop(List.of(plan, notes));
         relayOut(view);
 
         Region tile = attachedTiles(view).getFirst();
@@ -331,7 +331,7 @@ class ChatViewAttachedFilesTest {
         Path plan = Files.createFile(folder.resolve("Plan.pdf"));
         Path notes = Files.createFile(folder.resolve("Notes.txt"));
 
-        view.fileSending().drop(List.of(plan, notes));
+        view.fileAttaching().drop(List.of(plan, notes));
         relayOut(view);
 
         assertEquals("2 Dateien zum Senden", stripTitle(view));
@@ -355,7 +355,7 @@ class ChatViewAttachedFilesTest {
         ChatView view = laidOut(host.viewSendingFiles());
         Sends sends = new Sends(view);
         Path log = Files.createFile(folder.resolve("Server.log"));
-        view.fileSending().drop(List.of(log));
+        view.fileAttaching().drop(List.of(log));
         codeMode(view).fire();
         type(view, "int answer = 42;");
 
@@ -376,7 +376,7 @@ class ChatViewAttachedFilesTest {
         host.model.setOpenRoom(room);
         ChatView view = laidOut(host.viewSendingFiles());
         Path plan = Files.createFile(folder.resolve("Plan.pdf"));
-        view.fileSending().drop(List.of(plan));
+        view.fileAttaching().drop(List.of(plan));
 
         host.model.setConnection(ChatConnection.notConnected());
         relayOut(view);
@@ -408,7 +408,7 @@ class ChatViewAttachedFilesTest {
             return CompletableFuture.completedFuture(null);
         });
         Path plan = Files.createFile(folder.resolve("Plan.pdf"));
-        view.fileSending().drop(List.of(plan));
+        view.fileAttaching().drop(List.of(plan));
         relayOut(view);
         secretMode(view).setSelected(true);
         relayOut(view);
@@ -449,7 +449,7 @@ class ChatViewAttachedFilesTest {
         ChatView view = laidOut(host.viewSendingFiles());
         Path plan = Files.createFile(folder.resolve("Plan.pdf"));
         Path notes = Files.createFile(folder.resolve("Notes.txt"));
-        view.fileSending().drop(List.of(plan, notes));
+        view.fileAttaching().drop(List.of(plan, notes));
         type(view, "The plan");
         relayOut(view);
 
@@ -482,7 +482,7 @@ class ChatViewAttachedFilesTest {
         view.addEventHandler(KeyEvent.KEY_PRESSED, event -> passedOn.add(event.getCode()));
         Path plan = Files.createFile(folder.resolve("Plan.pdf"));
         Path notes = Files.createFile(folder.resolve("Notes.txt"));
-        view.fileSending().drop(List.of(plan, notes));
+        view.fileAttaching().drop(List.of(plan, notes));
         type(view, "The plan");
 
         press(view, KeyCode.ESCAPE);
@@ -510,7 +510,7 @@ class ChatViewAttachedFilesTest {
         Path plan = Files.createFile(folder.resolve("Plan.pdf"));
         Path notes = Files.createFile(folder.resolve("Notes.txt"));
         Path photo = Files.createFile(folder.resolve("Photo.jpg"));
-        view.fileSending().drop(List.of(plan, notes, photo));
+        view.fileAttaching().drop(List.of(plan, notes, photo));
         type(view, "The plan");
         relayOut(view);
         List<Region> tiles = attachedTiles(view);
@@ -551,7 +551,7 @@ class ChatViewAttachedFilesTest {
         view.setGroupTileLimit(1);
         Path plan = Files.createFile(folder.resolve("Plan.pdf"));
         Path notes = Files.createFile(folder.resolve("Notes.txt"));
-        view.fileSending().drop(List.of(plan, notes));
+        view.fileAttaching().drop(List.of(plan, notes));
         relayOut(view);
 
         assertTrue(shownNode(strip(view), ".chat-attachments-toggle").isFocusTraversable());
@@ -585,7 +585,7 @@ class ChatViewAttachedFilesTest {
 
         Path plan = Files.createFile(folder.resolve("Plan.pdf"));
         Path notes = Files.createFile(folder.resolve("Notes.txt"));
-        view.fileSending().drop(List.of(plan, notes));
+        view.fileAttaching().drop(List.of(plan, notes));
         relayOut(view);
         attachedTiles(view).getFirst().requestFocus();
         pressOn(view.getScene().getFocusOwner(), KeyCode.DELETE);

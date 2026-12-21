@@ -449,10 +449,10 @@ final class ChatInput extends VBox {
      */
     private Button paperclip() {
         Button paperclip = new Button();
-        ChatFx.iconButton(paperclip, "chat-attach", BootstrapIcons.PAPERCLIP, texts.sendFilesTextProperty())
+        ChatFx.iconButton(paperclip, "chat-attach", BootstrapIcons.PAPERCLIP, texts.attachFilesTextProperty())
                 .getStyleClass().add("chat-attach-icon");
         paperclip.disableProperty().bind(view.onSendFilesProperty().isNull());
-        paperclip.setOnAction(event -> view.fileSending().paperclip(paperclip));
+        paperclip.setOnAction(event -> view.fileAttaching().paperclip(paperclip));
         return paperclip;
     }
 
@@ -740,7 +740,7 @@ final class ChatInput extends VBox {
         }
         attach(files);
         if (!folders.isEmpty()) {
-            note(ChatTexts::foldersNotSentTextProperty, String.join(", ", folders));
+            note(ChatTexts::foldersNotAttachedTextProperty, String.join(", ", folders));
         } else {
             clearNote();
         }
