@@ -183,7 +183,8 @@ public class ChatRoom {
      * {@link #getMessages()}, and when the reader closes the card of a file that was not sent
      * ({@link ChatView#onDismissProperty() onDismiss}). A change of the list shows at once. The host gives the message
      * of a sent file the upload's {@link ChatFile} object, not a copy: the view then shows the message where the upload
-     * stood while it shows the room.
+     * stood while it shows the room. Uploads whose files have a {@linkplain ChatFile#getGroup() group} show with the
+     * group's messages on one card (see {@link ChatFileGroup}).
      *
      * @return the live list of the files the reader sends
      * @since 1.1.0-RC3

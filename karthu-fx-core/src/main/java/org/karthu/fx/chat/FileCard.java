@@ -199,7 +199,7 @@ final class FileCard extends HBox {
                 canCancel = true;
             }
             case ChatTransfer.Moving moving -> {
-                progress = fraction(moving.done(), moving.total());
+                progress = TransferStates.moved(moving);
                 line = moving.timeLeft() == null
                         ? ChatFormat.fill(texts.getTransferMovingWithoutTimeText(),
                         ChatFormat.size(texts, moving.done()), ChatFormat.size(texts, moving.total()),
@@ -210,7 +210,7 @@ final class FileCard extends HBox {
                 canCancel = true;
             }
             case ChatTransfer.WaitingForConnection waiting -> {
-                progress = fraction(waiting.done(), waiting.total());
+                progress = TransferStates.moved(waiting);
                 line = ChatFormat.fill(texts.getTransferWaitingForConnectionText(),
                         ChatFormat.time(texts, waiting.nextTry()));
                 why = waiting.reason();
@@ -277,11 +277,6 @@ final class FileCard extends HBox {
     /** The label of the file's name. */
     Label nameNode() {
         return name;
-    }
-
-    /** How much of the whole is done, 0 to 1; 0 for a whole of nothing. */
-    private static double fraction(long done, long total) {
-        return total <= 0 ? 0 : Math.min(1, (double) done / total);
     }
 
     /** The file's size and type, or its size alone for a file without a type. */

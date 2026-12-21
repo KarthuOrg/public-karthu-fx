@@ -15,7 +15,8 @@ import java.util.List;
 
 /**
  * What the chat view's list shows and where it stands. The list's rows are the open room's messages and among them by
- * time its lines, its arriving files and its uploads ({@link ConversationRows}). A room opens where the reader left
+ * time its lines, its arriving files and its uploads, a group of files dropped together in one row
+ * ({@link ConversationRows}). A room opens where the reader left
  * off: at the line <i>New messages</i> above the first of its unread messages by others, held at the top of the list,
  * or else at the newest row, the list's last, which every layout then shows at the bottom while the reader follows it,
  * also after their own send, a text's or files'. When the room's rows change, the row the reader sees at the top stays

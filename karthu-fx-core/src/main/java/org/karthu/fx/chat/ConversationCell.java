@@ -12,12 +12,13 @@ import java.util.List;
 
 /**
  * A row of the chat view's virtual list: it shows the row it is given, a message on a message's card, a line of the
- * history as a line, a file another device uploads on an arriving file's card, or an upload on an upload's card, and is
- * given another as the reader scrolls. The cell makes each kind of card once, when it first shows a row of that kind,
- * and keeps it for its whole life, so the list builds only as many cards as rows fit into the visible area. A
- * message's card has the keyboard focus while the cell is the list's focused row and the list has the focus. Above the
- * card, the list's first row holds the row that tells about older messages (loading, failed, or the start of the
- * conversation), and the row of the first unread message the line <i>New messages</i>.
+ * history as a line, a file another device uploads on an arriving file's card, an upload on an upload's card, or a
+ * group of files dropped together on a group's card, and is given another as the reader scrolls. The cell makes each
+ * kind of card once, when it first shows a row of that kind, and keeps it for its whole life, so the list builds only
+ * as many cards as rows fit into the visible area. A message's or a group's card has the keyboard focus while the cell
+ * is the list's focused row and the list has the focus. Above the card, the list's first row holds the row that tells
+ * about older messages (loading, failed, or the start of the conversation), and the row of the first unread message
+ * the line <i>New messages</i>.
  */
 final class ConversationCell extends ListCell<ConversationRow> {
 
@@ -25,6 +26,7 @@ final class ConversationCell extends ListCell<ConversationRow> {
     private MessageCard messageCard;
     private ArrivingCard arrivingCard;
     private UploadCard uploadCard;
+    private GroupCard groupCard;
     private HistoryLine historyLine;
     /** The card, or the line, the cell shows, null while it shows no row. */
     private Region shown;
@@ -68,6 +70,7 @@ final class ConversationCell extends ListCell<ConversationRow> {
         ChatLine history = null;
         ChatArrivingFile arriving = null;
         ChatFile upload = null;
+        ConversationRow.Group group = null;
         switch (empty ? null : row) {
             case ConversationRow.Message(ChatMessage shownMessage) -> {
                 message = shownMessage;
@@ -89,6 +92,11 @@ final class ConversationCell extends ListCell<ConversationRow> {
                 uploadCard = uploadCard != null ? uploadCard : new UploadCard(view);
                 shown = uploadCard;
             }
+            case ConversationRow.Group shownGroup -> {
+                group = shownGroup;
+                groupCard = groupCard != null ? groupCard : new GroupCard(view);
+                shown = groupCard;
+            }
             case null -> shown = null;
         }
         // Each card the cell made shows its kind's row or nothing, so the cards not shown let go of their old rows.
@@ -103,6 +111,9 @@ final class ConversationCell extends ListCell<ConversationRow> {
         }
         if (uploadCard != null) {
             uploadCard.show(upload);
+        }
+        if (groupCard != null) {
+            groupCard.show(group);
         }
         showKeyboardFocus();
         showParts();

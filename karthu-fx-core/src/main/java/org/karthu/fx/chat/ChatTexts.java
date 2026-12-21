@@ -194,6 +194,18 @@ public final class ChatTexts {
             new SimpleStringProperty(this, "arrivingFileText", "Sends a file of {0}");
     private final StringProperty arrivingProgressText =
             new SimpleStringProperty(this, "arrivingProgressText", "{0} of {1} arrived");
+    private final StringProperty fileGroupSendingText =
+            new SimpleStringProperty(this, "fileGroupSendingText", "Sending {0} files");
+    private final StringProperty fileGroupSentText =
+            new SimpleStringProperty(this, "fileGroupSentText", "{0} files sent");
+    private final StringProperty fileGroupPartlySentText =
+            new SimpleStringProperty(this, "fileGroupPartlySentText", "{0} of {1} files sent");
+    private final StringProperty fileGroupPartlyThereText =
+            new SimpleStringProperty(this, "fileGroupPartlyThereText", "{0} of {1} files");
+    private final StringProperty fileGroupText =
+            new SimpleStringProperty(this, "fileGroupText", "{0} files");
+    private final StringProperty fileGroupCounterText =
+            new SimpleStringProperty(this, "fileGroupCounterText", "{0}/{1}");
     // Saving files and the chat settings
     private final StringProperty saveFileText =
             new SimpleStringProperty(this, "saveFileText", "Save");
@@ -3609,6 +3621,198 @@ public final class ChatTexts {
      */
     public void setArrivingProgressText(String text) {
         arrivingProgressText.set(text);
+    }
+
+    /**
+     * The title of a group of files the reader sends from this device while one of them waits or moves, <i>Sending {0}
+     * files</i> by default: {@code {0}} the number of files the reader dropped together.
+     *
+     * @return the property of the text
+     * @since 1.1.0-RC3
+     */
+    public StringProperty fileGroupSendingTextProperty() {
+        return fileGroupSendingText;
+    }
+
+    /**
+     * Returns the title of a group of files the reader sends while one of them waits or moves.
+     *
+     * @return the text, {@code {0}} the number of files the reader dropped together
+     * @since 1.1.0-RC3
+     */
+    public String getFileGroupSendingText() {
+        return fileGroupSendingText.get();
+    }
+
+    /**
+     * Sets the title of a group of files the reader sends while one of them waits or moves.
+     *
+     * @param text the text, {@code {0}} the number of files the reader dropped together
+     * @since 1.1.0-RC3
+     */
+    public void setFileGroupSendingText(String text) {
+        fileGroupSendingText.set(text);
+    }
+
+    /**
+     * The title of a group of files the reader sent from this device once every file of it was sent, <i>{0} files
+     * sent</i> by default: {@code {0}} the number of files the reader dropped together.
+     *
+     * @return the property of the text
+     * @since 1.1.0-RC3
+     */
+    public StringProperty fileGroupSentTextProperty() {
+        return fileGroupSentText;
+    }
+
+    /**
+     * Returns the title of a group of files the reader sent once every file of it was sent.
+     *
+     * @return the text, {@code {0}} the number of files the reader dropped together
+     * @since 1.1.0-RC3
+     */
+    public String getFileGroupSentText() {
+        return fileGroupSentText.get();
+    }
+
+    /**
+     * Sets the title of a group of files the reader sent once every file of it was sent.
+     *
+     * @param text the text, {@code {0}} the number of files the reader dropped together
+     * @since 1.1.0-RC3
+     */
+    public void setFileGroupSentText(String text) {
+        fileGroupSentText.set(text);
+    }
+
+    /**
+     * The title of a group of files the reader sent from this device once nothing waits or moves and not every file of
+     * it was sent, <i>{0} of {1} files sent</i> by default: {@code {0}} the number of files sent and {@code {1}} the
+     * number of files the reader dropped together.
+     *
+     * @return the property of the text
+     * @since 1.1.0-RC3
+     */
+    public StringProperty fileGroupPartlySentTextProperty() {
+        return fileGroupPartlySentText;
+    }
+
+    /**
+     * Returns the title of a group of files the reader sent of which not every file was sent.
+     *
+     * @return the text, {@code {0}} the number of files sent and {@code {1}} the number of files the reader dropped
+     *     together
+     * @since 1.1.0-RC3
+     */
+    public String getFileGroupPartlySentText() {
+        return fileGroupPartlySentText.get();
+    }
+
+    /**
+     * Sets the title of a group of files the reader sent of which not every file was sent.
+     *
+     * @param text the text, {@code {0}} the number of files sent and {@code {1}} the number of files the reader dropped
+     *     together
+     * @since 1.1.0-RC3
+     */
+    public void setFileGroupPartlySentText(String text) {
+        fileGroupPartlySentText.set(text);
+    }
+
+    /**
+     * The title of a group of files another member sent, or another device of the reader's, while fewer of its files
+     * are there than were dropped together, <i>{0} of {1} files</i> by default: {@code {0}} the number of files there
+     * and {@code {1}} the number of files dropped together.
+     *
+     * @return the property of the text
+     * @since 1.1.0-RC3
+     */
+    public StringProperty fileGroupPartlyThereTextProperty() {
+        return fileGroupPartlyThereText;
+    }
+
+    /**
+     * Returns the title of a group of files another member sent while fewer of its files are there.
+     *
+     * @return the text, {@code {0}} the number of files there and {@code {1}} the number of files dropped together
+     * @since 1.1.0-RC3
+     */
+    public String getFileGroupPartlyThereText() {
+        return fileGroupPartlyThereText.get();
+    }
+
+    /**
+     * Sets the title of a group of files another member sent while fewer of its files are there.
+     *
+     * @param text the text, {@code {0}} the number of files there and {@code {1}} the number of files dropped together
+     * @since 1.1.0-RC3
+     */
+    public void setFileGroupPartlyThereText(String text) {
+        fileGroupPartlyThereText.set(text);
+    }
+
+    /**
+     * The title of a group of files another member sent, or another device of the reader's, once every file of it is
+     * there, <i>{0} files</i> by default: {@code {0}} the number of files dropped together.
+     *
+     * @return the property of the text
+     * @since 1.1.0-RC3
+     */
+    public StringProperty fileGroupTextProperty() {
+        return fileGroupText;
+    }
+
+    /**
+     * Returns the title of a group of files another member sent once every file of it is there.
+     *
+     * @return the text, {@code {0}} the number of files dropped together
+     * @since 1.1.0-RC3
+     */
+    public String getFileGroupText() {
+        return fileGroupText.get();
+    }
+
+    /**
+     * Sets the title of a group of files another member sent once every file of it is there.
+     *
+     * @param text the text, {@code {0}} the number of files dropped together
+     * @since 1.1.0-RC3
+     */
+    public void setFileGroupText(String text) {
+        fileGroupText.set(text);
+    }
+
+    /**
+     * The counter in the header of a group of files the reader sends while one of them waits or moves, <i>{0}/{1}</i>
+     * by default: {@code {0}} the number of files sent and {@code {1}} the number of files the reader dropped together.
+     *
+     * @return the property of the text
+     * @since 1.1.0-RC3
+     */
+    public StringProperty fileGroupCounterTextProperty() {
+        return fileGroupCounterText;
+    }
+
+    /**
+     * Returns the counter in the header of a group of files the reader sends.
+     *
+     * @return the text, {@code {0}} the number of files sent and {@code {1}} the number of files the reader dropped
+     *     together
+     * @since 1.1.0-RC3
+     */
+    public String getFileGroupCounterText() {
+        return fileGroupCounterText.get();
+    }
+
+    /**
+     * Sets the counter in the header of a group of files the reader sends.
+     *
+     * @param text the text, {@code {0}} the number of files sent and {@code {1}} the number of files the reader dropped
+     *     together
+     * @since 1.1.0-RC3
+     */
+    public void setFileGroupCounterText(String text) {
+        fileGroupCounterText.set(text);
     }
 
     // --- Saving files ------------------------------------------------------------------------------------------------

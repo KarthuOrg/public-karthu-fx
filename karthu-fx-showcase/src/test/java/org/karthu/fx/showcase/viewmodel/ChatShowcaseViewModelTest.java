@@ -8,6 +8,7 @@ import org.karthu.fx.chat.ChatArrivingFile;
 import org.karthu.fx.chat.ChatConnection;
 import org.karthu.fx.chat.ChatContent;
 import org.karthu.fx.chat.ChatFile;
+import org.karthu.fx.chat.ChatFileGroup;
 import org.karthu.fx.chat.ChatLayout;
 import org.karthu.fx.chat.ChatLine;
 import org.karthu.fx.chat.ChatMemberLine;
@@ -506,6 +507,38 @@ class ChatShowcaseViewModelTest {
         assertEquals(storage + 5_000_000, host.getModel().getStorageUsed());
         assertEquals(new ChatTransfer.Moving(0, 2_500_000, 2_500_000, Duration.ofSeconds(1)), second.getTransfer());
         assertTrue(host.getLog().stream().anyMatch(line -> line.endsWith("Sent minutes.pdf to Dora")), host.getLog()::toString);
+    }
+
+    @Test
+    @DisplayName("the files of one send, two or more, get one group with a fresh id and their number, folders left"
+            + " out; a single file gets none; the message of a file sent carries its group")
+    void sendingSeveralFilesAsAGroup(@TempDir Path folder) throws IOException {
+        ChatShowcaseViewModel host = new ChatShowcaseViewModel(START);
+        ChatRoom dora = room(host, "dora");
+        Path minutes = sized(folder.resolve("minutes.pdf"), 1_000);
+        Path photo = sized(folder.resolve("photo.jpg"), 1_000);
+        Path notes = sized(folder.resolve("notes.txt"), 1_000);
+
+        host.sendFiles(dora, List.of(minutes, photo));
+        host.sendFiles(dora, List.of(notes));
+        host.sendFiles(dora, List.of(minutes, folder, photo, notes));
+
+        List<ChatFile> uploads = dora.getUploads();
+        assertEquals(6, uploads.size());
+        ChatFileGroup first = uploads.get(0).getGroup();
+        assertNotNull(first, "files sent together without a group");
+        assertEquals(2, first.count());
+        assertSame(first, uploads.get(1).getGroup());
+        assertNull(uploads.get(2).getGroup(), "a single file in a group");
+        ChatFileGroup third = uploads.get(3).getGroup();
+        assertEquals(3, third.count(), "the folder counts");
+        assertSame(third, uploads.get(4).getGroup());
+        assertSame(third, uploads.get(5).getGroup());
+        assertNotEquals(first.id(), third.id());
+
+        int messages = dora.getMessages().size();
+        host.advance(Duration.ofSeconds(1));
+        assertSame(first, dora.getMessages().get(messages).getFile().getGroup());
     }
 
     @Test

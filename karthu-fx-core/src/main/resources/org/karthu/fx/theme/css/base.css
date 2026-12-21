@@ -5234,6 +5234,107 @@ Text {
     -fx-fill: -fx-text-secondary-color;
 }
 
+/* The files of one drop (chat-file-group): a card on its sender's side
+ * whose bubble holds the header over the tiles. The header has the files
+ * icon in the accent colour, the title in bold, the counter in bold and a
+ * size larger, and the overall bar. The tiles, 84px wide, lie in a flow
+ * on the canvas colour with rounded corners: the type's icon of 26px in
+ * the accent colour with its mark on the corner, the name small and
+ * centred, and a short bar under it. A done file's mark is in the normal
+ * status colour; a failed or cancelled file has its mark, its icon and
+ * its name in the error colour. */
+.chat-view .chat-file-group-content {
+    -fx-padding: 10 12 10 12;
+    -fx-spacing: 10;
+}
+
+.chat-view .chat-file-group-header {
+    -fx-spacing: 12;
+}
+
+.chat-view .chat-file-group-icon {
+    -fx-icon-color: -fx-accent-color;
+    -fx-icon-size: 28;
+}
+
+.chat-view .chat-file-group-lines {
+    -fx-spacing: 4;
+}
+
+.chat-view .chat-file-group-title-line {
+    -fx-spacing: 8;
+}
+
+.chat-view .chat-file-group-title .text {
+    -fx-font-weight: bold;
+    -fx-fill: -fx-text-color;
+}
+
+.chat-view .chat-file-group-counter .text {
+    -fx-font-weight: bold;
+    -fx-font-size: 14px;
+    -fx-fill: -fx-text-color;
+}
+
+.chat-view .chat-file-tile {
+    -fx-min-width: 84;
+    -fx-pref-width: 84;
+    -fx-max-width: 84;
+    -fx-padding: 6 2 6 2;
+    -fx-spacing: 3;
+    -fx-background-color: -fx-canvas-color;
+    -fx-background-radius: 6;
+}
+
+.chat-view .chat-file-tile-icon-box {
+    -fx-min-width: 34;
+    -fx-pref-width: 34;
+    -fx-max-width: 34;
+    -fx-min-height: 32;
+    -fx-pref-height: 32;
+    -fx-max-height: 32;
+}
+
+.chat-view .chat-file-tile-icon {
+    -fx-icon-color: -fx-accent-color;
+    -fx-icon-size: 26;
+}
+
+.chat-view .chat-file-tile-mark {
+    -fx-icon-size: 12;
+    -fx-icon-color: -fx-status-normal;
+}
+
+.chat-view .chat-file-tile-name .text {
+    -fx-font-size: 11px;
+    -fx-fill: -fx-text-color;
+}
+
+.chat-view .chat-file-tile-progress {
+    -fx-pref-width: 64;
+    -fx-max-width: 64;
+}
+
+.chat-view .chat-file-tile-progress > .track {
+    -fx-pref-height: 5;
+}
+
+.chat-view .chat-file-tile-progress > .bar {
+    -fx-padding: 2.5;
+}
+
+.chat-view .chat-file-tile:failed .chat-file-tile-icon,
+.chat-view .chat-file-tile:failed .chat-file-tile-mark,
+.chat-view .chat-file-tile:cancelled .chat-file-tile-icon,
+.chat-view .chat-file-tile:cancelled .chat-file-tile-mark {
+    -fx-icon-color: -fx-status-error;
+}
+
+.chat-view .chat-file-tile:failed .chat-file-tile-name .text,
+.chat-view .chat-file-tile:cancelled .chat-file-tile-name .text {
+    -fx-fill: -fx-status-error;
+}
+
 .chat-view .chat-attach .chat-attach-icon {
     -fx-icon-size: 16;
     -fx-icon-color: -fx-text-secondary-color;

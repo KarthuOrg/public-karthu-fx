@@ -258,10 +258,27 @@ final class ChatTestHost {
 
     /** A file the reader sends into the room, dropped at the time given: an upload of the room, in its transfer. */
     ChatFile upload(ChatRoom room, String name, long size, ChatTransfer transfer, Instant droppedAt) {
-        ChatFile file = new ChatFile(name, size, "application/pdf", me, droppedAt);
+        return upload(room, name, size, transfer, droppedAt, null);
+    }
+
+    /**
+     * A file the reader sends into the room as one of a group of files dropped together, at the time given: an upload
+     * of the room, in its transfer.
+     */
+    ChatFile upload(ChatRoom room, String name, long size, ChatTransfer transfer, Instant droppedAt,
+            ChatFileGroup group) {
+        ChatFile file = new ChatFile(name, size, "application/pdf", me, droppedAt, group);
         file.setTransfer(transfer);
         room.getUploads().add(file);
         return file;
+    }
+
+    /**
+     * A message of the sender that carries a file of a group of files dropped together, written into the room at the
+     * time given, as the host makes it from what another member's application sent along.
+     */
+    ChatMessage share(ChatRoom room, ChatPerson sender, String name, Instant at, ChatFileGroup group) {
+        return share(room, new ChatFile(name, 1_000, "application/pdf", sender, at, group));
     }
 
     /**
@@ -415,12 +432,15 @@ final class ChatTestHost {
 
     /**
      * A card's Markdown text, or the text of its placeholder, or for a file without a text the file's name, or for an
-     * arriving file what it says the sender sends.
+     * arriving file what it says the sender sends, or for a group of files its title.
      */
     static String cardText(Region card) {
         MarkdownView text = markdown(card);
         if (text != null) {
             return text.getMarkdown();
+        }
+        if (shownNode(card, ".chat-file-group-title") instanceof Label title) {
+            return title.getText();
         }
         Node placeholder = shownNode(card, ".chat-placeholder");
         if (placeholder == null && shownNode(card, ".chat-file-name") instanceof Label name) {

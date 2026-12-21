@@ -8,7 +8,8 @@
  * {@linkplain org.karthu.fx.chat.ChatRoomKind kind}, {@linkplain org.karthu.fx.chat.ChatMessage messages} with their
  * {@linkplain org.karthu.fx.chat.ChatContent content}, a text or a secret, their
  * {@linkplain org.karthu.fx.chat.ChatFile files} with the {@linkplain org.karthu.fx.chat.ChatTransfer state} of a
- * transfer, the {@linkplain org.karthu.fx.chat.ChatArrivingFile files another device uploads}, a room's
+ * transfer and the {@linkplain org.karthu.fx.chat.ChatFileGroup group} of the files dropped together, the
+ * {@linkplain org.karthu.fx.chat.ChatArrivingFile files another device uploads}, a room's
  * {@linkplain org.karthu.fx.chat.ChatLine lines} between the messages, its
  * {@linkplain org.karthu.fx.chat.ChatNotice notice} in the input's place and its
  * {@linkplain org.karthu.fx.chat.ChatMemberLine member lines}, the {@linkplain org.karthu.fx.chat.ChatAction actions}

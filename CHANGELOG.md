@@ -36,6 +36,13 @@ someone who uses the library. The sections follow [Keep a Changelog](https://kee
 - `ChatView`: files another device uploads, each as a card with its progress on the sender's side,
   among the messages at the time the upload was announced (`ChatRoom.arrivingFiles`,
   `ChatArrivingFile`).
+- `ChatView`: the files of one drop as one entry, on the sender's side and on the members', where
+  its first file stands: a header that says *Sending 22 files* with the files sent, *22 files
+  sent*, or for the members *3 of 22 files*, with a bar over all files, and a tile per file with
+  its type's icon, its name shortened in the middle, a small bar and a mark for done, failed or
+  cancelled. The application gives the files of one drop a shared `ChatFileGroup`, an id and the
+  number of files, and carries it with each file's message (`ChatFile.getGroup`); files without a
+  group show one by one, as before.
 - `ChatView`: the line *New messages* above a room's unread messages, counted as the host counts
   them, the reader's own and deleted messages left out; it stays above a message the host replaces
   at its index.

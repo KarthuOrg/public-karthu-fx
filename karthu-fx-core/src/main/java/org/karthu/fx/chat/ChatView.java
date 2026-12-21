@@ -192,7 +192,8 @@ import java.util.function.Function;
  * reader sends files with the paperclip beside the input, which chooses several files, or by dragging files onto the
  * view, which shows a frame over the conversation that says what a drop does, names the files, and names the folders
  * a drop leaves out. Both hand the open room and the files to {@link #onSendFilesProperty() onSendFiles} in one call,
- * and the host sends each file as a message of its own; a text in the input stays there:
+ * and the host sends each file as a message of its own, two or more as a group (see <i>Groups of files</i> below); a
+ * text in the input stays there:
  * <pre>{@code
  * view.setOnSendFiles((room, paths) -> paths.forEach(path -> room.getUploads().add(backend.send(room, path))));
  * view.setOnCancel(file -> backend.cancel(file));
@@ -237,6 +238,35 @@ import java.util.function.Function;
  * {@linkplain ChatArrivingFile#getAnnouncedAt() upload was announced}, and what is written after it goes below it.
  * Lines, arriving files and uploads of the same time stand in this order, each in its list's order. The host takes the
  * file out of the room once the upload ended, which takes its card away.
+ *
+ * <p><b>Groups of files.</b> Files the reader drops, pastes or chooses together travel as a message each, and the host
+ * gives the {@link ChatFile} of each the same {@link ChatFileGroup}, an id and the number of files, the uploads as the
+ * messages the other members receive:
+ * <pre>{@code
+ * view.setOnSendFiles((room, paths) -> {
+ *     ChatFileGroup group = paths.size() < 2 ? null
+ *             : new ChatFileGroup(UUID.randomUUID().toString(), paths.size());
+ *     paths.forEach(path -> room.getUploads().add(backend.send(room, path, group)));
+ * });
+ * }</pre>
+ * The view folds every message and upload of the room whose file has a group of one id into one card, in the row
+ * where the group's earliest member would stand alone, on its sender's side, the reader's on the right; files of one
+ * id with different counts take the earliest's count. A file without a group shows on a card of its own, also an
+ * application's that sends no groups. The row keeps its place while the view shows the room, as a sent file does:
+ * files that come later join it without moving it, and a group whose first upload turns into a message sent later
+ * stays where it was dropped; after the view showed another room it stands at its earliest member. A change inside a
+ * group, a file that joins it or a bar that moves, never scrolls the list. The card's header holds the files icon, the
+ * title, the counter and the overall bar. For a group the reader sends from this device, one the view saw as uploads,
+ * the title says <i>Sending 22 files</i> while one of its uploads waits or moves, with the counter of the files sent,
+ * <i>3/22</i>; then <i>22 files sent</i>, or <i>20 of 22 files sent</i> when fewer were sent. For a group another
+ * member sent, or another device of the reader's, and one the view saw only as messages, it says <i>3 of 22 files</i>
+ * while fewer of its files are there, else <i>22 files</i>. The overall bar shows while files of the group move,
+ * uploads or saves: the files done among those that move, wait or are done, the current file counting with the part
+ * it has done. Below the header stands a tile per file, in a flow of tiles of one width that wraps in the bubble: the
+ * icon of the file's type, as a file's card chooses it, its name shortened in the middle to 12 characters with its
+ * extension kept, <i>Proj…-v3.pdf</i>, the full name in its tooltip, a small bar while the file moves, and a mark on
+ * the icon's corner once the file is done (sent from this device, or saved), failed, or cancelled. A group's card
+ * takes the keyboard focus in the list like a message's card.
  *
  * <p><b>Saving.</b> Once the host has set {@link #onSaveProperty() onSave}, the file of every message offers
  * <i>Save</i> while nothing moves, the reader's own files too. How it saves is the room's
@@ -358,7 +388,7 @@ import java.util.function.Function;
  *       {@code chat-tab-files};</li>
  *   <li>{@code chat-presence} a presence dot, {@code :online} while its person is online;</li>
  *   <li>{@code chat-messages} the list, {@code chat-message-cell} a row of it, a message's, a line's, an arriving
- *       file's or an upload's, never {@code :selected};
+ *       file's, an upload's or a group's of files, never {@code :selected};
  *       {@code chat-message-menu} the cards' context menu, which is the list's;</li>
  *   <li>{@code chat-older} the row above the list's first row and in an empty list, {@code :loading},
  *       {@code :failed} or {@code :start} by what it says, holding the label {@code chat-older-text} and, while it is
@@ -407,6 +437,17 @@ import java.util.function.Function;
  *       {@code chat-arriving-file} with the icon {@code chat-arriving-icon} and {@code chat-arriving-lines} with the
  *       label {@code chat-arriving-text}, the progress bar {@code chat-arriving-bar} and the label
  *       {@code chat-arriving-info};</li>
+ *   <li>{@code chat-file-group} a group's card of files dropped together in its row of the list where the group's
+ *       earliest file stands, a {@code chat-card}, {@code :own} while its sender is the reader, holding in its bubble
+ *       {@code chat-file-group-content} with the header {@code chat-file-group-header}, of the icon
+ *       {@code chat-file-group-icon} and {@code chat-file-group-lines} with the line {@code chat-file-group-title-line}
+ *       of the label {@code chat-file-group-title} and the label {@code chat-file-group-counter} and under it the
+ *       progress bar {@code chat-file-group-progress}, and below the header the tiles {@code chat-file-group-tiles}, a
+ *       flow pane;</li>
+ *   <li>{@code chat-file-tile} a file's tile in a group's card, {@code :done}, {@code :failed} or {@code :cancelled} by
+ *       its file's state, holding {@code chat-file-tile-icon-box} with the icon {@code chat-file-tile-icon} and the
+ *       mark {@code chat-file-tile-mark} on its corner, the label {@code chat-file-tile-name} and the progress bar
+ *       {@code chat-file-tile-progress};</li>
  *   <li>{@code chat-drop-frame} the frame over the conversation while files are dragged onto it, holding
  *       {@code chat-drop-content} with the icon {@code chat-drop-icon} and the labels {@code chat-drop-title},
  *       {@code chat-drop-names} and {@code chat-drop-folders};</li>

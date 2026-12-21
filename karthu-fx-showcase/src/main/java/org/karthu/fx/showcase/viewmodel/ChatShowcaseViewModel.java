@@ -14,6 +14,7 @@ import org.karthu.fx.chat.ChatArrivingFile;
 import org.karthu.fx.chat.ChatConnection;
 import org.karthu.fx.chat.ChatContent;
 import org.karthu.fx.chat.ChatFile;
+import org.karthu.fx.chat.ChatFileGroup;
 import org.karthu.fx.chat.ChatLine;
 import org.karthu.fx.chat.ChatMemberLine;
 import org.karthu.fx.chat.ChatMessage;
@@ -41,6 +42,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionStage;
 
@@ -719,24 +721,27 @@ public class ChatShowcaseViewModel {
 
     /**
      * Sends files, the chat view's {@code onSendFiles}: each becomes an upload of the room, the reader's, with its
-     * name, size and type from the disk, and goes into the backend's queue; a folder is left out. Nothing is read.
+     * name, size and type from the disk, and goes into the backend's queue; a folder is left out. Two or more files
+     * sent together get one group, a fresh id and their number, which their messages carry, so that the view shows
+     * them as one entry. Nothing is read.
      *
      * @param room  the room
      * @param paths the files
      */
     public void sendFiles(ChatRoom room, List<Path> paths) {
-        for (Path path : paths) {
-            if (Files.isDirectory(path) || path.getFileName() == null) {
-                continue;
-            }
-            String name = path.getFileName().toString();
+        List<Path> files = paths.stream()
+                .filter(path -> !Files.isDirectory(path) && path.getFileName() != null)
+                .toList();
+        ChatFileGroup group = files.size() < 2 ? null
+                : new ChatFileGroup(UUID.randomUUID().toString(), files.size());
+        for (Path path : files) {
             long size;
             try {
                 size = Files.size(path);
             } catch (IOException unreadable) {
                 size = 0;
             }
-            upload(room, name, size, typeOf(path));
+            upload(room, path.getFileName().toString(), size, typeOf(path), group);
         }
     }
 
@@ -749,9 +754,9 @@ public class ChatShowcaseViewModel {
         if (room == null) {
             return;
         }
-        upload(room, "holiday-video-4k.mp4", 1_400_000_000L, "video/mp4");
-        upload(room, "minutes-2026-12-08.pdf", 2_300_000, "application/pdf");
-        upload(room, "climbing-photos.zip", 64_000_000, "application/zip");
+        upload(room, "holiday-video-4k.mp4", 1_400_000_000L, "video/mp4", null);
+        upload(room, "minutes-2026-12-08.pdf", 2_300_000, "application/pdf", null);
+        upload(room, "climbing-photos.zip", 64_000_000, "application/zip", null);
     }
 
     /**
@@ -984,9 +989,9 @@ public class ChatShowcaseViewModel {
         log("Connection: " + state.name().toLowerCase(Locale.ROOT).replace('_', ' '));
     }
 
-    /** A file of the reader's becomes an upload of a room and goes into the queue. */
-    private void upload(ChatRoom room, String name, long size, String type) {
-        ChatFile file = new ChatFile(name, size, type, model.getMe(), now);
+    /** A file of the reader's, of a group or none, becomes an upload of a room and goes into the queue. */
+    private void upload(ChatRoom room, String name, long size, String type, ChatFileGroup group) {
+        ChatFile file = new ChatFile(name, size, type, model.getMe(), now, group);
         room.getUploads().add(file);
         log("Sending " + name + " to " + room.getTitle());
         transfers.send(file, room);

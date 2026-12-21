@@ -11,6 +11,7 @@ import javafx.collections.WeakListChangeListener;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
@@ -21,7 +22,8 @@ import java.util.function.Function;
  * The rows of a room for the chat view's list: its {@linkplain ChatRoom#getMessages() messages} in the room's order,
  * and among them by time its {@linkplain ChatRoom#getLines() lines}, the files another device uploads into it, its
  * {@linkplain ChatRoom#getArrivingFiles() arriving files}, and the files the reader sends into it, its
- * {@linkplain ChatRoom#getUploads() uploads}. It follows the room's lists change by change through weak listeners, so
+ * {@linkplain ChatRoom#getUploads() uploads}; the messages and uploads of a group of files dropped together folded into
+ * one row. It follows the room's lists change by change through weak listeners, so
  * that the list sees a message that arrives as one row added where it belongs, and the room never holds on to the
  * view. An item the host replaces in one of the lists, such as a message it sets anew at its index once its author is
  * known, it reports as a row replaced by another. {@link #close()} lets go of the room when the view shows another.
@@ -39,6 +41,13 @@ import java.util.function.Function;
  * that a file sent while others wrote does not jump to the end once its message arrives; the rows report the upload's
  * row replaced by the message's. Rows made anew for the room, when the view shows it again, know no such place, and the
  * message stands at its own.
+ *
+ * <p>The messages and uploads whose files have a {@linkplain ChatFile#getGroup() group} of one id are one row, the
+ * group's ({@link ConversationRow.Group}), where the earliest of them would stand alone: each is placed as above, at
+ * its message or its upload's place, and the first of them in the rows' order holds the group's row. So the group
+ * keeps the place of its first upload when that turns into a message sent later, and files that come later join the
+ * row without moving it. A change of the group's members replaces its row at its index by one equal to it, which
+ * shows the new members.
  */
 final class ConversationRows {
 
@@ -123,7 +132,7 @@ final class ConversationRows {
      */
     private void messagesChanged(ListChangeListener.Change<? extends ChatMessage> change) {
         if (onlyMessages && rows.size() == sizeBefore(change) && lines.isEmpty() && arriving.isEmpty()
-                && uploads.isEmpty() && !bringsSentFile(change)) {
+                && uploads.isEmpty() && !bringsPlacedFile(change)) {
             followStepByStep(change);
             return;
         }
@@ -131,7 +140,7 @@ final class ConversationRows {
         reportReplaced(change, ConversationRow.Message::new);
         while (change.next()) {
             for (ChatMessage message : change.getAddedSubList()) {
-                if (keptPlace(message) != null) {
+                if (keptPlace(message) != null && message.getFile().getGroup() == null) {
                     replaced.accept(new ConversationRow.Upload(message.getFile()),
                             new ConversationRow.Message(message));
                 }
@@ -139,11 +148,15 @@ final class ConversationRows {
         }
     }
 
-    /** Whether a change of the room's messages adds a message that carries a file the rows showed as an upload. */
-    private boolean bringsSentFile(ListChangeListener.Change<? extends ChatMessage> change) {
+    /**
+     * Whether a change of the room's messages adds a message that does not stand at its own place alone: one that
+     * carries a file the rows showed as an upload, or a file of a group.
+     */
+    private boolean bringsPlacedFile(ListChangeListener.Change<? extends ChatMessage> change) {
         boolean brings = false;
         while (change.next() && !brings) {
-            brings = change.getAddedSubList().stream().anyMatch(message -> keptPlace(message) != null);
+            brings = change.getAddedSubList().stream().anyMatch(message -> keptPlace(message) != null
+                    || message.getFile() != null && message.getFile().getGroup() != null);
         }
         change.reset();
         return brings;
@@ -161,28 +174,47 @@ final class ConversationRows {
     /**
      * Brings the rows to what the room holds now, in one change of the rows where the room changed in one place: the
      * rows the list keeps at its start and at its end stay, the rows between are taken out and the new ones put in. A
-     * message that arrives is one row added, a page of older ones a block in front.
+     * message that arrives is one row added, a page of older ones a block in front, and a group whose members changed
+     * its row replaced by the new one at its index.
      */
     private void follow() {
         List<Placed> placed = placed();
         List<ConversationRow> wanted = merged(placed);
+        boolean grouping = wanted.stream().anyMatch(row -> groupedFile(row) != null);
+        if (grouping) {
+            wanted = folded(wanted);
+        }
         int same = Math.min(rows.size(), wanted.size());
         int start = 0;
-        while (start < same && rows.get(start).equals(wanted.get(start))) {
+        while (start < same && showsSame(rows.get(start), wanted.get(start))) {
             start++;
         }
         int end = 0;
         while (end < same - start
-                && rows.get(rows.size() - 1 - end).equals(wanted.get(wanted.size() - 1 - end))) {
+                && showsSame(rows.get(rows.size() - 1 - end), wanted.get(wanted.size() - 1 - end))) {
             end++;
         }
-        if (rows.size() - end > start) {
-            rows.remove(start, rows.size() - end);
+        int removed = rows.size() - end - start;
+        int added = wanted.size() - end - start;
+        if (removed == 1 && added == 1 && rows.get(start).equals(wanted.get(start))) {
+            rows.set(start, wanted.get(start));
+        } else {
+            if (removed > 0) {
+                rows.remove(start, rows.size() - end);
+            }
+            if (added > 0) {
+                rows.addAll(start, wanted.subList(start, wanted.size() - end));
+            }
         }
-        if (wanted.size() - end > start) {
-            rows.addAll(start, wanted.subList(start, wanted.size() - end));
+        onlyMessages = placed.isEmpty() && !grouping;
+    }
+
+    /** Whether two rows show the same: the same message, line or file, or the same group with the same members. */
+    private static boolean showsSame(ConversationRow shown, ConversationRow wanted) {
+        if (shown instanceof ConversationRow.Group group && wanted instanceof ConversationRow.Group other) {
+            return group.showsSame(other);
         }
-        onlyMessages = placed.isEmpty();
+        return shown.equals(wanted);
     }
 
     /**
@@ -247,6 +279,93 @@ final class ConversationRows {
             merged.add(placed.get(next++).row());
         }
         return merged;
+    }
+
+    /**
+     * The rows with the members of each group folded into one row, the group's, where its earliest member stands: the
+     * first in the rows' order, where it would stand alone.
+     */
+    private List<ConversationRow> folded(List<ConversationRow> merged) {
+        Map<String, Members> groups = new HashMap<>();
+        for (ConversationRow row : merged) {
+            ChatFile file = groupedFile(row);
+            if (file != null) {
+                groups.computeIfAbsent(file.getGroup().id(), id -> new Members(row, file.getGroup())).add(row);
+            }
+        }
+        List<ConversationRow> folded = new ArrayList<>(merged.size());
+        for (ConversationRow row : merged) {
+            ChatFile file = groupedFile(row);
+            if (file == null) {
+                folded.add(row);
+            } else {
+                Members members = groups.get(file.getGroup().id());
+                if (members.first == row) {
+                    folded.add(members.row());
+                }
+            }
+        }
+        return folded;
+    }
+
+    /** The file of a message or an upload that belongs to a group, null for any other row. */
+    private static ChatFile groupedFile(ConversationRow row) {
+        ChatFile file = switch (row) {
+            case ConversationRow.Message(ChatMessage message) -> message.getFile();
+            case ConversationRow.Upload(ChatFile upload) -> upload;
+            default -> null;
+        };
+        return file == null || file.getGroup() == null ? null : file;
+    }
+
+    /**
+     * The members of a group as the rows meet them: the first, the earliest, gives the group its count, its sender and
+     * its time; the messages the rows did not see as uploads stand first, in the room's order, then the uploads and the
+     * messages at their uploads' places, by those places.
+     */
+    private final class Members {
+
+        private final ConversationRow first;
+        private final ChatFileGroup group;
+        private final List<ConversationRow> received = new ArrayList<>();
+        private final List<ConversationRow> fromHere = new ArrayList<>();
+
+        Members(ConversationRow first, ChatFileGroup group) {
+            this.first = first;
+            this.group = group;
+        }
+
+        void add(ConversationRow row) {
+            boolean here = row instanceof ConversationRow.Upload
+                    || row instanceof ConversationRow.Message(ChatMessage message) && keptPlace(message) != null;
+            (here ? fromHere : received).add(row);
+        }
+
+        ConversationRow.Group row() {
+            List<ConversationRow> members = new ArrayList<>(received.size() + fromHere.size());
+            members.addAll(received);
+            members.addAll(fromHere);
+            return new ConversationRow.Group(group, sender(first), time(first), List.copyOf(members),
+                    !fromHere.isEmpty());
+        }
+    }
+
+    /** Who sends a member of a group: its message's author, or the sender of an upload, the reader. */
+    private static ChatPerson sender(ConversationRow member) {
+        return member instanceof ConversationRow.Message(ChatMessage message) ? message.getAuthor()
+                : ((ConversationRow.Upload) member).file().getSender();
+    }
+
+    /**
+     * The time of a member of a group: its message's, or for an upload and a message at its upload's place the time
+     * the reader dropped it.
+     */
+    private Instant time(ConversationRow member) {
+        if (member instanceof ConversationRow.Message(ChatMessage message)) {
+            Place kept = keptPlace(message);
+            return kept == null ? message.getSentAt() : kept.time();
+        }
+        return ((ConversationRow.Upload) member).file().getSharedAt();
     }
 
     /** The size the room's messages had before a change. */
