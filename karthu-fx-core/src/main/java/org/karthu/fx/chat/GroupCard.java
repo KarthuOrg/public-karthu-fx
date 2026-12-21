@@ -48,7 +48,8 @@ import java.util.function.Predicate;
  * <i>Retry the files not sent</i> while an upload of it failed or was cancelled, each such upload to
  * {@link ChatView#getOnRetry()}, off while the connection is not there; <i>Save all...</i> while a file of the group
  * offers <i>Save</i>, which saves each such file into one folder ({@link FileSaving#saveAll(List)}); and the close
- * button while every file of the group is an upload that was not sent, each upload to {@link ChatView#getOnDismiss()}.
+ * button while every file of the group is an upload that was not sent, a deleted file counting as sent, each upload
+ * to {@link ChatView#getOnDismiss()}.
  * The list's context menu at the card holds them too ({@link #entries()}), after <i>Show all files</i> for a folded
  * summary, so the keyboard reaches them, and then <i>Delete all</i> while the reader may delete a message of the
  * group, which asks once and deletes each ({@link MessageActions#askDeleteAll(List)}).
@@ -420,7 +421,8 @@ final class GroupCard extends BubbleCard {
         cancelAll.setVisible(moving && view.getOnCancel() != null);
         retryAll.setVisible(unsent > 0 && view.getOnRetry() != null);
         saveAll.setVisible(!offering(FileOffer.SAVE).isEmpty());
-        dismiss.setVisible(unsent == members.size() && view.getOnDismiss() != null);
+        // Every member, the deleted ones too: a deleted message was sent.
+        dismiss.setVisible(unsent == row.members().size() && view.getOnDismiss() != null);
         showSummary(members, own && sending);
     }
 

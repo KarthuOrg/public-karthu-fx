@@ -282,7 +282,8 @@ import java.util.function.Function;
  * file of the group waits or moves, which hands each such file to {@code onCancel}; <i>Retry the files not sent</i>
  * while an upload of the group failed or was cancelled, which hands each such upload to {@code onRetry} and is off
  * while the connection is not there; <i>Save all...</i> while a file of the group offers <i>Save</i>; and the close
- * button while every file of the group is an upload that was not sent, which hands each upload to {@code onDismiss}.
+ * button while every file of the group is an upload that was not sent, a deleted file counting as sent, which hands
+ * each upload to {@code onDismiss}.
  * <i>Save all...</i> saves every file of the group that offers <i>Save</i> into one folder: in a room that saves into
  * its folder into that folder without a question, else into a folder the reader chooses once in the platform's folder
  * dialog, which starts where the save dialog starts and becomes the room's folder as the folder of a chosen path does;

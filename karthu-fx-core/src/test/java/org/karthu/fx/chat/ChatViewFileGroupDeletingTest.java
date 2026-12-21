@@ -32,6 +32,7 @@ import static org.karthu.fx.chat.ChatViewDeletingTest.entries;
 import static org.karthu.fx.chat.ChatViewDeletingTest.rightClick;
 import static org.karthu.fx.chat.ChatViewDeletingTest.shiftPressed;
 import static org.karthu.fx.chat.ChatViewFileGroupActionsTest.entry;
+import static org.karthu.fx.chat.ChatViewFileGroupActionsTest.headerButton;
 import static org.karthu.fx.chat.ChatViewFileGroupsTest.group;
 import static org.karthu.fx.chat.ChatViewFileGroupsTest.tileNames;
 import static org.karthu.fx.chat.ChatViewFileGroupsTest.tiles;
@@ -212,6 +213,30 @@ class ChatViewFileGroupDeletingTest {
         assertEquals(List.of(), tiles(placeholder));
         assertEquals(List.of(), entries(rightClick(shownNode(placeholder, ".chat-bubble"))), "a menu");
         assertEquals(List.of("W.pdf"), tileNames(card(view, "0 of 2 files sent")));
+    }
+
+    @Test
+    @DisplayName("a deleted file was sent: a group of it and uploads not sent has no close button of its own, while"
+            + " the tiles of the uploads keep theirs")
+    void deletedFileKeepsTheCloseButtonAway() {
+        ChatTestHost host = new ChatTestHost();
+        ChatRoom room = host.direct(host.anna);
+        ChatFileGroup group = new ChatFileGroup("drop-1", 3);
+        ChatMessage sent = host.share(room, host.me, "A.pdf", today(10, 0), group);
+        host.upload(room, "B.pdf", 1_000, new ChatTransfer.Failed("Refused"), today(10, 0), group);
+        ChatFile cancelled = host.upload(room, "C.pdf", 1_000, new ChatTransfer.Cancelled(), today(10, 0), group);
+        host.model.setOpenRoom(room);
+        ChatView view = laidOut(host.viewSavingFiles());
+        view.setOnDelete(message -> { });
+
+        sent.setDeletedAt(today(11, 0));
+        relayOut(view);
+
+        Region card = group(view, "0 of 3 files sent");
+        assertNull(headerButton(card, ".chat-file-group-dismiss"), "the card's close button");
+        assertEquals(List.of("B.pdf", "C.pdf"), tileNames(card));
+        entry(rightClick(tiles(card).get(1)), "Close").fire();
+        assertEquals(List.of(cancelled), host.dismissed);
     }
 
     @Test
