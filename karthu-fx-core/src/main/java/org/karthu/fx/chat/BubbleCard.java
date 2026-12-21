@@ -16,10 +16,11 @@ import java.time.Instant;
  * The layout the cards of the conversation share, a message's, an arriving file's and an upload's: a person's avatar
  * beside a column of the header line ({@code chat-card-header}) over the bubble ({@code chat-bubble}). Others' cards
  * sit on the left with the avatar first, the reader's own on the right with the avatar last ({@code :own}). The bubble
- * is as wide as its content, at most a share of the card's width and the room beside the avatar, and the card as high
- * as its column or its avatar. A card may keep something beside its bubble, towards the middle, such as a message's
- * trash. The header line's name and time, which each card puts into the line in its order, the card shares too, and
- * shows the person and the time of its row by {@link #showPerson(ChatPerson, Instant)}.
+ * is as wide as its content, at most a share of the card's width, or a least width the card may give it where that
+ * share is narrower, and never wider than the room beside the avatar; the card is as high as its column or its avatar.
+ * A card may keep something beside its bubble, towards the middle, such as a message's trash. The header line's name
+ * and time, which each card puts into the line in its order, the card shares too, and shows the person and the time of
+ * its row by {@link #showPerson(ChatPerson, Instant)}.
  *
  * <p>The card is small: it takes the width the list gives it and never makes the list scroll sideways.
  */
@@ -102,6 +103,14 @@ abstract class BubbleCard extends Region {
         return TEXT_SHARE;
     }
 
+    /**
+     * The width up to which the bubble may take more than its share of the card's width, while its content wants it
+     * and the room beside the avatar allows: none, unless the card's content needs it.
+     */
+    double leastBubbleWidth() {
+        return 0;
+    }
+
     /** The room what the card keeps beside its bubble takes, with its gap: none, unless the card keeps something. */
     double besideRoom() {
         return 0;
@@ -164,10 +173,12 @@ abstract class BubbleCard extends Region {
 
     /**
      * The bubble's width in a card of the given width, which is the list's: as wide as its content, at most the card's
-     * share of the width, and never wider than the room beside the avatar and what the card keeps beside the bubble.
+     * share of the width or the card's least width for a bubble, whichever is wider, and never wider than the room
+     * beside the avatar and what the card keeps beside the bubble.
      */
     private double bubbleWidth(double cardWidth) {
-        double most = Math.max(0, Math.min(room(cardWidth) - besideRoom(), cardWidth * bubbleShare()));
+        double share = Math.max(cardWidth * bubbleShare(), leastBubbleWidth());
+        double most = Math.max(0, Math.min(room(cardWidth) - besideRoom(), share));
         return snapSizeX(Math.min(bubble.prefWidth(-1), most));
     }
 }

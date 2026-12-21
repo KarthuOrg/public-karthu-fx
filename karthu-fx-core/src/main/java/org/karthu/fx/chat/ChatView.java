@@ -309,7 +309,9 @@ import java.util.function.Function;
  * the line of the current file, <i>Now: Plan.pdf (4.2 MB of 18 MB, 2.5 MB/s, 6 s left)</i>, with its transfer's state
  * as an upload's card states it, and the link <i>Show all 22 files</i>, but no tiles. The link unfolds the tiles in a
  * scroll area of at most three rows of tiles, and <i>Show fewer</i> folds them again. The view remembers which groups
- * the reader unfolded while it shows the room, also as the list reuses its rows, and forgets it with another room.
+ * the reader unfolded while it shows the room, also as the list reuses its rows, and forgets it with another room. A
+ * group's card keeps one width, folded or unfolded: room for a row of five tiles while the list has it, and at least
+ * 380 pixels wide while the row beside the avatar has those, where a text's bubble would be narrower.
  *
  * <p><b>Saving.</b> Once the host has set {@link #onSaveProperty() onSave}, the file of every message offers
  * <i>Save</i> while nothing moves, the reader's own files too. How it saves is the room's

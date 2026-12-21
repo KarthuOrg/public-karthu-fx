@@ -173,6 +173,33 @@ class ChatViewFileGroupSummaryTest {
     }
 
     @Test
+    @DisplayName("a group's card keeps its width when it unfolds and folds, at least 380 wide while the row beside the"
+            + " avatar has the room, also where a text's bubble would be narrower")
+    void widthKeptWhenUnfolding() {
+        for (double viewWidth : List.of(800.0, 520.0)) {
+            ChatTestHost host = new ChatTestHost();
+            ChatRoom room = host.group("Family", host.anna, host.ben);
+            ChatFileGroup photos = new ChatFileGroup("anna-1", 8);
+            for (int number = 1; number <= 3; number++) {
+                host.share(room, host.anna, "Photo " + number + ".jpg", today(9, number), photos);
+            }
+            host.model.setOpenRoom(room);
+            ChatView view = laidOut(host.viewSendingFiles(), viewWidth, 600);
+            double folded = bubbleWidth(group(view, "3 of 8 files"));
+
+            link(group(view, "3 of 8 files")).fire();
+            relayOut(view);
+            double unfolded = bubbleWidth(group(view, "3 of 8 files"));
+            link(group(view, "3 of 8 files")).fire();
+            relayOut(view);
+
+            assertTrue(folded >= 380, "the folded card " + folded + " wide in a view " + viewWidth + " wide");
+            assertEquals(folded, unfolded, 0.5, "the unfolded card in a view " + viewWidth + " wide");
+            assertEquals(folded, bubbleWidth(group(view, "3 of 8 files")), 0.5, "the folded card again");
+        }
+    }
+
+    @Test
     @DisplayName("the view remembers per group whether it is unfolded while it shows the room, also when the list"
             + " reuses the cell as the reader scrolls away and back, and forgets it with another room")
     void unfoldedWhileTheRoomShows() {
@@ -238,6 +265,11 @@ class ChatViewFileGroupSummaryTest {
     /** The link of a group's card that unfolds or folds its tiles, null while none shows. */
     static Hyperlink link(Region card) {
         return shownNode(card, ".chat-file-group-toggle") instanceof Hyperlink link ? link : null;
+    }
+
+    /** The width of the bubble of a group's card, which holds its header and its tiles. */
+    private static double bubbleWidth(Region card) {
+        return sceneBounds(shownNode(card, ".chat-bubble")).getWidth();
     }
 
     /** The line of a group's current file, null while none shows. */

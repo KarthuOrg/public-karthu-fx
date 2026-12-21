@@ -62,6 +62,8 @@ import java.util.List;
  * shows its summary instead: for the reader's group, while one of its uploads waits or moves, the line of the current
  * file with its transfer's state as the upload's card states it, and the link <i>Show all N files</i>. The link unfolds the tiles in a scroll area of at most three rows of tiles, and <i>Show fewer</i> folds them again;
  * the view remembers which groups are unfolded while it shows the room, so a card shows a group as the reader left it.
+ * The bubble keeps one width, folded or unfolded, a row of five tiles wide while the row has the room, and at least
+ * 380 pixels where a text's share of the row would be narrower.
  *
  * <p>A card is reused for another group as the list scrolls: {@link #show} takes the new one. It follows the members'
  * transfers, the tile limit, the view's handlers and the texts through weak listeners, so the room never holds on to
@@ -77,6 +79,13 @@ final class GroupCard extends BubbleCard {
     private static final double TILE_WIDTH = 84;
     /** How many rows of tiles the scroll area of an unfolded summary shows at most. */
     private static final int MOST_ROWS = 3;
+    /**
+     * The width of a group's bubble while the row has the room, folded or unfolded, with or without tiles: a row of
+     * five tiles and the header's actions.
+     */
+    private static final double BUBBLE_WIDTH = 480;
+    /** The width a group's bubble keeps while the row has the room, also where a text's share would be narrower. */
+    private static final double LEAST_BUBBLE_WIDTH = 380;
     private static final PseudoClass PLACEHOLDER = PseudoClass.getPseudoClass("placeholder");
 
     private final ChatView view;
@@ -156,6 +165,8 @@ final class GroupCard extends BubbleCard {
         scroll.setHbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
         scroll.setVbarPolicy(ScrollPane.ScrollBarPolicy.AS_NEEDED);
         content.getStyleClass().add("chat-file-group-content");
+        // One width, folded or not, so the card does not widen as it unfolds.
+        content.setPrefWidth(BUBBLE_WIDTH);
         placeholder.getStyleClass().add("chat-placeholder");
         placeholder.getGraphic().getStyleClass().add("chat-placeholder-icon");
         placeholder.setWrapText(true);
@@ -312,6 +323,12 @@ final class GroupCard extends BubbleCard {
     /** Whether a group shows its summary: it has more files than the view's tile limit, below 0 counting as 0. */
     private static boolean summary(ChatView view, ConversationRow.Group row) {
         return row.group().count() > Math.max(0, view.getGroupTileLimit());
+    }
+
+    /** A group's bubble keeps its width where a text's share of the row would be narrower. */
+    @Override
+    double leastBubbleWidth() {
+        return LEAST_BUBBLE_WIDTH;
     }
 
     /**
