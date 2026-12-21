@@ -498,10 +498,9 @@ import java.util.function.Function;
  *       {@code chat-file-group-not-sent}, and the actions {@code chat-file-group-actions} with the buttons
  *       {@code chat-file-group-cancel}, {@code chat-file-group-retry}, {@code chat-file-group-save} and the close
  *       button {@code chat-file-group-dismiss}, each an {@code icon-button} that is a {@code chat-file-group-action},
- *       and below
- *       the header the tiles {@code chat-file-group-tiles}, a flow pane; above the tile limit, below the header, the
- *       label of the current file {@code chat-file-group-current}, the tiles once unfolded in the scroll pane
- *       {@code chat-file-group-scroll}, and the hyperlink {@code chat-file-group-toggle} that unfolds and folds
+ *       and below the header the tiles {@code chat-file-group-tiles}, a flow pane; above the tile limit, below the
+ *       header, the label of the current file {@code chat-file-group-current}, the tiles once unfolded in the scroll
+ *       pane {@code chat-file-group-scroll}, and the hyperlink {@code chat-file-group-toggle} that unfolds and folds
  *       them;</li>
  *   <li>{@code chat-file-tile} a file's tile in a group's card, {@code :done}, {@code :failed} or {@code :cancelled} by
  *       its file's state and {@code :search-current} while its file's name holds the search's current hit, holding

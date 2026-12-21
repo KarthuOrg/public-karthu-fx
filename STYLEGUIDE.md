@@ -55,7 +55,7 @@ Nebula Light.
 |---|---|---|---|---|---|
 | `-fx-background-color` | the window, the root of every themed scene | `#1b1d30` | `#E4E5E8` | `-app-bg-window` | background |
 | `-fx-background-color-selected` | no place in the theme, for an application's own use: a veil in the window colour | `rgba(18, 19, 32, 0.78)` | `rgba(228, 229, 232, 0.78)` *proposed* | — | a veil, the window colour at 78 percent as in dark; no text of its own |
-| `-fx-canvas-color` | the area behind cards (so surface cards stand out), the group rows of the shortcuts editor, the settings dialog, the image window's image area | `#1b1d30` | `#DCDDE1` *proposed* | `-app-bg-canvas` | background, the design's canvas and raised grey, darker than the window as dark's canvas is darker than its surface; text on it 11.6:1, `-fx-text-secondary-color` 4.4:1, below 4.5:1 |
+| `-fx-canvas-color` | the area behind cards (so surface cards stand out), the group rows of the shortcuts editor, the settings dialog, the image window's image area, a file's tile in a chat group's card | `#1b1d30` | `#DCDDE1` *proposed* | `-app-bg-canvas` | background, the design's canvas and raised grey, darker than the window as dark's canvas is darker than its surface; text on it 11.6:1, `-fx-text-secondary-color` 4.4:1, below 4.5:1 |
 | `-fx-surface-color` | panels, tool and menu bars, the menus of the menu bar and context menus, tab headers, dialogs, the status bar, cards | `#24273c` | `#E4E5E8` | `-app-bg-surface` | background; in light the same grey as the window, so the chrome reads as one surface, an open menu with the bar it hangs from |
 | `-fx-readonly-bg` | read-only text fields, text areas and form fields | `#1e202f` | `#DCDDE1` *proposed* | — | background, grey as the design's field that cannot be edited (`-app-bg-raised`); text on it 11.6:1, the warning outline 4.4:1, the error outline 3.8:1, the focus outline 3.5:1 |
 | `-fx-field-color` | every editable surface: text fields, password fields, combo and choice boxes, date pickers, spinners, text areas, the form fields, the zoom group, dropdown lists (a combo box's and a choice box's), the date picker's and the suggestion popup, list, tree and table bodies and the rows of tables | `-fx-surface-color` | `#FFFFFF` | `-app-bg-field` | background, white (the design's ivory replaced); text on it 15.8:1, `-fx-control-border` against it 1.7:1, below 3:1 |
@@ -832,30 +832,32 @@ while its person is online and a hollow ring while not. Rules in `base.css` unde
 `-fx-chat-avatar-1-color` to `-fx-chat-avatar-8-color` (the circles) and
 `-fx-chat-avatar-text-color` (the initials), the same in both schemes; a colour the person chose
 fills her circle instead, with the initials in `-fx-chat-avatar-on-light-text-color` or
-`-fx-chat-avatar-on-dark-text-color`. Every other colour is a
-theme token: `-fx-surface-color` (the view, the input, the tab *Files*, the drop frame, the ring
-of the list's presence dots), `-fx-raised-color` (the header, the search bar, others' bubbles,
-the ring of the header's presence dots), `-fx-row-divider-color` (the lines below the header and
-the search bar and above the reader in the list), `-fx-control-border` (a bubble's frame, a
-placeholder's dashed frame, the frame of the switch *Text* / *Code*), `-fx-accent-tint-color`
-(the reader's bubbles, a group's circle), `-fx-accent-color` (the unread badges, a group's
-symbol, the rules of *New messages*, the shown tab's bar, the send button, a file's icon, the drop
-frame, where a dragged row would go, the frame of the card with the keyboard focus, the settings
-and paperclip icons under the pointer), `-fx-accent-hover-color` (the send button under the
-pointer), `-fx-accent-text-color` (a badge's count, the send icon), `-fx-link-color` (*New
-messages*), `-fx-status-normal` (a presence dot while online), `-fx-status-paused` (a transfer
-that waits for the connection), `-fx-status-error` (why a text or a file was not sent, or a file
-not saved), `-fx-danger-border` (an upload that was not sent), `-fx-danger-text-hover-color` (the
-trash under the pointer), `-fx-warning-bg` and `-fx-warning-text` (the connection notice; the
+`-fx-chat-avatar-on-dark-text-color`. Every other colour is a theme token: `-fx-surface-color` (the
+view, the input, the tab *Files*, the drop frame, the ring of the list's presence dots),
+`-fx-raised-color` (the header, the search bar, others' bubbles, the ring of the header's presence
+dots), `-fx-row-divider-color` (the lines below the header and the search bar and above the reader
+in the list), `-fx-control-border` (a bubble's frame, a placeholder's dashed frame, the frame of the
+switch *Text* / *Code*), `-fx-accent-tint-color` (the reader's bubbles, a group's circle),
+`-fx-accent-color` (the unread badges, a group's symbol, the rules of *New messages*, the shown
+tab's bar, the send button, a file's icon, a group's icon, a tile's icon, the drop frame, where a
+dragged row would go, the frame of the card with the keyboard focus, the settings and paperclip
+icons under the pointer), `-fx-accent-hover-color` (the send button under the pointer),
+`-fx-accent-text-color` (a badge's count, the send icon), `-fx-link-color` (*New messages*),
+`-fx-status-normal` (a presence dot while online, the mark of a tile that is done),
+`-fx-status-paused` (a transfer that waits for the connection), `-fx-status-error` (why a text or a
+file was not sent, or a file not saved, a group's files not sent, a tile of a file that failed or
+was cancelled), `-fx-danger-border` (an upload that was not sent), `-fx-danger-text-hover-color`
+(the trash under the pointer), `-fx-warning-bg` and `-fx-warning-text` (the connection notice; the
 mark *Not verified* in `-fx-warning-text`), `-fx-markdown-search-current-color` and
-`-fx-markdown-search-current-text-color` (a file's name that holds the search's current hit),
-`-fx-code-background-color` (a revealed secret's box),
-`-fx-hover-color` (a folder's row a drop would go into, a side of the switch under the pointer),
-`-fx-button-color` (the switch's chosen side), `-fx-selection-text-color` (a selected row of the
-files' table), `-fx-text-color` and `-fx-text-secondary-color`. The labels in the list's cells
-set the fill of their `.text`, since the theme's rule for every text of a list cell would win
-over their text fill. The style classes and pseudo-classes are a public contract, also listed in
-the classes' JavaDoc: renaming one is a breaking change.
+`-fx-markdown-search-current-text-color` (a file's name, on a card or a tile, that holds the
+search's current hit), `-fx-canvas-color` (a file's tile in a group's card),
+`-fx-code-background-color` (a revealed secret's box), `-fx-hover-color` (a folder's row a drop
+would go into, a side of the switch under the pointer), `-fx-button-color` (the switch's chosen
+side), `-fx-selection-text-color` (a selected row of the files' table), `-fx-text-color` and
+`-fx-text-secondary-color`. The labels in the list's cells set the fill of their `.text`, since the
+theme's rule for every text of a list cell would win over their text fill. The style classes and
+pseudo-classes are a public contract, also listed in the classes' JavaDoc: renaming one is a
+breaking change.
 
 The list, beside the navigation tree's own classes:
 
@@ -922,15 +924,15 @@ The messages and the search:
 | Style class | On | Look |
 |---|---|---|
 | `chat-messages` | the list of the messages, a `ListView` (keeps `list-view`) | `-fx-surface-color`, no frame, no padding, also focused; its cells transparent, without padding, also under the pointer and focused |
-| `chat-message-cell` | a row of the list, a `ListCell`, a message's or, among the messages by time, a line's, an arriving file's or an upload's: the older row on the first, the unread line where it applies, the card; never `:selected` | no look of its own; in the focused list the card of the focused row in a 1px `-fx-accent-color` frame, radius 6 |
-| `chat-message-menu` | the cards' context menu, the list's `ContextMenu`: *Copy text*, for a secret *Copy secret*, *Delete* | the theme's context menu |
-| `chat-older` | the row above the list's first row, the oldest loaded message or, without messages, the first arriving file, else the first upload, and in an empty list, an `HBox`, centred: *Loading older messages ...*, *Could not load older messages* with *Try again*, or *This is the start of the conversation* | padding `10 16 6 16`, spacing 10 |
+| `chat-message-cell` | a row of the list, a `ListCell`, a message's or, among the messages by time, a line's, an arriving file's, an upload's or a group's of files dropped together: the older row on the first, the unread line where it applies, the card; never `:selected` | no look of its own; in the focused list the card of the focused row in a 1px `-fx-accent-color` frame, radius 6 |
+| `chat-message-menu` | the context menu of the cards, of a group's card and of its tiles, the list's `ContextMenu`, also from the menu key at a row out of view: for a message *Copy text*, for a secret *Copy secret*, *Delete*; for a group *Show all files*, *Save all...*, *Cancel all*, *Retry the files not sent*, *Delete all*; for a tile its file's actions and *Delete* | the theme's context menu |
+| `chat-older` | the row above the list's first row, whatever it is (the oldest loaded message, a group's card, a line, an arriving file or an upload), and in an empty list, an `HBox`, centred: *Loading older messages ...*, *Could not load older messages* with *Try again*, or *This is the start of the conversation* | padding `10 16 6 16`, spacing 10 |
 | `chat-older-text` | the row's text, a `Label` | 11.5px `-fx-text-secondary-color`; italic while `:loading`, `-fx-status-error` while `:failed`, bold at `:start` |
 | `chat-older-retry` | *Try again*, a `Button`, shown while the row is `:failed` | the theme's button |
 | `chat-line` | a line of the room's history between the messages by its time (who joined, who renamed the room), an `HBox`, centred, without avatar or author, with no context menu | padding `6 16`, spacing 8 |
 | `chat-line-text` | the line's text, the host's, a `Label` that wraps, the line's note in its tooltip | 11.5px `-fx-text-secondary-color`, centred |
 | `chat-line-time` | the line's time, as a card's time, a `Label`, the line's note in its tooltip | 11px `-fx-text-secondary-color` |
-| `chat-unread-line` | the line *New messages* above the first unread message, an `HBox` | padding `8 16 2 16`, spacing 10 |
+| `chat-unread-line` | the line *New messages* above the first unread message, or the card of the group of files that holds it, a group counted as one message, an `HBox` | padding `8 16 2 16`, spacing 10 |
 | `chat-unread-text` | *New messages*, a `Label` between the rules | 11px bold `-fx-link-color` |
 | `chat-unread-rule` | a rule on either side, a `Region` that grows | 1px high, `-fx-accent-color` |
 | `chat-search` | the search's bar above the list, an `HBox`, shown while the search is open | padding `6 16`, spacing 8, `-fx-raised-color`, a 1px `-fx-row-divider-color` line below |
@@ -966,7 +968,8 @@ The cards:
 | `chat-secret-copy` | the copy button, a `Button` that also carries `icon-button`, with the Bootstrap `CLIPBOARD` icon and *Copy secret* as tooltip and accessible text; while the clipboard holds the value the `CHECK2` icon and *Cleared in 25 s* as its text | the theme's icon button, 12px, 5px between icon and text; icon 14px and text in `-fx-text-secondary-color`, `-fx-text-color` on hover |
 | `chat-secret-copy-place` | the copy button's place, a `StackPane` holding it at its start, as wide as the button with its widest countdown (set in code), so that the countdown widens nothing | none of its own |
 
-Files: a file's card, the arriving files and the uploads in the list, and the frame of a drop:
+Files: a file's card, the arriving files and the uploads in the list, a group's card of files dropped together with
+its tiles, and the frame of a drop:
 
 | Style class | On | Look |
 |---|---|---|
@@ -988,6 +991,31 @@ Files: a file's card, the arriving files and the uploads in the list, and the fr
 | `chat-arriving-text` | *Sends a file of 3 MB*, a `Label` | bold `-fx-text-color` |
 | `chat-arriving-bar` | the bar of the bytes arrived, a `ProgressBar` | the theme's progress bar |
 | `chat-arriving-info` | *1.2 MB of 3 MB arrived*, a `Label` | 11.5px `-fx-text-secondary-color` |
+| `chat-file-group` | a group's card of files dropped together, in its row of the list where the group's earliest file stands, a `chat-card` on its sender's side, `:own` while the sender is the reader; a group of deleted members shows the placeholder in a `:placeholder` bubble. The bubble keeps one width, folded or unfolded: 480 while the row has the room, at least 380 where a text's share of the row would be narrower, never wider than the room beside the avatar (set in code) | the card's, its bubble a message's |
+| `chat-file-group-content` | the bubble's content, a `VBox`: the header, the line of the current file, the tiles or the scroll area, the link | padding `10 12`, spacing 10 |
+| `chat-file-group-header` | the header, an `HBox`: the icon, the lines, the actions | spacing 12 |
+| `chat-file-group-icon` | its icon, Bootstrap `FILES` | 28px `-fx-accent-color` |
+| `chat-file-group-lines` | the title line, the bar and the line of the files not sent, a `VBox` that takes the room between icon and actions | spacing 4 |
+| `chat-file-group-title-line` | the title and the counter at its end, an `HBox` | spacing 8 |
+| `chat-file-group-title` | the title, a `Label`: for the reader's group *Sending 22 files*, *22 files sent* or *3 of 8 files sent*, for another's *8 files* or *3 of 8 files* | bold `-fx-text-color` |
+| `chat-file-group-counter` | *5/22*, a `Label`, shown while an upload of the reader's group waits or moves | 14px bold `-fx-text-color` |
+| `chat-file-group-progress` | the overall bar, a `ProgressBar`, shown while a file of the group waits or moves | the theme's progress bar |
+| `chat-file-group-not-sent` | *2 not sent*, a `Label`, shown once nothing waits or moves and an upload of the group was not sent | 11.5px `-fx-status-error` |
+| `chat-file-group-actions` | the header's actions at its end, an `HBox` | spacing 2 |
+| `chat-file-group-cancel`, `chat-file-group-retry`, `chat-file-group-save` | *Cancel all* `X_CIRCLE`, *Retry the files not sent* `ARROW_CLOCKWISE` (disabled while the connection is not there) and *Save all...* `DOWNLOAD`, each a `chat-file-group-action`, shown while it applies and the view has its handler | no look of their own |
+| `chat-file-group-dismiss` | the close button, a `chat-file-group-action` with Bootstrap `X`, shown while every file of the group is an upload that was not sent, a deleted file counting as sent | icon 16px |
+| `chat-file-group-action` | an action of the header, a `Button` beside `icon-button`, graphic only, its text as tooltip and accessible text, not focus traversable | the theme's icon button, padding 3; icon 14px `-fx-text-secondary-color`, `-fx-text-color` under the pointer |
+| `chat-file-group-tiles` | the tiles, a `FlowPane`, 6 apart across and down, five a row while the bubble has the room (set in code) | no look of its own |
+| `chat-file-group-current` | above the tile limit, while an upload of the reader's group waits or moves, the line of the current file under the header, a `Label`: *Now: Plan.pdf (4.2 MB of 18 MB, 2.5 MB/s, 6 s left)* | 11.5px `-fx-text-secondary-color` |
+| `chat-file-group-scroll` | the tiles of an unfolded summary, a `ScrollPane` as high as its tiles, at most three rows (set in code) | transparent, no frame, no padding |
+| `chat-file-group-toggle` | *Show all 22 files*, then *Show fewer*, a `Hyperlink`, not focus traversable, shown above the tile limit | the theme's hyperlink, padding 0 |
+| `chat-file-tile` | a file's tile in a group's card, a `VBox`, centred: the icon box, the name, the bar, the actions on its corner, the whole name in its tooltip; `:done`, `:failed` or `:cancelled` by its file's state, `:search-current` while its file's name holds the search's current hit | 84 wide, padding `6 2`, spacing 3, `-fx-canvas-color`, radius 6 |
+| `chat-file-tile-icon-box` | the icon with the mark on its bottom right corner, a `StackPane` | 34 × 32 |
+| `chat-file-tile-icon` | the icon of the file's type, one of Bootstrap's `FILE_EARMARK` icons | 26px `-fx-accent-color`; `-fx-status-error` while the tile is `:failed` or `:cancelled` |
+| `chat-file-tile-mark` | the mark, shown while the tile is `:done` (`CHECK_CIRCLE_FILL`), `:failed` (`EXCLAMATION_CIRCLE_FILL`) or `:cancelled` (`SLASH_CIRCLE_FILL`) | 12px `-fx-status-normal`; `-fx-status-error` while `:failed` or `:cancelled` |
+| `chat-file-tile-name` | the file's name, a `Label`, at most 12 characters, else shortened in the middle (*Proj…-v3.pdf*) | 11px `-fx-text-color`, centred; `-fx-status-error` while the tile is `:failed` or `:cancelled` |
+| `chat-file-tile-progress` | the bar of a transfer that moves or waits, a `ProgressBar` | 64 wide, a 5px track |
+| `chat-file-tile-actions` | the tile's action on its top right corner, an `HBox` with the buttons of a file's card, `chat-file-cancel`, `chat-file-retry`, `chat-file-open`, `chat-file-show`, `chat-file-save` and `chat-file-dismiss`, not focus traversable, of which the first that applies shows while the pointer is on the tile; *Try again* also for a cancelled upload | the buttons padding 2 |
 | `chat-drop-frame` | the frame over the conversation while files are dragged onto it, a `StackPane` | `-fx-surface-color` at opacity 0.95, a dashed 2px `-fx-accent-color` frame (segments 10, 6), radius 10, 10 in from the edges |
 | `chat-drop-content` | its content, a `VBox`, centred | spacing 6, padding 24 |
 | `chat-drop-icon` | the icon, Bootstrap `UPLOAD` | 40px `-fx-accent-color` |
@@ -1074,11 +1102,14 @@ The room's settings, the connection's notice and the input:
 |---|---|---|
 | `:online` | `chat-presence`, while its person is online | filled in `-fx-status-normal`; on an avatar inside the ring of what it lies on, before a member's name without ring |
 | `:selected` | `chat-tab`, while it is shown; never on `chat-message-cell` | bold `-fx-text-color` on a 3px `-fx-accent-color` bar |
-| `:own` | `chat-card`, the reader's own, its avatar on the right (set in code); always on `chat-upload`, on `chat-arriving` while its sender is the reader | the bubble `-fx-accent-tint-color` without frame, radius 8 |
-| `:placeholder` | `chat-bubble`, while it shows the placeholder of a deleted or unreadable message | transparent, a dashed 1px `-fx-control-border` frame (segments 5, 4), radius 8, padding `6 12` |
+| `:own` | `chat-card`, the reader's own, its avatar on the right (set in code); always on `chat-upload`, on `chat-arriving` and `chat-file-group` while its sender is the reader | the bubble `-fx-accent-tint-color` without frame, radius 8 |
+| `:placeholder` | `chat-bubble`, while it shows the placeholder of a deleted or unreadable message, also a group's once every member is deleted | transparent, a dashed 1px `-fx-control-border` frame (segments 5, 4), radius 8, padding `6 12` |
 | `:loading`, `:failed`, `:start` | `chat-older`, by what it says | its text: `:loading` in italics, `:failed` in `-fx-status-error`, `:start` bold |
 | `:no-match` | `chat-search-count`, while the search has no hits | the search input's: `-fx-status-paused` |
 | `:search-current` | `chat-file-name`, while it holds the search's current hit | `-fx-markdown-search-current-text-color` on `-fx-markdown-search-current-color`, radius 3, padding `0 2` |
+| `:search-current` | `chat-file-tile`, while its file's name holds the search's current hit | its name `-fx-markdown-search-current-text-color` on `-fx-markdown-search-current-color`, radius 3, also on a tile in red |
+| `:done` | `chat-file-tile`, while its file's transfer is done, or nothing of it waits, moves, failed or was cancelled and it is the reader's sent file or a saved one | its mark `CHECK_CIRCLE_FILL` in `-fx-status-normal` |
+| `:failed`, `:cancelled` | `chat-file-tile`, while its file's transfer failed, or the upload was cancelled | its icon, mark and name in `-fx-status-error` |
 | `:waiting` | `chat-file`, while its file waits for the connection | the bar and the line in `-fx-status-paused` |
 | `:not-sent` | `chat-file`, an upload that was not sent | the line in `-fx-status-error` |
 | `:not-sent` | `chat-upload`, while its file was not sent | the bubble without fill in a dashed 1px `-fx-danger-border` frame (segments 5, 4), radius 8 |
