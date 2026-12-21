@@ -263,17 +263,31 @@ import java.util.function.Function;
  * files that come later join it without moving it, and a group whose first upload turns into a message sent later
  * stays where it was dropped; after the view showed another room it stands at its earliest member. A change inside a
  * group, a file that joins it or a bar that moves, never scrolls the list. The card's header holds the files icon, the
- * title, the counter and the overall bar. For a group the reader sends from this device, one the view saw as uploads,
- * the title says <i>Sending 22 files</i> while one of its uploads waits or moves, with the counter of the files sent,
- * <i>3/22</i>; then <i>22 files sent</i>, or <i>20 of 22 files sent</i> when fewer were sent. For a group another
- * member sent, or another device of the reader's, and one the view saw only as messages, it says <i>3 of 22 files</i>
- * while fewer of its files are there, else <i>22 files</i>. The overall bar shows while files of the group move,
- * uploads or saves: the files done among those that move, wait or are done, the current file counting with the part
- * it has done. Below the header stands a tile per file, in a flow of tiles of one width that wraps in the bubble: the
- * icon of the file's type, as a file's card chooses it, its name shortened in the middle to 12 characters with its
- * extension kept, <i>Proj…-v3.pdf</i>, the full name in its tooltip, a small bar while the file moves, and a mark on
- * the icon's corner once the file is done (sent from this device, or saved), failed, or cancelled. A group's card
- * takes the keyboard focus in the list like a message's card.
+ * title, the counter and the overall bar. The title goes by the group's author, so that a group reads the same before
+ * and after the view showed another room. For a group the reader sent, from this device or another, it says
+ * <i>Sending 22 files</i> while one of its uploads waits or moves, with the counter of the files sent, its messages
+ * and its uploads that are done, <i>3/22</i>; then <i>22 files sent</i>, or <i>20 of 22 files sent</i> when fewer
+ * were sent, and under it, while uploads of the group that failed or were cancelled are still in the room and nothing
+ * waits or moves, <i>2 not sent</i>. For a group of another member it says <i>3 of 22 files</i> while fewer of its
+ * files are there, else <i>22 files</i>. The overall bar shows while files of the group move, uploads or saves: the
+ * files done among those that move, wait or are done, the current file counting with the part it has done. Below the
+ * header stands a tile per file, in a flow of tiles of one width that wraps in the bubble: the icon of the file's type,
+ * as a file's card chooses it, its name shortened in the middle to 12 characters with its extension kept,
+ * <i>Proj…-v3.pdf</i>, the full name in its tooltip, a small bar while the file moves, and a mark on the icon's corner
+ * once the file is done (sent by the reader, or saved), failed, or cancelled. A group's card takes the keyboard focus
+ * in the list like a message's card.
+ *
+ * <p>The reader acts on a whole group in its header, and on one file on its tile, through the handlers of single
+ * files, called once per file. At the header's end stand, while the view has their handlers, <i>Cancel all</i> while a
+ * file of the group waits or moves, which hands each such file to {@code onCancel}; <i>Retry the files not sent</i>
+ * while an upload of the group failed or was cancelled, which hands each such upload to {@code onRetry} and is off
+ * while the connection is not there; and the close button while every file of the group is an upload that was not
+ * sent, which hands each upload to {@code onDismiss}. A tile offers what a file's card offers for its file:
+ * <i>Cancel</i>, <i>Try again</i>, <i>Open</i>, <i>Show in folder</i>, <i>Save</i> and the close button, each while it
+ * applies and the view has its handler; the first of them as a button on the tile's corner while the pointer is on the
+ * tile, all of them in the list's context menu at the tile. A file not sent stays in the group in red until the host
+ * takes it out of the room's uploads. The buttons of the card and its tiles stay out of the tab order: the tab
+ * <i>Files</i> holds every file for the keyboard.
  *
  * <p>A group of more files than the view's {@linkplain #groupTileLimitProperty() tile limit}, 6 by default, stays a
  * compact entry: its card shows its summary, the header, for the reader's group while one of its uploads waits or moves
@@ -403,7 +417,7 @@ import java.util.function.Function;
  *   <li>{@code chat-presence} a presence dot, {@code :online} while its person is online;</li>
  *   <li>{@code chat-messages} the list, {@code chat-message-cell} a row of it, a message's, a line's, an arriving
  *       file's, an upload's or a group's of files, never {@code :selected};
- *       {@code chat-message-menu} the cards' context menu, which is the list's;</li>
+ *       {@code chat-message-menu} the context menu of the cards and of a group's tiles, which is the list's;</li>
  *   <li>{@code chat-older} the row above the list's first row and in an empty list, {@code :loading},
  *       {@code :failed} or {@code :start} by what it says, holding the label {@code chat-older-text} and, while it is
  *       {@code :failed}, the button {@code chat-older-retry};</li>
@@ -454,16 +468,23 @@ import java.util.function.Function;
  *   <li>{@code chat-file-group} a group's card of files dropped together in its row of the list where the group's
  *       earliest file stands, a {@code chat-card}, {@code :own} while its sender is the reader, holding in its bubble
  *       {@code chat-file-group-content} with the header {@code chat-file-group-header}, of the icon
- *       {@code chat-file-group-icon} and {@code chat-file-group-lines} with the line {@code chat-file-group-title-line}
- *       of the label {@code chat-file-group-title} and the label {@code chat-file-group-counter} and under it the
- *       progress bar {@code chat-file-group-progress}, and below the header the tiles {@code chat-file-group-tiles}, a
- *       flow pane; above the tile limit, below the header, the label of the current file
- *       {@code chat-file-group-current}, the tiles once unfolded in the scroll pane {@code chat-file-group-scroll},
- *       and the hyperlink {@code chat-file-group-toggle} that unfolds and folds them;</li>
+ *       {@code chat-file-group-icon}, {@code chat-file-group-lines} with the line {@code chat-file-group-title-line}
+ *       of the label {@code chat-file-group-title} and the label {@code chat-file-group-counter}, under it the
+ *       progress bar {@code chat-file-group-progress} and the label of the files not sent
+ *       {@code chat-file-group-not-sent}, and the actions {@code chat-file-group-actions} with the buttons
+ *       {@code chat-file-group-cancel}, {@code chat-file-group-retry} and the close button
+ *       {@code chat-file-group-dismiss}, each an {@code icon-button} that is a {@code chat-file-group-action}, and below
+ *       the header the tiles {@code chat-file-group-tiles}, a flow pane; above the tile limit, below the header, the
+ *       label of the current file {@code chat-file-group-current}, the tiles once unfolded in the scroll pane
+ *       {@code chat-file-group-scroll}, and the hyperlink {@code chat-file-group-toggle} that unfolds and folds
+ *       them;</li>
  *   <li>{@code chat-file-tile} a file's tile in a group's card, {@code :done}, {@code :failed} or {@code :cancelled} by
  *       its file's state, holding {@code chat-file-tile-icon-box} with the icon {@code chat-file-tile-icon} and the
- *       mark {@code chat-file-tile-mark} on its corner, the label {@code chat-file-tile-name} and the progress bar
- *       {@code chat-file-tile-progress};</li>
+ *       mark {@code chat-file-tile-mark} on its corner, the label {@code chat-file-tile-name}, the progress bar
+ *       {@code chat-file-tile-progress}, and on its top right corner {@code chat-file-tile-actions} with the buttons of
+ *       a file's card, {@code chat-file-cancel}, {@code chat-file-retry}, {@code chat-file-open},
+ *       {@code chat-file-show}, {@code chat-file-save} and {@code chat-file-dismiss}, of which the first that applies
+ *       shows while the pointer is on the tile;</li>
  *   <li>{@code chat-drop-frame} the frame over the conversation while files are dragged onto it, holding
  *       {@code chat-drop-content} with the icon {@code chat-drop-icon} and the labels {@code chat-drop-title},
  *       {@code chat-drop-names} and {@code chat-drop-folders};</li>
@@ -992,10 +1013,11 @@ public class ChatView extends StackPane {
     }
 
     /**
-     * The handler of <i>Cancel</i> on a file whose transfer waits or moves, given the host's file. The host stops the
-     * transfer and sets the file's {@linkplain ChatFile#transferProperty() transfer} to
-     * {@link ChatTransfer.Cancelled}. <i>Cancel</i> works also while the connection is not there. Null, the default,
-     * shows no <i>Cancel</i>.
+     * The handler of <i>Cancel</i> on a file whose transfer waits or moves, given the host's file; <i>Cancel all</i> on
+     * a group of files hands it each such file of the group, one after the other. The host stops the transfer and sets
+     * the file's {@linkplain ChatFile#transferProperty() transfer} to {@link ChatTransfer.Cancelled}. <i>Cancel</i>
+     * works also while the connection is not there. Null, the default, shows no <i>Cancel</i> and no <i>Cancel
+     * all</i>.
      *
      * @return the property of the cancel handler
      * @since 1.1.0-RC3
@@ -1026,8 +1048,9 @@ public class ChatView extends StackPane {
 
     /**
      * The handler of <i>Try again</i> on a file whose transfer {@linkplain ChatTransfer.Failed failed}, given the host's
-     * file. The host starts the transfer anew and sets the file's state. <i>Try again</i> is disabled while the
-     * connection is not there. Null, the default, shows no <i>Try again</i>.
+     * file; <i>Retry the files not sent</i> on a group of files hands it each upload of the group that failed or was
+     * {@linkplain ChatTransfer.Cancelled cancelled}, one after the other. The host starts the transfer anew and sets
+     * the file's state. Both are disabled while the connection is not there. Null, the default, shows neither.
      *
      * @return the property of the retry handler
      * @since 1.1.0-RC3
@@ -1058,9 +1081,10 @@ public class ChatView extends StackPane {
 
     /**
      * The handler of the close button on the card of a file the reader sent that was not sent, its transfer
-     * {@linkplain ChatTransfer.Cancelled cancelled} or {@linkplain ChatTransfer.Failed failed}, given the host's file.
-     * The host takes the file out of the room's {@linkplain ChatRoom#getUploads() uploads}, which takes its card away.
-     * Null, the default, shows no close button.
+     * {@linkplain ChatTransfer.Cancelled cancelled} or {@linkplain ChatTransfer.Failed failed}, given the host's file;
+     * the close button of a group of files of which nothing was sent hands it each upload of the group, one after the
+     * other. The host takes the file out of the room's {@linkplain ChatRoom#getUploads() uploads}, which takes its card
+     * or its tile away. Null, the default, shows no close button.
      *
      * @return the property of the dismiss handler
      * @since 1.1.0-RC3

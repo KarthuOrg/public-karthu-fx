@@ -2,14 +2,22 @@ package org.karthu.fx.chat;
 
 import javafx.css.PseudoClass;
 import javafx.geometry.Pos;
+import javafx.scene.control.Button;
 import javafx.scene.control.Label;
+import javafx.scene.control.MenuItem;
 import javafx.scene.control.OverrunStyle;
 import javafx.scene.control.ProgressBar;
 import javafx.scene.control.Tooltip;
+import javafx.scene.input.MouseEvent;
+import javafx.scene.layout.HBox;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import org.kordamp.ikonli.bootstrapicons.BootstrapIcons;
 import org.kordamp.ikonli.javafx.FontIcon;
+
+import java.util.EnumMap;
+import java.util.List;
+import java.util.Map;
 
 /**
  * The tile of one file in a group's card ({@link GroupCard}), all tiles of one width: the icon of the file's type, as
@@ -17,10 +25,17 @@ import org.kordamp.ikonli.javafx.FontIcon;
  * or cancelled; under it the file's name shortened in the middle with its extension kept, the full name in the tile's
  * tooltip; and under the name a small bar while the file moves or waits for the connection.
  *
- * <p>A file is {@code :done} once its transfer is {@linkplain ChatTransfer.Done done}, once a file the reader sent from
- * this device is a message, and once this device saved it, while nothing moves; {@code :failed} after a failed
- * transfer; and {@code :cancelled} after the reader cancelled its upload. A tile is reused for another file as the
- * card shows another group: {@link #show(ChatFile, boolean, boolean)} takes the new one.
+ * <p>A file is {@code :done} once its transfer is {@linkplain ChatTransfer.Done done}, once a file of the reader's group
+ * is a message, and once this device saved it, while nothing moves; {@code :failed} after a failed transfer; and
+ * {@code :cancelled} after the reader cancelled its upload.
+ *
+ * <p>The tile offers what a file's card offers for its file ({@link FileOffer}): the first of the actions as an icon
+ * button on its top right corner while the pointer is on the tile ({@code chat-file-tile-actions}), all of them in the
+ * list's context menu at the tile ({@link #entries()}). Its buttons stay out of the tab order: the tab <i>Files</i>
+ * holds every file for the keyboard.
+ *
+ * <p>A tile is reused for another file as the card shows another group: {@link #show(ChatFile, boolean, boolean)}
+ * takes the new one.
  */
 final class FileTile extends VBox {
 
@@ -40,8 +55,17 @@ final class FileTile extends VBox {
     private final Label name = new Label();
     private final ProgressBar bar = new ProgressBar(0);
     private final Tooltip tooltip = new Tooltip();
+    private final ChatView view;
+    /** The buttons of the actions on the tile's corner, one per action a file may offer. */
+    private final HBox actions = new HBox();
+    private final Map<FileOffer, Button> buttons = new EnumMap<>(FileOffer.class);
+    private ChatFile file;
+    private boolean upload;
+    /** Whether the pointer is on the tile, which shows the first action as a button. */
+    private boolean pointerOn;
 
-    FileTile() {
+    FileTile(ChatView view) {
+        this.view = view;
         getStyleClass().add("chat-file-tile");
         setAlignment(Pos.TOP_CENTER);
         icon.getStyleClass().add("chat-file-tile-icon");
@@ -58,8 +82,25 @@ final class FileTile extends VBox {
         name.setTooltip(tooltip);
         bar.getStyleClass().add("chat-file-tile-progress");
         bar.setVisible(false);
-        getChildren().addAll(iconBox, name, bar);
+        for (FileOffer offer : FileOffer.values()) {
+            Button button = offer.button(view, () -> file);
+            button.setFocusTraversable(false);
+            buttons.put(offer, button);
+            actions.getChildren().add(button);
+        }
+        actions.getStyleClass().add("chat-file-tile-actions");
+        // On the tile's corner, over its icon's row: laid out by the tile, not in its column.
+        actions.setManaged(false);
+        getChildren().addAll(iconBox, name, bar, actions);
         Tooltip.install(this, tooltip);
+        addEventHandler(MouseEvent.MOUSE_ENTERED, event -> {
+            pointerOn = true;
+            showActions();
+        });
+        addEventHandler(MouseEvent.MOUSE_EXITED, event -> {
+            pointerOn = false;
+            showActions();
+        });
     }
 
     /**
@@ -67,9 +108,11 @@ final class FileTile extends VBox {
      *
      * @param file   the file
      * @param upload whether the file is an upload, whose cancelled transfer leaves it not sent
-     * @param sent   whether the file is a message of a group the reader sent from this device
+     * @param sent   whether the file is a message of a group of the reader's
      */
     void show(ChatFile file, boolean upload, boolean sent) {
+        this.file = file;
+        this.upload = upload;
         icon.setIconCode(FileCard.icon(file));
         name.setText(shortName(file.getName()));
         tooltip.setText(file.getName());
@@ -88,6 +131,34 @@ final class FileTile extends VBox {
         mark.setVisible(done || failed || cancelled);
         mark.setIconCode(done ? BootstrapIcons.CHECK_CIRCLE_FILL
                 : failed ? BootstrapIcons.EXCLAMATION_CIRCLE_FILL : BootstrapIcons.SLASH_CIRCLE_FILL);
+        showActions();
+    }
+
+    /** Shows the button of the first action the tile offers while the pointer is on it, else none. */
+    private void showActions() {
+        List<FileOffer> offered = file == null ? List.of() : FileOffer.offered(view, file, upload);
+        FileOffer first = pointerOn && !offered.isEmpty() ? offered.getFirst() : null;
+        buttons.forEach((offer, button) -> button.setVisible(offer == first));
+    }
+
+    /**
+     * The entries of the list's context menu at the tile: one per action the tile offers for its file now, in the
+     * order of a file's card, with the texts of the moment; none for none.
+     */
+    List<MenuItem> entries() {
+        if (file == null) {
+            return List.of();
+        }
+        return FileOffer.offered(view, file, upload).stream().map(offer -> offer.entry(view, file)).toList();
+    }
+
+    /** Lays out the column, and the action's button on the tile's top right corner. */
+    @Override
+    protected void layoutChildren() {
+        super.layoutChildren();
+        double width = snapSizeX(actions.prefWidth(-1));
+        double height = snapSizeY(actions.prefHeight(-1));
+        actions.resizeRelocate(getWidth() - snappedRightInset() - width, snappedTopInset(), width, height);
     }
 
     /**

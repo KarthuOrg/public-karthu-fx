@@ -5358,6 +5358,41 @@ Text {
     -fx-background-color: transparent;
 }
 
+/* A group's actions: the header's at its top right as quiet icon buttons
+ * (chat-file-group-action) like a file's actions, the close button a size
+ * larger as on a file's card; the line of the files not sent small in the
+ * error colour; and a tile's action on the tile's top right corner while
+ * the pointer is on the tile, the same icon buttons as a file's card. */
+.chat-view .chat-file-group-actions {
+    -fx-spacing: 2;
+}
+
+.chat-view .chat-file-group-action {
+    -fx-padding: 3;
+}
+
+.chat-view .chat-file-group-action .ikonli-font-icon {
+    -fx-icon-size: 14;
+    -fx-icon-color: -fx-text-secondary-color;
+}
+
+.chat-view .chat-file-group-action:hover .ikonli-font-icon {
+    -fx-icon-color: -fx-text-color;
+}
+
+.chat-view .chat-file-group-dismiss .ikonli-font-icon {
+    -fx-icon-size: 16;
+}
+
+.chat-view .chat-file-group-not-sent .text {
+    -fx-font-size: 11.5px;
+    -fx-fill: -fx-status-error;
+}
+
+.chat-view .chat-file-tile-actions .button {
+    -fx-padding: 2;
+}
+
 .chat-view .chat-attach .chat-attach-icon {
     -fx-icon-size: 16;
     -fx-icon-color: -fx-text-secondary-color;

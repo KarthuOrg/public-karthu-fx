@@ -38,7 +38,8 @@ someone who uses the library. The sections follow [Keep a Changelog](https://kee
   `ChatArrivingFile`).
 - `ChatView`: the files of one drop as one entry, on the sender's side and on the members', where
   its first file stands: a header that says *Sending 22 files* with the files sent, *22 files
-  sent*, or for the members *3 of 22 files*, with a bar over all files, and a tile per file with
+  sent* on every device of the sender, or for the members *3 of 22 files*, with a bar over all
+  files, and a tile per file with
   its type's icon, its name shortened in the middle, a small bar and a mark for done, failed or
   cancelled. The application gives the files of one drop a shared `ChatFileGroup`, an id and the
   number of files, and carries it with each file's message (`ChatFile.getGroup`); files without a
@@ -46,6 +47,11 @@ someone who uses the library. The sections follow [Keep a Changelog](https://kee
 - `ChatView`: a drop of more files than the view's tile limit (`groupTileLimit`, 6 by default)
   stays a compact entry: the header, for the sender the line of the file that goes now, and
   *Show all 22 files*, which unfolds the tiles in an area of at most three rows that scrolls.
+- `ChatView`: the reader cancels or retries one file of a drop on its tile, and all of them in
+  the card's header (*Cancel all*, *Retry the files not sent*), through `onCancel` and `onRetry`
+  once per file; a file not sent stays in the drop in red with *Try again* and its close button,
+  and a drop of which nothing was sent closes as a whole. A tile offers what a file's card offers,
+  the first action as a button under the pointer and all of them in its context menu.
 - `ChatView`: the line *New messages* above a room's unread messages, counted as the host counts
   them, the reader's own and deleted messages left out and the files of one drop as one message, so
   that the line stands above the drop's entry when it is the oldest of them; it stays above a

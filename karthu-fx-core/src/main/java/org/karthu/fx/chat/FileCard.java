@@ -15,9 +15,10 @@ import org.kordamp.ikonli.bootstrapicons.BootstrapIcons;
 import org.kordamp.ikonli.javafx.FontIcon;
 
 import java.nio.file.Path;
+import java.util.EnumMap;
+import java.util.List;
 import java.util.Locale;
-import java.util.function.Consumer;
-import java.util.function.Function;
+import java.util.Map;
 
 /**
  * The card of a file inside a bubble: the icon of the file's type, beside it the file's name, under the name the bar
@@ -38,7 +39,7 @@ import java.util.function.Function;
  * {@link ChatView#getOnDismiss()}, <i>Open</i> to {@link ChatView#getOnOpenFile()}, <i>Show in folder</i> to
  * {@link ChatView#getOnShowInFolder()}, and <i>Save</i> asks the view's {@link FileSaving} for the path, which hands it
  * to {@link ChatView#getOnSave()}. The chat view's cards and its <i>Files</i> tab show a file through such a card, so
- * both have the same lines and actions.
+ * both have the same lines and actions, and a file's tile in a group's card offers the same ({@link FileOffer}).
  *
  * <p>A card is reused for another file as the list scrolls: {@link #show(ChatFile)} takes the new one and lets go of
  * the old one. It follows the file's transfer, the texts and the handlers through weak listeners, so the model never
@@ -63,12 +64,8 @@ final class FileCard extends HBox {
     private final ProgressBar bar = new ProgressBar();
     private final Label info = new Label();
     private final Tooltip reason = ChatFx.wrappingTooltip();
-    private final Button cancel = new Button();
-    private final Button retry = new Button();
-    private final Button dismiss = new Button();
-    private final Button open = new Button();
-    private final Button showInFolder = new Button();
-    private final Button save = new Button();
+    /** The actions' buttons, one per action the card may offer. */
+    private final Map<FileOffer, Button> buttons = new EnumMap<>(FileOffer.class);
     private final Watch watch = new Watch(this::showState);
     private ChatFile file;
 
@@ -125,40 +122,19 @@ final class FileCard extends HBox {
     /**
      * The actions at the card's end: <i>Cancel</i>, <i>Try again</i>, <i>Open</i>, <i>Show in folder</i> and
      * <i>Save</i>, and the close button, which stays out of the tab order. Each is an icon button whose tooltip and
-     * accessible text are bound to the same text.
+     * accessible text are bound to the same text ({@link FileOffer}).
      */
     private HBox actions() {
-        action(cancel, ChatFileAction.CANCEL, ChatView::getOnCancel);
-        action(retry, ChatFileAction.RETRY, ChatView::getOnRetry);
-        retry.disableProperty().bind(view.getModel().connectedProperty().not());
-        ChatFx.iconButton(dismiss, "chat-file-dismiss", BootstrapIcons.X, texts.dismissUploadTextProperty());
-        dismiss.setOnAction(event -> hand(view.getOnDismiss()));
-        dismiss.managedProperty().bind(dismiss.visibleProperty());
-        action(open, ChatFileAction.OPEN, ChatView::getOnOpenFile);
-        action(showInFolder, ChatFileAction.SHOW_IN_FOLDER, ChatView::getOnShowInFolder);
-        action(save, ChatFileAction.SAVE, chatView -> chatView.fileSaving()::save);
-        HBox actions = new HBox(cancel, retry, open, showInFolder, save, dismiss);
+        HBox actions = new HBox();
+        for (FileOffer offer : FileOffer.values()) {
+            Button button = offer.button(view, () -> file);
+            buttons.put(offer, button);
+            actions.getChildren().add(button);
+        }
         actions.getStyleClass().add("chat-file-actions");
         actions.setAlignment(Pos.CENTER_RIGHT);
         actions.setMinWidth(Region.USE_PREF_SIZE);
         return actions;
-    }
-
-    /**
-     * Makes a button the action's icon button, which hands the file to the view's handler of the moment.
-     */
-    private void action(Button button, ChatFileAction action, Function<ChatView, Consumer<ChatFile>> handler) {
-        action.makeIconButton(button, texts);
-        button.setMinWidth(Region.USE_PREF_SIZE);
-        button.managedProperty().bind(button.visibleProperty());
-        button.setOnAction(event -> hand(handler.apply(view)));
-    }
-
-    /** Hands the file to a handler, if there is one. */
-    private void hand(Consumer<ChatFile> handler) {
-        if (handler != null && file != null) {
-            handler.accept(file);
-        }
     }
 
     /** Shows another file, or none. */
@@ -189,44 +165,26 @@ final class FileCard extends HBox {
         String line = details(file, texts);
         String why = null;
         double progress = -1;
-        boolean canCancel = false;
-        boolean canRetry = false;
-        boolean canDismiss = false;
-        boolean canOpen = false;
         switch (transfer) {
-            case ChatTransfer.Waiting waiting -> {
-                line = TransferStates.line(waiting, texts);
-                canCancel = true;
-            }
+            case ChatTransfer.Waiting waiting -> line = TransferStates.line(waiting, texts);
             case ChatTransfer.Moving moving -> {
                 progress = TransferStates.moved(moving);
                 line = TransferStates.line(moving, texts);
-                canCancel = true;
             }
             case ChatTransfer.WaitingForConnection waiting -> {
                 progress = TransferStates.moved(waiting);
                 line = TransferStates.line(waiting, texts);
                 why = waiting.reason();
-                canCancel = true;
             }
-            case ChatTransfer.Cancelled cancelled when upload -> {
-                line = texts.getUploadCancelledText();
-                canDismiss = true;
-            }
-            case ChatTransfer.Failed failed when upload -> {
-                line = ChatFormat.fill(texts.getUploadFailedText(), failed.reason()).strip();
-                canRetry = true;
-                canDismiss = true;
-            }
-            case ChatTransfer.Failed failed -> {
-                line = ChatFormat.fill(texts.getSaveFailedText(), failed.reason()).strip();
-                canRetry = true;
-            }
+            case ChatTransfer.Cancelled cancelled when upload -> line = texts.getUploadCancelledText();
+            case ChatTransfer.Failed failed when upload ->
+                    line = ChatFormat.fill(texts.getUploadFailedText(), failed.reason()).strip();
+            case ChatTransfer.Failed failed ->
+                    line = ChatFormat.fill(texts.getSaveFailedText(), failed.reason()).strip();
             case null, default -> {
                 // Nothing moves, or a transfer ended that leaves the file as it was: its size and type, or where this
-                // device saved it. A save that is done opens, also before the host has set where it lies.
+                // device saved it.
                 Path savedTo = upload ? null : file.getSavedTo();
-                canOpen = !upload && (savedTo != null || transfer instanceof ChatTransfer.Done);
                 if (savedTo != null) {
                     line = ChatFormat.fill(texts.getSavedToText(), folderOf(savedTo));
                     why = savedTo.toString();
@@ -243,12 +201,8 @@ final class FileCard extends HBox {
         pseudoClassStateChanged(NOT_SAVED, !upload && transfer instanceof ChatTransfer.Failed);
         bar.setVisible(progress >= 0);
         bar.setProgress(Math.max(0, progress));
-        cancel.setVisible(canCancel && view.getOnCancel() != null);
-        retry.setVisible(canRetry && view.getOnRetry() != null);
-        dismiss.setVisible(canDismiss && view.getOnDismiss() != null);
-        open.setVisible(canOpen && view.getOnOpenFile() != null);
-        showInFolder.setVisible(canOpen && view.getOnShowInFolder() != null);
-        save.setVisible(!upload && !TransferStates.underWay(transfer) && view.getOnSave() != null);
+        List<FileOffer> offered = FileOffer.offered(view, file, upload);
+        buttons.forEach((offer, button) -> button.setVisible(offered.contains(offer)));
     }
 
     /** The folder a saved file lies in, the path itself for one without. */

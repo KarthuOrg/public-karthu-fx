@@ -212,6 +212,12 @@ public final class ChatTexts {
             new SimpleStringProperty(this, "fileGroupShowAllText", "Show all {0} files");
     private final StringProperty fileGroupShowFewerText =
             new SimpleStringProperty(this, "fileGroupShowFewerText", "Show fewer");
+    private final StringProperty fileGroupCancelAllText =
+            new SimpleStringProperty(this, "fileGroupCancelAllText", "Cancel all");
+    private final StringProperty fileGroupRetryText =
+            new SimpleStringProperty(this, "fileGroupRetryText", "Retry the files not sent");
+    private final StringProperty fileGroupNotSentText =
+            new SimpleStringProperty(this, "fileGroupNotSentText", "{0} not sent");
     // Saving files and the chat settings
     private final StringProperty saveFileText =
             new SimpleStringProperty(this, "saveFileText", "Save");
@@ -3661,8 +3667,8 @@ public final class ChatTexts {
     }
 
     /**
-     * The title of a group of files the reader sent from this device once every file of it was sent, <i>{0} files
-     * sent</i> by default: {@code {0}} the number of files the reader dropped together.
+     * The title of a group of files the reader sent, from this device or another, once every file of it was sent,
+     * <i>{0} files sent</i> by default: {@code {0}} the number of files the reader dropped together.
      *
      * @return the property of the text
      * @since 1.1.0-RC3
@@ -3692,9 +3698,9 @@ public final class ChatTexts {
     }
 
     /**
-     * The title of a group of files the reader sent from this device once nothing waits or moves and not every file of
-     * it was sent, <i>{0} of {1} files sent</i> by default: {@code {0}} the number of files sent and {@code {1}} the
-     * number of files the reader dropped together.
+     * The title of a group of files the reader sent, from this device or another, once nothing of it waits or moves
+     * here and not every file of it was sent, <i>{0} of {1} files sent</i> by default: {@code {0}} the number of files
+     * sent and {@code {1}} the number of files the reader dropped together.
      *
      * @return the property of the text
      * @since 1.1.0-RC3
@@ -3726,9 +3732,9 @@ public final class ChatTexts {
     }
 
     /**
-     * The title of a group of files another member sent, or another device of the reader's, while fewer of its files
-     * are there than were dropped together, <i>{0} of {1} files</i> by default: {@code {0}} the number of files there
-     * and {@code {1}} the number of files dropped together.
+     * The title of a group of files another member sent while fewer of its files are there than were dropped together,
+     * <i>{0} of {1} files</i> by default: {@code {0}} the number of files there and {@code {1}} the number of files
+     * dropped together.
      *
      * @return the property of the text
      * @since 1.1.0-RC3
@@ -3758,8 +3764,8 @@ public final class ChatTexts {
     }
 
     /**
-     * The title of a group of files another member sent, or another device of the reader's, once every file of it is
-     * there, <i>{0} files</i> by default: {@code {0}} the number of files dropped together.
+     * The title of a group of files another member sent once every file of it is there, <i>{0} files</i> by default:
+     * {@code {0}} the number of files dropped together.
      *
      * @return the property of the text
      * @since 1.1.0-RC3
@@ -3913,6 +3919,100 @@ public final class ChatTexts {
      */
     public void setFileGroupShowFewerText(String text) {
         fileGroupShowFewerText.set(text);
+    }
+
+    /**
+     * The action in the header and the context menu of a group of files that cancels the transfer of each of its files
+     * that waits or moves, <i>Cancel all</i> by default.
+     *
+     * @return the property of the text
+     * @since 1.1.0-RC3
+     */
+    public StringProperty fileGroupCancelAllTextProperty() {
+        return fileGroupCancelAllText;
+    }
+
+    /**
+     * Returns the action that cancels the transfers of a group of files.
+     *
+     * @return the text
+     * @since 1.1.0-RC3
+     */
+    public String getFileGroupCancelAllText() {
+        return fileGroupCancelAllText.get();
+    }
+
+    /**
+     * Sets the action that cancels the transfers of a group of files.
+     *
+     * @param text the text
+     * @since 1.1.0-RC3
+     */
+    public void setFileGroupCancelAllText(String text) {
+        fileGroupCancelAllText.set(text);
+    }
+
+    /**
+     * The action in the header and the context menu of a group of files the reader sends that sends again each of its
+     * files that failed or was cancelled, <i>Retry the files not sent</i> by default.
+     *
+     * @return the property of the text
+     * @since 1.1.0-RC3
+     */
+    public StringProperty fileGroupRetryTextProperty() {
+        return fileGroupRetryText;
+    }
+
+    /**
+     * Returns the action that sends the files of a group again that were not sent.
+     *
+     * @return the text
+     * @since 1.1.0-RC3
+     */
+    public String getFileGroupRetryText() {
+        return fileGroupRetryText.get();
+    }
+
+    /**
+     * Sets the action that sends the files of a group again that were not sent.
+     *
+     * @param text the text
+     * @since 1.1.0-RC3
+     */
+    public void setFileGroupRetryText(String text) {
+        fileGroupRetryText.set(text);
+    }
+
+    /**
+     * The line in the header of a group of files the reader sends that tells how many of its files were not sent, once
+     * none of them waits or moves, <i>{0} not sent</i> by default: {@code {0}} the number of its uploads that failed or
+     * were cancelled.
+     *
+     * @return the property of the text
+     * @since 1.1.0-RC3
+     */
+    public StringProperty fileGroupNotSentTextProperty() {
+        return fileGroupNotSentText;
+    }
+
+    /**
+     * Returns the line of the files of a group that were not sent.
+     *
+     * @return the text, {@code {0}} the number of the group's uploads that failed or were cancelled
+     * @since 1.1.0-RC3
+     */
+    public String getFileGroupNotSentText() {
+        return fileGroupNotSentText.get();
+    }
+
+    /**
+     * Sets the line of the files of a group that were not sent.
+     *
+     * @param text the text, {@code {0}} the number of the group's uploads that failed or were cancelled
+     * @since 1.1.0-RC3
+     */
+    public void setFileGroupNotSentText(String text) {
+        fileGroupNotSentText.set(text);
     }
 
     // --- Saving files ------------------------------------------------------------------------------------------------

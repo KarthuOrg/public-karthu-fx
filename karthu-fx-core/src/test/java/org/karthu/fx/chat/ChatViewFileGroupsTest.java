@@ -234,7 +234,51 @@ class ChatViewFileGroupsTest {
         host.model.setOpenRoom(room);
         settle(view);
 
-        assertEquals(List.of("Send me the plans", "Take your time", "2 files", "Still there?"), rows(view));
+        assertEquals(List.of("Send me the plans", "Take your time", "2 files sent", "Still there?"), rows(view));
+    }
+
+    @Test
+    @DisplayName("the header goes by the group's author: the reader's group reads N files sent or k of N files sent"
+            + " the same before and after the view showed another room, and so does a group of the reader's that"
+            + " another device sent")
+    void headerGoesByTheAuthor() {
+        ChatTestHost host = new ChatTestHost();
+        ChatRoom room = host.direct(host.anna);
+        ChatRoom other = host.direct(host.ben);
+        ChatFileGroup whole = new ChatFileGroup("drop-1", 2);
+        ChatFile a = host.upload(room, "A.pdf", 1_000, new ChatTransfer.Moving(500, 1_000, 100, null), today(10, 0),
+                whole);
+        ChatFile b = host.upload(room, "B.pdf", 1_000, new ChatTransfer.Waiting(1), today(10, 0), whole);
+        ChatFileGroup partly = new ChatFileGroup("drop-2", 3);
+        ChatFile c = host.upload(room, "C.pdf", 1_000, new ChatTransfer.Waiting(2), today(10, 5), partly);
+        host.upload(room, "D.pdf", 1_000, new ChatTransfer.Waiting(3), today(10, 5), partly);
+        host.upload(room, "E.pdf", 1_000, new ChatTransfer.Waiting(4), today(10, 5), partly);
+        ChatFileGroup otherDevice = new ChatFileGroup("laptop-1", 3);
+        host.share(room, host.me, "F.pdf", today(9, 0), otherDevice);
+        host.model.setOpenRoom(room);
+        ChatView view = laidOut(host.viewSendingFiles());
+
+        assertEquals(List.of("1 of 3 files sent", "Sending 2 files", "Sending 3 files"), rows(view));
+
+        for (ChatFile file : List.of(a, b, c)) {
+            file.setTransfer(null);
+            host.sent(room, file, today(10, 30));
+        }
+        room.getUploads().clear();
+        host.share(room, host.me, "G.pdf", today(9, 1), otherDevice);
+        host.share(room, host.me, "H.pdf", today(9, 2), otherDevice);
+        settle(view);
+
+        List<String> sent = List.of("3 files sent", "2 files sent", "1 of 3 files sent");
+        assertEquals(sent, rows(view));
+        assertTrue(group(view, "3 files sent").getPseudoClassStates().contains(OWN), "not the reader's own");
+
+        host.model.setOpenRoom(other);
+        settle(view);
+        host.model.setOpenRoom(room);
+        settle(view);
+
+        assertEquals(sent, rows(view));
     }
 
     @Test

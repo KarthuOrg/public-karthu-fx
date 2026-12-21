@@ -345,8 +345,7 @@ final class ConversationRows {
             List<ConversationRow> members = new ArrayList<>(received.size() + fromHere.size());
             members.addAll(received);
             members.addAll(fromHere);
-            return new ConversationRow.Group(group, sender(first), time(first), List.copyOf(members),
-                    !fromHere.isEmpty());
+            return new ConversationRow.Group(group, sender(first), time(first), List.copyOf(members));
         }
     }
 

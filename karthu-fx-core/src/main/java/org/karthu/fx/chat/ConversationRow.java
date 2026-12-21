@@ -41,16 +41,14 @@ sealed interface ConversationRow {
      *                  place, the time the reader dropped it
      * @param members   the group's messages and uploads, as rows: the messages the view did not see as uploads first,
      *                  in the room's order, then the uploads and the messages at their uploads' places, by those places
-     * @param fromHere  whether the reader sends the group from this device, as far as the view saw: it holds an upload,
-     *                  or a message at its upload's place
      */
-    record Group(ChatFileGroup group, ChatPerson sender, Instant time, List<ConversationRow> members, boolean fromHere)
+    record Group(ChatFileGroup group, ChatPerson sender, Instant time, List<ConversationRow> members)
             implements ConversationRow {
 
         /** Whether the other row is of the same group and shows the same, its members among it. */
         boolean showsSame(Group other) {
             return group.equals(other.group) && sender == other.sender && time.equals(other.time)
-                    && members.equals(other.members) && fromHere == other.fromHere;
+                    && members.equals(other.members);
         }
 
         /** Equal to a row of a group of the same id. */

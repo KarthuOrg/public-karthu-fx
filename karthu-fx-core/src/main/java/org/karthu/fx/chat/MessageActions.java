@@ -36,8 +36,9 @@ import java.util.function.Consumer;
  * fills it for that card's message before the list shows it at the pointer; a request from the keyboard fills it for
  * the card with the keyboard focus and shows it at that card. The menu key and Shift+F10 make such a request, since
  * not every platform turns them into one (JavaFX on Linux does not). A right click on a card's text opens the text's own
- * menu instead, with its <i>Copy</i> for the selection, into which the card puts its entries. An upload's card, which
- * is no message, has no menu.
+ * menu instead, with its <i>Copy</i> for the selection, into which the card puts its entries. A right click on a tile
+ * of a group's card fills the menu with what the tile offers for its file ({@link FileTile#entries()}). An upload's
+ * card, which is no message, has no menu.
  *
  * <p>The confirmation is a {@link CustomDialog} with <i>Delete</i> and <i>Cancel</i>, <i>Cancel</i> the default, which
  * the view opens with {@link CustomDialog#show()}, so nothing waits for the answer, and only while the view lies in a
@@ -71,6 +72,12 @@ final class MessageActions {
      */
     private void menuRequested(ContextMenuEvent event) {
         ConversationCell cell = cellAround(event.getTarget());
+        FileTile tile = cell == null ? null : tileAround(event.getTarget());
+        if (tile != null) {
+            // The tile's own entries, at the pointer.
+            fillOrConsume(tile.entries(), event);
+            return;
+        }
         ChatMessage message;
         if (cell != null) {
             message = cell.message();
@@ -195,6 +202,24 @@ final class MessageActions {
             }
         }
         return null;
+    }
+
+    /** The tile of a group's card around a node, null for none. */
+    private static FileTile tileAround(EventTarget target) {
+        for (Node node = target instanceof Node start ? start : null; node != null; node = node.getParent()) {
+            if (node instanceof FileTile tile) {
+                return tile;
+            }
+        }
+        return null;
+    }
+
+    /** Fills the menu with the entries for the list to show, or for none opens no menu. */
+    private void fillOrConsume(List<MenuItem> entries, ContextMenuEvent event) {
+        menu.getItems().setAll(entries);
+        if (entries.isEmpty()) {
+            event.consume();
+        }
     }
 
     // --- Deleting ----------------------------------------------------------------------------------------------------
