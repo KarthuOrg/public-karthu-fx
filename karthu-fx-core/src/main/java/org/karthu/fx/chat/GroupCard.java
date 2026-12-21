@@ -60,14 +60,16 @@ import java.util.List;
  * the order of the row's members, each offering what a file's card offers for its file, and <i>Try again</i> also for
  * a cancelled upload. A group of more files than the view's {@linkplain ChatView#groupTileLimitProperty() tile limit}
  * shows its summary instead: for the reader's group, while one of its uploads waits or moves, the line of the current
- * file with its transfer's state as the upload's card states it, and the link <i>Show all N files</i>. The link unfolds the tiles in a scroll area of at most three rows of tiles, and <i>Show fewer</i> folds them again;
- * the view remembers which groups are unfolded while it shows the room, so a card shows a group as the reader left it.
- * The bubble keeps one width, folded or unfolded, a row of five tiles wide while the row has the room, and at least
- * 380 pixels where a text's share of the row would be narrower.
+ * file with its transfer's state as the upload's card states it, and the link <i>Show all N files</i>. The link
+ * unfolds the tiles in a scroll area of at most three rows of tiles, and <i>Show fewer</i> folds them again; the view
+ * remembers which groups are unfolded while it shows the room, so a card shows a group as the reader left it. The
+ * bubble keeps one width, folded or unfolded, a row of five tiles wide while the row has the room, and at least 380
+ * pixels where a text's share of the row would be narrower.
  *
  * <p>A card is reused for another group as the list scrolls: {@link #show} takes the new one. It follows the members'
  * transfers, the tile limit, the view's handlers and the texts through weak listeners, so the room never holds on to
- * it.
+ * it. A member's transfer or save shows the header again and the member's tile, which follows its own file; the other
+ * tiles stay as they are.
  */
 final class GroupCard extends BubbleCard {
 
@@ -114,7 +116,10 @@ final class GroupCard extends BubbleCard {
     private final List<FileTile> madeTiles = new ArrayList<>();
     /** How many of the tiles made, from the first, may hold a file: those shown last, the others hold nothing. */
     private int filledTiles;
-    private final Watch watch = new Watch(this::showState);
+    /** Follows what changes the header and the tiles: deletions, the tile limit, the view's handlers and the texts. */
+    private final Watch watch = new Watch(() -> showState(true));
+    /** Follows the members' transfers and saves, which change the header; each tile follows its own file. */
+    private final Watch ticks = new Watch(() -> showState(false));
     private final HBox head;
     private ConversationRow.Group row;
 
@@ -339,14 +344,14 @@ final class GroupCard extends BubbleCard {
      */
     void showSearch() {
         if (row != null) {
-            showState();
+            showState(true);
         }
     }
 
     /** Shows the group of an id unfolded or folded as the view keeps it now, while the card shows that group. */
     void showUnfolded(String id) {
         if (row != null && row.group().id().equals(id)) {
-            showState();
+            showState(true);
         }
     }
 
@@ -363,6 +368,7 @@ final class GroupCard extends BubbleCard {
     /** Shows another group, or none. */
     void show(ConversationRow.Group group) {
         watch.clear();
+        ticks.clear();
         row = group;
         if (group == null) {
             showPerson(null, null);
@@ -376,7 +382,7 @@ final class GroupCard extends BubbleCard {
         header.setAlignment(isOwn() ? Pos.BASELINE_RIGHT : Pos.BASELINE_LEFT);
         for (Member member : group.members()) {
             ChatFile file = member.file();
-            watch.values(file.transferProperty(), file.savedToProperty());
+            ticks.values(file.transferProperty(), file.savedToProperty());
             if (member instanceof ConversationRow.Message(ChatMessage message)) {
                 watch.values(message.deletedAtProperty());
             }
@@ -389,9 +395,8 @@ final class GroupCard extends BubbleCard {
                 texts.fileGroupNotSentTextProperty(), view.onCancelProperty(), view.onRetryProperty(),
                 view.onDismissProperty(), view.onSaveProperty(), view.onOpenFileProperty(),
                 view.onShowInFolderProperty(), texts.deletedTextProperty());
-        watch.values(ChatFormat.formatTexts(texts));
         watch.values(TransferStates.lineTexts(texts));
-        showState();
+        showState(true);
     }
 
     /**
@@ -399,8 +404,11 @@ final class GroupCard extends BubbleCard {
      * the card's side does, so that a group reads the same before and after the view showed another room: the reader's
      * group counts its messages and its uploads that are done as sent. Deleted members count for nothing; a group of
      * deleted members only shows the placeholder of a deleted message.
+     *
+     * @param tilesToo whether to show the tiles again too, not only on a member's transfer or save, which its own tile
+     *                 follows
      */
-    private void showState() {
+    private void showState(boolean tilesToo) {
         boolean own = isOwn();
         ConversationRow.Group.Totals totals = row.totals(own);
         List<Member> present = totals.present();
@@ -434,7 +442,7 @@ final class GroupCard extends BubbleCard {
         retryAll.setVisible(offered.retryAll());
         saveAll.setVisible(offered.saveAll());
         dismiss.setVisible(offered.dismiss());
-        showSummary(present, own && totals.sending());
+        showSummary(present, own && totals.sending(), tilesToo);
     }
 
     /**
@@ -453,9 +461,10 @@ final class GroupCard extends BubbleCard {
 
     /**
      * Shows the tiles of a group up to the tile limit; above it the summary, folded with the line of the current file
-     * while the reader's group sends, or unfolded with the tiles in the scroll area.
+     * while the reader's group sends, or unfolded with the tiles in the scroll area; the tiles themselves only when
+     * asked to.
      */
-    private void showSummary(List<Member> present, boolean sending) {
+    private void showSummary(List<Member> present, boolean sending, boolean tilesToo) {
         int count = row.group().count();
         boolean summary = summary(view, row);
         boolean unfolded = summary && view.isUnfolded(row.group().id());
@@ -483,7 +492,9 @@ final class GroupCard extends BubbleCard {
             content.getChildren().setAll(parts);
         }
         if (!summary || unfolded) {
-            showTiles(present);
+            if (tilesToo) {
+                showTiles(present);
+            }
         } else {
             emptyTiles(0);
         }

@@ -39,7 +39,9 @@ import java.util.Map;
  * Its buttons stay out of the tab order: the tab <i>Files</i> holds every file for the keyboard.
  *
  * <p>A tile is reused for another file as the card shows another group: {@link #show(ChatFile, ChatMessage, boolean)}
- * takes the new one, or none for a tile the card does not show, which then holds nothing of a file or a message.
+ * takes the new one, or none for a tile the card does not show, which then holds nothing of a file or a message. It
+ * follows its file's transfer and save itself, through weak listeners, so that a file's progress shows its own tile
+ * again and no other.
  */
 final class FileTile extends VBox {
 
@@ -63,8 +65,12 @@ final class FileTile extends VBox {
     /** The buttons of the actions on the tile's corner, one per action a file may offer. */
     private final HBox actions = new HBox();
     private final Map<FileOffer, Button> buttons = new EnumMap<>(FileOffer.class);
+    /** Follows the file's transfer and save, which the tile shows. */
+    private final Watch watch = new Watch(this::showFile);
     private ChatFile file;
     private boolean upload;
+    /** Whether the tile's group is the reader's. */
+    private boolean own;
     /** The message of the file, null for an upload. */
     private ChatMessage message;
     /** Whether the pointer is on the tile, which shows the first action as a button. */
@@ -120,12 +126,20 @@ final class FileTile extends VBox {
         this.file = file;
         this.message = message;
         this.upload = message == null;
+        this.own = own;
+        watch.clear();
         if (file == null) {
             name.setText(null);
             tooltip.setText(null);
             showActions();
             return;
         }
+        watch.values(file.transferProperty(), file.savedToProperty());
+        showFile();
+    }
+
+    /** Shows the tile's file as it is now: its icon, name, bar, mark and the button of its first action. */
+    private void showFile() {
         boolean sent = own && message != null;
         icon.setIconCode(FileCard.icon(file));
         name.setText(shortName(file.getName()));
