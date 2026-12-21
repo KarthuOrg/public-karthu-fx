@@ -1,5 +1,6 @@
 package org.karthu.fx.chat;
 
+import javafx.collections.ListChangeListener;
 import javafx.css.PseudoClass;
 import javafx.event.Event;
 import javafx.geometry.Bounds;
@@ -8,6 +9,7 @@ import javafx.scene.control.Button;
 import javafx.scene.control.ContextMenu;
 import javafx.scene.control.Control;
 import javafx.scene.control.Label;
+import javafx.scene.control.ListView;
 import javafx.scene.control.ProgressBar;
 import javafx.scene.control.SeparatorMenuItem;
 import javafx.scene.input.ContextMenuEvent;
@@ -23,6 +25,7 @@ import org.kordamp.ikonli.bootstrapicons.BootstrapIcons;
 
 import java.nio.file.Path;
 import java.time.Duration;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -44,14 +47,15 @@ import static org.karthu.fx.chat.ChatTestHost.shown;
 import static org.karthu.fx.chat.ChatTestHost.shownNode;
 import static org.karthu.fx.chat.ChatTestHost.today;
 import static org.karthu.fx.chat.ChatViewFilesTabTest.assertIcon;
+import static org.karthu.fx.chat.ChatViewLinesTest.rows;
 import static org.karthu.fx.chat.ChatTestHost.wheel;
 import static org.karthu.fx.chat.ChatViewFilesTest.text;
 
 /**
  * The files the reader sends, the room's uploads, through the chat view's public interface, driven by a small test
- * host in a themed scene that is never shown: each upload as the reader's own card after the messages, with the line
- * and the actions of its transfer's state, and the handlers they call. The tests run on the JavaFX thread, as the host
- * drives the view there.
+ * host in a themed scene that is never shown: each upload as the reader's own card among the messages at the time it
+ * was dropped, with the line and the actions of its transfer's state, and the handlers they call. The tests run on the
+ * JavaFX thread, as the host drives the view there.
  */
 @ExtendWith(OnFxThread.class)
 class ChatViewUploadsTest {
@@ -62,23 +66,24 @@ class ChatViewUploadsTest {
     }
 
     @Test
-    @DisplayName("a file the reader sends shows as their own card after the messages, with its name and its place in"
-            + " the queue")
-    void uploadAfterTheMessages() {
+    @DisplayName("a file the reader sends shows as their own card among the messages at the time they dropped it,"
+            + " after the messages sent at or before it and before the first sent after it, with its name and its"
+            + " place in the queue")
+    void uploadAtItsTime() {
         ChatTestHost host = new ChatTestHost();
         ChatRoom room = host.direct(host.anna);
-        host.write(room, host.anna, "Send me the plan");
-        host.write(room, host.me, "Here it comes");
-        host.upload(room, "Projektplan-v3.pdf", 18_000_000, new ChatTransfer.Waiting(2));
+        host.write(room, host.anna, "Send me the plan", today(9, 0));
+        host.write(room, host.me, "Here it comes", today(10, 0));
+        host.write(room, host.anna, "Thanks", today(10, 1));
+        host.upload(room, "Projektplan-v3.pdf", 18_000_000, new ChatTransfer.Waiting(2), today(10, 0));
         host.model.setOpenRoom(room);
         ChatView view = laidOut(host.viewSendingFiles());
 
         Region upload = upload(view, "Projektplan-v3.pdf");
 
+        assertEquals(List.of("Send me the plan", "Here it comes", "Projektplan-v3.pdf", "Thanks"), rows(view));
         assertEquals("Waiting, place 2", text(upload, ".chat-file-info"));
         assertTrue(upload.getPseudoClassStates().contains(PseudoClass.getPseudoClass("own")), "not the reader's own");
-        assertTrue(sceneBounds(upload).getMinY() >= sceneBounds(card(view, "Here it comes")).getMaxY() - 0.5,
-                "not after the messages");
         Node bubble = shownNode(upload, ".chat-bubble");
         Node avatar = shownNode(upload, ".chat-avatar");
         assertEquals(sceneBounds(view).getMaxX() - 16, sceneBounds(avatar).getMaxX(), 1, "the avatar not on the right");
@@ -315,8 +320,8 @@ class ChatViewUploadsTest {
     }
 
     @Test
-    @DisplayName("the uploads are rows of the conversation's list after the messages and scroll with them: the room"
-            + " opens with the last upload at the bottom, and scrolled up the first one follows the last message")
+    @DisplayName("the uploads are rows of the conversation's list and scroll with the messages: the room opens with"
+            + " the last upload at the bottom, and scrolled up the first one follows the last message sent before it")
     void uploadsScrollWithTheMessages() {
         ChatTestHost host = new ChatTestHost();
         ChatRoom room = host.direct(host.anna);
@@ -393,34 +398,81 @@ class ChatViewUploadsTest {
     }
 
     @Test
-    @DisplayName("a message that arrives goes before the uploads, which stay the last rows, at the bottom while the"
-            + " reader saw them there")
-    void arrivingMessageGoesBeforeTheUploads() {
+    @DisplayName("a message sent after the drop goes below the uploads, as one row added, at the bottom while the"
+            + " reader saw the newest row there")
+    void messageAfterTheDropGoesBelowTheUploads() {
         ChatTestHost host = new ChatTestHost();
         ChatRoom room = host.direct(host.anna);
         for (int i = 1; i <= 12; i++) {
             host.write(room, host.anna, "Message " + i);
         }
-        host.upload(room, "Plan.pdf", 1_000, new ChatTransfer.Waiting(1));
-        host.upload(room, "Budget.pdf", 1_000, new ChatTransfer.Waiting(2));
+        host.upload(room, "Plan.pdf", 1_000, new ChatTransfer.Waiting(1), today(10, 0));
+        host.upload(room, "Budget.pdf", 1_000, new ChatTransfer.Waiting(2), today(10, 0));
         host.model.setOpenRoom(room);
         ChatView view = laidOut(host.viewSendingFiles());
         Region list = (Region) shownNode(view, ".chat-messages");
+        List<String> changes = changes(view);
 
-        host.write(room, host.anna, "Got it?");
+        host.write(room, host.anna, "Got it?", today(10, 1));
         settle(view);
 
-        double arrived = sceneBounds(card(view, "Got it?")).getMaxY();
-        Region plan = upload(view, "Plan.pdf");
-        assertTrue(sceneBounds(plan).getMinY() >= arrived - 0.5, "the message below the uploads");
+        assertEquals(List.of("-0+1 at 14"), changes, "not one row added after the uploads");
         assertEquals(List.of("Plan.pdf", "Budget.pdf"), names(view));
-        assertEquals(sceneBounds(list).getMaxY(), sceneBounds(upload(view, "Budget.pdf")).getMaxY(), 16,
-                "the last upload not at the bottom");
+        Region arrived = card(view, "Got it?");
+        assertTrue(sceneBounds(arrived).getMinY() >= sceneBounds(upload(view, "Budget.pdf")).getMaxY() - 0.5,
+                "the message above the uploads");
+        assertEquals(sceneBounds(list).getMaxY(), sceneBounds(arrived).getMaxY(), 16,
+                "the newest message not at the bottom");
+    }
+
+    @Test
+    @DisplayName("rows of the same time stand after the messages sent at that time: the lines first, then the arriving"
+            + " files, then the uploads, each in its list's order")
+    void rowsOfTheSameTime() {
+        ChatTestHost host = new ChatTestHost();
+        ChatRoom room = host.group("Family", host.anna, host.ben);
+        Instant time = today(9, 0);
+        host.write(room, host.anna, "Morning", time);
+        host.write(room, host.ben, "Later", today(9, 30));
+        host.upload(room, "First.pdf", 1_000, new ChatTransfer.Waiting(1), time);
+        host.upload(room, "Second.pdf", 1_000, new ChatTransfer.Waiting(2), time);
+        host.arriving(room, host.anna, 3_000_000, 0, time);
+        host.arriving(room, host.ben, 18_000_000, 0, time);
+        room.getLines().addAll(new ChatLine(time, "Ben joined"), new ChatLine(time, "Carl joined"));
+        host.model.setOpenRoom(room);
+        ChatView view = laidOut(host.viewSendingFiles(), ChatTestHost.WIDTH, 1_200);
+
+        assertEquals(List.of("Morning", "— Ben joined —", "— Carl joined —", "Sends a file of 3 MB",
+                "Sends a file of 18 MB", "First.pdf", "Second.pdf", "Later"), rows(view));
+    }
+
+    @Test
+    @DisplayName("unlike a line, an upload or an arriving file older than the oldest loaded message does not wait for"
+            + " older messages: it stands first, and among the older messages at its time once they are put in front")
+    void olderThanTheLoadedMessages() {
+        ChatTestHost host = new ChatTestHost();
+        ChatRoom room = host.group("Family", host.anna);
+        host.write(room, host.anna, "Today's news", today(10, 0));
+        room.setHasOlder(true);
+        room.getLines().add(new ChatLine(today(8, 0), "Anna joined"));
+        host.upload(room, "Plan.pdf", 1_000, new ChatTransfer.Waiting(1), today(8, 20));
+        host.arriving(room, host.anna, 3_000_000, 0, today(8, 40));
+        host.model.setOpenRoom(room);
+        ChatView view = laidOut(host.viewSendingFiles());
+
+        assertEquals(List.of("Plan.pdf", "Sends a file of 3 MB", "Today's news"), rows(view));
+
+        room.getMessages().addAll(0, List.of(
+                new ChatMessage(-1, host.me, today(8, 10), ChatTestHost.text("Welcome")),
+                new ChatMessage(0, host.anna, today(8, 30), ChatTestHost.text("Hello all"))));
+        relayOut(view);
+
+        assertEquals(List.of("Welcome", "Plan.pdf", "Hello all", "Sends a file of 3 MB", "Today's news"), rows(view));
     }
 
     @Test
     @DisplayName("after the reader sends files the list shows the newest row again, the new uploads at its bottom,"
-            + " also when the reader had scrolled up")
+            + " also when the reader had scrolled up; a message sent afterwards goes below them, and the list follows")
     void sendingFilesShowsTheUploads() {
         ChatTestHost host = new ChatTestHost();
         ChatRoom room = host.direct(host.anna);
@@ -445,6 +497,14 @@ class ChatViewUploadsTest {
 
         Region upload = upload(view, "Plan.pdf");
         assertEquals(sceneBounds(list).getMaxY(), sceneBounds(upload).getMaxY(), 16, "the upload not at the bottom");
+
+        host.write(room, host.anna, "Thanks", today(10, 1));
+        settle(view);
+
+        Region thanks = card(view, "Thanks");
+        assertEquals(sceneBounds(list).getMaxY(), sceneBounds(thanks).getMaxY(), 16, "the list does not follow");
+        assertTrue(sceneBounds(upload(view, "Plan.pdf")).getMaxY() <= sceneBounds(thanks).getMinY() + 0.5,
+                "the upload not above the message sent after it");
     }
 
     @Test
@@ -556,6 +616,21 @@ class ChatViewUploadsTest {
     /** The names of the uploads the view shows, from top to bottom. */
     static List<String> names(ChatView view) {
         return uploads(view).stream().map(upload -> text(upload, ".chat-file-name")).toList();
+    }
+
+    /**
+     * Records the changes of the conversation's list from now on, each as the rows taken out and put in and the index
+     * where, such as {@code -0+1 at 15}.
+     */
+    static List<String> changes(ChatView view) {
+        ListView<?> list = (ListView<?>) view.lookup(".chat-messages");
+        List<String> changes = new ArrayList<>();
+        list.getItems().addListener((ListChangeListener<Object>) change -> {
+            while (change.next()) {
+                changes.add("-" + change.getRemovedSize() + "+" + change.getAddedSize() + " at " + change.getFrom());
+            }
+        });
+        return changes;
     }
 
     /** A text with the decimal sign of the computer's locale, a comma between two digits, as a point. */

@@ -2,8 +2,8 @@ package org.karthu.fx.chat;
 
 /**
  * A row of the chat view's list: a message of the room, a line of its history between the messages, a file another
- * device uploads into it, an arriving file, or a file the reader sends into it, an upload; the list shows the lines
- * among the messages, the arriving files after them and the uploads last. Two rows are equal when they hold the same
+ * device uploads into it, an arriving file, or a file the reader sends into it, an upload; the list shows the lines,
+ * the arriving files and the uploads among the messages by their times. Two rows are equal when they hold the same
  * message, line or file.
  */
 sealed interface ConversationRow {
@@ -16,11 +16,14 @@ sealed interface ConversationRow {
     record Line(ChatLine line) implements ConversationRow {
     }
 
-    /** The row of a file another device uploads into the room, which is no message yet. */
+    /**
+     * The row of a file another device uploads into the room, which is no message yet, among the messages by the time
+     * its upload was announced.
+     */
     record Arriving(ChatArrivingFile file) implements ConversationRow {
     }
 
-    /** The row of a file the reader sends into the room, which is no message yet. */
+    /** The row of a file the reader sends into the room, which is no message yet, among the messages by its time. */
     record Upload(ChatFile file) implements ConversationRow {
     }
 }

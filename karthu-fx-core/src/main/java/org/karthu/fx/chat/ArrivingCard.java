@@ -13,12 +13,12 @@ import java.util.List;
 
 /**
  * The card of a file another device uploads into the room, an {@linkplain ChatRoom#getArrivingFiles() arriving file}
- * that is no message yet, in its row of the list after the messages and before the reader's uploads: a card on its
- * sender's side ({@link BubbleCard}), on the left with the sender's avatar first, or on the right for a device of the
- * reader's own; the line of the display name, with the display name and the id in its tooltip, and the time the upload
- * was announced; and in the bubble an icon beside the line <i>Sends a file of 3 MB</i>, the bar of the bytes arrived
- * and the line <i>1.2 MB of 3 MB arrived</i>. It has no action: the reader neither cancels nor saves a file before its
- * message is there.
+ * that is no message yet, in its row of the list among the messages at the time its upload was announced: a card on
+ * its sender's side ({@link BubbleCard}), on the left with the sender's avatar first, or on the right for a device of
+ * the reader's own; the line of the display name, with the display name and the id in its tooltip, and the time the
+ * upload was announced; and in the bubble an icon beside the line <i>Sends a file of 3 MB</i>, the bar of the bytes
+ * arrived and the line <i>1.2 MB of 3 MB arrived</i>. It has no action: the reader neither cancels nor saves a file
+ * before its message is there.
  *
  * <p>A card is reused for another arriving file as the list scrolls: {@link #show(ChatArrivingFile)} takes the new one
  * and lets go of the old one. It follows the bytes arrived, the sender and the texts through bindings and a weak

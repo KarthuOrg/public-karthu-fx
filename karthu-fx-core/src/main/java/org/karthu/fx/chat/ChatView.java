@@ -208,27 +208,30 @@ import java.util.function.Function;
  * view.getFileSources().add(new ChatFileSource("From my files...", room -> ownFilesDialog.open(room)));
  * }</pre>
  * Every file the reader sends, an {@linkplain ChatRoom#getUploads() upload} of the room, shows as the reader's own
- * card in a row of the list after the messages, with the state of its {@linkplain ChatFile#transferProperty()
- * transfer}: its place in the host's queue, its progress with the size done, the speed and the time left, the next try
- * while it waits for the connection, or why it was not sent; with <i>Cancel</i> ({@link #onCancelProperty()
- * onCancel}) while it waits or moves, <i>Try again</i> ({@link #onRetryProperty() onRetry}) after a failure, and a
- * close button ({@link #onDismissProperty() onDismiss}) on a file that was not sent (see {@link ChatTransfer}). The
- * uploads scroll with the messages, and a message that arrives goes before them: the newest row of the list is the
- * last upload, at which a room opens without unread messages, and to which sending files brings the list back, so
- * that the reader sees the cards of the files they send. An upload's card has no context menu. The view formats the
- * sizes, speeds and times itself. While the connection is not there, the paperclip and its menu are disabled, a drop is
- * refused and <i>Try again</i> is disabled; <i>Cancel</i> and the close button stay.
+ * card in a row of the list, with the state of its {@linkplain ChatFile#transferProperty() transfer}: its place in the
+ * host's queue, its progress with the size done, the speed and the time left, the next try while it waits for the
+ * connection, or why it was not sent; with <i>Cancel</i> ({@link #onCancelProperty() onCancel}) while it waits or
+ * moves, <i>Try again</i> ({@link #onRetryProperty() onRetry}) after a failure, and a close button
+ * ({@link #onDismissProperty() onDismiss}) on a file that was not sent (see {@link ChatTransfer}). The upload stands
+ * among the messages at the time the reader dropped it, its file's {@linkplain ChatFile#getSharedAt() time shared}:
+ * after the messages sent at or before that time and before the first message sent after it, so that it reads in
+ * order with what was said around it, also while it goes out for an hour. Sending files brings the list back to its
+ * newest row, where the cards of the new files stand, so that the reader sees them; what is written afterwards goes
+ * below them, and the list follows it while the reader stays at the end. An upload older than the oldest loaded
+ * message stands first: it does not wait for older messages, as a line does. An upload's card has no context menu.
+ * The view formats the sizes, speeds and times itself. While the connection is not there, the paperclip and its menu
+ * are disabled, a drop is refused and <i>Try again</i> is disabled; <i>Cancel</i> and the close button stay.
  *
  * <p><b>Arriving files.</b> A file another device uploads into the open room, an
- * {@linkplain ChatRoom#getArrivingFiles() arriving file} of the room, shows as a card in a row of the list after the
- * messages and before the reader's uploads, on its {@linkplain ChatArrivingFile#getSender() sender's} side, the
- * reader's when another device of the reader's own uploads it: the sender's avatar and display name, the time the
- * upload was announced, and in the bubble <i>Sends a file of 3 MB</i> over the bar of the
- * {@linkplain ChatArrivingFile#bytesArrivedProperty() bytes arrived} and <i>1.2 MB of 3 MB arrived</i>. The card has
- * no action and no context menu: the reader can neither cancel nor save a file before its message is there. Like the
- * uploads, the arriving files scroll with the messages and a message that arrives goes before them; a room without
- * uploads opens at its last arriving file. The host takes the file out of the room once the upload ended, which takes
- * its card away.
+ * {@linkplain ChatRoom#getArrivingFiles() arriving file} of the room, shows as a card in a row of the list on its
+ * {@linkplain ChatArrivingFile#getSender() sender's} side, the reader's when another device of the reader's own
+ * uploads it: the sender's avatar and display name, the time the upload was announced, and in the bubble <i>Sends a
+ * file of 3 MB</i> over the bar of the {@linkplain ChatArrivingFile#bytesArrivedProperty() bytes arrived} and <i>1.2 MB
+ * of 3 MB arrived</i>. The card has no action and no context menu: the reader can neither cancel nor save a file
+ * before its message is there. Like an upload, it stands among the messages at its time, the time its
+ * {@linkplain ChatArrivingFile#getAnnouncedAt() upload was announced}, and what is written after it goes below it.
+ * Lines, arriving files and uploads of the same time stand in this order, each in its list's order. The host takes the
+ * file out of the room once the upload ended, which takes its card away.
  *
  * <p><b>Saving.</b> Once the host has set {@link #onSaveProperty() onSave}, the file of every message offers
  * <i>Save</i> while nothing moves, the reader's own files too. How it saves is the room's
@@ -392,10 +395,10 @@ import java.util.function.Function;
  *       {@code chat-files-icon} and the name on one line, which ends in the ellipsis {@code chat-files-name-ellipsis}, a
  *       {@code search-highlight} of its own, where the column is narrower than the name, a state
  *       cell a {@code chat-file} that is also {@code chat-file-row}, without icon and name;</li>
- *   <li>{@code chat-upload} an upload's card in its row of the list after the messages, a {@code chat-card} that is
- *       always {@code :own} and {@code :not-sent} while its file was not sent;</li>
- *   <li>{@code chat-arriving} an arriving file's card in its row of the list after the messages and before the
- *       uploads, a {@code chat-card}, {@code :own} while its sender is the reader, holding in its bubble
+ *   <li>{@code chat-upload} an upload's card in its row of the list among the messages at its time, a
+ *       {@code chat-card} that is always {@code :own} and {@code :not-sent} while its file was not sent;</li>
+ *   <li>{@code chat-arriving} an arriving file's card in its row of the list among the messages at its time, a
+ *       {@code chat-card}, {@code :own} while its sender is the reader, holding in its bubble
  *       {@code chat-arriving-file} with the icon {@code chat-arriving-icon} and {@code chat-arriving-lines} with the
  *       label {@code chat-arriving-text}, the progress bar {@code chat-arriving-bar} and the label
  *       {@code chat-arriving-info};</li>
@@ -1148,8 +1151,8 @@ public class ChatView extends StackPane {
     }
 
     /**
-     * The conversation under the header: the search's bar above the list of the messages and, after them, the cards of
-     * the files another device uploads and of those the reader sends.
+     * The conversation under the header: the search's bar above the list of the messages with, among them, the cards
+     * of the files another device uploads and of those the reader sends.
      */
     private BorderPane conversation() {
         BorderPane conversation = new BorderPane(messages);

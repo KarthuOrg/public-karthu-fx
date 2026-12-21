@@ -121,8 +121,8 @@ class ChatViewLinesTest {
 
     @Test
     @DisplayName("the lines follow the host: a line added, its text changed and taken out; a line newer than every"
-            + " message stands after them, before the arriving files and the uploads, and a message that arrives after"
-            + " it goes after it; another room shows its own")
+            + " message stands after them, before the newer uploads and arriving files, and a message that arrives"
+            + " after it goes after it; another room shows its own")
     void linesFollowTheHost() {
         ChatTestHost host = new ChatTestHost();
         ChatRoom room = host.group("Family", host.anna, host.ben);
@@ -137,17 +137,17 @@ class ChatViewLinesTest {
         ChatLine renamed = new ChatLine(today(9, 30), "Anna renamed the room");
         room.getLines().add(renamed);
         relayOut(view);
-        assertEquals(List.of("Morning", "— Anna renamed the room —", "Sends a file of 3 MB", "Budget.pdf"), rows(view));
+        assertEquals(List.of("Morning", "— Anna renamed the room —", "Budget.pdf", "Sends a file of 3 MB"), rows(view));
 
         renamed.setText("Anna named the room Family");
         host.write(room, host.ben, "Nice name", today(9, 40));
         relayOut(view);
-        assertEquals(List.of("Morning", "— Anna named the room Family —", "Nice name", "Sends a file of 3 MB",
-                "Budget.pdf"), rows(view));
+        assertEquals(List.of("Morning", "— Anna named the room Family —", "Nice name", "Budget.pdf",
+                "Sends a file of 3 MB"), rows(view));
 
         room.getLines().remove(renamed);
         relayOut(view);
-        assertEquals(List.of("Morning", "Nice name", "Sends a file of 3 MB", "Budget.pdf"), rows(view));
+        assertEquals(List.of("Morning", "Nice name", "Budget.pdf", "Sends a file of 3 MB"), rows(view));
 
         host.model.setOpenRoom(other);
         relayOut(view);

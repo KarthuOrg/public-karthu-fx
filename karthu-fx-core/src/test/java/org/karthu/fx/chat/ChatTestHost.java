@@ -251,9 +251,14 @@ final class ChatTestHost {
         return view;
     }
 
-    /** A file the reader sends into the room: an upload of the room, in the transfer state given. */
+    /** A file the reader sends into the room, dropped today at 10:00: an upload of the room, in its transfer. */
     ChatFile upload(ChatRoom room, String name, long size, ChatTransfer transfer) {
-        ChatFile file = new ChatFile(name, size, "application/pdf", me, today(10, 0));
+        return upload(room, name, size, transfer, today(10, 0));
+    }
+
+    /** A file the reader sends into the room, dropped at the time given: an upload of the room, in its transfer. */
+    ChatFile upload(ChatRoom room, String name, long size, ChatTransfer transfer, Instant droppedAt) {
+        ChatFile file = new ChatFile(name, size, "application/pdf", me, droppedAt);
         file.setTransfer(transfer);
         room.getUploads().add(file);
         return file;
@@ -264,7 +269,15 @@ final class ChatTestHost {
      * arriving file of the room.
      */
     ChatArrivingFile arriving(ChatRoom room, ChatPerson sender, long size, long arrived) {
-        ChatArrivingFile file = new ChatArrivingFile(sender, size, today(10, 5));
+        return arriving(room, sender, size, arrived, today(10, 5));
+    }
+
+    /**
+     * A file a device of the sender uploads into the room, announced at the time given, with the bytes arrived so far:
+     * an arriving file of the room.
+     */
+    ChatArrivingFile arriving(ChatRoom room, ChatPerson sender, long size, long arrived, Instant announcedAt) {
+        ChatArrivingFile file = new ChatArrivingFile(sender, size, announcedAt);
         file.setBytesArrived(arrived);
         room.getArrivingFiles().add(file);
         return file;

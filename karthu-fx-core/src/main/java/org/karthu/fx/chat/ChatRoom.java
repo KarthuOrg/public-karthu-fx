@@ -176,7 +176,8 @@ public class ChatRoom {
 
     /**
      * Returns the files the reader sends into the room, in the order the reader sent them. They are not messages yet:
-     * the chat view shows each as the reader's own card after the messages, with the state of its
+     * the chat view shows each as the reader's own card among the messages at the time the reader dropped it, its
+     * {@linkplain ChatFile#getSharedAt() time shared}, with the state of its
      * {@linkplain ChatFile#transferProperty() transfer}. The host puts a file in when the reader sends it through the
      * view's {@link ChatView#onSendFilesProperty() onSendFiles}, takes it out once its message arrives in
      * {@link #getMessages()}, and when the reader closes the card of a file that was not sent
@@ -192,12 +193,12 @@ public class ChatRoom {
     /**
      * Returns the files another device is uploading into the room, in the order their uploads were announced. They are
      * not messages yet, and their name and type are not known before their message arrives: the chat view shows each
-     * as a card on its {@linkplain ChatArrivingFile#getSender() sender's} side after the messages and before the
-     * reader's {@linkplain #getUploads() uploads}, with the file's size, the time the upload was announced and the
-     * bytes arrived, without an action. The host puts a file in when its backend announces the upload, sets its
-     * {@linkplain ChatArrivingFile#bytesArrivedProperty() bytes arrived} as they come in, and takes it out when the
-     * upload ended, whether its message arrived in {@link #getMessages()} or the upload was dropped. A change of the
-     * list shows at once.
+     * as a card on its {@linkplain ChatArrivingFile#getSender() sender's} side among the messages at the time its
+     * upload was announced, as the reader's {@linkplain #getUploads() uploads} at theirs, with the file's size, that
+     * time and the bytes arrived, without an action. The host puts a file in when its backend announces the upload,
+     * sets its {@linkplain ChatArrivingFile#bytesArrivedProperty() bytes arrived} as they come in, and takes it out
+     * when the upload ended, whether its message arrived in {@link #getMessages()} or the upload was dropped. A change
+     * of the list shows at once.
      *
      * @return the live list of the files another device is uploading
      * @since 1.1.0-RC3

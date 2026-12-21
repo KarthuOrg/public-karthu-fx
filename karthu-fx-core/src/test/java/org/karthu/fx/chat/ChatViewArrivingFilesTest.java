@@ -17,21 +17,21 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.fail;
-import static org.karthu.fx.chat.ChatTestHost.card;
 import static org.karthu.fx.chat.ChatTestHost.laidOut;
 import static org.karthu.fx.chat.ChatTestHost.relayOut;
 import static org.karthu.fx.chat.ChatTestHost.sceneBounds;
 import static org.karthu.fx.chat.ChatTestHost.shown;
 import static org.karthu.fx.chat.ChatTestHost.shownNode;
+import static org.karthu.fx.chat.ChatTestHost.today;
 import static org.karthu.fx.chat.ChatViewFilesTest.text;
+import static org.karthu.fx.chat.ChatViewLinesTest.rows;
 import static org.karthu.fx.chat.ChatViewUploadsTest.decimalPoint;
-import static org.karthu.fx.chat.ChatViewUploadsTest.upload;
 
 /**
  * The files another device uploads into the room, its arriving files, through the chat view's public interface, driven
- * by a small test host in a themed scene that is never shown: each as a card on its sender's side between the messages
- * and the reader's uploads, with the size, the time and the bytes arrived, following the host's changes, and without an
- * action. The tests run on the JavaFX thread, as the host drives the view there.
+ * by a small test host in a themed scene that is never shown: each as a card on its sender's side among the messages at
+ * the time its upload was announced, with the size, the time and the bytes arrived, following the host's changes, and
+ * without an action. The tests run on the JavaFX thread, as the host drives the view there.
  */
 @ExtendWith(OnFxThread.class)
 class ChatViewArrivingFilesTest {
@@ -44,19 +44,21 @@ class ChatViewArrivingFilesTest {
     }
 
     @Test
-    @DisplayName("a file another device uploads shows as a card on its sender's side, after the messages and before"
-            + " the reader's uploads: the sender's avatar and name, the time, Sends a file of 3 MB, the bar and the"
-            + " bytes arrived, without Cancel or any other action")
+    @DisplayName("a file another device uploads shows as a card on its sender's side among the messages at the time"
+            + " its upload was announced, after the messages sent at or before it and before the first sent after it:"
+            + " the sender's avatar and name, the time, Sends a file of 3 MB, the bar and the bytes arrived, without"
+            + " Cancel or any other action")
     void cardOnTheSendersSide() {
         ChatTestHost host = new ChatTestHost();
         ChatRoom room = host.direct(host.anna);
-        host.write(room, host.anna, "I send you the plan");
-        host.write(room, host.me, "Thanks");
-        host.arriving(room, host.anna, 3_000_000, 1_200_000);
-        host.upload(room, "Budget.pdf", 1_000, new ChatTransfer.Waiting(1));
+        host.write(room, host.anna, "I send you the plan", today(9, 0));
+        host.write(room, host.me, "Thanks", today(10, 5));
+        host.write(room, host.anna, "It is on its way", today(10, 6));
+        host.arriving(room, host.anna, 3_000_000, 1_200_000, today(10, 5));
         host.model.setOpenRoom(room);
         ChatView view = laidOut(host.viewSendingFiles());
 
+        assertEquals(List.of("I send you the plan", "Thanks", "Sends a file of 3 MB", "It is on its way"), rows(view));
         List<Region> cards = arriving(view);
         assertEquals(1, cards.size(), "one card per arriving file");
         Region card = cards.getFirst();
@@ -74,10 +76,6 @@ class ChatViewArrivingFilesTest {
         assertEquals(sceneBounds(view).getMinX() + 16, sceneBounds(avatar).getMinX(), 1, "the avatar not on the left");
         assertEquals(sceneBounds(avatar).getMaxX() + 10, sceneBounds(bubble).getMinX(), 1, "not beside the avatar");
         assertTrue(inList(card), "the card not in the list");
-        assertTrue(sceneBounds(card).getMinY() >= sceneBounds(card(view, "Thanks")).getMaxY() - 0.5,
-                "not after the messages");
-        assertTrue(sceneBounds(upload(view, "Budget.pdf")).getMinY() >= sceneBounds(card).getMaxY() - 0.5,
-                "not before the reader's uploads");
     }
 
     @Test
@@ -98,7 +96,7 @@ class ChatViewArrivingFilesTest {
 
     @Test
     @DisplayName("the card follows the bytes the host sets, at most the whole file, and goes when the host removes the"
-            + " file; several show in the room's order, a message that arrives goes before them, and another room"
+            + " file; several show in the room's order, a message sent after them goes below them, and another room"
             + " shows its own")
     void cardsFollowTheHost() {
         ChatTestHost host = new ChatTestHost();
@@ -124,11 +122,10 @@ class ChatViewArrivingFilesTest {
         assertEquals(1, bar(card).getProgress(), 1e-9);
 
         host.arriving(room, host.anna, 18_000_000, 0);
-        host.write(room, host.anna, "Two files for you");
+        host.write(room, host.anna, "Two files for you", today(10, 6));
         relayOut(view);
-        assertEquals(List.of("Sends a file of 3 MB", "Sends a file of 18 MB"), texts(view));
-        assertTrue(sceneBounds(arriving(view).getFirst()).getMinY()
-                >= sceneBounds(card(view, "Two files for you")).getMaxY() - 0.5, "the message after the cards");
+        assertEquals(List.of("Hello", "Sends a file of 3 MB", "Sends a file of 18 MB", "Two files for you"),
+                rows(view));
 
         room.getArrivingFiles().remove(first);
         relayOut(view);

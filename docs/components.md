@@ -869,19 +869,20 @@ dependency.
   sends what the reader chose itself. Without sources the paperclip chooses at once, as before; the
   menu is off whenever the paperclip is, and a drop and *Share a file* stay with the computer's
   files. The host sends each file as a message of its own and puts it into the room's `uploads`
-  meanwhile, which show as the reader's own cards in rows of the list after the messages, scrolling
-  with them, with the state of the transfer: the place in the host's queue, the progress with the
-  speed and the time left, the next try while it waits for the connection, or why it was not sent,
-  with *Cancel*, *Try again* and a close button. Sending files brings the list back to its newest
-  row. The view formats the sizes, speeds and times itself.
+  meanwhile, which show as the reader's own cards in rows of the list among the messages at the
+  time the reader dropped them (the file's `sharedAt`), scrolling with them, with the state of the
+  transfer: the place in the host's queue, the progress with the speed and the time left, the next
+  try while it waits for the connection, or why it was not sent, with *Cancel*, *Try again* and a
+  close button. Sending files brings the list back to its newest row, where the new cards stand;
+  what is written afterwards goes below them. The view formats the sizes, speeds and times itself.
 - **Arriving files.** A file another device uploads into the room, before its message exists, is a
   `ChatArrivingFile` in the room's `arrivingFiles`: the host puts it in when its backend announces
   the upload, sets `bytesArrived` as the bytes come in, and takes it out when the upload ended,
   whether its message arrived or the upload was dropped. The view shows each as a card on its
-  sender's side, after the messages and before the reader's uploads: the sender's avatar and name,
-  the time the upload was announced, *Sends a file of 3 MB*, and a bar with *1.2 MB of 3 MB
-  arrived*. The card has no action: the reader neither cancels nor saves a file before its message
-  is there. It has no name and no type, since a sender's device tells them only with the message.
+  sender's side, among the messages at the time the upload was announced: the sender's avatar and
+  name, that time, *Sends a file of 3 MB*, and a bar with *1.2 MB of 3 MB arrived*. The card has no
+  action: the reader neither cancels nor saves a file before its message is there. It has no name
+  and no type, since a sender's device tells them only with the message.
 - **Saving.** With `onSave` set, every message's file offers *Save* while nothing moves. The room's
   `saveMode` says how: `ASK` asks with the platform's save dialog, which starts in the room's
   `saveFolder` or the reader's *Downloads* folder, and makes the chosen folder the room's; `FOLDER`

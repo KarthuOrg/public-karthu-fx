@@ -6,10 +6,10 @@ import javafx.geometry.Pos;
 
 /**
  * The card of a file the reader sends, an {@linkplain ChatRoom#getUploads() upload} that is no message yet, in its row
- * of the list after the messages: the reader's own card ({@link BubbleCard}), on the right with the sender's avatar
- * last, the line of the display name and the time the reader started to send it, and the bubble with the file's card
- * in the state of its transfer ({@link FileCard}). While the upload was not sent, cancelled or failed, the card is
- * {@code :not-sent}.
+ * of the list among the messages at the time the reader dropped it: the reader's own card ({@link BubbleCard}), on the
+ * right with the sender's avatar last, the line of the display name and the time the reader started to send it, and
+ * the bubble with the file's card in the state of its transfer ({@link FileCard}). While the upload was not sent,
+ * cancelled or failed, the card is {@code :not-sent}.
  *
  * <p>A card is reused for another upload as the list scrolls: {@link #show(ChatFile)} takes the new one and lets go of
  * the old one. It follows the upload's transfer through a weak listener, so the room never holds on to it.

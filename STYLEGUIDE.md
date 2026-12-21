@@ -901,7 +901,7 @@ The view and its header:
 |---|---|---|
 | `chat-view` | the view, a `StackPane` | `-fx-surface-color` |
 | `chat-no-room` | *Choose a conversation*, a `Label` in the middle while no room is open | 14px `-fx-text-secondary-color` |
-| `chat-room` | the open room, a `BorderPane`: the header, below it the conversation (the search bar, the list, the uploads) or the tab *Files* | no look of its own |
+| `chat-room` | the open room, a `BorderPane`: the header, below it the conversation (the search bar, the list) or the tab *Files* | no look of its own |
 | `chat-header` | the header, an `HBox`: the picture, the names, which take the room between, the tabs and the settings button at the end | padding `10 16`, spacing 10, `-fx-raised-color`, a 1px `-fx-row-divider-color` line below |
 | `chat-header-picture` | the room's avatar with, for a direct conversation, the presence dot at its bottom right, a `StackPane` | no look of its own |
 | `chat-header-names` | the title and the line under it, a `VBox` that takes the room between the picture and the tabs; a title too long for it is cut | spacing 2 |
@@ -922,7 +922,7 @@ The messages and the search:
 | Style class | On | Look |
 |---|---|---|
 | `chat-messages` | the list of the messages, a `ListView` (keeps `list-view`) | `-fx-surface-color`, no frame, no padding, also focused; its cells transparent, without padding, also under the pointer and focused |
-| `chat-message-cell` | a row of the list, a `ListCell`, a message's or after them an arriving file's or an upload's: the older row on the first, the unread line where it applies, the card; never `:selected` | no look of its own; in the focused list the card of the focused row in a 1px `-fx-accent-color` frame, radius 6 |
+| `chat-message-cell` | a row of the list, a `ListCell`, a message's or, among the messages by time, a line's, an arriving file's or an upload's: the older row on the first, the unread line where it applies, the card; never `:selected` | no look of its own; in the focused list the card of the focused row in a 1px `-fx-accent-color` frame, radius 6 |
 | `chat-message-menu` | the cards' context menu, the list's `ContextMenu`: *Copy text*, for a secret *Copy secret*, *Delete* | the theme's context menu |
 | `chat-older` | the row above the list's first row, the oldest loaded message or, without messages, the first arriving file, else the first upload, and in an empty list, an `HBox`, centred: *Loading older messages ...*, *Could not load older messages* with *Try again*, or *This is the start of the conversation* | padding `10 16 6 16`, spacing 10 |
 | `chat-older-text` | the row's text, a `Label` | 11.5px `-fx-text-secondary-color`; italic while `:loading`, `-fx-status-error` while `:failed`, bold at `:start` |
@@ -966,7 +966,7 @@ The cards:
 | `chat-secret-copy` | the copy button, a `Button` that also carries `icon-button`, with the Bootstrap `CLIPBOARD` icon and *Copy secret* as tooltip and accessible text; while the clipboard holds the value the `CHECK2` icon and *Cleared in 25 s* as its text | the theme's icon button, 12px, 5px between icon and text; icon 14px and text in `-fx-text-secondary-color`, `-fx-text-color` on hover |
 | `chat-secret-copy-place` | the copy button's place, a `StackPane` holding it at its start, as wide as the button with its widest countdown (set in code), so that the countdown widens nothing | none of its own |
 
-Files: a file's card, the arriving files and the uploads after the list, and the frame of a drop:
+Files: a file's card, the arriving files and the uploads in the list, and the frame of a drop:
 
 | Style class | On | Look |
 |---|---|---|
@@ -980,8 +980,8 @@ Files: a file's card, the arriving files and the uploads after the list, and the
 | `chat-file-cancel`, `chat-file-retry`, `chat-file-open`, `chat-file-show`, `chat-file-save` | *Cancel*, *Try again*, *Open*, *Show in folder* and *Save*, each a `chat-file-icon-action`, shown while the state offers it and the view has its handler | no look of their own |
 | `chat-file-icon-action` | an action as an icon (`ChatFileAction`), a `Button` beside `icon-button`, graphic only, its text as tooltip and accessible text: *Save* `DOWNLOAD`, *Open* `BOX_ARROW_UP_RIGHT`, *Show in folder* `FOLDER2_OPEN`, *Cancel* `X`, *Try again* `ARROW_CLOCKWISE`; on a file's card, in a row of the tab *Files* and in an application's own table, so not bound to `chat-view` | the theme's icon button, padding 3; icon 14px `-fx-text-secondary-color`, `-fx-text-color` under the pointer, `-fx-selection-text-color` in a selected row |
 | `chat-file-dismiss` | the close button of an upload that was not sent, a `Button` beside `icon-button`, Bootstrap `X`, not focus traversable | icon 16px `-fx-text-secondary-color`, `-fx-text-color` under the pointer |
-| `chat-upload` | an upload's card in its row of the list after the messages, a `chat-card` that is always `:own`, the sender's avatar on the right; `:not-sent` while its file was not sent | the card's; `:not-sent` its bubble without fill in a dashed `-fx-danger-border` frame, radius 8 |
-| `chat-arriving` | the card of a file another device uploads, in its row of the list after the messages and before the uploads, a `chat-card` on the sender's side, `:own` while the sender is the reader; no action, no context menu | the card's, its bubble a message's |
+| `chat-upload` | an upload's card in its row of the list among the messages at the time the reader dropped it, a `chat-card` that is always `:own`, the sender's avatar on the right; `:not-sent` while its file was not sent | the card's; `:not-sent` its bubble without fill in a dashed `-fx-danger-border` frame, radius 8 |
+| `chat-arriving` | the card of a file another device uploads, in its row of the list among the messages at the time its upload was announced, a `chat-card` on the sender's side, `:own` while the sender is the reader; no action, no context menu | the card's, its bubble a message's |
 | `chat-arriving-file` | the bubble's content, an `HBox`: the icon, the lines | padding `10 12`, spacing 12 |
 | `chat-arriving-icon` | its icon, Bootstrap `FILE_EARMARK_ARROW_DOWN` | 28px `-fx-accent-color` |
 | `chat-arriving-lines` | what the sender sends, the bar and the bytes arrived, a `VBox` | spacing 4 |

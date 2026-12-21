@@ -14,14 +14,14 @@ import javafx.scene.input.ScrollEvent;
 import java.util.List;
 
 /**
- * What the chat view's list shows and where it stands. The list's rows are the open room's messages and after them its
- * arriving files and its uploads ({@link ConversationRows}). A room opens where the reader left off: at the line <i>New
- * messages</i> above the first of its unread messages by others, held at the top of the list, or else at the newest
- * row, the last upload, else the last arriving file, else the newest message, which every layout then shows at the
- * bottom while the reader follows it, also after their own send. When the room's rows change, the row the reader sees
- * at the top stays in place ({@link MessagePlace}), or the newest stays at the bottom when the reader saw it there. The
- * search's current hit is brought into view and held. The reader scrolling, pressing a key or a mouse button in the
- * list lets go of all of this.
+ * What the chat view's list shows and where it stands. The list's rows are the open room's messages and among them by
+ * time its lines, its arriving files and its uploads ({@link ConversationRows}). A room opens where the reader left
+ * off: at the line <i>New messages</i> above the first of its unread messages by others, held at the top of the list,
+ * or else at the newest row, the list's last, which every layout then shows at the bottom while the reader follows it,
+ * also after their own send, a text's or files'. When the room's rows change, the row the reader sees at the top stays
+ * in place ({@link MessagePlace}), or the newest stays at the bottom when the reader saw it there. The search's current
+ * hit is brought into view and held. The reader scrolling, pressing a key or a mouse button in the list lets go of all
+ * of this.
  */
 final class ConversationScroll {
 
@@ -266,11 +266,10 @@ final class ConversationScroll {
     }
 
     /**
-     * Shows the newest row whole at the bottom of the list, the last upload, arriving file or message. The list places
-     * its cards by an estimate of their heights, which grows better with every card it lays out, and moves them again
-     * as it does; so the view lays out the list and scrolls it by the pixels the newest card's bottom lies off the
-     * list's, until it lies there or the list cannot scroll further, and does so again in every layout while it
-     * follows the newest row.
+     * Shows the newest row whole at the bottom of the list, the list's last row. The list places its cards by an
+     * estimate of their heights, which grows better with every card it lays out, and moves them again as it does; so
+     * the view lays out the list and scrolls it by the pixels the newest card's bottom lies off the list's, until it
+     * lies there or the list cannot scroll further, and does so again in every layout while it follows the newest row.
      */
     private void showNewest(VirtualFlow<?> flow) {
         int newest = messages.getItems().size() - 1;

@@ -29,9 +29,12 @@ someone who uses the library. The sections follow [Keep a Changelog](https://kee
   switch *Show me online*, and its own key in the window's list of keys (`registerCommands`).
 - `ChatView`: messages as Markdown cards with their line breaks as typed, an input for text and
   code, older messages as the reader scrolls up, and deleting and copying a message.
-- `ChatView`: files sent and saved with their progress, and a tab of the room's files.
-- `ChatView`: files another device uploads, each as a card with its progress on the sender's side
-  (`ChatRoom.arrivingFiles`, `ChatArrivingFile`).
+- `ChatView`: files sent and saved with their progress, and a tab of the room's files. A file the
+  reader sends stands among the messages at the time they dropped it, and what others write
+  meanwhile goes below it.
+- `ChatView`: files another device uploads, each as a card with its progress on the sender's side,
+  among the messages at the time the upload was announced (`ChatRoom.arrivingFiles`,
+  `ChatArrivingFile`).
 - `ChatView`: the line *New messages* above a room's unread messages, counted as the host counts
   them, the reader's own and deleted messages left out; it stays above a message the host replaces
   at its index.
