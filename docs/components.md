@@ -864,24 +864,26 @@ dependency.
   size and type. The reader attaches files with the paperclip beside the input, by dropping them
   onto the conversation, which shows a frame that says what a drop does, or with *Share a file* in
   the tab *Files*, folders left out. They wait in a strip inside the input, above the text, *3
-  files to send*, a tile per file with an × that takes it back, as part of the room's draft. Enter
-  or the paper plane sends the text first, then hands the room and every attached file to
-  `onSendFiles` in one call; with a blank text the files go at once. A host with further sources
-  of files, such as the files its backend keeps already, adds a `ChatFileSource` for each to
-  `getFileSources()`, its text and a handler that gets the open room: the paperclip then opens a
-  menu above it, *From this computer...* first, which attaches as before, then the sources'
-  entries in the host's order. The host opens its own dialog there and
-  sends what the reader chose itself. Without sources the paperclip chooses at once, as before; the
-  menu is off whenever the paperclip is, and a drop and *Share a file* stay with the computer's
-  files. The host sends each file as a message of its own and puts it into the room's `uploads`
-  meanwhile, which show as the reader's own cards in rows of the list among the messages at the
-  time the reader dropped them (the file's `sharedAt`), scrolling with them, with the state of the
-  transfer: the place in the host's queue, the progress with the speed and the time left, the next
-  try while it waits for the connection, or why it was not sent, with *Cancel*, *Try again* and a
-  close button. Sending files brings the list back to its newest row, where the new cards stand;
-  what is written afterwards goes below them. A sent file whose message carries the upload's
-  `ChatFile` object keeps the upload's place while the view shows the room. The view formats the
-  sizes, speeds and times itself.
+  files to send*, as part of the room's draft: a tile per file with an × that takes it back, an
+  image's thumbnail in place of its icon, and above `groupTileLimit` *Show all 22 files*, as a
+  drop's entry. *Remove all* and Escape in the text take every file back, Delete or Backspace the
+  file whose tile has the focus; the tiles are in the tab order. Enter or the paper plane sends
+  the text first, then hands the room and every attached file to `onSendFiles` in one call; with
+  a blank text the files go at once. A host with further sources of files, such as the files its
+  backend keeps already, adds a `ChatFileSource` for each to `getFileSources()`, its text and a
+  handler that gets the open room: the paperclip then opens a menu above it, *From this
+  computer...* first, which attaches as before, then the sources' entries in the host's order.
+  The host opens its own dialog there and sends what the reader chose itself. Without sources the
+  paperclip chooses at once, as before; the menu is off whenever the paperclip is, and a drop and
+  *Share a file* stay with the computer's files. The host sends each file as a message of its own
+  and puts it into the room's `uploads` meanwhile, which show as the reader's own cards in rows of
+  the list among the messages at the time the reader dropped them (the file's `sharedAt`),
+  scrolling with them, with the state of the transfer: the place in the host's queue, the
+  progress with the speed and the time left, the next try while it waits for the connection, or
+  why it was not sent, with *Cancel*, *Try again* and a close button. Sending files brings the
+  list back to its newest row, where the new cards stand; what is written afterwards goes below
+  them. A sent file whose message carries the upload's `ChatFile` object keeps the upload's place
+  while the view shows the room. The view formats the sizes, speeds and times itself.
 - **Arriving files.** A file another device uploads into the room, before its message exists, is a
   `ChatArrivingFile` in the room's `arrivingFiles`: the host puts it in when its backend announces
   the upload, sets `bytesArrived` as the bytes come in, and takes it out when the upload ended,
@@ -964,8 +966,9 @@ dependency.
 - **Search and the tabs.** `registerCommands(registry, group, idPrefix)` adds the view's commands to
   the application's `CommandRegistry`, in a context of the view's own: *Search in conversation* on
   Ctrl+F, *Show Chat tab* on Ctrl+Shift+1 and *Show Files tab* on Ctrl+Shift+2. The keys the view
-  handles itself follow as fixed commands, which the keys dialog shows: *Send* on Enter and *New
-  line* on Shift+Enter in a context of the input, *Open context menu* on Shift+F10, and *Older
+  handles itself follow as fixed commands, which the keys dialog shows: *Send* on Enter, *New
+  line* on Shift+Enter, *Remove all* on Escape and *Remove* on Delete in a context of the input,
+  *Open context menu* on Shift+F10, and *Older
   match*, *Newer match* and *Close the search* on Enter, Shift+Enter and Escape in a context of the
   search's bar. Ctrl+F opens a search above the messages that finds the loaded messages' texts as
   their cards show them, a secret's label but never its value, and their files' names, as a Markdown

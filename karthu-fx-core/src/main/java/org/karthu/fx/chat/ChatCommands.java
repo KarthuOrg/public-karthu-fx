@@ -135,16 +135,19 @@ final class ChatCommands {
     }
 
     /**
-     * The keys the view handles itself, as fixed commands without an action: Enter, which sends, and Shift+Enter, which
-     * makes a new line, in a context of the input; Shift+F10, which opens the context menu of the card with the
-     * keyboard focus, in the view's; Enter, Shift+Enter and Escape, which go to the next older and the next newer hit
-     * and close the search, in a context of the search's bar. The view handles them before the registry hears them.
+     * The keys the view handles itself, as fixed commands without an action: Enter, which sends, Shift+Enter, which
+     * makes a new line, Escape, which takes every attached file back, and Delete, which takes back the file whose tile
+     * has the focus, in a context of the input; Shift+F10, which opens the context menu of the card with the keyboard
+     * focus, in the view's; Enter, Shift+Enter and Escape, which go to the next older and the next newer hit and close
+     * the search, in a context of the search's bar. The view handles them before the registry hears them.
      */
     private void addOwnKeys() {
         CommandContext input = registry.addContext(idPrefix + ".input", texts.getInputContextText(), view.input());
         input.nameProperty().bind(texts.inputContextTextProperty());
         addFixed(input, OwnKey.SEND, texts.sendTextProperty());
         addFixed(input, OwnKey.NEW_LINE, texts.newLineCommandTextProperty());
+        addFixed(input, OwnKey.REMOVE_ALL_ATTACHED, texts.removeAllAttachedTextProperty());
+        addFixed(input, OwnKey.REMOVE_ATTACHED, texts.removeAttachedTextProperty());
         addFixed(context, OwnKey.CONTEXT_MENU, texts.contextMenuCommandTextProperty());
         CommandContext bar = registry.addContext(idPrefix + ".searchbar", texts.getSearchBarContextText(),
                 view.conversationSearch().bar());

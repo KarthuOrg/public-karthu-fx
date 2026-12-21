@@ -9,6 +9,8 @@ import javafx.scene.control.OverrunStyle;
 import javafx.scene.control.Tooltip;
 import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
+import javafx.scene.input.KeyCode;
+import javafx.scene.input.KeyEvent;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import org.kordamp.ikonli.bootstrapicons.BootstrapIcons;
@@ -28,7 +30,8 @@ import java.util.function.Consumer;
  * background and takes the icon's place once it is there, the icon staying for a file that cannot be read as an image;
  * under it the name shortened in the middle with its extension kept, the full name in the tile's tooltip; and on the
  * tile's top right corner the × that takes the file back. It shows no bar and no mark and offers none of a file's
- * actions: the file is no message yet.
+ * actions: the file is no message yet. Unlike a group's tile it is in the tab order, named by its file's name, and
+ * Delete or Backspace takes its file back while it has the focus.
  */
 final class AttachedTile extends VBox {
 
@@ -45,15 +48,25 @@ final class AttachedTile extends VBox {
     /**
      * Makes the tile of an attached file.
      *
-     * @param file     the attached file
-     * @param texts    the texts of the ×'s tooltip
-     * @param takeBack takes the file back, given the file: the ×
+     * @param file            the attached file
+     * @param texts           the texts of the ×'s tooltip
+     * @param takeBack        takes the file back, given the file: the ×
+     * @param takeBackFocused takes the file back while its tile has the focus, given the file: Delete or Backspace
      */
-    AttachedTile(Path file, ChatTexts texts, Consumer<Path> takeBack) {
+    AttachedTile(Path file, ChatTexts texts, Consumer<Path> takeBack, Consumer<Path> takeBackFocused) {
         this.file = file;
         getStyleClass().add("chat-file-tile");
         setAlignment(Pos.TOP_CENTER);
         String fileName = name(file);
+        setFocusTraversable(true);
+        setAccessibleText(fileName);
+        addEventHandler(KeyEvent.KEY_PRESSED, event -> {
+            if ((event.getCode() == KeyCode.DELETE || event.getCode() == KeyCode.BACK_SPACE) && !event.isShiftDown()
+                    && !event.isControlDown() && !event.isAltDown() && !event.isMetaDown()) {
+                event.consume();
+                takeBackFocused.accept(file);
+            }
+        });
         String type = URLConnection.guessContentTypeFromName(fileName);
         FontIcon icon = FontIcon.of(FileCard.icon(type, fileName));
         icon.getStyleClass().add("chat-file-tile-icon");

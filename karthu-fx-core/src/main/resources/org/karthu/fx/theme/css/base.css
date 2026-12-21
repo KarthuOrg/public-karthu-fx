@@ -5461,6 +5461,20 @@ Text {
     -fx-max-height: 48;
 }
 
+/* Remove all at the head's end, small as the title; a tile with the
+ * keyboard focus framed by 1px of the accent colour, as the focused
+ * card is. */
+.chat-view .chat-attachments-remove-all {
+    -fx-padding: 0;
+    -fx-font-size: 12px;
+}
+
+.chat-view .chat-attachments .chat-file-tile:focused {
+    -fx-background-color: -fx-accent-color, -fx-canvas-color;
+    -fx-background-insets: 0, 1;
+    -fx-background-radius: 6, 5;
+}
+
 .chat-view .chat-file-tile-remove {
     -fx-padding: 1;
     -fx-background-color: -fx-canvas-color;

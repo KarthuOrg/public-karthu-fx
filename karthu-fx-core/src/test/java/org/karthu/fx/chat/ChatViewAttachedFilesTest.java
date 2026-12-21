@@ -1,9 +1,12 @@
 package org.karthu.fx.chat;
 
+import javafx.event.Event;
 import javafx.scene.Node;
 import javafx.scene.control.Button;
+import javafx.scene.control.Hyperlink;
 import javafx.scene.control.Label;
 import javafx.scene.input.KeyCode;
+import javafx.scene.input.KeyEvent;
 import javafx.scene.layout.Region;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.DisplayName;
@@ -11,6 +14,9 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.io.TempDir;
 import org.karthu.fx.chat.ChatViewInputTest.Sends;
+import org.karthu.fx.command.Command;
+import org.karthu.fx.command.CommandRegistry;
+import org.karthu.fx.command.Shortcut;
 import org.kordamp.ikonli.bootstrapicons.BootstrapIcons;
 import org.kordamp.ikonli.javafx.FontIcon;
 
@@ -23,8 +29,10 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.fail;
+import static org.karthu.fx.chat.ChatTestHost.command;
 import static org.karthu.fx.chat.ChatTestHost.laidOut;
 import static org.karthu.fx.chat.ChatTestHost.relayOut;
 import static org.karthu.fx.chat.ChatTestHost.sceneBounds;
@@ -382,6 +390,166 @@ class ChatViewAttachedFilesTest {
         assertEquals(List.of(List.of(room, plan)), host.sentFiles);
     }
 
+    // --- Taking files back ------------------------------------------------------------------------------------------
+
+    @Test
+    @DisplayName("Remove all in the strip's head, a link out of the tab order, takes every attached file back and keeps"
+            + " the text, the focus in the text area; its text comes from ChatTexts")
+    void removeAll() throws IOException {
+        ChatTestHost host = new ChatTestHost();
+        host.model.setOpenRoom(host.direct(host.anna));
+        ChatView view = laidOut(host.viewSendingFiles());
+        Path plan = Files.createFile(folder.resolve("Plan.pdf"));
+        Path notes = Files.createFile(folder.resolve("Notes.txt"));
+        view.fileSending().drop(List.of(plan, notes));
+        type(view, "The plan");
+        relayOut(view);
+
+        Hyperlink removeAll = (Hyperlink) shownNode(strip(view), ".chat-attachments-remove-all");
+        assertEquals("Remove all", removeAll.getText());
+        assertFalse(removeAll.isFocusTraversable(), "Remove all in the tab order");
+        Node head = shownNode(strip(view), ".chat-attachments-head");
+        assertTrue(sceneBounds(removeAll).getMaxX() >= sceneBounds(head).getMaxX() - 0.5,
+                "Remove all not at the head's end");
+        host.model.getTexts().setRemoveAllAttachedText("Alle entfernen");
+        assertEquals("Alle entfernen", removeAll.getText());
+
+        removeAll.fire();
+        relayOut(view);
+
+        assertNull(strip(view), "files left after Remove all");
+        assertEquals("The plan", input(view).getText());
+        assertSame(input(view), view.getScene().getFocusOwner());
+        assertEquals(List.of(), host.sentFiles);
+    }
+
+    @Test
+    @DisplayName("Escape in the text area takes every attached file back and keeps the text; without attached files it"
+            + " goes on as before, the input taking nothing of it")
+    void escapeTakesAllBack() throws IOException {
+        ChatTestHost host = new ChatTestHost();
+        host.model.setOpenRoom(host.direct(host.anna));
+        ChatView view = laidOut(host.viewSendingFiles());
+        List<KeyCode> passedOn = new ArrayList<>();
+        view.addEventHandler(KeyEvent.KEY_PRESSED, event -> passedOn.add(event.getCode()));
+        Path plan = Files.createFile(folder.resolve("Plan.pdf"));
+        Path notes = Files.createFile(folder.resolve("Notes.txt"));
+        view.fileSending().drop(List.of(plan, notes));
+        type(view, "The plan");
+
+        press(view, KeyCode.ESCAPE);
+        relayOut(view);
+
+        assertNull(strip(view), "files left after Escape");
+        assertEquals("The plan", input(view).getText());
+        assertEquals(List.of(), passedOn, "Escape went on after taking the files back");
+        assertEquals(List.of(), host.sentFiles);
+
+        press(view, KeyCode.ESCAPE);
+
+        assertEquals(List.of(KeyCode.ESCAPE), passedOn, "the input took Escape without attached files");
+        assertEquals("The plan", input(view).getText());
+    }
+
+    @Test
+    @DisplayName("the tiles are in the tab order, before the text area, each named by its file; Delete or Backspace on"
+            + " the focused tile takes its file back, the focus going to the next tile, else to the one before, else"
+            + " to the text area, which keeps its text")
+    void deleteTakesTheFocusedTileBack() throws IOException {
+        ChatTestHost host = new ChatTestHost();
+        host.model.setOpenRoom(host.direct(host.anna));
+        ChatView view = laidOut(host.viewSendingFiles());
+        Path plan = Files.createFile(folder.resolve("Plan.pdf"));
+        Path notes = Files.createFile(folder.resolve("Notes.txt"));
+        Path photo = Files.createFile(folder.resolve("Photo.jpg"));
+        view.fileSending().drop(List.of(plan, notes, photo));
+        type(view, "The plan");
+        relayOut(view);
+        List<Region> tiles = attachedTiles(view);
+        for (Region tile : tiles) {
+            assertTrue(tile.isFocusTraversable(), "a tile out of the tab order");
+        }
+        assertEquals("Plan.pdf", tiles.getFirst().getAccessibleText());
+
+        tiles.get(1).requestFocus();
+        pressOn(tiles.get(1), KeyCode.DELETE);
+        relayOut(view);
+
+        assertEquals(List.of("Plan.pdf", "Photo.jpg"), attachedNames(view));
+        assertSame(attachedTiles(view).get(1), view.getScene().getFocusOwner(), "the focus not on the next tile");
+
+        pressOn(attachedTiles(view).get(1), KeyCode.BACK_SPACE);
+        relayOut(view);
+
+        assertEquals(List.of("Plan.pdf"), attachedNames(view));
+        assertSame(attachedTiles(view).getFirst(), view.getScene().getFocusOwner(), "the focus not on the tile before");
+
+        pressOn(attachedTiles(view).getFirst(), KeyCode.DELETE);
+        relayOut(view);
+
+        assertNull(strip(view));
+        assertSame(input(view), view.getScene().getFocusOwner(), "the focus not in the text area");
+        assertEquals("The plan", input(view).getText());
+        assertEquals(List.of(), host.sentFiles);
+    }
+
+    @Test
+    @DisplayName("above the tile limit Show all 7 files is in the tab order, unlike a group card's, so that the"
+            + " keyboard reaches the folded tiles")
+    void showAllInTheTabOrder() throws IOException {
+        ChatTestHost host = new ChatTestHost();
+        host.model.setOpenRoom(host.direct(host.anna));
+        ChatView view = laidOut(host.viewSendingFiles());
+        view.setGroupTileLimit(1);
+        Path plan = Files.createFile(folder.resolve("Plan.pdf"));
+        Path notes = Files.createFile(folder.resolve("Notes.txt"));
+        view.fileSending().drop(List.of(plan, notes));
+        relayOut(view);
+
+        assertTrue(shownNode(strip(view), ".chat-attachments-toggle").isFocusTraversable());
+    }
+
+    @Test
+    @DisplayName("with the view's commands registered, Escape and Delete are fixed commands without an action in the"
+            + " input's context, Remove all and Remove after the texts, and the view still handles the keys")
+    void keysAsFixedCommands() throws IOException {
+        ChatTestHost host = new ChatTestHost();
+        host.model.setOpenRoom(host.direct(host.anna));
+        ChatView view = laidOut(host.viewSendingFiles());
+        CommandRegistry registry = new CommandRegistry(view.getScene());
+
+        view.registerCommands(registry, registry.addGroup("chat", "Chat"), "chat");
+
+        Command removeAll = command(registry, "chat.remove.all.attached");
+        Command remove = command(registry, "chat.remove.attached");
+        for (Command command : List.of(removeAll, remove)) {
+            assertTrue(command.isFixed(), command.getId() + " not fixed");
+            assertSame(command(registry, "chat.send").getContext(), command.getContext(), command.getId());
+        }
+        assertEquals(Shortcut.of(KeyCode.ESCAPE), removeAll.getShortcut());
+        assertEquals(Shortcut.of(KeyCode.DELETE), remove.getShortcut());
+        assertEquals("Remove all", removeAll.getName());
+        assertEquals("Remove", remove.getName());
+        host.model.getTexts().setRemoveAllAttachedText("Alle entfernen");
+        host.model.getTexts().setRemoveAttachedText("Entfernen");
+        assertEquals("Alle entfernen", removeAll.getName());
+        assertEquals("Entfernen", remove.getName());
+
+        Path plan = Files.createFile(folder.resolve("Plan.pdf"));
+        Path notes = Files.createFile(folder.resolve("Notes.txt"));
+        view.fileSending().drop(List.of(plan, notes));
+        relayOut(view);
+        attachedTiles(view).getFirst().requestFocus();
+        pressOn(view.getScene().getFocusOwner(), KeyCode.DELETE);
+        relayOut(view);
+        assertEquals(List.of("Notes.txt"), attachedNames(view));
+
+        input(view).requestFocus();
+        press(view, KeyCode.ESCAPE);
+        relayOut(view);
+        assertNull(strip(view), "files left after Escape");
+    }
+
     // --- What the view shows -----------------------------------------------------------------------------------------
 
     /** The strip of the attached files above the input's text, null while none shows. */
@@ -410,6 +578,11 @@ class ChatViewAttachedFilesTest {
             names.add(((Label) shownNode(tile, ".chat-file-tile-name")).getTooltip().getText());
         }
         return names;
+    }
+
+    /** Presses a key at a node, as at the node with the focus. */
+    static void pressOn(Node node, KeyCode key) {
+        Event.fireEvent(node, new KeyEvent(KeyEvent.KEY_PRESSED, "", "", key, false, false, false, false));
     }
 
     /** The title in the strip's head, such as <i>2 files to send</i>. */

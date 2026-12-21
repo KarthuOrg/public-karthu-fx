@@ -205,13 +205,17 @@ import java.util.function.Function;
  * thumbnail scaled from its file in place of the type's icon, loaded in the background; a file that cannot be read as
  * an image keeps the icon. More files than the {@linkplain #groupTileLimitProperty() tile limit} show as a group's
  * card does, the head and <i>Show all 22 files</i>, which unfolds the tiles in a scroll area of at most three rows. A
- * file attached already is skipped. The attached files belong to the room's draft, as its text does, and so does
- * whether their strip is unfolded; it folds again once its files went or were taken back. Enter or the paper plane sends the text first, through
- * {@code onSend}, and once its stage completed the input clears and hands the room and every attached file, in the
- * order attached, to {@link #onSendFilesProperty() onSendFiles} in one call, also when the reader opened another room
- * meanwhile; with a blank text the files go at once, and the paper plane is on while files wait. When the text's
- * stage fails, the text and the files stay. The host sends each file as a message of its own, two or more as a group
- * (see <i>Groups of files</i> below):
+ * file attached already is skipped. <i>Remove all</i> in the strip's head and Escape in the text area take every
+ * attached file back and keep the text; Escape without attached files goes on as before. The tiles are in the tab
+ * order, unlike a group's, and Delete or Backspace takes back the file whose tile has the focus, the focus going to
+ * the next tile, else to the one before, else to the text area. The attached files belong to the room's draft, as
+ * its text does, and so does whether their strip is unfolded; it folds again once its files went or were taken back.
+ * Enter or the paper plane sends the text first, through {@code onSend}, and once its stage completed the input
+ * clears and hands the room and every attached file, in the order attached, to
+ * {@link #onSendFilesProperty() onSendFiles} in one call, also when the reader opened another room meanwhile; with a
+ * blank text the files go at once, and the paper plane is on while files wait. When the text's stage fails, the text
+ * and the files stay. The host sends each file as a message of its own, two or more as a group (see <i>Groups of
+ * files</i> below):
  * <pre>{@code
  * view.setOnSendFiles((room, paths) -> paths.forEach(path -> room.getUploads().add(backend.send(room, path))));
  * view.setOnCancel(file -> backend.cancel(file));
@@ -220,9 +224,9 @@ import java.util.function.Function;
  * }</pre>
  * A host that offers further {@linkplain #getFileSources() sources of files}, such as the files its backend keeps
  * already, adds a {@link ChatFileSource} for each. The paperclip then opens a menu above it: <i>From this
- * computer...</i>, which chooses files of the computer to attach as the paperclip does without, then an entry per source
- * with the host's text, which hands the open room to the source's handler; the host opens its own dialog and sends
- * what the reader chose itself:
+ * computer...</i>, which chooses files of the computer to attach as the paperclip does without, then an entry per
+ * source with the host's text, which hands the open room to the source's handler; the host opens its own dialog and
+ * sends what the reader chose itself:
  * <pre>{@code
  * view.getFileSources().add(new ChatFileSource("From my files...", room -> ownFilesDialog.open(room)));
  * }</pre>
@@ -565,8 +569,9 @@ import java.util.function.Function;
  *       {@code chat-send-icon};</li>
  *   <li>{@code chat-attachments} the strip of the files attached to the input, above its text, shown while a file is
  *       attached, {@code :disabled} while the input is, holding the head {@code chat-attachments-head} of the icon
- *       {@code chat-attachments-icon} and the label {@code chat-attachments-title}, and the tiles
- *       {@code chat-attachments-tiles}, a flow pane, each a {@code chat-file-tile} with the
+ *       {@code chat-attachments-icon}, the label {@code chat-attachments-title} and the link <i>Remove all</i>
+ *       {@code chat-attachments-remove-all}, a {@code Hyperlink}, and the tiles {@code chat-attachments-tiles}, a
+ *       flow pane, each a {@code chat-file-tile}, {@code :focused} while it has the keyboard focus, with the
  *       {@code chat-file-tile-icon-box}, {@code chat-file-tile-icon} and {@code chat-file-tile-name} of a group's tile,
  *       an image's thumbnail {@code chat-file-tile-thumbnail}, an {@code ImageView} in the icon's place once loaded,
  *       and on its top right corner the &times; {@code chat-file-tile-remove}, an {@code icon-button}; above the tile
@@ -925,8 +930,10 @@ public class ChatView extends StackPane {
      * </ul>
      * The keys the view handles itself follow as fixed commands without an action
      * ({@link CommandRegistry#addFixedCommand}), so that the window's list of keys shows them and finds a clash with
-     * them: <i>Send</i>, {@code <prefix>.send}, on Enter and <i>New line</i>, {@code <prefix>.new.line}, on
-     * Shift+Enter, in a context of the input, {@code <prefix>.input}; <i>Open context menu</i>,
+     * them: <i>Send</i>, {@code <prefix>.send}, on Enter, <i>New line</i>, {@code <prefix>.new.line}, on
+     * Shift+Enter, <i>Remove all</i>, {@code <prefix>.remove.all.attached}, on Escape, which takes every attached
+     * file back, and <i>Remove</i>, {@code <prefix>.remove.attached}, on Delete, which takes back the file whose tile
+     * has the focus, in a context of the input, {@code <prefix>.input}; <i>Open context menu</i>,
      * {@code <prefix>.context.menu}, on Shift+F10 in the view's context; and <i>Older match</i>,
      * {@code <prefix>.search.older}, on Enter, <i>Newer match</i>, {@code <prefix>.search.newer}, on Shift+Enter and
      * <i>Close the search</i>, {@code <prefix>.search.close}, on Escape, in a context of the search's bar,
@@ -1012,11 +1019,11 @@ public class ChatView extends StackPane {
      * The handler of the files the reader sends, given the room and the files' paths in the order the reader attached
      * them; folders are left out. The view calls it when the reader sends, not when a file is attached: the files
      * attached by the paperclip or by dropping them onto the conversation wait in the input until the reader presses
-     * Enter or the paper plane, and then go after the text, once its stage completed, all in one call, for the room they
-     * were attached in, also when the reader opened another room meanwhile; with a blank text they go at once. The host
-     * sends each file as a message of its own, two or more of one call as a group, and puts each into the room's
-     * {@linkplain ChatRoom#getUploads() uploads} meanwhile. Null, the default, leaves attaching files off: the paperclip
-     * is disabled, also with further {@linkplain #getFileSources() sources of files}, and a drop is refused.
+     * Enter or the paper plane, and then go after the text, once its stage completed, all in one call, for the room
+     * they were attached in, also when the reader opened another room meanwhile; with a blank text they go at once. The
+     * host sends each file as a message of its own, two or more of one call as a group, and puts each into the room's
+     * {@linkplain ChatRoom#getUploads() uploads} meanwhile. Null, the default, leaves attaching files off: the
+     * paperclip is disabled, also with further {@linkplain #getFileSources() sources of files}, and a drop is refused.
      *
      * @return the property of the handler of the files the reader sends
      * @since 1.1.0-RC3

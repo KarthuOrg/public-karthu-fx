@@ -174,6 +174,8 @@ public final class ChatTexts {
             new SimpleStringProperty(this, "attachedFilesText", "{0} files to send");
     private final StringProperty removeAttachedText =
             new SimpleStringProperty(this, "removeAttachedText", "Remove");
+    private final StringProperty removeAllAttachedText =
+            new SimpleStringProperty(this, "removeAllAttachedText", "Remove all");
     private final StringProperty fileDetailsText =
             new SimpleStringProperty(this, "fileDetailsText", "{0}, {1}");
     private final StringProperty transferWaitingText =
@@ -3336,7 +3338,8 @@ public final class ChatTexts {
 
     /**
      * The tooltip and accessible text of the × on the tile of an attached file, which takes the file back before it is
-     * sent, <i>Remove</i> by default.
+     * sent, <i>Remove</i> by default; also the name of the key that takes back the file whose tile has the focus,
+     * Delete, in the window's list of keys.
      *
      * @return the property of the text
      * @since 1.1.0-RC3
@@ -3363,6 +3366,38 @@ public final class ChatTexts {
      */
     public void setRemoveAttachedText(String text) {
         removeAttachedText.set(text);
+    }
+
+    /**
+     * The link in the head of the strip of the attached files that takes every attached file back before they are
+     * sent, the text kept, <i>Remove all</i> by default; also the name of the key that does the same in the input,
+     * Escape, in the window's list of keys.
+     *
+     * @return the property of the text
+     * @since 1.1.0-RC3
+     */
+    public StringProperty removeAllAttachedTextProperty() {
+        return removeAllAttachedText;
+    }
+
+    /**
+     * Returns the link that takes every attached file back.
+     *
+     * @return the text
+     * @since 1.1.0-RC3
+     */
+    public String getRemoveAllAttachedText() {
+        return removeAllAttachedText.get();
+    }
+
+    /**
+     * Sets the link that takes every attached file back.
+     *
+     * @param text the text
+     * @since 1.1.0-RC3
+     */
+    public void setRemoveAllAttachedText(String text) {
+        removeAllAttachedText.set(text);
     }
 
     /**

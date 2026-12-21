@@ -136,8 +136,9 @@ class ChatViewSearchTest {
 
     @Test
     @DisplayName("registering adds the keys the view handles itself as fixed commands, which the keys dialog shows:"
-            + " Enter and Shift+Enter in a context of the input, Enter, Shift+Enter and Escape in one of the search"
-            + " bar, Shift+F10 in the view's; their names follow the texts, and the view still handles the keys")
+            + " Enter, Shift+Enter, Escape and Delete in a context of the input, Enter, Shift+Enter and Escape in one"
+            + " of the search bar, Shift+F10 in the view's; their names follow the texts, and the view still handles"
+            + " the keys")
     void ownKeysAsFixedCommands() {
         ChatTestHost host = new ChatTestHost();
         ChatRoom room = host.direct(host.anna);
@@ -153,7 +154,8 @@ class ChatViewSearchTest {
         view.registerCommands(registry, registry.addGroup("chat", "Chat"), "chat");
 
         assertEquals(List.of("chat.search", "chat.show.chat", "chat.show.files", "chat.send", "chat.new.line",
-                "chat.context.menu", "chat.search.older", "chat.search.newer", "chat.search.close"),
+                "chat.remove.all.attached", "chat.remove.attached", "chat.context.menu", "chat.search.older",
+                "chat.search.newer", "chat.search.close"),
                 registry.getCommands().stream().map(Command::getId).toList());
         Node inputRow = view.lookup(".chat-input");
         Node bar = view.lookup(".chat-search");
@@ -182,8 +184,8 @@ class ChatViewSearchTest {
         texts.setCloseSearchText("Suche schließen");
         texts.setInputContextText("Eingabe");
         texts.setSearchBarContextText("Suche im Gespräch");
-        assertEquals(List.of("Senden", "Neue Zeile", "Kontextmenü öffnen", "Älterer Treffer",
-                "Neuerer Treffer", "Suche schließen"), registry.getCommands().stream().skip(3)
+        assertEquals(List.of("Senden", "Neue Zeile", "Remove all", "Remove", "Kontextmenü öffnen",
+                "Älterer Treffer", "Neuerer Treffer", "Suche schließen"), registry.getCommands().stream().skip(3)
                 .map(Command::getName).toList());
         assertEquals("Eingabe", inputContext.getName());
         assertEquals("Suche im Gespräch", barContext.getName());

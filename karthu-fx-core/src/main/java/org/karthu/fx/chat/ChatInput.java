@@ -69,7 +69,8 @@ import java.util.regex.Pattern;
  * out when the reader sends: after a text, once its stage completed, all of them in one call of the view's
  * {@code onSendFiles}, the files attached when the reader sent in the order attached, and the strip lets them go; with
  * a blank text at once. While the stage runs the strip is disabled with the text; when it fails, the files stay with
- * the text. The send button is on while files wait, also with a blank text.
+ * the text. The send button is on while files wait, also with a blank text. Escape in the text area takes every
+ * attached file back and keeps the text.
  *
  * <p>The text belongs to the open room: every room keeps its draft, the text, the switch, the secret's label, value and
  * trim switch, the attached files, a stage that runs and why a text was not sent, and another room opens with its own,
@@ -134,7 +135,7 @@ final class ChatInput extends VBox {
         this.texts = view.texts();
         off = sending.or(view.getModel().connectedProperty().not());
         getStyleClass().add("chat-input");
-        strip = new AttachmentStrip(texts, view.groupTileLimitProperty());
+        strip = new AttachmentStrip(texts, view.groupTileLimitProperty(), text::requestFocus);
         strip.disableProperty().bind(off);
         text.getStyleClass().add("chat-input-text");
         text.setWrapText(true);
@@ -391,9 +392,16 @@ final class ChatInput extends VBox {
 
     /**
      * Enter sends, Shift+Enter makes a new line in place of the selection, in the text area and in the secret's value,
-     * and nothing in the secret's label; the fields' own Enter never runs.
+     * and nothing in the secret's label; the fields' own Enter never runs. Escape in the text area takes every attached
+     * file back and keeps the text; without attached files it goes on.
      */
     private void keyPressed(KeyEvent event) {
+        if (event.getCode() == KeyCode.ESCAPE && event.getSource() == text && !strip.files().isEmpty()
+                && !event.isShiftDown() && !event.isControlDown() && !event.isAltDown() && !event.isMetaDown()) {
+            event.consume();
+            strip.files().clear();
+            return;
+        }
         if (event.getCode() != KeyCode.ENTER) {
             return;
         }

@@ -15,6 +15,10 @@ enum OwnKey {
     SEND(".send", Shortcut.of(KeyCode.ENTER)),
     /** Shift+Enter in the input, which makes a new line. */
     NEW_LINE(".new.line", Shortcut.of(KeyCode.ENTER, Shortcut.Modifier.SHIFT)),
+    /** Escape in the input's text area, which takes every attached file back. */
+    REMOVE_ALL_ATTACHED(".remove.all.attached", Shortcut.of(KeyCode.ESCAPE)),
+    /** Delete on the tile of an attached file, which takes the file back; Backspace does the same. */
+    REMOVE_ATTACHED(".remove.attached", Shortcut.of(KeyCode.DELETE)),
     /** Shift+F10 in the view or the list, which opens the context menu of the card or the row with the focus. */
     CONTEXT_MENU(".context.menu", Shortcut.of(KeyCode.F10, Shortcut.Modifier.SHIFT)),
     /** Enter in the search's bar, which goes to the next older hit. */

@@ -16,6 +16,7 @@ import javafx.scene.control.Label;
 import javafx.scene.control.ScrollPane;
 import javafx.scene.layout.FlowPane;
 import javafx.scene.layout.HBox;
+import javafx.scene.layout.Priority;
 import javafx.scene.layout.VBox;
 import org.kordamp.ikonli.bootstrapicons.BootstrapIcons;
 import org.kordamp.ikonli.javafx.FontIcon;
@@ -30,8 +31,10 @@ import java.util.Map;
 /**
  * The strip of the files the reader attached to the open room's draft, inside the input above its text: they wait
  * there until the reader sends, and go out after the text ({@link ChatInput}). It shows while a file is attached and
- * takes no room otherwise: a head of the paperclip icon and the title, <i>1 file to send</i> or <i>3 files to send</i>,
- * over a tile per file ({@link AttachedTile}) in a flow that wraps, each with its × that takes the file back.
+ * takes no room otherwise: a head of the paperclip icon, the title, <i>1 file to send</i> or <i>3 files to send</i>, and
+ * <i>Remove all</i>, over a tile per file ({@link AttachedTile}) in a flow that wraps, each with its × that takes the
+ * file back. The tiles are in the tab order: Delete or Backspace takes back the file whose tile has the focus, which
+ * goes to the next tile, else to the one before, else to the input's text area.
  *
  * <p>Many files show by the rules of a group's card ({@link GroupCard}): up to the view's tile limit a tile per file,
  * above it, a limit below 0 counting as 0, the head and the link <i>Show all 22 files</i>, which unfolds the tiles in
@@ -57,6 +60,10 @@ final class AttachmentStrip extends VBox {
     private final Label title = new Label();
     private final HBox head;
     private final FlowPane tiles = new FlowPane(TILE_GAP, TILE_GAP);
+    /** <i>Remove all</i> at the head's end. */
+    private final Hyperlink removeAll = new Hyperlink();
+    /** Gives the input's text area the focus, where it goes once the strip has no tile for it. */
+    private final Runnable focusText;
     /** <i>Show all 7 files</i> above the tile limit, <i>Show fewer</i> while unfolded. */
     private final Hyperlink toggle = new Hyperlink();
     /** The tiles of an unfolded summary. */
@@ -65,18 +72,37 @@ final class AttachmentStrip extends VBox {
     /** The tiles of the files the strip shows, each made once while its file stays. */
     private final Map<Path, AttachedTile> madeTiles = new HashMap<>();
 
-    AttachmentStrip(ChatTexts texts, ObservableIntegerValue tileLimit) {
+    /**
+     * Makes the strip of the input's attached files.
+     *
+     * @param texts     the texts of the head, the tiles and the link
+     * @param tileLimit the view's tile limit of a group's card
+     * @param focusText gives the input's text area the focus
+     */
+    AttachmentStrip(ChatTexts texts, ObservableIntegerValue tileLimit, Runnable focusText) {
         this.texts = texts;
         this.tileLimit = tileLimit;
+        this.focusText = focusText;
         getStyleClass().add("chat-attachments");
         FontIcon icon = FontIcon.of(BootstrapIcons.PAPERCLIP);
         icon.getStyleClass().add("chat-attachments-icon");
         title.getStyleClass().add("chat-attachments-title");
         title.setMinWidth(0);
+        title.setMaxWidth(Double.MAX_VALUE);
+        HBox.setHgrow(title, Priority.ALWAYS);
         title.textProperty().bind(Bindings.createStringBinding(() -> files.size() == 1 ? texts.getAttachedFileText()
                         : ChatFormat.fill(texts.getAttachedFilesText(), files.size()),
                 files, texts.attachedFileTextProperty(), texts.attachedFilesTextProperty()));
-        head = new HBox(icon, title);
+        removeAll.getStyleClass().add("chat-attachments-remove-all");
+        removeAll.textProperty().bind(texts.removeAllAttachedTextProperty());
+        // Out of the tab order: Escape in the text area does the same.
+        removeAll.setFocusTraversable(false);
+        removeAll.setOnAction(event -> {
+            removeAll.setVisited(false);
+            files.clear();
+            focusText.run();
+        });
+        head = new HBox(icon, title, removeAll);
         head.getStyleClass().add("chat-attachments-head");
         head.setAlignment(Pos.CENTER_LEFT);
         tiles.getStyleClass().add("chat-attachments-tiles");
@@ -157,12 +183,31 @@ final class AttachmentStrip extends VBox {
         }
     }
 
+    /**
+     * Takes back the file of the tile with the focus and gives the focus to the next tile, else to the one before, else
+     * to the text area.
+     */
+    private void takeBackFocused(Path file) {
+        int index = files.indexOf(file);
+        if (index < 0) {
+            return;
+        }
+        files.remove(index);
+        AttachedTile next = files.isEmpty() ? null : madeTiles.get(files.get(Math.min(index, files.size() - 1)));
+        if (next != null) {
+            next.requestFocus();
+        } else {
+            focusText.run();
+        }
+    }
+
     /** Shows a tile per attached file, in their order, reusing the tile of a file that stays. */
     private void showTiles() {
         madeTiles.keySet().retainAll(files);
         List<Node> shown = new ArrayList<>();
         for (Path file : files) {
-            shown.add(madeTiles.computeIfAbsent(file, made -> new AttachedTile(made, texts, files::remove)));
+            shown.add(madeTiles.computeIfAbsent(file,
+                    made -> new AttachedTile(made, texts, files::remove, this::takeBackFocused)));
         }
         tiles.getChildren().setAll(shown);
     }

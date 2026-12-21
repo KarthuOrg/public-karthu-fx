@@ -36,10 +36,13 @@ someone who uses the library. The sections follow [Keep a Changelog](https://kee
 - `ChatView`: files attached before they are sent. The paperclip, a drop and *Share a file* put
   them in a strip above the text, *3 files to send*, a tile per file with its type's icon, or an
   image's thumbnail, its short name and an × that takes it back; above `groupTileLimit` the strip
-  shows *Show all 22 files*, as a drop's entry does. The files belong to the room's draft. Enter
-  or the paper plane sends the text first, then all attached files to `onSendFiles` in one call,
-  also with a blank text; when the text fails, both stay. The strip's texts are
-  `ChatTexts.attachedFileText`, `attachedFilesText` and `removeAttachedText`.
+  shows *Show all 22 files*, as a drop's entry does. *Remove all* in its head and Escape in the
+  text take every file back, Delete or Backspace the file whose tile has the focus; the tiles are
+  in the tab order, and the keys are the view's fixed commands `<prefix>.remove.all.attached` and
+  `<prefix>.remove.attached`. The files belong to the room's draft. Enter or the paper plane sends
+  the text first, then all attached files to `onSendFiles` in one call, also with a blank text;
+  when the text fails, both stay. The strip's texts are `ChatTexts.attachedFileText`,
+  `attachedFilesText`, `removeAttachedText` and `removeAllAttachedText`.
 - `ChatView`: files another device uploads, each as a card with its progress on the sender's side,
   among the messages at the time the upload was announced (`ChatRoom.arrivingFiles`,
   `ChatArrivingFile`).
