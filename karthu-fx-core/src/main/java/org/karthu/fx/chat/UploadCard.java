@@ -6,7 +6,7 @@ import javafx.geometry.Pos;
 
 /**
  * The card of a file the reader sends, an {@linkplain ChatRoom#getUploads() upload} that is no message yet, in its row
- * of the list among the messages at the time the reader dropped it: the reader's own card ({@link BubbleCard}), on the
+ * of the list among the messages at the time the reader sent it: the reader's own card ({@link BubbleCard}), on the
  * right with the sender's avatar last, the line of the display name and the time the reader started to send it, and
  * the bubble with the file's card in the state of its transfer ({@link FileCard}). While the upload was not sent,
  * cancelled or failed, the card is {@code :not-sent}.

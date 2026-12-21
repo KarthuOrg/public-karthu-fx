@@ -13,7 +13,7 @@ import java.util.List;
 /**
  * A row of the chat view's virtual list: it shows the row it is given, a message on a message's card, a line of the
  * history as a line, a file another device uploads on an arriving file's card, an upload on an upload's card, or a
- * group of files dropped together on a group's card, and is given another as the reader scrolls. The cell makes each
+ * group of files sent together on a group's card, and is given another as the reader scrolls. The cell makes each
  * kind of card once, when it first shows a row of that kind, and keeps it for its whole life, so the list builds only
  * as many cards as rows fit into the visible area. A message's or a group's card has the keyboard focus while the cell
  * is the list's focused row and the list has the focus. Above the card, the list's first row holds the row that tells

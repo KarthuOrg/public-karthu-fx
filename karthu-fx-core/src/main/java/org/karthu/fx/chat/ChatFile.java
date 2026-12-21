@@ -13,7 +13,7 @@ import java.util.Objects;
  * its backend tells; the chat view shows it as a file card with the icon of its type, its name, its size and its type,
  * and while it moves, the state of its {@linkplain #transferProperty() transfer}.
  *
- * <p>A file the reader dropped together with others carries their {@linkplain #getGroup() group}, and the chat view
+ * <p>A file the reader sent together with others carries their {@linkplain #getGroup() group}, and the chat view
  * folds the files of a group into one card (see {@link ChatFileGroup}); a file without a group shows on a card of its
  * own.
  *
@@ -57,7 +57,7 @@ public class ChatFile {
     }
 
     /**
-     * Creates a file of a group of files dropped together that does not move and was not saved. Every file of the
+     * Creates a file of a group of files sent together that does not move and was not saved. Every file of the
      * group gets the same group, the uploads of one drop as the messages the other members receive.
      *
      * @param name     the file's name, such as <i>Projektplan-v3.pdf</i>, without a folder
@@ -65,7 +65,7 @@ public class ChatFile {
      * @param type     the file's MIME type, such as <i>application/pdf</i>; null while the host does not know it
      * @param sender   the person who shares the file, the host's object of that person; for an upload the reader
      * @param sharedAt when the file was shared; for an upload when the reader started to send it
-     * @param group    the group of the files dropped together with this one; null for a file without a group
+     * @param group    the group of the files sent together with this one; null for a file without a group
      * @throws NullPointerException     when the name, the sender or the time is null
      * @throws IllegalArgumentException when the name is blank or the size is negative
      * @since 1.1.0-RC3
@@ -139,7 +139,7 @@ public class ChatFile {
     }
 
     /**
-     * Returns the group of files the reader dropped together with this one, which never changes. The chat view folds
+     * Returns the group of files the reader sent together with this one, which never changes. The chat view folds
      * the messages and uploads of a room whose files have a group of the same id into one card.
      *
      * @return the group, null for a file without a group

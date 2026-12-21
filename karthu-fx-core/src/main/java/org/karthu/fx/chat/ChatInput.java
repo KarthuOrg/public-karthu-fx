@@ -59,8 +59,8 @@ import java.util.regex.Pattern;
 /**
  * The input under the conversation: the strip of the files the reader attached ({@link AttachmentStrip}), shown while a
  * file is attached; a text area in which Enter sends and Shift+Enter makes a new line; under it the line that says
- * <i>Sending ...</i> while the host's stage runs, why the text was not sent, or what a paste left out, which goes as
- * the reader changes the text; and a row of the switch <i>Text</i> /
+ * <i>Sending ...</i> while the host's stage runs, why the text was not sent, or what a paste left out or why it
+ * attached nothing, which goes as the reader changes the text; and a row of the switch <i>Text</i> /
  * <i>Code</i> / <i>Secret</i>, the choice of the code's language while the switch is on <i>Code</i>, the trim switch
  * while it is on <i>Secret</i>, the hint that tells the keys, the paperclip and the send button.
  *

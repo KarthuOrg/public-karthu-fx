@@ -1020,10 +1020,10 @@ class AgentGuideSamplesTest {
     }
 
     @Test
-    @DisplayName("Files of one drop: the uploads of one send of several paths with one group, the message of a sent"
+    @DisplayName("Files of one send: the uploads of one send of several paths with one group, the message of a sent"
             + " upload with the upload's ChatFile, another member's files with the group their messages carry, a"
             + " group counted once as unread, and the view's tile limit")
-    void chatFilesOfOneDrop(@TempDir Path folder) throws Exception {
+    void chatFilesOfOneSend(@TempDir Path folder) throws Exception {
         Path beachPhoto = Files.writeString(folder.resolve("Beach.jpg"), "beach");
         Path dunePhoto = Files.writeString(folder.resolve("Dune.jpg"), "dune");
         Path plan = Files.writeString(folder.resolve("Plan.pdf"), "plan");

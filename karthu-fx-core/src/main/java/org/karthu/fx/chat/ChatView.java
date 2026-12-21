@@ -225,8 +225,8 @@ import java.util.function.Function;
  *
  * <p>A pasted image becomes a PNG file in a temp folder the view creates on first use, named after the moment of the
  * paste in local time, <i>Image 2026-12-21 15.36.38.png</i> by the {@linkplain ChatTexts#pastedImageTextProperty()
- * text} of its name, a name taken numbered as a save into a folder numbers it (<i>Image 2026-12-21 15.36.38
- * (2).png</i>). The view writes it in the background, so that a large screenshot does not hold up the reader's
+ * text} of its name; a name that is taken gets a number, as a save into a folder does, <i>Image 2026-12-21 15.36.38
+ * (2).png</i>. The view writes it in the background, so that a large screenshot does not hold up the reader's
  * typing, and attaches it once written, to the room it was pasted in. Taken back before sending, its file is deleted
  * at once; sent, it stays, so that its upload, a late one or a retry too, finds it. The folder and every file in it go
  * when the program ends. The host gets a pasted image's path in {@code onSendFiles} and reads it as any other.
@@ -257,7 +257,7 @@ import java.util.function.Function;
  * connection, or why it was not sent; with <i>Cancel</i> ({@link #onCancelProperty() onCancel}) while it waits or
  * moves, <i>Try again</i> ({@link #onRetryProperty() onRetry}) after a failure, and a close button
  * ({@link #onDismissProperty() onDismiss}) on a file that was not sent (see {@link ChatTransfer}). The upload stands
- * among the messages at the time the reader dropped it, its file's {@linkplain ChatFile#getSharedAt() time shared}:
+ * among the messages at the time the reader sent it, its file's {@linkplain ChatFile#getSharedAt() time shared}:
  * after the messages sent at or before that time and before the first message sent after it, so that it reads in
  * order with what was said around it, also while it goes out for an hour. Sending files brings the list back to its
  * newest row, where the cards of the new files stand, so that the reader sees them; what is written afterwards goes
@@ -301,7 +301,7 @@ import java.util.function.Function;
  * id with different counts take the earliest's count. A file without a group shows on a card of its own, also an
  * application's that sends no groups. The row keeps its place while the view shows the room, as a sent file does:
  * files that come later join it without moving it, and a group whose first upload turns into a message sent later
- * stays where it was dropped; after the view showed another room it stands at its earliest member. A change inside a
+ * stays where it was sent; after the view showed another room it stands at its earliest member. A change inside a
  * group, a file that joins it or a bar that moves, never scrolls the list. The card's header holds the files icon, the
  * title, the counter and the overall bar. The title goes by the group's author, so that a group reads the same before
  * and after the view showed another room. For a group the reader sent, from this device or another, it says
@@ -528,7 +528,7 @@ import java.util.function.Function;
  *       {@code chat-arriving-file} with the icon {@code chat-arriving-icon} and {@code chat-arriving-lines} with the
  *       label {@code chat-arriving-text}, the progress bar {@code chat-arriving-bar} and the label
  *       {@code chat-arriving-info};</li>
- *   <li>{@code chat-file-group} a group's card of files dropped together in its row of the list where the group's
+ *   <li>{@code chat-file-group} a group's card of files sent together in its row of the list where the group's
  *       earliest file stands, a {@code chat-card}, {@code :own} while its sender is the reader, holding in its bubble,
  *       or in its place the placeholder {@code chat-placeholder} in a bubble that is {@code :placeholder} once every
  *       member is deleted, {@code chat-file-group-content} with the header {@code chat-file-group-header}, of the icon
@@ -580,27 +580,27 @@ import java.util.function.Function;
  *       {@code chat-room-notice-action};</li>
  *   <li>{@code chat-input} the input, {@code :code} while its switch is on <i>Code</i>, {@code :secret} while it is on
  *       <i>Secret</i>, holding the strip of the attached files {@code chat-attachments}, the text area
- *       {@code chat-input-text}, or the secret's fields {@code chat-secret-input}
- *       with the label {@code chat-secret-label} and the row {@code chat-secret-value-row} of the masked value
+ *       {@code chat-input-text}, or the secret's fields {@code chat-secret-input} with the label
+ *       {@code chat-secret-label} and the row {@code chat-secret-value-row} of the masked value
  *       {@code chat-secret-field} and the eye {@code chat-secret-eye}, the line {@code chat-input-status}
- *       (<i>Sending ...</i>, {@code :failed} why a text was not sent, or what a paste left out) and the row
- *       {@code chat-input-tools} of the
- *       switch {@code chat-mode}, {@code :with-secret} while it offers <i>Secret</i>, with the toggle buttons
- *       {@code chat-mode-text}, {@code chat-mode-code} and {@code chat-mode-secret}, the choice of the language
- *       {@code chat-language}, the trim switch {@code chat-secret-trim}, the hint
- *       {@code chat-input-hint}, the paperclip {@code chat-attach}, an {@code icon-button} with the icon
- *       {@code chat-attach-icon}, and the send button {@code chat-send}, an {@code icon-button} with the icon
- *       {@code chat-send-icon};</li>
+ *       (<i>Sending ...</i>, {@code :failed} why a text was not sent, or what a paste left out or why it attached
+ *       nothing) and the row {@code chat-input-tools} of the switch {@code chat-mode}, {@code :with-secret} while it
+ *       offers <i>Secret</i>, with the toggle buttons {@code chat-mode-text}, {@code chat-mode-code} and
+ *       {@code chat-mode-secret}, the choice of the language {@code chat-language}, the trim switch
+ *       {@code chat-secret-trim}, the hint {@code chat-input-hint}, the paperclip {@code chat-attach}, an
+ *       {@code icon-button} with the icon {@code chat-attach-icon}, and the send button {@code chat-send}, an
+ *       {@code icon-button} with the icon {@code chat-send-icon};</li>
  *   <li>{@code chat-attachments} the strip of the files attached to the input, above its text, shown while a file is
- *       attached, {@code :disabled} while the input is, holding the head {@code chat-attachments-head} of the icon
- *       {@code chat-attachments-icon}, the label {@code chat-attachments-title} and the link <i>Remove all</i>
- *       {@code chat-attachments-remove-all}, a {@code Hyperlink}, and the tiles {@code chat-attachments-tiles}, a
- *       flow pane, each a {@code chat-file-tile}, {@code :focused} while it has the keyboard focus, with the
- *       {@code chat-file-tile-icon-box}, {@code chat-file-tile-icon} and {@code chat-file-tile-name} of a group's tile,
- *       an image's thumbnail {@code chat-file-tile-thumbnail}, an {@code ImageView} in the icon's place once loaded,
- *       and on its top right corner the &times; {@code chat-file-tile-remove}, an {@code icon-button}; above the tile
- *       limit the link {@code chat-attachments-toggle}, <i>Show all 22 files</i> or <i>Show fewer</i>, a
- *       {@code Hyperlink}, under the tiles in the scroll area {@code chat-attachments-scroll} while unfolded;</li>
+ *       attached, {@code :disabled} while the input is and on <i>Secret</i>, holding the head
+ *       {@code chat-attachments-head} of the icon {@code chat-attachments-icon}, the label
+ *       {@code chat-attachments-title} and the link <i>Remove all</i> {@code chat-attachments-remove-all}, a
+ *       {@code Hyperlink}, and the tiles {@code chat-attachments-tiles}, a flow pane, each a {@code chat-file-tile},
+ *       {@code :focused} while it has the keyboard focus, with the {@code chat-file-tile-icon-box},
+ *       {@code chat-file-tile-icon} and {@code chat-file-tile-name} of a group's tile, an image's thumbnail
+ *       {@code chat-file-tile-thumbnail}, an {@code ImageView} in the icon's place once loaded, and on its top right
+ *       corner the &times; {@code chat-file-tile-remove}, an {@code icon-button}; above the tile limit the link
+ *       {@code chat-attachments-toggle}, <i>Show all 22 files</i> or <i>Show fewer</i>, a {@code Hyperlink}, under the
+ *       tiles in the scroll area {@code chat-attachments-scroll} while unfolded;</li>
  *   <li>{@code chat-input-menu} the context menu of the input's text area, a {@code ContextMenu} of the entries
  *       {@code chat-input-undo}, {@code chat-input-redo}, {@code chat-input-cut}, {@code chat-input-copy},
  *       {@code chat-input-paste}, {@code chat-input-delete} and {@code chat-input-select-all};</li>
@@ -1219,10 +1219,10 @@ public class ChatView extends StackPane {
     // --- Groups of files ---------------------------------------------------------------------------------------------
 
     /**
-     * Up to how many files a group of files dropped together shows a tile per file, 6 unless the host sets another
+     * Up to how many files a group of files sent together shows a tile per file, 6 unless the host sets another
      * number: a larger group shows its summary, the header and the link <i>Show all N files</i>, which unfolds its
      * tiles. It goes by the number of files of the {@linkplain ChatFileGroup#count() group}, not by the files present,
-     * so a member sees the summary of a drop of 22 from its first file on. The strip of the files attached to the input
+     * so a member sees the summary of a send of 22 from its first file on. The strip of the files attached to the input
      * follows the same limit. A number below 0 counts as 0, which shows every group as its summary. A change shows at
      * once.
      *

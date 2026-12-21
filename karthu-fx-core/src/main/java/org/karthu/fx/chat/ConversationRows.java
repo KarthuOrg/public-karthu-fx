@@ -25,7 +25,7 @@ import java.util.function.Function;
  * The rows of a room for the chat view's list: its {@linkplain ChatRoom#getMessages() messages} in the room's order,
  * and among them by time its {@linkplain ChatRoom#getLines() lines}, the files another device uploads into it, its
  * {@linkplain ChatRoom#getArrivingFiles() arriving files}, and the files the reader sends into it, its
- * {@linkplain ChatRoom#getUploads() uploads}; the messages and uploads of a group of files dropped together folded into
+ * {@linkplain ChatRoom#getUploads() uploads}; the messages and uploads of a group of files sent together folded into
  * one row. It follows the room's lists change by change through weak listeners, so
  * that the list sees a message that arrives as one row added where it belongs, and the room never holds on to the
  * view. An item the host replaces in one of the lists, such as a message it sets anew at its index once its author is
@@ -33,7 +33,7 @@ import java.util.function.Function;
  *
  * <p>A line, an arriving file and an upload stand after the messages sent at or before their time and before the first
  * message sent after it, in the messages' order: a line by its time, an arriving file by the time its upload was
- * announced, an upload by the time the reader dropped it, its file's {@linkplain ChatFile#getSharedAt() time shared}.
+ * announced, an upload by the time the reader sent it, its file's {@linkplain ChatFile#getSharedAt() time shared}.
  * Rows of the same time stand lines first, then arriving files, then uploads, each in its list's order; the uploads in
  * the order the rows first showed them, which is the list's while the host adds them at its end. While the room has
  * older messages, a line older than the oldest loaded message waits, since older messages would come between; a file
@@ -66,7 +66,7 @@ final class ConversationRows {
     private final BiConsumer<ConversationRow, ConversationRow> replaced;
     /**
      * The place of every upload the rows showed that is still an upload or the file of a message, by its file, which a
-     * message that carries the file takes over: the time the reader dropped it and its order among the uploads, in the
+     * message that carries the file takes over: the time the reader sent it and its order among the uploads, in the
      * order the rows first showed them.
      */
     private final Map<ChatFile, Place> uploadPlaces = new IdentityHashMap<>();
@@ -117,7 +117,7 @@ final class ConversationRows {
     }
 
     /**
-     * The row that shows a message: its own, or for a file of a group of files dropped together the group's; null while
+     * The row that shows a message: its own, or for a file of a group of files sent together the group's; null while
      * the rows hold neither.
      */
     ConversationRow rowOf(ChatMessage message) {
@@ -385,7 +385,7 @@ final class ConversationRows {
     }
 
     /**
-     * The time of a member of a group: its own, or for a message at its upload's place the time the reader dropped
+     * The time of a member of a group: its own, or for a message at its upload's place the time the reader sent
      * the upload.
      */
     private Instant time(Member member) {

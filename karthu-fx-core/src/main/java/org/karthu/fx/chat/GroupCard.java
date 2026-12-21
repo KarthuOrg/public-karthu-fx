@@ -26,7 +26,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * The card of a group of files dropped together, in its row of the list where the group's earliest member stands: a
+ * The card of a group of files sent together, in its row of the list where the group's earliest member stands: a
  * card on the sender's side ({@link BubbleCard}), the reader's on the right ({@code :own}), with the line of the
  * sender's display name and the earliest member's time, and in the bubble the group's header over its tiles.
  *

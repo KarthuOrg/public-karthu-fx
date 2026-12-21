@@ -9,13 +9,13 @@ import java.util.function.Predicate;
 /**
  * A row of the chat view's list: a message of the room, a line of its history between the messages, a file another
  * device uploads into it, an arriving file, a file the reader sends into it, an upload, or the messages and uploads of
- * a group of files dropped together; the list shows the lines, the arriving files and the uploads among the messages
+ * a group of files sent together; the list shows the lines, the arriving files and the uploads among the messages
  * by their times. Two rows are equal when they hold the same message, line or file, or the same group.
  */
 sealed interface ConversationRow {
 
     /**
-     * A row that may belong to a group of files dropped together, a message or an upload, with what a group asks of
+     * A row that may belong to a group of files sent together, a message or an upload, with what a group asks of
      * its members: the file, who sends it, its time and when it was deleted.
      */
     sealed interface Member extends ConversationRow {
@@ -26,7 +26,7 @@ sealed interface ConversationRow {
         /** Who sends the member: its message's author, or the sender of an upload, the reader. */
         ChatPerson sender();
 
-        /** The member's own time: its message's, or the time the reader dropped the upload. */
+        /** The member's own time: its message's, or the time the reader sent the upload. */
         Instant time();
 
         /** When the member's message was deleted; null while it is not, and for an upload, which never is. */
@@ -93,14 +93,14 @@ sealed interface ConversationRow {
     }
 
     /**
-     * The row of a group of files dropped together: every message and upload of the room whose file has a group of
+     * The row of a group of files sent together: every message and upload of the room whose file has a group of
      * this id, in one row where the group's earliest member stands. Two rows of a group are equal when they hold the
      * same group id, whatever members they show, so that the row stays the same row while its members come and go.
      *
      * @param group     the group of the earliest member, whose count the card shows
      * @param sender    who sends the group: the earliest member's author, or the reader for an upload
      * @param time      the earliest member's time: its message's, or for an upload, and a message at its upload's
-     *                  place, the time the reader dropped it
+     *                  place, the time the reader sent it
      * @param members   the group's messages and uploads: the messages the view did not see as uploads first, in the
      *                  room's order, then the uploads and the messages at their uploads' places, by those places
      */

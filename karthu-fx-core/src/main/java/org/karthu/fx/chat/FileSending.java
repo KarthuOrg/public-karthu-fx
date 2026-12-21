@@ -36,7 +36,9 @@ import java.util.stream.Collectors;
  * While the view has further {@linkplain ChatView#getFileSources() sources of files}, the paperclip opens a menu
  * instead: <i>From this computer...</i>, which chooses as the paperclip does without, then the host's sources, each of
  * which gets the open room and sends what it likes. All of it is off while no room is open, without the view's
- * {@code onSendFiles}, while the connection is not there and while the room has a notice.
+ * {@code onSendFiles}, while the connection is not there and while the room has a notice. The third way of attaching,
+ * pasting files or an image into the input, is the input's own ({@link ChatInput}); a drop and a paste attach alike,
+ * and dropped or chosen files are never deleted, unlike a pasted image's file the reader takes back.
  *
  * <p>The drag event handlers on the view only unpack the dragged files and call {@link #dragOver(List)},
  * {@link #dragExited()} and {@link #drop(List)}, which hold the drop's behaviour; the paperclip calls

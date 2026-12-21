@@ -4140,7 +4140,7 @@ public final class ChatTexts {
 
     /**
      * The title of a group of files the reader sends from this device while one of them waits or moves, <i>Sending {0}
-     * files</i> by default: {@code {0}} the number of files the reader dropped together.
+     * files</i> by default: {@code {0}} the number of files the reader sent together.
      *
      * @return the property of the text
      * @since 1.1.0-RC3
@@ -4152,7 +4152,7 @@ public final class ChatTexts {
     /**
      * Returns the title of a group of files the reader sends while one of them waits or moves.
      *
-     * @return the text, {@code {0}} the number of files the reader dropped together
+     * @return the text, {@code {0}} the number of files the reader sent together
      * @since 1.1.0-RC3
      */
     public String getFileGroupSendingText() {
@@ -4162,7 +4162,7 @@ public final class ChatTexts {
     /**
      * Sets the title of a group of files the reader sends while one of them waits or moves.
      *
-     * @param text the text, {@code {0}} the number of files the reader dropped together
+     * @param text the text, {@code {0}} the number of files the reader sent together
      * @since 1.1.0-RC3
      */
     public void setFileGroupSendingText(String text) {
@@ -4171,7 +4171,7 @@ public final class ChatTexts {
 
     /**
      * The title of a group of files the reader sent, from this device or another, once every file of it was sent,
-     * <i>{0} files sent</i> by default: {@code {0}} the number of files the reader dropped together.
+     * <i>{0} files sent</i> by default: {@code {0}} the number of files the reader sent together.
      *
      * @return the property of the text
      * @since 1.1.0-RC3
@@ -4183,7 +4183,7 @@ public final class ChatTexts {
     /**
      * Returns the title of a group of files the reader sent once every file of it was sent.
      *
-     * @return the text, {@code {0}} the number of files the reader dropped together
+     * @return the text, {@code {0}} the number of files the reader sent together
      * @since 1.1.0-RC3
      */
     public String getFileGroupSentText() {
@@ -4193,7 +4193,7 @@ public final class ChatTexts {
     /**
      * Sets the title of a group of files the reader sent once every file of it was sent.
      *
-     * @param text the text, {@code {0}} the number of files the reader dropped together
+     * @param text the text, {@code {0}} the number of files the reader sent together
      * @since 1.1.0-RC3
      */
     public void setFileGroupSentText(String text) {
@@ -4203,7 +4203,7 @@ public final class ChatTexts {
     /**
      * The title of a group of files the reader sent, from this device or another, once nothing of it waits or moves
      * here and not every file of it was sent, <i>{0} of {1} files sent</i> by default: {@code {0}} the number of files
-     * sent and {@code {1}} the number of files the reader dropped together.
+     * sent and {@code {1}} the number of files the reader sent together.
      *
      * @return the property of the text
      * @since 1.1.0-RC3
@@ -4215,7 +4215,7 @@ public final class ChatTexts {
     /**
      * Returns the title of a group of files the reader sent of which not every file was sent.
      *
-     * @return the text, {@code {0}} the number of files sent and {@code {1}} the number of files the reader dropped
+     * @return the text, {@code {0}} the number of files sent and {@code {1}} the number of files the reader sent
      *     together
      * @since 1.1.0-RC3
      */
@@ -4226,7 +4226,7 @@ public final class ChatTexts {
     /**
      * Sets the title of a group of files the reader sent of which not every file was sent.
      *
-     * @param text the text, {@code {0}} the number of files sent and {@code {1}} the number of files the reader dropped
+     * @param text the text, {@code {0}} the number of files sent and {@code {1}} the number of files the reader sent
      *     together
      * @since 1.1.0-RC3
      */
@@ -4235,9 +4235,9 @@ public final class ChatTexts {
     }
 
     /**
-     * The title of a group of files another member sent while fewer of its files are there than were dropped together,
+     * The title of a group of files another member sent while fewer of its files are there than were sent together,
      * <i>{0} of {1} files</i> by default: {@code {0}} the number of files there and {@code {1}} the number of files
-     * dropped together.
+     * sent together.
      *
      * @return the property of the text
      * @since 1.1.0-RC3
@@ -4249,7 +4249,7 @@ public final class ChatTexts {
     /**
      * Returns the title of a group of files another member sent while fewer of its files are there.
      *
-     * @return the text, {@code {0}} the number of files there and {@code {1}} the number of files dropped together
+     * @return the text, {@code {0}} the number of files there and {@code {1}} the number of files sent together
      * @since 1.1.0-RC3
      */
     public String getFileGroupPartlyThereText() {
@@ -4259,7 +4259,7 @@ public final class ChatTexts {
     /**
      * Sets the title of a group of files another member sent while fewer of its files are there.
      *
-     * @param text the text, {@code {0}} the number of files there and {@code {1}} the number of files dropped together
+     * @param text the text, {@code {0}} the number of files there and {@code {1}} the number of files sent together
      * @since 1.1.0-RC3
      */
     public void setFileGroupPartlyThereText(String text) {
@@ -4268,7 +4268,7 @@ public final class ChatTexts {
 
     /**
      * The title of a group of files another member sent once every file of it is there, <i>{0} files</i> by default:
-     * {@code {0}} the number of files dropped together.
+     * {@code {0}} the number of files sent together.
      *
      * @return the property of the text
      * @since 1.1.0-RC3
@@ -4280,7 +4280,7 @@ public final class ChatTexts {
     /**
      * Returns the title of a group of files another member sent once every file of it is there.
      *
-     * @return the text, {@code {0}} the number of files dropped together
+     * @return the text, {@code {0}} the number of files sent together
      * @since 1.1.0-RC3
      */
     public String getFileGroupText() {
@@ -4290,7 +4290,7 @@ public final class ChatTexts {
     /**
      * Sets the title of a group of files another member sent once every file of it is there.
      *
-     * @param text the text, {@code {0}} the number of files dropped together
+     * @param text the text, {@code {0}} the number of files sent together
      * @since 1.1.0-RC3
      */
     public void setFileGroupText(String text) {
@@ -4299,7 +4299,7 @@ public final class ChatTexts {
 
     /**
      * The counter in the header of a group of files the reader sends while one of them waits or moves, <i>{0}/{1}</i>
-     * by default: {@code {0}} the number of files sent and {@code {1}} the number of files the reader dropped together.
+     * by default: {@code {0}} the number of files sent and {@code {1}} the number of files the reader sent together.
      *
      * @return the property of the text
      * @since 1.1.0-RC3
@@ -4311,7 +4311,7 @@ public final class ChatTexts {
     /**
      * Returns the counter in the header of a group of files the reader sends.
      *
-     * @return the text, {@code {0}} the number of files sent and {@code {1}} the number of files the reader dropped
+     * @return the text, {@code {0}} the number of files sent and {@code {1}} the number of files the reader sent
      *     together
      * @since 1.1.0-RC3
      */
@@ -4322,7 +4322,7 @@ public final class ChatTexts {
     /**
      * Sets the counter in the header of a group of files the reader sends.
      *
-     * @param text the text, {@code {0}} the number of files sent and {@code {1}} the number of files the reader dropped
+     * @param text the text, {@code {0}} the number of files sent and {@code {1}} the number of files the reader sent
      *     together
      * @since 1.1.0-RC3
      */
@@ -4365,7 +4365,7 @@ public final class ChatTexts {
 
     /**
      * The link that unfolds the tiles of a group of more files than the chat view's tile limit, <i>Show all {0}
-     * files</i> by default: {@code {0}} the number of files dropped together.
+     * files</i> by default: {@code {0}} the number of files sent together.
      *
      * @return the property of the text
      * @since 1.1.0-RC3
@@ -4377,7 +4377,7 @@ public final class ChatTexts {
     /**
      * Returns the link that unfolds the tiles of a group of files.
      *
-     * @return the text, {@code {0}} the number of files dropped together
+     * @return the text, {@code {0}} the number of files sent together
      * @since 1.1.0-RC3
      */
     public String getFileGroupShowAllText() {
@@ -4387,7 +4387,7 @@ public final class ChatTexts {
     /**
      * Sets the link that unfolds the tiles of a group of files.
      *
-     * @param text the text, {@code {0}} the number of files dropped together
+     * @param text the text, {@code {0}} the number of files sent together
      * @since 1.1.0-RC3
      */
     public void setFileGroupShowAllText(String text) {

@@ -176,7 +176,7 @@ public class ChatRoom {
 
     /**
      * Returns the files the reader sends into the room, in the order the reader sent them. They are not messages yet:
-     * the chat view shows each as the reader's own card among the messages at the time the reader dropped it, its
+     * the chat view shows each as the reader's own card among the messages at the time the reader sent it, its
      * {@linkplain ChatFile#getSharedAt() time shared}, with the state of its
      * {@linkplain ChatFile#transferProperty() transfer}. The host puts a file in when the reader sends it through the
      * view's {@link ChatView#onSendFilesProperty() onSendFiles}, takes it out once its message arrives in

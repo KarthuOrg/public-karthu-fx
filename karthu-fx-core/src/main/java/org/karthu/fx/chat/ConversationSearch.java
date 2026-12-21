@@ -35,7 +35,7 @@ import java.util.concurrent.CompletionStage;
  * to the next older hit, Shift+Enter to the next newer one, and the counter says where the reader is, <i>3 of 12</i>.
  * The card of the current hit marks it, in its text with its Markdown view's search, in its file's name with the
  * pseudo-class {@code :search-current}; no other card marks anything. A message whose file belongs to a group of files
- * dropped together has its hits as any message, and the group's card marks the file's tile instead
+ * sent together has its hits as any message, and the group's card marks the file's tile instead
  * ({@code :search-current}): going to such a hit unfolds the group's folded summary, which stays unfolded when the
  * search moves on or closes. The hits follow the room's messages: older ones the host puts in front add theirs at the
  * end, a deleted message takes its own away.

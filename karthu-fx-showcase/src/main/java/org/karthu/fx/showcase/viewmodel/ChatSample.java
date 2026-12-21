@@ -571,7 +571,7 @@ final class ChatSample {
             return message;
         }
 
-        /** A message of a file dropped together with others, of their group, without a text. */
+        /** A message of a file sent together with others, of their group, without a text. */
         ChatMessage groupedFile(ChatPerson author, Instant when, String name, long size, String type,
                 ChatFileGroup group) {
             ChatFile file = new ChatFile(name, size, type, author, when, group);

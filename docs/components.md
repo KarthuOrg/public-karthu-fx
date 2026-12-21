@@ -669,7 +669,7 @@ dependency.
   their `onX` handlers; what the application offers room by room it puts into the model as
   `ChatAction`s, in the notice, the member lines and the room's actions. A file (`ChatFile`) carries
   the state of its transfer (`ChatTransfer`: waiting, moving, waiting for the connection, done,
-  cancelled or failed), where this device saved it (`savedTo`) and the files it was dropped with
+  cancelled or failed), where this device saved it (`savedTo`) and the files it was sent with
   (`group`, a `ChatFileGroup`); an arriving file (`ChatArrivingFile`) its sender, its size, when
   its upload was announced and the bytes arrived so far (`bytesArrived`), but no name and no type.
 - **Who writes what.** The host creates the model objects, one per person, room, message and file,
@@ -765,7 +765,7 @@ dependency.
   (`unreadBesidesMessages`), such as an invitation or the reader's removal, which the list counts
   and the line leaves out. With unread messages it draws the line *New messages* above the
   first of them, counting back from the newest and passing over the reader's own and deleted
-  messages; the files of one drop count as one message where their entry stands, as the host
+  messages; the files of one send count as one message where their entry stands, as the host
   counts them once, so the line stands above the entry when it is the oldest of them. It opens
   the room with the line at the top, or at the newest message when the unread ones fit below the
   line; without, at the newest message. A message the host replaces at its index
@@ -816,9 +816,9 @@ dependency.
   label, value and switch, in memory only, and shows it masked again. Nothing of the view logs the
   value, and `ChatContent.Secret.toString()` leaves it and the label out, since a label says what
   the secret is for; the stage's reason, which the input shows, must not hold the value either.
-  Nothing attached goes beside a secret: files attached before stay in sight, their strip
-  disabled, and go with the next send on *Text* or *Code*; files or an image pasted into the
-  secret's fields are not attached, and the input says *Files cannot be sent as a secret.*
+  Nothing attached goes beside a secret: files attached before stay in sight, their strip disabled,
+  and go with the next send on *Text* or *Code*; files or an image pasted into the secret's fields
+  are not attached, and the input says *Files cannot be sent as a secret.*
   (`ChatTexts.filesNotInSecretText`), while a text pastes into them as before.
 - **Lines.** A room's `lines` (`ChatLine`, a time, a text and a note) are what happened in it
   besides the messages, in the host's words, such as *Anna invited Ben*: the view shows each
@@ -832,8 +832,8 @@ dependency.
   the room is open on *Chat*: the reader sends nothing into the room meanwhile, neither a text nor
   files, and the buttons are disabled while the connection is not there. Files or an image pasted
   meanwhile are not attached, and the input says *Nothing can be sent to this room.*
-  (`ChatTexts.nothingToThisRoomText`). Null gives the input back with its draft, the files
-  attached before among it. A room's `mark`, the host's word for its state such as *Invitation* or *Removed*,
+  (`ChatTexts.nothingToThisRoomText`). Null gives the input back with its draft, the files attached
+  before among it. A room's `mark`, the host's word for its state such as *Invitation* or *Removed*,
   shows after the title on its row of the list, and a screen reader says it after the title.
 - **Members, New room and the rooms' actions in the list.** A room's `memberLines`
   (`ChatMemberLine`: a person, the host's state such as *Creator* or *Invited until 17 Dec*, and the
@@ -882,7 +882,7 @@ dependency.
   host reads its path as any other. The files wait in a strip inside the input, above the text,
   *3 files to send*, as part of the room's draft: a tile per file with an × that takes it back, an
   image's thumbnail in place of its icon, and above `groupTileLimit` *Show all 22 files*, as a
-  drop's entry. *Remove all* and Escape in the text take every file back, Delete or Backspace the
+  group's entry. *Remove all* and Escape in the text take every file back, Delete or Backspace the
   file whose tile has the focus; the tiles are in the tab order. Enter or the paper plane sends
   the text first, then hands the room and every attached file to `onSendFiles` in one call; with
   a blank text the files go at once. A host with further sources of files, such as the files its
@@ -893,7 +893,7 @@ dependency.
   paperclip chooses at once, as before; the menu is off whenever the paperclip is, and a drop and
   *Share a file* stay with the computer's files. The host sends each file as a message of its own
   and puts it into the room's `uploads` meanwhile, which show as the reader's own cards in rows of
-  the list among the messages at the time the reader dropped them (the file's `sharedAt`),
+  the list among the messages at the time the reader sent them (the file's `sharedAt`),
   scrolling with them, with the state of the transfer: the place in the host's queue, the
   progress with the speed and the time left, the next try while it waits for the connection, or
   why it was not sent, with *Cancel*, *Try again* and a close button. Sending files brings the
@@ -908,22 +908,22 @@ dependency.
   name, that time, *Sends a file of 3 MB*, and a bar with *1.2 MB of 3 MB arrived*. The card has no
   action: the reader neither cancels nor saves a file before its message is there. It has no name
   and no type, since a sender's device tells them only with the message.
-- **Files of one drop.** Files the reader drops, pastes or chooses together still travel as a
-  message each, but the host gives their `ChatFile`s one `ChatFileGroup`, an id and the number of
-  files, and carries it with each file's message, so that every member's view folds them into one
-  entry on the sender's side, where the first of them stands; it keeps that place as the files
-  join it. Its header says *Sending 22 files* with the files sent (*3/22*), *22 files sent* on
-  every device of the sender, or *3 of 22 files* for the others, over a bar of all files; a tile
-  per file shows its type's icon, its name shortened in the middle with the full name in its
-  tooltip, a small bar while it moves and a mark for done, failed or cancelled. Above the view's
-  `groupTileLimit`, 6 unless set, the entry shows its summary instead, for the sender with the
-  line of the file that goes now, and *Show all 22 files*, which unfolds the tiles in an area of at
-  most three rows that scrolls. A tile offers what a file's card offers, and *Try again* also for a
-  cancelled upload; the header *Cancel all*, *Retry the files not sent* and *Save all...*, which
+- **Files of one send.** Files the reader attaches and sends together, dropped, pasted or chosen,
+  still travel as a message each, but the host gives their `ChatFile`s one `ChatFileGroup`, an id
+  and the number of files, and carries it with each file's message, so that every member's view
+  folds them into one entry on the sender's side, where the first of them stands; it keeps that
+  place as the files join it. Its header says *Sending 22 files* with the files sent (*3/22*), *22
+  files sent* on every device of the sender, or *3 of 22 files* for the others, over a bar of all
+  files; a tile per file shows its type's icon, its name shortened in the middle with the full name
+  in its tooltip, a small bar while it moves and a mark for done, failed or cancelled. Above the
+  view's `groupTileLimit`, 6 unless set, the entry shows its summary instead, for the sender with
+  the line of the file that goes now, and *Show all 22 files*, which unfolds the tiles in an area of
+  at most three rows that scrolls. A tile offers what a file's card offers, and *Try again* also for
+  a cancelled upload; the header *Cancel all*, *Retry the files not sent* and *Save all...*, which
   asks for a folder once; the entry's context menu these and *Delete all*, which asks once. Each
   calls the view's handler of a single file once per file, so the host adds no handler. The host
-  counts a drop as one unread message, the search marks a file's tile, and the tab *Files* keeps
-  one row per file. Files without a group show one by one, as before.
+  counts a send as one unread message, the search marks a file's tile, and the tab *Files* keeps one
+  row per file. Files without a group show one by one, as before.
 - **Saving.** With `onSave` set, every message's file offers *Save* while nothing moves. The room's
   `saveMode` says how: `ASK` asks with the platform's save dialog, which starts in the room's
   `saveFolder` or the reader's *Downloads* folder, and makes the chosen folder the room's; `FOLDER`
@@ -990,7 +990,7 @@ dependency.
   their cards show them, a secret's label but never its value, and their files' names, as a Markdown
   view's search does: the search as one piece, case and accents ignored. The hits come newest first,
   with a counter (*3 of 12*): Enter goes to the next older hit, Shift+Enter to the next newer one.
-  A hit in the name of a file of a drop brings the drop's entry into view with the file's tile
+  A hit in the name of a file of a group brings the group's entry into view with the file's tile
   marked, and unfolds a folded entry, which stays unfolded afterwards. At the oldest loaded hit, or without a hit, while the room `hasOlder`, *Search older messages*
   loads older pages through `onLoadOlder` until one brings a hit. Escape closes the search, and so
   does another room. On the tab *Files* Ctrl+F puts the focus into the files' search field. Without

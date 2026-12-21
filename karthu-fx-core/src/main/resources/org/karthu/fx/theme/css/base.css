@@ -5420,7 +5420,7 @@ Text {
  * and the title in bold, over the tiles of a group's card on the canvas
  * colour, each with its quiet × on its top right corner. Faded while it
  * is disabled, as the input is while a text is sent and without the
- * connection. */
+ * connection, and in Secret, where its files wait. */
 .chat-view .chat-attachments {
     -fx-padding: 6 8 8 8;
     -fx-spacing: 6;

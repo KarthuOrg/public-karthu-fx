@@ -230,15 +230,15 @@ Keep these; most mistakes come from breaking one of them.
     file* or a paste, to `onSendFiles` in one call when the reader sends. In `onSendFiles` with two
     or more paths, make one `ChatFileGroup`, a fresh id and the number of paths, and give it to the
     `ChatFile` of every upload; so does a source of files that sends several files at once. Carry
-    the group's id and count with each file's message to the other
-    members, and give the `ChatFile` of each such message the same group; a message without them
-    shows as a single file. Give the message of a sent upload the upload's own `ChatFile` object,
-    so that the file keeps the place where the reader dropped it. Count a group as one unread
-    message: raise the room's `unreadCount` for the first message of a group the reader has not
-    seen, and not for its later messages; the sound and the line *New messages* follow the count.
-    Saving, cancelling, retrying, closing and deleting need nothing new: the view calls `onSave`,
-    `onCancel`, `onRetry`, `onDismiss` and `onDelete` once per file. `ChatView.groupTileLimit`, 6
-    unless set, says up to how many files a group shows a tile each; a larger one shows its summary.
+    the group's id and count with each file's message to the other members, and give the `ChatFile`
+    of each such message the same group; a message without them shows as a single file. Give the
+    message of a sent upload the upload's own `ChatFile` object, so that the file keeps the place
+    where the reader sent it. Count a group as one unread message: raise the room's `unreadCount`
+    for the first message of a group the reader has not seen, and not for its later messages; the
+    sound and the line *New messages* follow the count. Saving, cancelling, retrying, closing and
+    deleting need nothing new: the view calls `onSave`, `onCancel`, `onRetry`, `onDismiss` and
+    `onDelete` once per file. `ChatView.groupTileLimit`, 6 unless set, says up to how many files a
+    group shows a tile each; a larger one shows its summary.
 
 ## 3. Which component for what
 
@@ -274,7 +274,7 @@ Keep these; most mistakes come from breaking one of them.
 | A tree of the application's entries with a search field, to open one, in a side bar or alone | `NavigationTree<T>` |
 | Header buttons, menu items or the focus of a panel's own content | `SideBarContent` |
 | A chat's conversations in the reader's folders, with unread counts, in a side bar tab | `ChatList` on a `ChatModel` |
-| One conversation of a chat: messages as Markdown, the input, files and their transfers, the files of one drop as one entry, the search | `ChatView` on the same `ChatModel` |
+| One conversation of a chat: messages as Markdown, the input, files and their transfers, the files of one send as one entry, the search | `ChatView` on the same `ChatModel` |
 | Light, dark or the operating system's colour scheme | `ThemeManager.setAppearance(Appearance)` |
 | A colour of the application's own, in both schemes | a token of its own under `.root:light` and `.root:dark`; in code `ThemeManager.colorSchemeProperty()` |
 | Window position and size kept between runs | `ConfigService`, `WindowState` |
@@ -987,7 +987,7 @@ Command lockCommand = registry.addCommand(registry.addGroup("window", "Window"),
   `reportFailure` for its usual way of reporting a failed action, and `openOwnFilesDialog` for a
   dialog of the application's own, such as of the files its backend keeps already.
 - This `onSendFiles` sends each file alone, so that several files the reader sends at once show
-  as a card each. Take the `onSendFiles` of *Files of one drop* below instead, which gives them
+  as a card each. Take the `onSendFiles` of *Files of one send* below instead, which gives them
   one group and so one entry. The view calls it when the reader sends: the paperclip, a drop and
   a paste attach the files to the input, and Enter sends the text first, then the files.
 - `SystemFiles` (from 1.1.0-RC3) opens a saved file with the program the system assigns to it and
@@ -1047,7 +1047,7 @@ Command lockCommand = registry.addCommand(registry.addGroup("window", "Window"),
 - Translate through the model's texts, such as `model.getTexts().setUnreadText("{0} ungelesen")`,
   which the tab's badge follows here, and `setChooseConversationText`.
 
-### Files of one drop
+### Files of one send
 
 ```java
 view.setGroupTileLimit(8);
@@ -1093,7 +1093,7 @@ backend.setOnFileMessage((room, received) -> {
   transfer while it moves. Once the server took the file, the backend calls the handler of
   `setOnSent` on the JavaFX Application Thread with the message's number and time: the message
   gets the upload's own `ChatFile` object, never a copy, so that the sent file keeps the place
-  where the reader dropped it.
+  where the reader sent it.
 - `received` stands for what the server delivers of a file's message, another member's or one the
   reader sent from another device, with the group's id and count when the sender's application
   sent them along. The `ChatFile` of each such message gets a group of that id and count, and the
@@ -1101,14 +1101,14 @@ backend.setOnFileMessage((room, received) -> {
   the files arrive. A message without them shows as a single file, as one from an application
   that sends no groups.
 - A group counts as one unread message: `countedGroups` keeps the groups the application counted
-  or the reader saw in the open room, so a room's `unreadCount` rises for the first file of a drop
+  or the reader saw in the open room, so a room's `unreadCount` rises for the first file of a send
   and not for its later ones. The chat rings once, and *New messages* stands above the entry.
 - The view does the rest. The entry's header goes by its author, *Sending 22 files* or *22 files
   sent* on every device of the sender and *3 of 22 files* for the others. *Cancel all*, *Retry
   the files not sent*, the entry's close button, *Save all...* and *Delete all* call `onCancel`,
   `onRetry`, `onDismiss`, `onSave` and `onDelete` once per file, and a tile calls its file's
   handlers, so there is no handler to add. The tab *Files* keeps one row per file.
-- `groupTileLimit`, 6 unless set: a drop of at most this many files shows a tile per file, a
+- `groupTileLimit`, 6 unless set: a group of at most this many files shows a tile per file, a
   larger one its summary with *Show all 22 files*, from its first file on. Translate the entry's
   texts through the model's texts, such as `setFileGroupText("{0} Dateien")`.
 

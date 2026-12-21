@@ -21,17 +21,17 @@ import java.util.Objects;
  * value, two groups of the same id and count are equal.
  *
  * @param id    the application's id of the group, the same for every file of it, such as a random UUID
- * @param count the number of files the reader dropped together, at least 2; the card's titles count to it, also while
+ * @param count the number of files the reader sent together, at least 2; the card's titles count to it, also while
  *              fewer of the files are there
  * @since 1.1.0-RC3
  */
 public record ChatFileGroup(String id, int count) {
 
     /**
-     * Creates the group of files dropped together.
+     * Creates the group of files sent together.
      *
      * @param id    the application's id of the group, the same for every file of it, such as a random UUID
-     * @param count the number of files the reader dropped together, at least 2
+     * @param count the number of files the reader sent together, at least 2
      * @throws NullPointerException     if the id is null
      * @throws IllegalArgumentException if the id is blank or the count is less than 2
      * @since 1.1.0-RC3
