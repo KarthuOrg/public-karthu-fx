@@ -111,6 +111,34 @@ class ChatViewPastedImageTest {
     }
 
     @Test
+    @DisplayName("a paste decodes the clipboard's image only when it takes it: a text pasted beside the picture an"
+            + " office program adds, and the context menu as it opens, decode nothing")
+    void imageDecodedOnlyWhenTaken() {
+        ChatTestHost host = new ChatTestHost();
+        host.model.setOpenRoom(host.direct(host.anna));
+        ChatView view = pasting(host);
+        TestClipboard clipboard = TestClipboard.on(view);
+        Map<DataFormat, Object> copied = new LinkedHashMap<>();
+        copied.put(DataFormat.PLAIN_TEXT, "Sales up 4%");
+        copied.put(DataFormat.IMAGE, picture());
+        clipboard.copyElsewhere(copied);
+
+        shortcut(view, KeyCode.V);
+        pressOn(input(view), KeyCode.INSERT, true, false);
+        relayOut(view);
+
+        assertFalse(disabledEntries(view).contains("chat-input-paste"), "Paste not offered");
+        assertEquals("Sales up 4%Sales up 4%", input(view).getText());
+        assertEquals(0, clipboard.imageReads, "the image decoded");
+
+        pressOn(input(view), KeyCode.V, true, true);
+        written(view, 1);
+
+        assertEquals(1, clipboard.imageReads);
+        assertEquals(List.of("Image 2026-12-21 15.36.38.png"), attachedNames(view));
+    }
+
+    @Test
     @DisplayName("two images pasted in the same second get different names by the rule of saving into a folder, in"
             + " the order pasted; the word Image is the view's text")
     void twoImagesInOneSecond() {

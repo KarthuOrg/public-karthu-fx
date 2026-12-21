@@ -13,8 +13,8 @@ import java.util.Map;
 
 /**
  * A clipboard for the chat view that records what the view puts on it and holds what a test copies, so that no test
- * touches the clipboard of the machine it runs on: every content put, with its formats, what it holds now, and how
- * often the view cleared it. A test copies something of its own with {@link #copyElsewhere(String)} or
+ * touches the clipboard of the machine it runs on: every content put, with its formats, what it holds now, how often
+ * the view cleared it and how often it took the image. A test copies something of its own with {@link #copyElsewhere(String)} or
  * {@link #copyElsewhere(Map)}, as another program would, which the input then pastes.
  */
 final class TestClipboard implements ChatClipboard {
@@ -23,6 +23,8 @@ final class TestClipboard implements ChatClipboard {
     final List<Map<DataFormat, Object>> puts = new ArrayList<>();
     /** How often the view cleared the clipboard. */
     int clears;
+    /** How often the view took the clipboard's image, which decodes it on the system clipboard. */
+    int imageReads;
     private Map<DataFormat, Object> content = Map.of();
 
     /** Puts a new clipboard on a view and returns it. */
@@ -52,7 +54,13 @@ final class TestClipboard implements ChatClipboard {
     }
 
     @Override
+    public boolean hasImage() {
+        return content.get(DataFormat.IMAGE) instanceof Image;
+    }
+
+    @Override
     public Image getImage() {
+        imageReads++;
         return content.get(DataFormat.IMAGE) instanceof Image image ? image : null;
     }
 

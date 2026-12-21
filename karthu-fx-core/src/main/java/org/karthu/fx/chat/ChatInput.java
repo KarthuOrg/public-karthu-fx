@@ -696,7 +696,8 @@ final class ChatInput extends VBox {
 
     /**
      * What the clipboard holds that a paste takes, in the order the plain paste prefers them: files, then text that is
-     * not empty, then an image; files and an image count only while the view has {@code onSendFiles}.
+     * not empty, then an image; files and an image count only while the view has {@code onSendFiles}. The image is
+     * not decoded here, only when a paste takes it, since an office program puts a picture beside every copied text.
      */
     private List<Clip> held() {
         ChatClipboard clipboard = view.clipboard();
@@ -709,7 +710,7 @@ final class ChatInput extends VBox {
         if (string != null && !string.isEmpty()) {
             held.add(Clip.TEXT);
         }
-        if (takesFiles && clipboard.getImage() != null) {
+        if (takesFiles && clipboard.hasImage()) {
             held.add(Clip.IMAGE);
         }
         return held;

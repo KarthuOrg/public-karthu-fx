@@ -39,6 +39,11 @@ interface ChatClipboard {
         }
 
         @Override
+        public boolean hasImage() {
+            return Clipboard.getSystemClipboard().hasImage();
+        }
+
+        @Override
         public Image getImage() {
             Clipboard clipboard = Clipboard.getSystemClipboard();
             return clipboard.hasImage() ? clipboard.getImage() : null;
@@ -99,9 +104,18 @@ interface ChatClipboard {
     List<Path> getFiles();
 
     /**
-     * Returns the image the clipboard holds, as a screenshot tool or a copied picture puts it there.
+     * Tells whether the clipboard holds an image, without decoding it: an office program puts a picture beside every
+     * copied text, which a paste of the text must not decode.
      *
-     * @return the image, null for none
+     * @return true when it holds an image
+     */
+    boolean hasImage();
+
+    /**
+     * Returns the image the clipboard holds, as a screenshot tool or a copied picture puts it there, decoded, which
+     * takes a while for a large one.
+     *
+     * @return the image, null for none, or for one that cannot be decoded
      */
     Image getImage();
 
