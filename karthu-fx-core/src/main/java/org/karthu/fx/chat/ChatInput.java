@@ -119,12 +119,12 @@ final class ChatInput extends VBox {
     private final ChatTexts texts;
     /** The files attached to the shown room's draft, above the text. */
     private final AttachmentStrip strip;
-    /** The text area, whose paste follows the input's rule ({@link #paste(TextInputControl, boolean)}). */
+    /** The text area, whose paste follows the input's rule ({@link #paste(TextInputControl, Runnable)}). */
     private final TextArea text = new TextArea() {
 
         @Override
         public void paste() {
-            ChatInput.this.paste(this, false);
+            ChatInput.this.paste(this, super::paste);
         }
     };
     private final Label status = new Label();
@@ -159,6 +159,8 @@ final class ChatInput extends VBox {
     private ChatRoom shown;
     /** Whether the input puts a room's draft into its controls, which then take no focus. */
     private boolean restoring;
+    /** Whether a field pastes for Ctrl+Shift+V, which takes what Ctrl+V passes over. */
+    private boolean pastingOther;
 
     ChatInput(ChatView view) {
         this.view = view;
@@ -488,7 +490,12 @@ final class ChatInput extends VBox {
         if (event.getCode() == KeyCode.V && event.isShortcutDown() && event.isShiftDown() && !event.isAltDown()
                 && event.getSource() instanceof TextInputControl field) {
             event.consume();
-            paste(field, true);
+            pastingOther = true;
+            try {
+                field.paste();
+            } finally {
+                pastingOther = false;
+            }
             return;
         }
         if (event.getCode() == KeyCode.ESCAPE && event.getSource() == text && !strip.files().isEmpty()
@@ -653,12 +660,14 @@ final class ChatInput extends VBox {
      * picture of copied text, and replaces the field's selection; an image alone is attached once written. The other
      * paste, Ctrl+Shift+V, takes what the plain one passed over, the text beside files, the image beside a text, and
      * with one kind only does what the plain one does. Without the view's {@code onSendFiles} the clipboard counts as
-     * text only.
+     * text only. A text goes in by the field's own paste, JavaFX's, so that it is a step of its own to undo, as it
+     * always was.
      *
-     * @param field the field pasted into
-     * @param other whether the paste takes the other content
+     * @param field    the field pasted into
+     * @param ownPaste the field's own paste
      */
-    private void paste(TextInputControl field, boolean other) {
+    private void paste(TextInputControl field, Runnable ownPaste) {
+        boolean other = pastingOther;
         List<Clip> held = held();
         if (held.isEmpty()) {
             return;
@@ -666,7 +675,7 @@ final class ChatInput extends VBox {
         ChatClipboard clipboard = view.clipboard();
         switch (held.get(other && held.size() > 1 ? 1 : 0)) {
             case FILES -> attachPasted(clipboard.getFiles());
-            case TEXT -> field.replaceSelection(clipboard.getString());
+            case TEXT -> clipboard.pasteText(field, ownPaste);
             case IMAGE -> attachImage(clipboard.getImage());
         }
     }

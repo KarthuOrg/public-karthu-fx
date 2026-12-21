@@ -1,5 +1,6 @@
 package org.karthu.fx.chat;
 
+import javafx.scene.control.TextInputControl;
 import javafx.scene.image.Image;
 import javafx.scene.input.Clipboard;
 import javafx.scene.input.DataFormat;
@@ -41,6 +42,11 @@ interface ChatClipboard {
         public Image getImage() {
             Clipboard clipboard = Clipboard.getSystemClipboard();
             return clipboard.hasImage() ? clipboard.getImage() : null;
+        }
+
+        @Override
+        public void pasteText(TextInputControl field, Runnable ownPaste) {
+            ownPaste.run();
         }
 
         @Override
@@ -98,6 +104,15 @@ interface ChatClipboard {
      * @return the image, null for none
      */
     Image getImage();
+
+    /**
+     * Pastes the clipboard's text into a field in place of its selection: the system clipboard by the field's own
+     * paste, JavaFX's, which reads the system clipboard and makes the paste a step of its own to undo.
+     *
+     * @param field    the field
+     * @param ownPaste the field's own paste
+     */
+    void pasteText(TextInputControl field, Runnable ownPaste);
 
     /** Empties the clipboard. */
     void clear();

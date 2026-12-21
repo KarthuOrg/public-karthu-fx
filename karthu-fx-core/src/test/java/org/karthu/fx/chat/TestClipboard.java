@@ -1,5 +1,6 @@
 package org.karthu.fx.chat;
 
+import javafx.scene.control.TextInputControl;
 import javafx.scene.image.Image;
 import javafx.scene.input.DataFormat;
 
@@ -53,6 +54,15 @@ final class TestClipboard implements ChatClipboard {
     @Override
     public Image getImage() {
         return content.get(DataFormat.IMAGE) instanceof Image image ? image : null;
+    }
+
+    /** Puts the text it holds in place of the field's selection, as the field's own paste puts the system's. */
+    @Override
+    public void pasteText(TextInputControl field, Runnable ownPaste) {
+        String text = getString();
+        if (text != null) {
+            field.replaceSelection(text);
+        }
     }
 
     @Override
