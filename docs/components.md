@@ -820,7 +820,11 @@ dependency.
   and go with the next send on *Text* or *Code*; files or an image pasted into the secret's value
   are not attached, and the input says *Files cannot be sent as a secret.*
   (`ChatTexts.filesNotInSecretText`), while a text pastes into it as before. The label, a field of
-  one line, pastes plain text only, the paths of copied files too.
+  one line, pastes plain text only, the paths of copied files too. Nor does a drop or a choice
+  attach in *Secret*: dragged files show the frame with that line and are refused, and the
+  paperclip, the entries of its menu and *Share a file* open no dialog and call none of the host's
+  sources of files (`getFileSources()`); the view shows the tab *Chat*, where the input says why.
+  The paperclip and its menu stay as they are.
 - **Lines.** A room's `lines` (`ChatLine`, a time, a text and a note) are what happened in it
   besides the messages, in the host's words, such as *Anna invited Ben*: the view shows each
   between the messages by its time, after those sent at or before it, centred, with its time and

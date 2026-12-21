@@ -36,7 +36,10 @@ import java.util.stream.Collectors;
  * While the view has further {@linkplain ChatView#getFileSources() sources of files}, the paperclip opens a menu
  * instead: <i>From this computer...</i>, which chooses as the paperclip does without, then the host's sources, each of
  * which gets the open room and sends what it likes. All of it is off while no room is open, without the view's
- * {@code onSendFiles}, while the connection is not there and while the room has a notice. The third way of attaching,
+ * {@code onSendFiles}, while the connection is not there and while the room has a notice. While the input is on
+ * <i>Secret</i>, beside which nothing attached goes, a drag shows the frame saying that files cannot be sent as a
+ * secret and is refused, and the paperclip, the entries of its menu and <i>Share a file</i> open no dialog and call no
+ * source: the view shows the tab <i>Chat</i>, where the line under the input says so. The third way of attaching,
  * pasting files or an image into the input, is the input's own ({@link ChatInput}); a drop and a paste attach alike,
  * and dropped or chosen files are never deleted, unlike a pasted image's file the reader takes back.
  *
@@ -172,17 +175,17 @@ final class FileSending {
      * sends what the reader chose; nothing while the reader may not send files.
      */
     private void chooseFrom(ChatFileSource source) {
-        if (canSend()) {
+        if (canSend() && !refusedInSecret()) {
             source.action().accept(view.getModel().getOpenRoom());
         }
     }
 
     /**
      * The paperclip, its menu's first entry and <i>Share a file</i> of the tab <i>Files</i>: asks the reader for files
-     * and attaches those they chose.
+     * and attaches those they chose; in <i>Secret</i> it asks for none.
      */
     void choose() {
-        if (!canSend()) {
+        if (!canSend() || refusedInSecret()) {
             return;
         }
         ChatRoom room = view.getModel().getOpenRoom();
@@ -191,6 +194,23 @@ final class FileSending {
         if (chosen != null && !chosen.isEmpty()) {
             attach(chosen);
         }
+    }
+
+    /**
+     * Refuses to choose files while the input is on <i>Secret</i>, since nothing attached goes beside a secret, so that
+     * the reader does not pick files that could not go: shows the tab <i>Chat</i>, where the line under the input says
+     * that files cannot be sent as a secret.
+     *
+     * @return true when the input is on <i>Secret</i>
+     */
+    private boolean refusedInSecret() {
+        ChatInput input = view.input();
+        if (!input.inSecret()) {
+            return false;
+        }
+        input.note(ChatTexts::filesNotInSecretTextProperty, null);
+        view.showChatTab();
+        return true;
     }
 
     /** Replaces the dialog that asks for the files: the tests' seam, since a test cannot answer a file dialog. */
@@ -216,13 +236,21 @@ final class FileSending {
 
     /**
      * Files dragged over the view: shows the frame, which says what a drop does, names the files and the folders a drop
-     * leaves out, or says that only files can be sent.
+     * leaves out, or says that only files can be sent; while the input is on <i>Secret</i>, that files cannot be sent
+     * as a secret, without names, and the drop is refused.
      *
      * @return true when a drop attaches files
      */
     boolean dragOver(List<Path> entries) {
         if (!canSend() || entries.isEmpty()) {
             dragExited();
+            return false;
+        }
+        if (view.input().inSecret()) {
+            title.setText(texts.getFilesNotInSecretText());
+            names.setVisible(false);
+            folders.setVisible(false);
+            frame.setVisible(true);
             return false;
         }
         List<Path> files = files(entries);
@@ -249,14 +277,15 @@ final class FileSending {
     }
 
     /**
-     * Files dropped on the view: attaches the files, the folders left out, and lets the frame go.
+     * Files dropped on the view: attaches the files, the folders left out, and lets the frame go; none while the input
+     * is on <i>Secret</i>.
      *
      * @return true when files were attached
      */
     boolean drop(List<Path> entries) {
         dragExited();
         List<Path> files = files(entries);
-        if (!canSend() || files.isEmpty()) {
+        if (!canSend() || view.input().inSecret() || files.isEmpty()) {
             return false;
         }
         attach(files);

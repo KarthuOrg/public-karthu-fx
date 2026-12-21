@@ -330,9 +330,20 @@ final class ChatInput extends VBox {
         return entry;
     }
 
-    /** Says a note in the line under the text, in place of what it said: a text of the view's filled with a value. */
-    private void note(Function<ChatTexts, StringProperty> text, String value) {
+    /**
+     * Says a note in the line under the text, in place of what it said, until the reader changes the text: a text of
+     * the view's filled with a value, as what a paste left out, or why nothing was attached.
+     *
+     * @param text  the text's property among the view's texts
+     * @param value what fills the text's {@code {0}}, null for nothing
+     */
+    void note(Function<ChatTexts, StringProperty> text, String value) {
         line.set(new Line(text, value, false));
+    }
+
+    /** Whether the input is on <i>Secret</i>, beside which nothing attached goes. */
+    boolean inSecret() {
+        return secretMode.isSelected();
     }
 
     /**

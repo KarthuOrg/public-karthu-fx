@@ -192,7 +192,11 @@ import java.util.function.Function;
  * Nothing attached goes out in the open beside a secret: files attached before stay in sight, their strip disabled,
  * and wait for the next send on <i>Text</i> or <i>Code</i>; pasting files or an image into the secret's value
  * attaches nothing, and the line under the input says <i>Files cannot be sent as a secret.</i>, while a text pastes
- * into it as before. The label, a field of one line, pastes plain text only, the paths of copied files too.
+ * into it as before. The label, a field of one line, pastes plain text only, the paths of copied files too. Nor does
+ * any other way attach in <i>Secret</i>: files dragged onto the view show the frame with that line and are refused,
+ * and the paperclip, the entries of its menu and <i>Share a file</i> open no dialog and call none of the
+ * {@linkplain #getFileSources() sources of files}; the view shows the tab <i>Chat</i>, where the line under the input
+ * says why. The paperclip and its menu stay as they are.
  *
  * <p><b>The connection.</b> While the model's {@linkplain ChatModel#connectionProperty() connection} is not
  * {@linkplain ChatConnection#isConnected() there}, a notice lies above the input, also while no room is open, with

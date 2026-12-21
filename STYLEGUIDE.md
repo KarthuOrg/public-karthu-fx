@@ -1019,7 +1019,7 @@ its tiles, and the frame of a drop:
 | `chat-drop-frame` | the frame over the conversation while files are dragged onto it, a `StackPane` | `-fx-surface-color` at opacity 0.95, a dashed 2px `-fx-accent-color` frame (segments 10, 6), radius 10, 10 in from the edges |
 | `chat-drop-content` | its content, a `VBox`, centred | spacing 6, padding 24 |
 | `chat-drop-icon` | the icon, Bootstrap `UPLOAD` | 40px `-fx-accent-color` |
-| `chat-drop-title` | what a drop does, a `Label` | 17px bold `-fx-text-color`, centred |
+| `chat-drop-title` | what a drop does, or why it is refused, *Only files can be sent.* or in *Secret* *Files cannot be sent as a secret.*, a `Label` | 17px bold `-fx-text-color`, centred |
 | `chat-drop-names` | the files' names, a `Label` | 12px `-fx-text-color`, padding 8 on top, centred |
 | `chat-drop-folders` | the folders a drop leaves out, a `Label` | `-fx-text-secondary-color`, centred |
 

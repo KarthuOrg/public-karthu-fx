@@ -23,6 +23,7 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.concurrent.CompletableFuture;
 import java.util.function.BiConsumer;
 import java.util.stream.Stream;
 
@@ -41,10 +42,16 @@ import static org.karthu.fx.chat.ChatViewAttachedFilesTest.attachedNames;
 import static org.karthu.fx.chat.ChatViewAttachedFilesTest.strip;
 import static org.karthu.fx.chat.ChatViewAttachedFilesTest.stripTitle;
 import static org.karthu.fx.chat.ChatViewDeletingTest.entries;
+import static org.karthu.fx.chat.ChatViewFilesTabTest.filesShown;
+import static org.karthu.fx.chat.ChatViewFilesTabTest.share;
+import static org.karthu.fx.chat.ChatViewFilesTabTest.showFiles;
 import static org.karthu.fx.chat.ChatViewFilesTest.text;
 import static org.karthu.fx.chat.ChatViewInputTest.input;
 import static org.karthu.fx.chat.ChatViewInputTest.press;
+import static org.karthu.fx.chat.ChatViewInputTest.status;
 import static org.karthu.fx.chat.ChatViewInputTest.type;
+import static org.karthu.fx.chat.ChatViewSecretInputTest.labelField;
+import static org.karthu.fx.chat.ChatViewSecretInputTest.secretMode;
 
 /**
  * Attaching files through the chat view's public interface, driven by a small test host in a themed scene that is
@@ -511,6 +518,86 @@ class ChatViewSendingFilesTest {
     }
 
     @Test
+    @DisplayName("in Secret a drag is refused with a frame that says files cannot be sent as a secret, without names"
+            + " and folders, and a drop attaches nothing, since nothing attached goes beside a secret")
+    void refusedInSecret() throws IOException {
+        ChatTestHost host = new ChatTestHost();
+        host.model.setOpenRoom(host.direct(host.anna));
+        ChatView view = inSecret(host);
+        Path plan = Files.createFile(folder.resolve("Plan.pdf"));
+        Path photos = Files.createDirectory(folder.resolve("Photos"));
+
+        assertFalse(view.fileSending().dragOver(List.of(plan, photos)), "a drag is accepted in Secret");
+        relayOut(view);
+
+        assertEquals("Files cannot be sent as a secret.", text(frame(view), ".chat-drop-title"));
+        assertNull(shownNode(frame(view), ".chat-drop-names"), "names in Secret");
+        assertNull(shownNode(frame(view), ".chat-drop-folders"), "folders in Secret");
+
+        assertFalse(view.fileSending().drop(List.of(plan)), "a drop is taken in Secret");
+        relayOut(view);
+
+        assertNull(frame(view));
+        assertNull(strip(view), "files attached in Secret");
+        assertEquals(List.of(), host.sentFiles);
+    }
+
+    @Test
+    @DisplayName("in Secret the paperclip, its menu's From this computer... and a host's source, and Share a file open"
+            + " no dialog and call no source: the paperclip and its menu stay as they are, the view shows the tab"
+            + " Chat, and the line under the input says that files cannot be sent as a secret")
+    void choosingRefusedInSecret() throws IOException {
+        ChatTestHost host = new ChatTestHost();
+        host.model.setOpenRoom(host.direct(host.anna));
+        ChatView view = inSecret(host);
+        Path plan = Files.createFile(folder.resolve("Plan.pdf"));
+        List<String> titles = new ArrayList<>();
+        view.fileSending().setChooser((title, owner) -> {
+            titles.add(title);
+            return List.of(plan);
+        });
+        assertFalse(paperclip(view).isDisabled(), "the paperclip is off in Secret");
+
+        paperclip(view).fire();
+        relayOut(view);
+
+        assertEquals(List.of(), titles, "the paperclip asked for files in Secret");
+        assertEquals("Files cannot be sent as a secret.", status(view));
+
+        List<ChatRoom> handed = new ArrayList<>();
+        view.getFileSources().add(new ChatFileSource("From my files...", handed::add));
+        paperclip(view).fire();
+        ContextMenu menu = paperclipMenu(view);
+
+        assertEquals(List.of("From this computer...", "From my files..."), entries(menu));
+        assertTrue(menu.getItems().stream().noneMatch(MenuItem::isDisable), "an entry is off in Secret");
+
+        for (String source : List.of("From this computer...", "From my files...")) {
+            labelField(view).setText("Wi-Fi " + source);
+            relayOut(view);
+            assertNull(status(view), "the line stays after the label changed");
+
+            entry(menu, source).fire();
+            relayOut(view);
+
+            assertEquals("Files cannot be sent as a secret.", status(view), source);
+        }
+        assertEquals(List.of(), titles, "From this computer... asked for files in Secret");
+        assertEquals(List.of(), handed, "a host's source was called in Secret");
+
+        labelField(view).setText("Wi-Fi");
+        showFiles(view);
+        share(view).fire();
+        relayOut(view);
+
+        assertFalse(filesShown(view), "the tab Files stays after Share a file in Secret");
+        assertEquals("Files cannot be sent as a secret.", status(view));
+        assertEquals(List.of(), titles, "Share a file asked for files in Secret");
+        assertNull(strip(view), "files attached in Secret");
+        assertEquals(List.of(), host.sentFiles);
+    }
+
+    @Test
     @DisplayName("the frame's texts come from ChatTexts, with the room, the number and the names filled in")
     void frameTextsReplaced() throws IOException {
         ChatTestHost host = new ChatTestHost();
@@ -584,6 +671,16 @@ class ChatViewSendingFilesTest {
     }
 
     // --- What the view shows -----------------------------------------------------------------------------------------
+
+    /** A view that sends files and secrets, laid out, its input on <i>Secret</i>. */
+    private static ChatView inSecret(ChatTestHost host) {
+        ChatView view = laidOut(host.viewSendingFiles());
+        view.setOnSendSecret((room, secret) -> new CompletableFuture<>());
+        relayOut(view);
+        secretMode(view).setSelected(true);
+        relayOut(view);
+        return view;
+    }
 
     /** The paperclip beside the input. */
     static Button paperclip(ChatView view) {

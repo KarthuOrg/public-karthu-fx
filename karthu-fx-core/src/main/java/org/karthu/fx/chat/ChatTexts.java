@@ -3568,8 +3568,9 @@ public final class ChatTexts {
     }
 
     /**
-     * What the line under the input says when the reader pastes files or an image while writing a secret, which
-     * attaches nothing, <i>Files cannot be sent as a secret.</i> by default.
+     * What the line under the input says when the reader pastes files or an image, or chooses files through the
+     * paperclip or <i>Share a file</i>, while writing a secret, which attaches nothing, <i>Files cannot be sent as a
+     * secret.</i> by default; the frame of files dragged onto the view says it too, and refuses the drop.
      *
      * @return the property of the text
      * @since 1.1.0-RC3
@@ -3579,7 +3580,8 @@ public final class ChatTexts {
     }
 
     /**
-     * Returns what the line under the input says when files or an image are pasted while the reader writes a secret.
+     * Returns what the line under the input and the frame of a drag say when files would be attached while the reader
+     * writes a secret.
      *
      * @return the text
      * @since 1.1.0-RC3
@@ -3589,7 +3591,8 @@ public final class ChatTexts {
     }
 
     /**
-     * Sets what the line under the input says when files or an image are pasted while the reader writes a secret.
+     * Sets what the line under the input and the frame of a drag say when files would be attached while the reader
+     * writes a secret.
      *
      * @param text the text
      * @since 1.1.0-RC3

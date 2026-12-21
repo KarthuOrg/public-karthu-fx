@@ -42,7 +42,9 @@ someone who uses the library. The sections follow [Keep a Changelog](https://kee
   `<prefix>.remove.all.attached` and `<prefix>.remove.attached`. The files belong to the room's
   draft. Enter or the paper plane sends the text first, then all attached files to `onSendFiles`
   in one call, also with a blank text; when the text fails, both stay. In *Secret* the strip is
-  disabled and its files wait, since a secret goes alone. The strip's texts are
+  disabled and its files wait, since a secret goes alone, and a drop, the paperclip, its menu's
+  entries and *Share a file* attach nothing and call no source, the input saying why
+  (`ChatTexts.filesNotInSecretText`). The strip's texts are
   `ChatTexts.attachedFileText`, `attachedFilesText`, `removeAttachedText` and
   `removeAllAttachedText`.
 - `ChatView`: files copied in a file manager and images, such as a screenshot, paste into the
