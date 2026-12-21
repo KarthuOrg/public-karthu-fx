@@ -12,7 +12,6 @@ import javafx.scene.control.Label;
 import javafx.scene.control.MenuItem;
 import javafx.scene.control.ProgressBar;
 import javafx.scene.control.ScrollPane;
-import javafx.scene.control.SeparatorMenuItem;
 import javafx.scene.layout.FlowPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
@@ -191,7 +190,7 @@ final class GroupCard extends BubbleCard {
                 () -> cancelAll(view, row));
         action(retryAll, "chat-file-group-retry", BootstrapIcons.ARROW_CLOCKWISE, texts.fileGroupRetryTextProperty(),
                 () -> retryAll(view, row));
-        retryAll.disableProperty().bind(view.getModel().connectedProperty().not());
+        FileOffer.offWithoutConnection(retryAll, view);
         action(saveAll, "chat-file-group-save", BootstrapIcons.DOWNLOAD, texts.fileGroupSaveAllTextProperty(),
                 () -> saveAll(view, row));
         action(dismiss, "chat-file-group-dismiss", BootstrapIcons.X, texts.dismissUploadTextProperty(),
@@ -241,8 +240,7 @@ final class GroupCard extends BubbleCard {
             entries.add(entry(texts.getFileGroupCancelAllText(), false, () -> cancelAll(view, row)));
         }
         if (offered.retryAll()) {
-            entries.add(entry(texts.getFileGroupRetryText(), !view.getModel().isConnected(),
-                    () -> retryAll(view, row)));
+            entries.add(entry(texts.getFileGroupRetryText(), FileOffer.offNow(view), () -> retryAll(view, row)));
         }
         List<ChatMessage> deletable = new ArrayList<>();
         for (Member member : row.members()) {
@@ -251,13 +249,9 @@ final class GroupCard extends BubbleCard {
             }
         }
         if (!deletable.isEmpty()) {
-            MenuItem deleteAll = new MenuItem(texts.getFileGroupDeleteAllText());
             // Always with the question: a menu entry knows no Shift.
-            deleteAll.setOnAction(event -> view.actions().askDeleteAll(deletable));
-            if (!entries.isEmpty()) {
-                entries.add(new SeparatorMenuItem());
-            }
-            entries.add(deleteAll);
+            MessageActions.addDelete(entries, texts.getFileGroupDeleteAllText(),
+                    () -> view.actions().askDeleteAll(deletable));
         }
         return entries;
     }

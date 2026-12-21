@@ -92,6 +92,16 @@ enum FileOffer {
         }
     }
 
+    /** Keeps a button of <i>Try again</i>, a file's or a group's, off while the connection is not there. */
+    static void offWithoutConnection(Button button, ChatView view) {
+        button.disableProperty().bind(view.getModel().connectedProperty().not());
+    }
+
+    /** Whether an entry of <i>Try again</i>, a file's or a group's, is off now: while the connection is not there. */
+    static boolean offNow(ChatView view) {
+        return !view.getModel().isConnected();
+    }
+
     /** Hands the file to the offer's handler of the moment, if the view has one. */
     void run(ChatView view, ChatFile file) {
         Consumer<ChatFile> to = handler.apply(view);
@@ -121,7 +131,7 @@ enum FileOffer {
         button.setMinWidth(Region.USE_PREF_SIZE);
         button.managedProperty().bind(button.visibleProperty());
         if (this == RETRY) {
-            button.disableProperty().bind(view.getModel().connectedProperty().not());
+            offWithoutConnection(button, view);
         }
         button.setOnAction(event -> run(view, file.get()));
         return button;
@@ -133,7 +143,7 @@ enum FileOffer {
      */
     MenuItem entry(ChatView view, ChatFile file) {
         MenuItem entry = new MenuItem(text(view.texts()).get());
-        entry.setDisable(this == RETRY && !view.getModel().isConnected());
+        entry.setDisable(this == RETRY && offNow(view));
         entry.setOnAction(event -> run(view, file));
         return entry;
     }

@@ -7,7 +7,6 @@ import javafx.scene.control.Label;
 import javafx.scene.control.MenuItem;
 import javafx.scene.control.OverrunStyle;
 import javafx.scene.control.ProgressBar;
-import javafx.scene.control.SeparatorMenuItem;
 import javafx.scene.control.Tooltip;
 import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.HBox;
@@ -189,12 +188,8 @@ final class FileTile extends VBox {
                 .map(offer -> offer.entry(view, file)).toList());
         if (view.canDelete(message)) {
             ChatMessage shown = message;
-            MenuItem delete = new MenuItem(view.texts().getDeleteMessageText());
-            delete.setOnAction(event -> view.actions().askDelete(shown));
-            if (!entries.isEmpty()) {
-                entries.add(new SeparatorMenuItem());
-            }
-            entries.add(delete);
+            MessageActions.addDelete(entries, view.texts().getDeleteMessageText(),
+                    () -> view.actions().askDelete(shown));
         }
         return entries;
     }

@@ -186,12 +186,22 @@ final class MessageActions {
             entries.add(copy);
         }
         if (view.canDelete(message)) {
-            MenuItem delete = new MenuItem(texts.getDeleteMessageText());
-            delete.setOnAction(event -> askDelete(message));
-            entries.add(new SeparatorMenuItem());
-            entries.add(delete);
+            addDelete(entries, texts.getDeleteMessageText(), () -> askDelete(message));
         }
         return entries;
+    }
+
+    /**
+     * Adds an entry that deletes to the end of a context menu's entries, a message's, a tile's or a group's, set apart
+     * by a separator from the entries before it, if there are any.
+     */
+    static void addDelete(List<MenuItem> entries, String text, Runnable delete) {
+        MenuItem entry = new MenuItem(text);
+        entry.setOnAction(event -> delete.run());
+        if (!entries.isEmpty()) {
+            entries.add(new SeparatorMenuItem());
+        }
+        entries.add(entry);
     }
 
     /**
