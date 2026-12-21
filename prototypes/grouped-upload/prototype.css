@@ -1,0 +1,7 @@
+.chat-view .proto-tile-icon .ikonli-font-icon, .chat-view .proto-tile-icon { -fx-icon-color: -fx-accent-color; -fx-icon-size: 26; }
+.chat-view .proto-tile-icon.bad { -fx-icon-color: -fx-status-error; }
+.chat-view .proto-badge { -fx-icon-size: 12; }
+.chat-view .proto-badge.ok { -fx-icon-color: -fx-status-normal; }
+.chat-view .proto-badge.bad { -fx-icon-color: -fx-status-error; }
+.chat-view .proto-hint-icon { -fx-icon-color: -fx-accent-color; -fx-icon-size: 16; }
+.chat-view .proto-hint:hover { -fx-opacity: 0.92; }
