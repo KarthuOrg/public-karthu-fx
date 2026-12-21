@@ -64,8 +64,8 @@ import static org.junit.jupiter.api.Assertions.fail;
 @ExtendWith(ChatShowcaseTest.OnFxThread.class)
 class ChatShowcaseTest {
 
-    /** The sample's unread messages: Anna 2, Frida 3, Family 4, Carl 1, Climbing 12. */
-    private static final int SAMPLE_UNREAD = 22;
+    /** The sample's unread messages: Anna 2, Frida 3, Family 4, Carl 1, School parents 1 (a group), Climbing 12. */
+    private static final int SAMPLE_UNREAD = 23;
 
     @BeforeAll
     static void initToolkit() throws InterruptedException {

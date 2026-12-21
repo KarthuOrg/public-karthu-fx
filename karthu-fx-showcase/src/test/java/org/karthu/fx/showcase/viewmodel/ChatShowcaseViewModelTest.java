@@ -626,6 +626,116 @@ class ChatShowcaseViewModelTest {
     }
 
     @Test
+    @DisplayName("the sample holds a group of files another member sent, 3 of 8 there and counted once as unread;"
+            + " the rest arrive file after file, an arriving file at a time, then its message with the group, and"
+            + " count no more")
+    void sampleGroupArrivesFileAfterFile() {
+        ChatShowcaseViewModel host = new ChatShowcaseViewModel(START);
+        host.transferSpeedProperty().set(ChatShowcaseViewModel.TransferSpeed.FAST);
+        ChatRoom school = room(host, "school");
+
+        List<ChatMessage> grouped = grouped(school);
+        assertEquals(3, grouped.size(), "3 of the group's files there");
+        ChatFileGroup group = grouped.getFirst().getFile().getGroup();
+        assertEquals(8, group.count());
+        ChatPerson sender = grouped.getFirst().getAuthor();
+        assertNotEquals("lena", sender.getId(), "another member sends it");
+        for (ChatMessage message : grouped) {
+            assertEquals(group, message.getFile().getGroup());
+            assertSame(sender, message.getAuthor());
+        }
+        assertEquals(1, school.getUnreadCount(), "the group counts once");
+        assertEquals(1, school.getArrivingFiles().size(), "the next file on its way");
+        assertSame(sender, school.getArrivingFiles().getFirst().getSender());
+
+        for (int step = 0; step < 400 && grouped(school).size() < 8; step++) {
+            host.advance(Duration.ofMillis(250));
+            assertTrue(school.getArrivingFiles().size() <= 1, "more than one file arriving at a time");
+        }
+
+        assertEquals(8, grouped(school).size(), "the rest did not arrive");
+        for (ChatMessage message : grouped(school)) {
+            assertEquals(group, message.getFile().getGroup());
+            assertSame(sender, message.getAuthor());
+            assertTrue(school.getFiles().contains(message.getFile()), "a file not in the room's files");
+        }
+        assertEquals(List.of(), school.getArrivingFiles());
+        assertEquals(1, school.getUnreadCount(), "a later file of the group counted");
+    }
+
+    @Test
+    @DisplayName("now and then the others drop files instead of writing, every fourth time: a group sent file after"
+            + " file, an arriving file at a time, then its message with the group; in a room that is not open the"
+            + " group counts once, for its first message")
+    void othersDropAGroupNowAndThen() {
+        ChatShowcaseViewModel host = new ChatShowcaseViewModel(START);
+        host.transferSpeedProperty().set(ChatShowcaseViewModel.TransferSpeed.FAST);
+        for (int written = 0; written < 3; written++) {
+            host.messageInAnotherRoom();
+        }
+        int sum = host.unreadSumProperty().get();
+
+        ChatRoom room = host.messageInAnotherRoom();
+        assertEquals(List.of(), grouped(room), "a room that holds a group already");
+        assertEquals(1, room.getArrivingFiles().size(), "no file on its way");
+        ChatPerson sender = room.getArrivingFiles().getFirst().getSender();
+        assertNotEquals("lena", sender.getId());
+        assertEquals(sum, host.unreadSumProperty().get(), "counted before a file is there");
+        assertTrue(host.getLog().getFirst().endsWith("A device of " + sender.getDisplayName() + " sends 4 files to "
+                + room.getTitle()), host.getLog()::toString);
+
+        for (int step = 0; step < 100 && grouped(room).size() < 4; step++) {
+            host.advance(Duration.ofMillis(100));
+            assertTrue(room.getArrivingFiles().size() <= 1, "more than one file arriving at a time");
+            if (!grouped(room).isEmpty()) {
+                assertEquals(sum + 1, host.unreadSumProperty().get(), "the group not counted once");
+            }
+        }
+
+        List<ChatMessage> group = grouped(room);
+        assertEquals(4, group.size(), "the group did not arrive");
+        assertEquals(4, group.getFirst().getFile().getGroup().count());
+        for (ChatMessage message : group) {
+            assertEquals(group.getFirst().getFile().getGroup(), message.getFile().getGroup());
+            assertSame(sender, message.getAuthor());
+        }
+        assertEquals(List.of(), room.getArrivingFiles());
+        assertEquals(sum + 1, host.unreadSumProperty().get(), "a later file of the group counted");
+    }
+
+    @Test
+    @DisplayName("with the window in the background a group dropped into the open room counts once, for its first"
+            + " message; once the reader returned and saw it, its later files count no more, also in the background")
+    void groupInTheOpenRoomInTheBackground() {
+        ChatShowcaseViewModel host = new ChatShowcaseViewModel(START);
+        host.transferSpeedProperty().set(ChatShowcaseViewModel.TransferSpeed.FAST);
+        ChatRoom family = room(host, "family");
+        host.getModel().setOpenRoom(family);
+        host.inBackgroundProperty().set(true);
+        for (int written = 0; written < 3; written++) {
+            host.messageInOpenRoom();
+        }
+        assertEquals(3, family.getUnreadCount());
+
+        host.messageInOpenRoom();
+        for (int step = 0; step < 100 && grouped(family).isEmpty(); step++) {
+            host.advance(Duration.ofMillis(100));
+        }
+        assertEquals(1, grouped(family).size(), "the group's first file not there");
+        assertEquals(4, family.getUnreadCount(), "the group not counted once");
+
+        host.inBackgroundProperty().set(false);
+        assertTrue(host.getLog().get(1).endsWith("returns to Family: 4 new"), host.getLog()::toString);
+        host.inBackgroundProperty().set(true);
+        for (int step = 0; step < 100 && grouped(family).size() < 4; step++) {
+            host.advance(Duration.ofMillis(100));
+        }
+
+        assertEquals(4, grouped(family).size(), "the group did not arrive");
+        assertEquals(0, family.getUnreadCount(), "a later file of a group the reader saw counted");
+    }
+
+    @Test
     @DisplayName("an upload the reader cancels is not sent and frees its place; one that failed goes again on Try "
             + "again; a refused one says why; Close takes its card away")
     void cancellingAndRetrying() {
@@ -827,6 +937,13 @@ class ChatShowcaseViewModelTest {
             }
         }
         throw new AssertionError("no room with older messages");
+    }
+
+    /** The room's loaded messages whose files belong to a group, in the room's order. */
+    private static List<ChatMessage> grouped(ChatRoom room) {
+        return room.getMessages().stream()
+                .filter(message -> message.getFile() != null && message.getFile().getGroup() != null)
+                .toList();
     }
 
     /** The room of an id. */

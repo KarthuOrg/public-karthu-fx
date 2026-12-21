@@ -37,11 +37,13 @@ import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashSet;
 import java.util.IdentityHashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionStage;
@@ -120,6 +122,12 @@ public class ChatShowcaseViewModel {
     /** The next of {@link #FROM_ANOTHER_DEVICE}. */
     private int nextFromAnotherDevice;
 
+    /**
+     * The groups of files the reader saw a message of, or the host counted one as unread, by id: the host counts a
+     * group as one unread message, for its first message the reader has not seen, and its later messages no more.
+     */
+    private final Set<String> groupsCounted = new HashSet<>();
+
     /** The reader's files the backend keeps already, which the page's own source of files offers, in turn. */
     private static final List<SampleFile> OWN_FILES = List.of(
             new SampleFile("packing-list-ski-trip.pdf", 240_000, "application/pdf"),
@@ -147,6 +155,22 @@ public class ChatShowcaseViewModel {
             "Here is how I'd call it: `chat.open(room)`. Does that work?",
             "OK, let's do it that way.",
             "See [the plan](https://example.org/plan) for the dates.");
+
+    /** How often the others drop files instead of writing: every fourth time. */
+    private static final int DROP_EVERY = 4;
+
+    /** The photos the others drop together now and then, a group of these, numbered on from drop to drop. */
+    private static final List<SampleFile> DROPPED = List.of(
+            new SampleFile("IMG_%d.jpg", 3_200_000, "image/jpeg"),
+            new SampleFile("IMG_%d.jpg", 2_800_000, "image/jpeg"),
+            new SampleFile("IMG_%d.jpg", 3_900_000, "image/jpeg"),
+            new SampleFile("IMG_%d.jpg", 3_500_000, "image/jpeg"));
+
+    /** How many times the others wrote or dropped files, which makes every fourth a drop. */
+    private int fromOthers;
+
+    /** The number of the next photo the others drop. */
+    private int nextPhoto = 6001;
 
     /** The next of {@link #ARRIVING}, the next room and the next writer that a message arrives from. */
     private int nextText;
@@ -183,6 +207,11 @@ public class ChatShowcaseViewModel {
                 manage(room, creatorOf(room));
             }
         }
+        // The rest of the group another member drops arrives file after file; the sample counted the group once.
+        ChatSample.ArrivingGroup dropped = sample.arrivingGroup();
+        groupsCounted.add(dropped.group().id());
+        announce(dropped.room(), dropped.sender(), dropped.group(), dropped.names().stream()
+                .map(name -> new SampleFile(name, dropped.size(), dropped.type())).toList());
         invitationsOf(room("family")).put(sample.dora, start.plus(Duration.ofDays(5)));
         showMembers(room("family"));
         showStorage();
@@ -238,8 +267,9 @@ public class ChatShowcaseViewModel {
 
     /**
      * Someone else writes in the open room, which the reader reads there: its unread count stays, unless the window is
-     * {@linkplain #inBackgroundProperty() in the background}, where nobody reads it. Nothing happens while no room is
-     * open, or the personal one, where nobody else writes.
+     * {@linkplain #inBackgroundProperty() in the background}, where nobody reads it. Every fourth time the others drop
+     * four photos instead, a group sent file after file, which counts as one unread message in the background, for its
+     * first file. Nothing happens while no room is open, or the personal one, where nobody else writes.
      */
     public void messageInOpenRoom() {
         ChatRoom room = model.getOpenRoom();
@@ -247,6 +277,10 @@ public class ChatShowcaseViewModel {
             return;
         }
         ChatPerson writer = writerOf(room);
+        if (dropsFiles()) {
+            dropFiles(room, writer);
+            return;
+        }
         arrive(room, writer, nextArriving());
         if (inBackground.get()) {
             room.setUnreadCount(room.getUnreadCount() + 1);
@@ -277,9 +311,10 @@ public class ChatShowcaseViewModel {
 
     /**
      * Someone writes in a room that is not open, the next one in turn, the personal one left out: its unread count and
-     * the sum rise.
+     * the sum rise. Every fourth time the others drop four photos instead, a group sent file after file, which counts
+     * as one unread message once its first file is there.
      *
-     * @return the room the message arrived in
+     * @return the room the message arrived in, or the files go to
      */
     public ChatRoom messageInAnotherRoom() {
         List<ChatRoom> rooms = model.getRooms();
@@ -288,6 +323,10 @@ public class ChatShowcaseViewModel {
             // A room with a notice, an invitation or one the reader was removed from, gets nothing new.
             if (room != model.getOpenRoom() && room.getKind() != ChatRoomKind.PERSONAL && room.getNotice() == null) {
                 ChatPerson writer = writerOf(room);
+                if (dropsFiles()) {
+                    dropFiles(room, writer);
+                    return room;
+                }
                 arrive(room, writer, nextArriving());
                 room.setUnreadCount(room.getUnreadCount() + 1);
                 log(writer.getDisplayName() + " wrote in " + room.getTitle() + ", " + room.getUnreadCount()
@@ -506,6 +545,25 @@ public class ChatShowcaseViewModel {
         return others.get(nextWriter++ % others.size());
     }
 
+    /** Whether the others drop files this time instead of writing, every fourth time. */
+    private boolean dropsFiles() {
+        return ++fromOthers % DROP_EVERY == 0;
+    }
+
+    /**
+     * Another member drops photos into a room, as a device sends a group: the first arrives at once, and each of the
+     * others once the one before is the sender's message, every message with the group. The room counts it as one
+     * unread message, for its first file.
+     */
+    private void dropFiles(ChatRoom room, ChatPerson sender) {
+        List<SampleFile> photos = new ArrayList<>();
+        for (SampleFile photo : DROPPED) {
+            photos.add(new SampleFile(photo.name().formatted(nextPhoto++), photo.size(), photo.type()));
+        }
+        announce(room, sender, new ChatFileGroup(UUID.randomUUID().toString(), photos.size()), photos);
+        log("A device of " + sender.getDisplayName() + " sends " + photos.size() + " files to " + room.getTitle());
+    }
+
     /** The next text the others write. */
     private String nextArriving() {
         return ARRIVING.get(nextText++ % ARRIVING.size());
@@ -589,11 +647,23 @@ public class ChatShowcaseViewModel {
         }
         ChatPerson sender = room.getKind() == ChatRoomKind.PERSONAL ? model.getMe() : writerOf(room);
         SampleFile sample = FROM_ANOTHER_DEVICE.get(nextFromAnotherDevice++ % FROM_ANOTHER_DEVICE.size());
-        ChatArrivingFile file = new ChatArrivingFile(sender, sample.size(), now);
-        room.getArrivingFiles().add(file);
-        arrivals.add(new Arrival(file, room, sample));
+        ChatArrivingFile file = announce(room, sender, null, List.of(sample));
         log("A device of " + sender.getDisplayName() + " sends a file of " + size(sample.size()) + " to "
                 + room.getTitle());
+        return file;
+    }
+
+    /**
+     * A device of the sender announces the first of the files in the room, as the backend tells it, without its name
+     * and type: its bytes arrive from now on, and the files after it follow one at a time, each once the one before
+     * is the sender's message, all with the group, or none.
+     *
+     * @return the arriving file
+     */
+    private ChatArrivingFile announce(ChatRoom room, ChatPerson sender, ChatFileGroup group, List<SampleFile> files) {
+        ChatArrivingFile file = new ChatArrivingFile(sender, files.getFirst().size(), now);
+        room.getArrivingFiles().add(file);
+        arrivals.add(new Arrival(file, room, group, files));
         return file;
     }
 
@@ -625,21 +695,29 @@ public class ChatShowcaseViewModel {
     }
 
     /**
-     * All of a file another device sends is there: it arrives as its sender's message with the file, read in the open
-     * room, unread in another, and the host takes the arriving file out of the room.
+     * All of a file another device sends is there: it arrives as its sender's message with the file and its group,
+     * read in the open room, unread in another, and the host takes the arriving file out of the room. A group counts
+     * as one unread message, for its first message the reader has not seen. The next file of the group, if any, is
+     * announced then.
      */
     private void attach(Arrival arrival) {
         ChatRoom room = arrival.room();
         ChatPerson sender = arrival.file().getSender();
-        SampleFile sample = arrival.sample();
-        ChatFile file = new ChatFile(sample.name(), sample.size(), sample.type(), sender, now);
+        SampleFile sample = arrival.files().getFirst();
+        ChatFileGroup group = arrival.group();
+        ChatFile file = new ChatFile(sample.name(), sample.size(), sample.type(), sender, now, group);
         room.getMessages().add(new ChatMessage(nextNumber(room), sender, now, null, file));
         room.getFiles().add(file);
         room.getArrivingFiles().remove(arrival.file());
-        if ((room != model.getOpenRoom() || inBackground.get()) && sender != model.getMe()) {
+        // A file of a group counts only as the group's first message that the reader has not seen.
+        boolean counts = group == null || groupsCounted.add(group.id());
+        if ((room != model.getOpenRoom() || inBackground.get()) && sender != model.getMe() && counts) {
             room.setUnreadCount(room.getUnreadCount() + 1);
         }
         log(sender.getDisplayName() + " sent " + sample.name() + " to " + room.getTitle());
+        if (arrival.files().size() > 1) {
+            announce(room, sender, group, arrival.files().subList(1, arrival.files().size()));
+        }
     }
 
     // --- The view's handlers ---------------------------------------------------------------------------------------
@@ -1217,7 +1295,10 @@ public class ChatShowcaseViewModel {
     private record SampleFile(String name, long size, String type) {
     }
 
-    /** A file another device sends into a room, while its bytes arrive. */
-    private record Arrival(ChatArrivingFile file, ChatRoom room, SampleFile sample) {
+    /**
+     * A file another device sends into a room, while its bytes arrive: the first of the files, which follow it one at
+     * a time, all of the group, or of none.
+     */
+    private record Arrival(ChatArrivingFile file, ChatRoom room, ChatFileGroup group, List<SampleFile> files) {
     }
 }

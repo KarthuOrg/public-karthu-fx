@@ -3,6 +3,7 @@ package org.karthu.fx.showcase.viewmodel;
 import javafx.scene.paint.Color;
 import org.karthu.fx.chat.ChatContent;
 import org.karthu.fx.chat.ChatFile;
+import org.karthu.fx.chat.ChatFileGroup;
 import org.karthu.fx.chat.ChatLayout;
 import org.karthu.fx.chat.ChatLayout.Folder;
 import org.karthu.fx.chat.ChatLine;
@@ -37,6 +38,10 @@ import java.util.Map;
  * Two rooms show a room's state: an invitation of Ben's to his birthday's room, which the reader has not answered
  * yet, and the book club, from which Carl removed the reader. The host gives each its notice; the sample gives them
  * their marks, and some rooms lines of what happened besides the messages.
+ * <p>
+ * In the school parents' room Anna drops the photos and clips of the school concert, eight files as one group, of
+ * which three are there; the host lets the rest arrive one after the other ({@link #arrivingGroup()}). The room's
+ * unread count holds the group once, as a backend counts a drop.
  */
 final class ChatSample {
 
@@ -63,6 +68,8 @@ final class ChatSample {
     private ChatRoom invitation;
     private ChatRoom removed;
     private final Map<ChatRoom, List<ChatMessage>> older = new IdentityHashMap<>();
+    /** The group of files Anna drops into the school parents' room, of which the first three are there. */
+    private ArrivingGroup arrivingGroup;
 
     /**
      * Builds the sample.
@@ -104,6 +111,11 @@ final class ChatSample {
     /** The room someone removed the reader from. */
     ChatRoom removed() {
         return removed;
+    }
+
+    /** The group of files another member drops, of which the first files are there and the rest on their way. */
+    ArrivingGroup arrivingGroup() {
+        return arrivingGroup;
     }
 
     /** The messages of each room that are not loaded yet, oldest first; empty for a room loaded whole. */
@@ -256,14 +268,25 @@ final class ChatSample {
     }
 
     private void school() {
-        Conversation school = new Conversation(group("school", "School parents", lena, anna, dora, frida), lena);
+        ChatRoom room = group("school", "School parents", lena, anna, dora, frida);
+        Conversation school = new Conversation(room, lena);
         school.text(dora, at(10, 7, 45), "The trip to the museum is on **Thursday the 17th**. Please sign the form.");
         school.file(dora, at(10, 7, 46), "museum-trip-consent.pdf", 98_304, "application/pdf", null);
         school.text(frida, at(10, 8, 3), "Signed and back in the bag.");
         school.text(anna, at(9, 12, 30), "Does anyone know whether they need a packed lunch?");
         school.text(dora, at(9, 12, 41), "Yes, and a drink. The museum café is closed.");
         school.text(lena, at(2, 20, 10), "Thanks for organising, Dora!");
-        school.load(0);
+        school.text(anna, at(1, 21, 5), "I'll send the photos and clips of the concert tomorrow.");
+        // Anna drops eight files at once: three photos are there, the clips are on their way, one after the other.
+        ChatFileGroup concert = new ChatFileGroup("anna-concert", 8);
+        for (int number = 1; number <= 3; number++) {
+            school.groupedFile(anna, minutesAgo(9 - number), "concert-0" + number + ".jpg",
+                    3_400_000 + 300_000L * number, "image/jpeg", concert);
+        }
+        school.load(1);
+        arrivingGroup = new ArrivingGroup(room, anna, concert,
+                List.of("concert-04.mp4", "concert-05.mp4", "concert-06.mp4", "concert-07.mp4", "concert-08.mp4"),
+                150_000_000, "video/mp4");
     }
 
     private void release() {
@@ -490,6 +513,21 @@ final class ChatSample {
             "Coffee after?",
             "See [the gym's opening hours](https://example.org/gym) for the holidays.");
 
+    /**
+     * A group of files another member drops into a room, of which the first files are there as messages: the files
+     * still to come, in the order they arrive, each of the same size and type.
+     *
+     * @param room   the room
+     * @param sender who drops the files
+     * @param group  the group, which every file's message carries
+     * @param names  the names of the files still to come
+     * @param size   the size of each of them
+     * @param type   their type
+     */
+    record ArrivingGroup(ChatRoom room, ChatPerson sender, ChatFileGroup group, List<String> names, long size,
+            String type) {
+    }
+
     /** A sample file of the long room. */
     private record FileSample(String pattern, long size, String type) {
 
@@ -529,6 +567,15 @@ final class ChatSample {
         ChatMessage file(ChatPerson author, Instant when, String name, long size, String type, String markdown) {
             ChatFile file = new ChatFile(name, size, type, author, when);
             ChatMessage message = new ChatMessage(all.size() + 1, author, when, content(markdown), file);
+            all.add(message);
+            return message;
+        }
+
+        /** A message of a file dropped together with others, of their group, without a text. */
+        ChatMessage groupedFile(ChatPerson author, Instant when, String name, long size, String type,
+                ChatFileGroup group) {
+            ChatFile file = new ChatFile(name, size, type, author, when, group);
+            ChatMessage message = new ChatMessage(all.size() + 1, author, when, null, file);
             all.add(message);
             return message;
         }
