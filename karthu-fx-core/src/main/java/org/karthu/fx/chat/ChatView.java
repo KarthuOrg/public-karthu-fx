@@ -281,8 +281,16 @@ import java.util.function.Function;
  * files, called once per file. At the header's end stand, while the view has their handlers, <i>Cancel all</i> while a
  * file of the group waits or moves, which hands each such file to {@code onCancel}; <i>Retry the files not sent</i>
  * while an upload of the group failed or was cancelled, which hands each such upload to {@code onRetry} and is off
- * while the connection is not there; and the close button while every file of the group is an upload that was not
- * sent, which hands each upload to {@code onDismiss}. A tile offers what a file's card offers for its file:
+ * while the connection is not there; <i>Save all...</i> while a file of the group offers <i>Save</i>; and the close
+ * button while every file of the group is an upload that was not sent, which hands each upload to {@code onDismiss}.
+ * <i>Save all...</i> saves every file of the group that offers <i>Save</i> into one folder: in a room that saves into
+ * its folder into that folder without a question, else into a folder the reader chooses once in the platform's folder
+ * dialog, which starts where the save dialog starts and becomes the room's folder as the folder of a chosen path does;
+ * closing the dialog saves nothing. It hands each file to {@code onSave} with its name made free in the folder, as in
+ * a room that saves into its folder, the names the same <i>Save all...</i> gave before it taken too
+ * (<i>Photo (2).jpg</i>). The list's context menu at a group's card, from a right click or from the menu key and
+ * Shift+F10 at the card with the keyboard focus, holds <i>Show all files</i> for a folded summary, then <i>Save
+ * all...</i>, <i>Cancel all</i> and <i>Retry the files not sent</i> as the header shows them. A tile offers what a file's card offers for its file:
  * <i>Cancel</i>, <i>Try again</i>, <i>Open</i>, <i>Show in folder</i>, <i>Save</i> and the close button, each while it
  * applies and the view has its handler; the first of them as a button on the tile's corner while the pointer is on the
  * tile, all of them in the list's context menu at the tile. A file not sent stays in the group in red until the host
@@ -472,8 +480,9 @@ import java.util.function.Function;
  *       of the label {@code chat-file-group-title} and the label {@code chat-file-group-counter}, under it the
  *       progress bar {@code chat-file-group-progress} and the label of the files not sent
  *       {@code chat-file-group-not-sent}, and the actions {@code chat-file-group-actions} with the buttons
- *       {@code chat-file-group-cancel}, {@code chat-file-group-retry} and the close button
- *       {@code chat-file-group-dismiss}, each an {@code icon-button} that is a {@code chat-file-group-action}, and below
+ *       {@code chat-file-group-cancel}, {@code chat-file-group-retry}, {@code chat-file-group-save} and the close
+ *       button {@code chat-file-group-dismiss}, each an {@code icon-button} that is a {@code chat-file-group-action},
+ *       and below
  *       the header the tiles {@code chat-file-group-tiles}, a flow pane; above the tile limit, below the header, the
  *       label of the current file {@code chat-file-group-current}, the tiles once unfolded in the scroll pane
  *       {@code chat-file-group-scroll}, and the hyperlink {@code chat-file-group-toggle} that unfolds and folds
@@ -1176,9 +1185,11 @@ public class ChatView extends StackPane {
     /**
      * The handler of a file the reader saves, given the host's file and the path to save it to: the path the reader
      * chose in the save dialog, or the file's name in the room's {@linkplain ChatRoom#saveFolderProperty() save
-     * folder}, made free (see {@link ChatSaveMode}). The host saves the file there in its backend, sets the file's
-     * {@linkplain ChatFile#transferProperty() transfer} while it moves, and its {@linkplain ChatFile#savedToProperty()
-     * savedTo} once it is saved. Null, the default, leaves saving off: the file cards show no <i>Save</i>.
+     * folder}, made free (see {@link ChatSaveMode}). <i>Save all...</i> on a group of files hands it each file of the
+     * group that offers <i>Save</i>, one after the other, with its name made free in the one folder they go to. The
+     * host saves the file there in its backend, sets the file's {@linkplain ChatFile#transferProperty() transfer}
+     * while it moves, and its {@linkplain ChatFile#savedToProperty() savedTo} once it is saved. Null, the default,
+     * leaves saving off: the file cards show no <i>Save</i>, and groups no <i>Save all...</i>.
      *
      * @return the property of the save handler
      * @since 1.1.0-RC3

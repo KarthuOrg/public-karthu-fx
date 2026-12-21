@@ -3,6 +3,7 @@ package org.karthu.fx.chat;
 import javafx.beans.binding.Bindings;
 import javafx.css.PseudoClass;
 import javafx.geometry.Orientation;
+import javafx.geometry.Point2D;
 import javafx.scene.control.Label;
 import javafx.scene.control.Tooltip;
 import javafx.scene.layout.HBox;
@@ -32,6 +33,8 @@ abstract class BubbleCard extends Region {
     static final double LINE_GAP = 3;
     /** The largest share of the card's width a bubble takes, unless the card gives it another. */
     static final double TEXT_SHARE = 0.72;
+    /** How far into the bubble the context menu opens from the keyboard. */
+    private static final double MENU_OFFSET = 8;
     private static final PseudoClass OWN = PseudoClass.getPseudoClass("own");
 
     /** The person's avatar. */
@@ -106,6 +109,14 @@ abstract class BubbleCard extends Region {
 
     /** Lays out what the card keeps beside its bubble, which lies where it is given; nothing by default. */
     void layoutBeside(double bubbleX, double bubbleY, double bubbleHeight) {
+    }
+
+    /**
+     * Where the card's context menu opens from the keyboard, on the screen: a little into the bubble and a line below
+     * its top. Null while the card is in no window.
+     */
+    Point2D menuPoint() {
+        return bubble.localToScreen(MENU_OFFSET, Math.min(bubble.getHeight(), AVATAR_SIZE));
     }
 
     @Override

@@ -2,7 +2,6 @@ package org.karthu.fx.chat;
 
 import javafx.beans.binding.Bindings;
 import javafx.css.PseudoClass;
-import javafx.geometry.Point2D;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
 import javafx.scene.Parent;
@@ -43,8 +42,6 @@ final class MessageCard extends BubbleCard {
 
     /** The largest share of the list's width a bubble that holds a code block takes. */
     private static final double CODE_SHARE = 0.94;
-    /** How far into the bubble the context menu opens from the keyboard. */
-    private static final double MENU_OFFSET = 8;
     /** The space between the trash and the bubble. */
     private static final double TRASH_GAP = 6;
     private static final PseudoClass PLACEHOLDER = PseudoClass.getPseudoClass("placeholder");
@@ -378,14 +375,6 @@ final class MessageCard extends BubbleCard {
 
     private boolean hasTrash() {
         return getChildren().contains(trash);
-    }
-
-    /**
-     * Where the card's context menu opens from the keyboard, on the screen: a little into the bubble and a line below
-     * its top. Null while the card is in no window.
-     */
-    Point2D menuPoint() {
-        return bubble.localToScreen(MENU_OFFSET, Math.min(bubble.getHeight(), AVATAR_SIZE));
     }
 
     /** The bubble of a message that holds a code block, whose lines do not wrap, takes a larger share. */

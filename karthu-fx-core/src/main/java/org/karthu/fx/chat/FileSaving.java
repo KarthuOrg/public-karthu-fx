@@ -7,9 +7,11 @@ import java.nio.file.Files;
 import java.nio.file.LinkOption;
 import java.nio.file.Path;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.function.BiConsumer;
 
 /**
@@ -28,10 +30,16 @@ import java.util.function.BiConsumer;
  * person who shared it: the view saves it under a name that stays in the folder, every character no file name may
  * hold, the separators of folders among them, made an underscore.
  *
- * <p>The save dialog is asked through a {@link PathChooser}, the platform's dialog by default, which opens only over the
- * view's window while it shows, as the chat's dialogs do: the request names it as owner then, else none. {@link
- * #setChooser(PathChooser)} replaces the dialog. It is package-private: the tests' seam, since a test cannot answer a
- * file dialog.
+ * <p><i>Save all...</i> on a group of files calls {@link #saveAll(List)}, which saves several files into one folder: in
+ * {@code FOLDER} mode into the room's folder without a question, else into a folder the reader chooses once in the
+ * folder dialog, which starts where the save dialog starts and becomes the room's folder by the same rule as the folder
+ * of a chosen path. Each file goes under its name made free there as in {@code FOLDER} mode, the names the same
+ * <i>Save all...</i> gave before it taken too, and is handed to {@code onSave} on its own.
+ *
+ * <p>The save dialog and the folder dialog are asked through a {@link PathChooser}, the platform's dialogs by default,
+ * which open only over the view's window while it shows, as the chat's dialogs do: the request names it as owner then,
+ * else none. {@link #setChooser(PathChooser)} replaces the dialogs. It is package-private: the tests' seam, since a
+ * test cannot answer a file dialog.
  */
 final class FileSaving {
 
@@ -61,7 +69,7 @@ final class FileSaving {
         Path folder = room.getSaveFolder();
         Path target;
         if (room.getSaveMode() == ChatSaveMode.FOLDER && folder != null) {
-            target = freePath(folder, safeName(file.getName()));
+            target = freePath(folder, safeName(file.getName()), Set.of());
         } else {
             target = ask(room, file);
             if (target == null) {
@@ -76,6 +84,48 @@ final class FileSaving {
     }
 
     /**
+     * Saves files of the open room into one folder, as <i>Save all...</i> does: in {@link ChatSaveMode#FOLDER} mode
+     * into the room's folder, else into a folder the reader chooses once; each under its name made free in the folder,
+     * the names this call gave the files before it taken too. Nothing without an open room, without the view's handler
+     * or without files, and nothing when the reader chose no folder.
+     */
+    void saveAll(List<ChatFile> files) {
+        ChatRoom room = view.getModel().getOpenRoom();
+        BiConsumer<ChatFile, Path> handler = view.getOnSave();
+        if (room == null || handler == null || files.isEmpty()) {
+            return;
+        }
+        Path folder = room.getSaveFolder();
+        if (room.getSaveMode() != ChatSaveMode.FOLDER || folder == null) {
+            folder = askFolder(room, files.size());
+            if (folder == null) {
+                return;
+            }
+            if (room.getSaveMode() == ChatSaveMode.ASK) {
+                room.setSaveFolder(folder);
+            }
+        }
+        Set<Path> given = new HashSet<>();
+        for (ChatFile file : files) {
+            Path target = freePath(folder, safeName(file.getName()), given);
+            given.add(target);
+            underWay.put(target, file);
+            handler.accept(file, target);
+        }
+    }
+
+    /**
+     * Asks the reader for the folder to save a number of files into, in the folder dialog over the view's window while
+     * it shows, starting where the save dialog starts; null when they chose none.
+     */
+    private Path askFolder(ChatRoom room, int count) {
+        String title = ChatFormat.fill(view.texts().getFileGroupSaveAllTitleText(), count);
+        Optional<Path> chosen = chooser.choose(new PathChooser.Request(PathMode.DIRECTORY, title,
+                startFolder(room.getSaveFolder()), null, List.of(), ChatFx.showingWindow(view)));
+        return chosen == null ? null : chosen.orElse(null);
+    }
+
+    /**
      * Asks the reader where to save the file, in the save dialog over the view's window while it shows; null when they
      * chose none.
      */
@@ -86,7 +136,7 @@ final class FileSaving {
         return chosen == null ? null : chosen.orElse(null);
     }
 
-    /** The platform's save dialog, modal to the request's owner; none without an owner, a window that shows. */
+    /** The platform's dialog, modal to the request's owner; none without an owner, a window that shows. */
     private static Optional<Path> platformDialog(PathChooser.Request request) {
         return request.owner() == null ? Optional.empty() : PathChooser.standard().choose(request);
     }
@@ -101,21 +151,22 @@ final class FileSaving {
         return Files.isDirectory(downloads) ? downloads : home;
     }
 
-    /** Replaces the dialog that asks where to save: the tests' seam, since a test cannot answer a file dialog. */
+    /** Replaces the dialogs that ask where to save: the tests' seam, since a test cannot answer a file dialog. */
     void setChooser(PathChooser chooser) {
         this.chooser = chooser;
     }
 
     /**
      * The name in the folder, or the first of <i>name (2).ending</i>, <i>name (3).ending</i> and onward that is not
-     * taken; a name without an ending, or whose only dot is its first character, gets the number at its end.
+     * taken, nor one of the paths given; a name without an ending, or whose only dot is its first character, gets the
+     * number at its end.
      */
-    private Path freePath(Path folder, String name) {
+    private Path freePath(Path folder, String name, Set<Path> given) {
         Path path = folder.resolve(name);
         int dot = name.lastIndexOf('.');
         String stem = dot > 0 ? name.substring(0, dot) : name;
         String ending = dot > 0 ? name.substring(dot) : "";
-        for (int number = 2; taken(path); number++) {
+        for (int number = 2; given.contains(path) || taken(path); number++) {
             path = folder.resolve(stem + " (" + number + ")" + ending);
         }
         return path;

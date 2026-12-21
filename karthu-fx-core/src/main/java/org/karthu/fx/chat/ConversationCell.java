@@ -63,6 +63,17 @@ final class ConversationCell extends ListCell<ConversationRow> {
         return message() == null ? null : messageCard;
     }
 
+    /** The card of the group of files the cell shows, null while it shows no group. */
+    GroupCard groupCard() {
+        return !isEmpty() && getItem() instanceof ConversationRow.Group ? groupCard : null;
+    }
+
+    /** The card whose context menu the cell offers: a message's or a group's, null while it shows neither. */
+    BubbleCard menuCard() {
+        MessageCard card = card();
+        return card != null ? card : groupCard();
+    }
+
     @Override
     protected void updateItem(ConversationRow row, boolean empty) {
         super.updateItem(row, empty);

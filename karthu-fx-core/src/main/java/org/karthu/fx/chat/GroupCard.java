@@ -8,6 +8,7 @@ import javafx.scene.Node;
 import javafx.scene.control.Button;
 import javafx.scene.control.Hyperlink;
 import javafx.scene.control.Label;
+import javafx.scene.control.MenuItem;
 import javafx.scene.control.ProgressBar;
 import javafx.scene.control.ScrollPane;
 import javafx.scene.layout.FlowPane;
@@ -42,12 +43,15 @@ import java.util.function.Predicate;
  * <p>The header's actions are icon buttons out of the tab order, each while the view has its handler: <i>Cancel
  * all</i> while a file of the group waits or moves, which hands each such file to {@link ChatView#getOnCancel()};
  * <i>Retry the files not sent</i> while an upload of it failed or was cancelled, each such upload to
- * {@link ChatView#getOnRetry()}, off while the connection is not there; and the close button while every file of the
- * group is an upload that was not sent, each upload to {@link ChatView#getOnDismiss()}.
+ * {@link ChatView#getOnRetry()}, off while the connection is not there; <i>Save all...</i> while a file of the group
+ * offers <i>Save</i>, which saves each such file into one folder ({@link FileSaving#saveAll(List)}); and the close
+ * button while every file of the group is an upload that was not sent, each upload to {@link ChatView#getOnDismiss()}.
+ * The list's context menu at the card holds them too ({@link #entries()}), after <i>Show all files</i> for a folded
+ * summary, so the keyboard reaches them.
  *
  * <p>Below the header a tile per file ({@link FileTile}) in a flow of tiles of one width that wraps in the bubble, in
- * the order of the row's members, each offering what a file's card offers for its file. A group of more files than the view's {@linkplain ChatView#groupTileLimitProperty()
- * tile limit} shows its summary instead: for the reader's group, while one of its uploads waits or moves, the line of
+ * the order of the row's members, each offering what a file's card offers for its file. A group of more files than the
+ * view's {@linkplain ChatView#groupTileLimitProperty() tile limit} shows its summary instead: for the reader's group, while one of its uploads waits or moves, the line of
  * the current file with its transfer's state as the upload's card states it, and the link <i>Show all N files</i>.
  * The link unfolds the tiles in a scroll area of at most three rows of tiles, and <i>Show fewer</i> folds them again;
  * the view remembers which groups are unfolded while it shows the room, so a card shows a group as the reader left it.
@@ -76,6 +80,7 @@ final class GroupCard extends BubbleCard {
     private final Label notSent = new Label();
     private final Button cancelAll = new Button();
     private final Button retryAll = new Button();
+    private final Button saveAll = new Button();
     /** The card's close button, while every member is an upload not sent. */
     private final Button dismiss = new Button();
     private final FlowPane tiles = new FlowPane(TILE_GAP, TILE_GAP);
@@ -149,7 +154,7 @@ final class GroupCard extends BubbleCard {
 
     /**
      * The header's actions at its end, icon buttons out of the tab order, each with its text as tooltip and accessible
-     * text: <i>Cancel all</i>, <i>Retry the files not sent</i> and the close button.
+     * text: <i>Cancel all</i>, <i>Retry the files not sent</i>, <i>Save all...</i> and the close button.
      */
     private HBox actions() {
         action(cancelAll, "chat-file-group-cancel", BootstrapIcons.X_CIRCLE, texts.fileGroupCancelAllTextProperty(),
@@ -157,9 +162,11 @@ final class GroupCard extends BubbleCard {
         action(retryAll, "chat-file-group-retry", BootstrapIcons.ARROW_CLOCKWISE, texts.fileGroupRetryTextProperty(),
                 () -> hand(view.getOnRetry(), uploads(file -> TransferStates.notSent(file.getTransfer()))));
         retryAll.disableProperty().bind(view.getModel().connectedProperty().not());
+        action(saveAll, "chat-file-group-save", BootstrapIcons.DOWNLOAD, texts.fileGroupSaveAllTextProperty(),
+                () -> view.fileSaving().saveAll(offering(FileOffer.SAVE)));
         action(dismiss, "chat-file-group-dismiss", BootstrapIcons.X, texts.dismissUploadTextProperty(),
                 () -> hand(view.getOnDismiss(), uploads(file -> true)));
-        HBox actions = new HBox(cancelAll, retryAll, dismiss);
+        HBox actions = new HBox(cancelAll, retryAll, saveAll, dismiss);
         actions.getStyleClass().add("chat-file-group-actions");
         actions.setAlignment(Pos.TOP_RIGHT);
         actions.setMinWidth(USE_PREF_SIZE);
@@ -181,6 +188,57 @@ final class GroupCard extends BubbleCard {
     /** The files of the group's members that pass the test, in the members' order. */
     private List<ChatFile> files(Predicate<ChatFile> test) {
         return row.members().stream().map(GroupCard::file).filter(test).toList();
+    }
+
+    /**
+     * The entries of the list's context menu for the group the card shows, none while it shows none: <i>Show all
+     * files</i> for a folded summary, then the header's actions that show, <i>Save all...</i>, <i>Cancel all</i> and
+     * <i>Retry the files not sent</i>, each off while its button is and doing what it does. Made anew for every
+     * opening, with the texts of the moment.
+     */
+    List<MenuItem> entries() {
+        List<MenuItem> entries = new ArrayList<>();
+        if (row == null) {
+            return entries;
+        }
+        String id = row.group().id();
+        if (row.group().count() > Math.max(0, view.getGroupTileLimit()) && !view.isUnfolded(id)) {
+            MenuItem showAll = new MenuItem(texts.getFileGroupShowAllFilesText());
+            showAll.setOnAction(event -> {
+                view.setUnfolded(id, true);
+                // The card may show another group by now; the group's own card reads the state when it shows.
+                if (row != null && row.group().id().equals(id)) {
+                    showState();
+                }
+            });
+            entries.add(showAll);
+        }
+        addEntry(entries, saveAll, texts.getFileGroupSaveAllText());
+        addEntry(entries, cancelAll, texts.getFileGroupCancelAllText());
+        addEntry(entries, retryAll, texts.getFileGroupRetryText());
+        return entries;
+    }
+
+    /** Adds the entry of a header's action while its button shows. */
+    private static void addEntry(List<MenuItem> entries, Button button, String text) {
+        if (button.isVisible()) {
+            MenuItem entry = new MenuItem(text);
+            entry.setDisable(button.isDisable());
+            entry.setOnAction(event -> button.fire());
+            entries.add(entry);
+        }
+    }
+
+    /** The files of the group's members for which the view offers an action now, in the members' order. */
+    private List<ChatFile> offering(FileOffer offer) {
+        List<ChatFile> files = new ArrayList<>();
+        for (ConversationRow member : row.members()) {
+            ChatFile file = file(member);
+            if (FileOffer.offered(view, file, member instanceof ConversationRow.Upload).contains(offer)) {
+                files.add(file);
+            }
+        }
+        return files;
     }
 
     /** The group's uploads that pass the test, in the members' order. */
@@ -285,6 +343,7 @@ final class GroupCard extends BubbleCard {
         notSent.setText(ChatFormat.fill(texts.getFileGroupNotSentText(), unsent));
         cancelAll.setVisible(moving && view.getOnCancel() != null);
         retryAll.setVisible(unsent > 0 && view.getOnRetry() != null);
+        saveAll.setVisible(!offering(FileOffer.SAVE).isEmpty());
         dismiss.setVisible(unsent == members.size() && view.getOnDismiss() != null);
         showSummary(members, own && sending);
     }

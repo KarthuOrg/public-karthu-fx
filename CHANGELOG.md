@@ -52,6 +52,11 @@ someone who uses the library. The sections follow [Keep a Changelog](https://kee
   once per file; a file not sent stays in the drop in red with *Try again* and its close button,
   and a drop of which nothing was sent closes as a whole. A tile offers what a file's card offers,
   the first action as a button under the pointer and all of them in its context menu.
+- `ChatView`: *Save all...* saves the files of a drop in one go, in the card's header and in its
+  context menu, which opens with a right click and with the menu key or Shift+F10 like a
+  message's and holds *Show all files*, *Save all...*, *Cancel all* and *Retry the files not
+  sent*. It asks for a folder once, or goes straight into the room's folder when the room saves
+  into its folder, and calls `onSave` once per file under a free name (*Photo (2).jpg*).
 - `ChatView`: the line *New messages* above a room's unread messages, counted as the host counts
   them, the reader's own and deleted messages left out and the files of one drop as one message, so
   that the line stands above the drop's entry when it is the oldest of them; it stays above a

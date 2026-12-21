@@ -218,6 +218,12 @@ public final class ChatTexts {
             new SimpleStringProperty(this, "fileGroupRetryText", "Retry the files not sent");
     private final StringProperty fileGroupNotSentText =
             new SimpleStringProperty(this, "fileGroupNotSentText", "{0} not sent");
+    private final StringProperty fileGroupSaveAllText =
+            new SimpleStringProperty(this, "fileGroupSaveAllText", "Save all...");
+    private final StringProperty fileGroupSaveAllTitleText =
+            new SimpleStringProperty(this, "fileGroupSaveAllTitleText", "Save {0} files");
+    private final StringProperty fileGroupShowAllFilesText =
+            new SimpleStringProperty(this, "fileGroupShowAllFilesText", "Show all files");
     // Saving files and the chat settings
     private final StringProperty saveFileText =
             new SimpleStringProperty(this, "saveFileText", "Save");
@@ -4013,6 +4019,99 @@ public final class ChatTexts {
      */
     public void setFileGroupNotSentText(String text) {
         fileGroupNotSentText.set(text);
+    }
+
+    /**
+     * The action in the header and the context menu of a group of files that saves each of its files that offers
+     * <i>Save</i> into one folder, <i>Save all...</i> by default.
+     *
+     * @return the property of the text
+     * @since 1.1.0-RC3
+     */
+    public StringProperty fileGroupSaveAllTextProperty() {
+        return fileGroupSaveAllText;
+    }
+
+    /**
+     * Returns the action that saves the files of a group into one folder.
+     *
+     * @return the text
+     * @since 1.1.0-RC3
+     */
+    public String getFileGroupSaveAllText() {
+        return fileGroupSaveAllText.get();
+    }
+
+    /**
+     * Sets the action that saves the files of a group into one folder.
+     *
+     * @param text the text
+     * @since 1.1.0-RC3
+     */
+    public void setFileGroupSaveAllText(String text) {
+        fileGroupSaveAllText.set(text);
+    }
+
+    /**
+     * The title of the folder dialog of <i>Save all...</i>, which asks for the folder the files of a group go to,
+     * <i>Save {0} files</i> by default: {@code {0}} the number of files it saves.
+     *
+     * @return the property of the text
+     * @since 1.1.0-RC3
+     */
+    public StringProperty fileGroupSaveAllTitleTextProperty() {
+        return fileGroupSaveAllTitleText;
+    }
+
+    /**
+     * Returns the title of the folder dialog of <i>Save all...</i>.
+     *
+     * @return the text, {@code {0}} the number of files it saves
+     * @since 1.1.0-RC3
+     */
+    public String getFileGroupSaveAllTitleText() {
+        return fileGroupSaveAllTitleText.get();
+    }
+
+    /**
+     * Sets the title of the folder dialog of <i>Save all...</i>.
+     *
+     * @param text the text, {@code {0}} the number of files it saves
+     * @since 1.1.0-RC3
+     */
+    public void setFileGroupSaveAllTitleText(String text) {
+        fileGroupSaveAllTitleText.set(text);
+    }
+
+    /**
+     * The entry of the context menu of a group of more files than the chat view's tile limit that unfolds its tiles,
+     * <i>Show all files</i> by default.
+     *
+     * @return the property of the text
+     * @since 1.1.0-RC3
+     */
+    public StringProperty fileGroupShowAllFilesTextProperty() {
+        return fileGroupShowAllFilesText;
+    }
+
+    /**
+     * Returns the menu entry that unfolds the tiles of a group of files.
+     *
+     * @return the text
+     * @since 1.1.0-RC3
+     */
+    public String getFileGroupShowAllFilesText() {
+        return fileGroupShowAllFilesText.get();
+    }
+
+    /**
+     * Sets the menu entry that unfolds the tiles of a group of files.
+     *
+     * @param text the text
+     * @since 1.1.0-RC3
+     */
+    public void setFileGroupShowAllFilesText(String text) {
+        fileGroupShowAllFilesText.set(text);
     }
 
     // --- Saving files ------------------------------------------------------------------------------------------------

@@ -36,9 +36,10 @@ import java.util.function.Consumer;
  * fills it for that card's message before the list shows it at the pointer; a request from the keyboard fills it for
  * the card with the keyboard focus and shows it at that card. The menu key and Shift+F10 make such a request, since
  * not every platform turns them into one (JavaFX on Linux does not). A right click on a card's text opens the text's own
- * menu instead, with its <i>Copy</i> for the selection, into which the card puts its entries. A right click on a tile
- * of a group's card fills the menu with what the tile offers for its file ({@link FileTile#entries()}). An upload's
- * card, which is no message, has no menu.
+ * menu instead, with its <i>Copy</i> for the selection, into which the card puts its entries. A group's card fills the
+ * menu with what it offers for the whole group ({@link GroupCard#entries()}), from a right click and from the keyboard
+ * alike, and a right click on one of its tiles with what the tile offers for its file ({@link FileTile#entries()}). An
+ * upload's card, which is no message, has no menu, nor has a group's card or tile that offers nothing.
  *
  * <p>The confirmation is a {@link CustomDialog} with <i>Delete</i> and <i>Cancel</i>, <i>Cancel</i> the default, which
  * the view opens with {@link CustomDialog#show()}, so nothing waits for the answer, and only while the view lies in a
@@ -66,38 +67,42 @@ final class MessageActions {
     // --- The context menu --------------------------------------------------------------------------------------------
 
     /**
-     * Fills the cards' context menu for a request from a message's card, which the list then shows at the pointer, or
-     * for a request from the keyboard at the list, for the card with the keyboard focus, and shows it at that card. A
-     * request from an upload's card or from no card, as from below the last one, opens no menu.
+     * Fills the cards' context menu for a request from a message's card, a group's card or a tile of it, which the
+     * list then shows at the pointer, or for a request from the keyboard at the list, for the card with the keyboard
+     * focus, and shows it at that card. A request from an upload's card or from no card, as from below the last one,
+     * opens no menu, nor does a group's card or tile that offers nothing.
      */
     private void menuRequested(ContextMenuEvent event) {
         ConversationCell cell = cellAround(event.getTarget());
         FileTile tile = cell == null ? null : tileAround(event.getTarget());
+        List<MenuItem> entries;
         if (tile != null) {
-            // The tile's own entries, at the pointer.
-            fillOrConsume(tile.entries(), event);
-            return;
-        }
-        ChatMessage message;
-        if (cell != null) {
-            message = cell.message();
-        } else {
-            message = event.isKeyboardTrigger()
-                    && list.getFocusModel().getFocusedItem() instanceof ConversationRow.Message row ? row.message()
-                    : null;
+            entries = tile.entries();
+        } else if (cell != null) {
+            entries = entries(cell);
+        } else if (event.isKeyboardTrigger()) {
             cell = focusedCell();
+            // A message out of sight still has its menu; a group's comes from its card.
+            entries = list.getFocusModel().getFocusedItem() instanceof ConversationRow.Message row
+                    ? entries(row.message()) : cell != null ? entries(cell) : List.of();
+        } else {
+            entries = List.of();
         }
-        if (message == null) {
-            menu.getItems().clear();
+        menu.getItems().setAll(entries);
+        if (entries.isEmpty()) {
             event.consume();
-            return;
-        }
-        menu.getItems().setAll(entries(message));
-        if (event.isKeyboardTrigger()) {
+        } else if (event.isKeyboardTrigger()) {
             // At the card, not where JavaFX places a request from the keyboard: a quarter into the list, half down.
             event.consume();
             showAt(cell, event);
         }
+    }
+
+    /** The entries for the card a cell shows: a message's or a group's, none for another. */
+    private List<MenuItem> entries(ConversationCell cell) {
+        ChatMessage message = cell.message();
+        GroupCard group = cell.groupCard();
+        return message != null ? entries(message) : group != null ? group.entries() : List.of();
     }
 
     /**
@@ -119,7 +124,7 @@ final class MessageActions {
         if (ChatFx.showingWindow(list) == null) {
             return;
         }
-        Point2D point = cell == null || cell.card() == null ? null : cell.card().menuPoint();
+        Point2D point = cell == null || cell.menuCard() == null ? null : cell.menuCard().menuPoint();
         if (point == null) {
             menu.show(list, request.getScreenX(), request.getScreenY());
         } else {
@@ -214,13 +219,6 @@ final class MessageActions {
         return null;
     }
 
-    /** Fills the menu with the entries for the list to show, or for none opens no menu. */
-    private void fillOrConsume(List<MenuItem> entries, ContextMenuEvent event) {
-        menu.getItems().setAll(entries);
-        if (entries.isEmpty()) {
-            event.consume();
-        }
-    }
 
     // --- Deleting ----------------------------------------------------------------------------------------------------
 
