@@ -57,6 +57,8 @@ final class MessageCard extends BubbleCard {
     private final Label placeholder = new Label(null, placeholderIcon);
     /** Watches what the bubble shows of the message, which changes the card's height in place. */
     private final Watch watch = new Watch(this::contentChanges);
+    /** Watches the message's reactions, which change the chips and the bar and may change the card's height. */
+    private final Watch reactionWatch = new Watch(this::reactionsChange);
     /** Watches what the header line shows of the message, which may change the card's height in place. */
     private final Watch headerWatch = new Watch(this::heightChanges);
     /** The card of a message's file, made for the first message with a file the card shows. */
@@ -71,8 +73,14 @@ final class MessageCard extends BubbleCard {
     private final ReactionChips chips;
     /** The quote of the message a reply answers, above its content. */
     private final ReplyQuote quote;
-    /** The content under the quote and over the chips, for a reply or a message with reactions. */
-    private final VBox contentAndChips = new VBox();
+    /**
+     * What the bubble of a message that can be read holds: the quote of the message it answers, its content and the
+     * chips of its reactions, each while there is one, so that a quote or a chip that comes or goes leaves the content
+     * in its place.
+     */
+    private final VBox quoteContentChips = new VBox();
+    /** The content the bubble shows, null while it shows none or a placeholder. */
+    private Region content;
     /** The bar beside the bubble with what the reader does with the message. */
     private final MessageBar bar;
     private ChatMessage message;
@@ -142,6 +150,7 @@ final class MessageCard extends BubbleCard {
     void show(ChatMessage message) {
         if (this.message != null) {
             watch.clear();
+            reactionWatch.clear();
             headerWatch.clear();
             text.markdownProperty().unbind();
             notVerified.visibleProperty().unbind();
@@ -155,6 +164,7 @@ final class MessageCard extends BubbleCard {
         showFile(message == null ? null : message.getFile());
         if (message == null) {
             showPerson(null, null);
+            content = null;
             bubble.getChildren().clear();
             if (secretBox != null) {
                 secretBox.show(null);
@@ -186,7 +196,7 @@ final class MessageCard extends BubbleCard {
                 texts.deletedTextProperty(), texts.unreadableTextProperty(), view.onDeleteProperty(),
                 message.replyToProperty());
         watch.values(ChatFormat.formatTexts(texts));
-        watch.map(message.getReactions());
+        reactionWatch.map(message.getReactions());
         headerWatch.values(message.verifiedProperty(), message.verificationNoteProperty(), message.noteProperty());
         showContent();
         showSearch();
@@ -213,12 +223,26 @@ final class MessageCard extends BubbleCard {
     }
 
     /**
-     * The message's content changes, or its deletion, whether it can be read, its reactions, or the quote of the
-     * message it answers: the bubble shows it in place.
+     * The message's content changes, or its deletion, whether it can be read, or the quote of the message it answers:
+     * the bubble shows it in place.
      */
     private void contentChanges() {
         heightChanges();
         showContent();
+    }
+
+    /**
+     * The message's reactions change: the chips and the bar beside the bubble show them in place, and the rest of the
+     * bubble stays as it is.
+     */
+    private void reactionsChange() {
+        heightChanges();
+        chips.show(view.showsReactions(message) ? message : null);
+        bar.show(message);
+        if (content != null) {
+            showParts();
+        }
+        requestLayout();
     }
 
     /**
@@ -243,7 +267,14 @@ final class MessageCard extends BubbleCard {
         chips.show(view.showsReactions(message) ? message : null);
         bar.show(message);
         quote.show(shown ? message : null);
-        bubble.getChildren().setAll(shown ? withQuoteAndChips(content()) : placeholder);
+        content = shown ? content() : null;
+        if (content != null) {
+            showParts();
+        }
+        Region inBubble = shown ? quoteContentChips : placeholder;
+        if (bubble.getChildren().size() != 1 || bubble.getChildren().getFirst() != inBubble) {
+            bubble.getChildren().setAll(inBubble);
+        }
         bubble.pseudoClassStateChanged(PLACEHOLDER, !shown);
         showTrash();
         requestLayout();
@@ -283,13 +314,10 @@ final class MessageCard extends BubbleCard {
     }
 
     /**
-     * The content, under the quote when the message is a reply and over the chips when it shows reactions, which make
-     * the bubble at least as wide.
+     * Puts the content into the bubble's parts, under the quote when the message is a reply and over the chips when
+     * it shows reactions, which make the bubble at least as wide; the parts that stay keep their place.
      */
-    private Region withQuoteAndChips(Region content) {
-        if (quote.isEmpty() && chips.isEmpty()) {
-            return content;
-        }
+    private void showParts() {
         List<Node> parts = new ArrayList<>(3);
         if (!quote.isEmpty()) {
             parts.add(quote);
@@ -298,8 +326,9 @@ final class MessageCard extends BubbleCard {
         if (!chips.isEmpty()) {
             parts.add(chips);
         }
-        contentAndChips.getChildren().setAll(parts);
-        return contentAndChips;
+        if (!quoteContentChips.getChildren().equals(parts)) {
+            quoteContentChips.getChildren().setAll(parts);
+        }
     }
 
     /** A secret's box with the message's secret, under its label when it has one, which the text view shows. */
