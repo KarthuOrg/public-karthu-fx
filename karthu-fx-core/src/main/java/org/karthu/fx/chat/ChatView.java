@@ -103,6 +103,20 @@ import java.util.function.Function;
  * with <i>Could not load older messages</i> and <i>Try again</i> at the top. Without the handler, or with nothing older,
  * a click on the quote of an original that is not there does nothing.
  *
+ * <p>The reader replies once the host has set {@link #onReplyProperty() onReply}, to a message that offers it by the
+ * rule of reacting (see <i>Reactions</i> below): ↩ in the bar beside the bubble, in front of the reactions, or
+ * <i>Reply</i> at the top of the card's context menu and of the menu of its text opens a reply in the open room, in
+ * place of one open already. A bar above the input shows the reply icon, <i>Reply to Anna</i>, the original's first
+ * line as its quote reads it, never a secret's value, and &times; (<i>Cancel reply</i>), and the text area takes the
+ * focus; a screen reader hears <i>Reply to Anna: ...</i>. Escape in the input, or &times;, cancels the reply and
+ * keeps the text, and that Escape does nothing else. The reply belongs to the room's draft: another room shows its own
+ * reply or none, and back in the room the reply is there again. A text, code or a secret the reader sends while the
+ * reply is open goes to {@code onReply} with the room and the original, in place of {@code onSend} or
+ * {@code onSendSecret}, with the same stage: the reply bar stays while it runs, goes with the text when it completes,
+ * and stays with the text when it fails. Files attached with the text go to {@code onSendFiles} after the stage,
+ * without the reply; files sent alone go at once, and the reply stays open. When the original is deleted, or the host
+ * takes the handler away, the reply goes and the text stays.
+ *
  * <p><b>Reactions.</b> The {@linkplain ChatMessage#getReactions() reactions} people gave a message show as chips inside
  * its bubble, below the content at the start of a line of their own: a chip per {@link ChatReaction} at least one
  * person gave, always in the order heart, thumbs up, thumbs down, each with the reaction's icon in its colour and the
@@ -118,16 +132,17 @@ import java.util.function.Function;
  * room. A click on another's chip gives the reader that reaction, in place of their own, and a click on the reader's
  * own chip takes it back; the tooltip says so under the names, <i>Click to add yours</i> or <i>Click to take yours
  * back</i>. The card's context menu and the menu of its text start with <i>Heart</i>, <i>Thumbs up</i> and <i>Thumbs
- * down</i>, the reader's current reaction checked, which choosing again takes back, so the keyboard reaches every
- * reaction through the menu key. While the pointer is on the card, or the card has the keyboard focus, a small bar
- * beside the bubble holds <i>Heart</i>, <i>Thumbs up</i> and <i>Thumbs down</i> as icon buttons out of the tab order,
+ * down</i>, after <i>Reply</i> while the message offers replying, the reader's current reaction checked, which
+ * choosing again takes back, so the keyboard reaches every reaction through the menu key. While the pointer is on the
+ * card, or the card has the keyboard focus, a small bar beside the bubble holds <i>Heart</i>, <i>Thumbs up</i> and
+ * <i>Thumbs down</i>, after ↩ while the message offers replying, as icon buttons out of the tab order,
  * each named in its tooltip, the reader's current reaction marked, and a click on one reacts as on a chip. The bar
  * stands beside the bubble towards the middle of the list, on the reader's own card beyond the trash, so that the trash
  * stays next to the bubble; where there is no room beside the bubble, above the bubble's corner on the middle side, or
  * at its bottom corner while that place lies outside the list's view. It covers the rows around it rather than moving
  * them. The view hands the new reaction, or null, to {@code onReact} and writes no map: the host writes it. Without
- * the handler, or while the message does not offer it, the chips stay, a click on them does nothing, the menus hold no
- * reactions, and no bar shows.
+ * the handler, or while the message does not offer it, the chips stay, a click on them does nothing, and the menus and
+ * the bar hold no reactions; a bar without anything to hold does not show.
  *
  * <p><b>Secrets.</b> A message whose {@linkplain ChatMessage#contentProperty() content} is a
  * {@link ChatContent.Secret}, such as a password, shows its label as plain text on one line, then <i>Show</i> and the
@@ -149,7 +164,8 @@ import java.util.function.Function;
  * secret being written masks again, and the clipboard is cleared while it holds a secret the view copied.
  *
  * <p><b>Deleting and copying.</b> Every card has a context menu, by a right click or, for the card with the keyboard
- * focus in the list, by the menu key or Shift+F10, with the reactions first while the message offers them, then
+ * focus in the list, by the menu key or Shift+F10, with <i>Reply</i> and the reactions first while the message offers
+ * them, then
  * <i>Copy text</i>, which copies the message's Markdown text, for
  * a secret <i>Copy secret</i> in its place, and <i>Delete</i> where the reader may delete. A right click on a card's
  * text opens the text's own menu, with its <i>Copy</i> for the selection, and the card's entries in place of <i>Copy
@@ -605,8 +621,9 @@ import java.util.function.Function;
  *       {@code chat-reaction-icon}, also {@code chat-reaction-heart}, {@code chat-reaction-thumbs-up} or
  *       {@code chat-reaction-thumbs-down}, and the count {@code chat-reaction-count};</li>
  *   <li>{@code chat-message-bar} the bar beside a message's bubble, holding a button {@code chat-message-bar-button},
- *       an {@code icon-button}, per action the message offers, a reaction's with its icon {@code chat-reaction-icon}
- *       and the reaction's class as on the chips, {@code :mine} for the reader's current reaction;</li>
+ *       an {@code icon-button}, per action the message offers, ↩ with its icon {@code chat-message-bar-reply-icon}, a
+ *       reaction's with its icon {@code chat-reaction-icon} and the reaction's class as on the chips, {@code :mine} for
+ *       the reader's current reaction;</li>
  *   <li>{@code chat-secret} a secret in its bubble, under its label in {@code chat-text}, holding the row
  *       {@code chat-secret-actions} of the button {@code chat-secret-show} and the copy button {@code chat-secret-copy},
  *       an {@code icon-button} in its place {@code chat-secret-copy-place}, and under the row the stars
@@ -687,6 +704,10 @@ import java.util.function.Function;
  *       also {@code chat-typing-avatar}, the bubble {@code chat-typing-bubble} of the dots {@code chat-typing-dots},
  *       each a {@code chat-typing-dot}, and the label {@code chat-typing-text};</li>
  *   <li>{@code chat-notice} the notice of the connection, a label with the icon {@code chat-notice-icon};</li>
+ *   <li>{@code chat-reply-bar} the bar above the input while a reply is open, holding the icon
+ *       {@code chat-reply-bar-icon}, the label {@code chat-reply-bar-title}, <i>Reply to Anna</i>, the label
+ *       {@code chat-reply-bar-text} of the original's first line with the icon {@code chat-reply-bar-text-icon} of a
+ *       secret or a file, and &times; {@code chat-reply-bar-cancel}, an {@code icon-button};</li>
  *   <li>{@code chat-room-notice} the open room's notice in the input's place, holding the label
  *       {@code chat-room-notice-text} and the row {@code chat-room-notice-actions} of the buttons, each a
  *       {@code chat-room-notice-action};</li>
@@ -753,6 +774,8 @@ public class ChatView extends StackPane {
     private final ObjectProperty<Consumer<ChatMessage>> onDelete = new SimpleObjectProperty<>(this, "onDelete");
     private final ObjectProperty<BiConsumer<ChatMessage, ChatReaction>> onReact =
             new SimpleObjectProperty<>(this, "onReact");
+    private final ObjectProperty<Function<ChatReply, CompletionStage<?>>> onReply =
+            new SimpleObjectProperty<>(this, "onReply");
     private final ObjectProperty<BiFunction<ChatRoom, String, CompletionStage<?>>> onSend =
             new SimpleObjectProperty<>(this, "onSend");
     private final ObjectProperty<BiFunction<ChatRoom, ChatContent.Secret, CompletionStage<?>>> onSendSecret =
@@ -875,7 +898,7 @@ public class ChatView extends StackPane {
         fileAttaching = new FileAttaching(this);
         BorderPane frame = new BorderPane(new ShownLayers(roomPane, noRoom, fileAttaching.frame()));
         // The connection's notice above the input, shown also while no room is open.
-        frame.setBottom(new VBox(new ConnectionNotice(model), roomNotice, input));
+        frame.setBottom(new VBox(new ConnectionNotice(model), roomNotice, input.replyBar(), input));
         getChildren().add(frame);
         model.openRoomProperty().addListener(new WeakInvalidationListener(openRoomListener));
         model.returnsProperty().addListener(new WeakInvalidationListener(returnListener));
@@ -1884,7 +1907,7 @@ public class ChatView extends StackPane {
      * hands a click on the reader's own reaction as null. The view never writes the map itself: the host writes the
      * new reaction into it at once, or takes the reader out for null, and tells its backend, and undoes the change
      * itself if the backend refuses it. Null, the default, leaves reacting off: the chips show, but a click on them
-     * does nothing, the context menus hold no reactions, and no bar shows beside the bubble.
+     * does nothing, and the context menus and the bar beside the bubble hold no reactions.
      *
      * <p>A message offers reacting while its card is a single message's, not a group of files', the message is
      * readable and not deleted, the room is not the personal conversation, and the reader may send into it: the
@@ -1955,6 +1978,71 @@ public class ChatView extends StackPane {
         BiConsumer<ChatMessage, ChatReaction> handler = getOnReact();
         if (handler != null && canReact(message)) {
             handler.accept(message, readersReaction(message) == reaction ? null : reaction);
+        }
+    }
+
+    // --- Replying ----------------------------------------------------------------------------------------------------
+
+    /**
+     * The handler of a reply the reader sends, given the room, the content, a text as {@link #onSendProperty() onSend}
+     * gets it or a secret as {@link #onSendSecretProperty() onSendSecret} gets it, and the message it answers;
+     * called on the JavaFX Application Thread. A text or a secret the reader sends while a reply is open in the room
+     * goes here in place of {@code onSend} or {@code onSendSecret}, and the handler returns a stage as they do, with
+     * the same outcome: the input says <i>Sending ...</i> while it runs, clears with the reply bar when it completes,
+     * and keeps the text and the reply when it fails, saying why. The host sends the content with the original's
+     * {@linkplain ChatMessage#getNumber() number}, and the reply arrives as the reader's message with its
+     * {@linkplain ChatMessage#replyToProperty() replyTo}. Files attached with the text go to
+     * {@link #onSendFilesProperty() onSendFiles} after the stage, without the reply; files sent alone go there at once,
+     * and the reply stays open. Null, the default, leaves replying off: no ↩ beside the bubble and no <i>Reply</i> in
+     * the context menus; taking the handler away closes every open reply and keeps the text.
+     *
+     * <p>A message offers replying by the rule of reacting (see {@link #onReactProperty() onReact}), with this handler
+     * in its place: a single message's card, readable and not deleted, outside the personal conversation, while the
+     * reader may send into the room.
+     *
+     * @return the property of the reply handler
+     * @since 1.1.0-RC3
+     */
+    public final ObjectProperty<Function<ChatReply, CompletionStage<?>>> onReplyProperty() {
+        return onReply;
+    }
+
+    /**
+     * Returns the handler of a reply the reader sends.
+     *
+     * @return the handler, null for none
+     * @since 1.1.0-RC3
+     */
+    public final Function<ChatReply, CompletionStage<?>> getOnReply() {
+        return onReply.get();
+    }
+
+    /**
+     * Sets the handler of a reply the reader sends.
+     *
+     * @param handler the handler, given the reply and returning the stage of the sending; null for none, which leaves
+     *                replying off
+     * @since 1.1.0-RC3
+     */
+    public final void setOnReply(Function<ChatReply, CompletionStage<?>> handler) {
+        onReply.set(handler);
+    }
+
+    /**
+     * Whether a single message's card offers replying to its message: while it shows its reactions, the reader may send
+     * into the room and the host has set {@link #onReplyProperty() onReply}, the rule of reacting.
+     */
+    boolean canReply(ChatMessage message) {
+        return getOnReply() != null && showsReactions(message) && maySend.get();
+    }
+
+    /**
+     * The reader chose to reply to a message, by ↩ beside its bubble or <i>Reply</i> in a menu, while the message
+     * offers replying: the input opens the reply, in place of one open already.
+     */
+    void reply(ChatMessage message) {
+        if (canReply(message)) {
+            input.reply(message);
         }
     }
 

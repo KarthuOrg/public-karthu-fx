@@ -187,6 +187,11 @@ Keep these; most mistakes come from breaking one of them.
       the backend refuses. The view keeps the rule *one per person, a second click takes it back*
       and calls it from a chip, from the bar beside the bubble and from *Heart*, *Thumbs up* and
       *Thumbs down* at the top of the context menus, only while the reader may send into the room.
+    - `onReply`: send the `ChatReply`'s content, a text or a secret, into its room with the number
+      of its `original`, and let the reply arrive as the reader's message with its `replyTo`
+      (rule 34); the stage it returns fails with the reason the reader sees, as `onSend`'s. The
+      view calls it in place of `onSend` and `onSendSecret` while the reader has a reply open, from
+      ↩ beside the bubble or *Reply* at the top of the context menus, on the rule of `onReact`.
 24. **A room's `files` holds every file of the room, the same `ChatFile` objects as its loaded
     messages.** Fill it from the backend, also with the files of messages not loaded, add the file
     of a new message and take out a deleted one's; never put a copy there, so that a transfer and
@@ -1304,6 +1309,7 @@ private static void showReaction(ChatMessage message, ChatPerson person, ChatRea
 
 ```java
 backend.setOnTextMessage((room, delivered) -> room.getMessages().add(chatMessage(delivered)));
+view.setOnReply(reply -> backend.reply(reply.room(), reply.content(), reply.original().getNumber()));
 
 private static ChatMessage chatMessage(TextMessage delivered) {
     ChatMessage message = new ChatMessage(delivered.number(), delivered.author(), delivered.sentAt(),
@@ -1330,6 +1336,13 @@ private static ChatMessage chatMessage(TextMessage delivered) {
 - A click on the quote jumps to the original, and loads older pages through `onLoadOlder` until
   it is there; once the room has nothing older, a quote whose original is not there says *Message
   not found* (`ChatTexts.quoteNotFoundText`).
+- The reader replies by ↩ beside the bubble or *Reply* in the context menu: a bar above the input
+  says *Reply to Anna* with the original's first line, and a text or a secret sent then goes to
+  `onReply` with the room and the original, in place of `onSend` or `onSendSecret`. The sample
+  sends it with the original's number; the server delivers the reply back as any message, with
+  its `replyTo`, and the view quotes it. Files attached with the text go to `onSendFiles` as
+  always, without the reply. The texts are `ChatTexts.replyText`, `replyToText` and
+  `cancelReplyText`.
 
 ### Controls
 

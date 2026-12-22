@@ -34,8 +34,9 @@ import java.util.Objects;
 import java.util.function.Consumer;
 
 /**
- * What the reader does with a message of the chat view: reacting to it ({@link ChatView#react}) through the reactions
- * at the top of the cards' context menu while the message offers reacting, copying its text, or a secret through the
+ * What the reader does with a message of the chat view: replying to it ({@link ChatView#reply}) and reacting to it
+ * ({@link ChatView#react}) through <i>Reply</i> and the reactions at the top of the cards' context menu while the
+ * message offers them, copying its text, or a secret through the
  * view's {@link SecretClipboard}, and deleting their own after a confirmation, through the cards' context menu and the
  * trash, or at once by a Shift click on the trash. The view keeps one for its cards.
  *
@@ -161,7 +162,8 @@ final class MessageActions {
 
     /**
      * Puts a card's entries into the context menu of its text, which the text's Markdown view has filled with its own:
-     * the reactions before them while the message offers reacting, set apart by a separator, then the view's entries,
+     * <i>Reply</i> and the reactions before them while the message offers them, set apart by a separator, then the
+     * view's entries,
      * of which the card's <i>Copy text</i> takes the place of <i>Copy Markdown</i>, which copies the same text, and
      * <i>Delete</i> follows.
      */
@@ -171,39 +173,46 @@ final class MessageActions {
         }
         items.removeIf(item -> !(item instanceof SeparatorMenuItem)
                 && Objects.equals(item.getText(), text.getCopyMarkdownText()));
-        items.addAll(0, reactions(message));
+        items.addAll(0, replyAndReactions(message));
         items.addAll(copyAndDelete(message));
     }
 
     /**
-     * The entries for a message, never none: the reactions while the message offers reacting, set apart by a
-     * separator, then <i>Copy text</i>, for a secret <i>Copy secret</i> in its place, and <i>Delete</i> while the
+     * The entries for a message, never none: <i>Reply</i> and the reactions while the message offers them, set apart
+     * by a separator, then <i>Copy text</i>, for a secret <i>Copy secret</i> in its place, and <i>Delete</i> while the
      * reader may delete it, set apart by a separator. Made anew for every opening, with the texts of the moment.
      */
     private List<MenuItem> entries(ChatMessage message) {
-        List<MenuItem> entries = new ArrayList<>(reactions(message));
+        List<MenuItem> entries = new ArrayList<>(replyAndReactions(message));
         entries.addAll(copyAndDelete(message));
         return entries;
     }
 
     /**
-     * The entries of the reactions, while the message offers reacting ({@link ChatView#canReact}), then a separator;
-     * none else. One entry per reaction, named as in the texts, the reader's current one checked: choosing another
-     * gives the reader that one, choosing the checked one takes it back.
+     * <i>Reply</i> while the message offers replying ({@link ChatView#canReply}), which opens a reply to it, and the
+     * entries of the reactions while it offers reacting ({@link ChatView#canReact}), then a separator; none else. One
+     * entry per reaction, named as in the texts, the reader's current one checked: choosing another gives the reader
+     * that one, choosing the checked one takes it back.
      */
-    private List<MenuItem> reactions(ChatMessage message) {
-        if (!view.canReact(message)) {
-            return List.of();
-        }
-        ChatReaction current = view.readersReaction(message);
+    private List<MenuItem> replyAndReactions(ChatMessage message) {
         List<MenuItem> entries = new ArrayList<>();
-        for (ChatReaction reaction : ChatReaction.all()) {
-            CheckMenuItem entry = new CheckMenuItem(ReactionChips.nameProperty(view.texts(), reaction).get());
-            entry.setSelected(reaction == current);
-            entry.setOnAction(event -> view.react(message, reaction));
-            entries.add(entry);
+        if (view.canReply(message)) {
+            MenuItem reply = new MenuItem(view.texts().getReplyText());
+            reply.setOnAction(event -> view.reply(message));
+            entries.add(reply);
         }
-        entries.add(new SeparatorMenuItem());
+        if (view.canReact(message)) {
+            ChatReaction current = view.readersReaction(message);
+            for (ChatReaction reaction : ChatReaction.all()) {
+                CheckMenuItem entry = new CheckMenuItem(ReactionChips.nameProperty(view.texts(), reaction).get());
+                entry.setSelected(reaction == current);
+                entry.setOnAction(event -> view.react(message, reaction));
+                entries.add(entry);
+            }
+        }
+        if (!entries.isEmpty()) {
+            entries.add(new SeparatorMenuItem());
+        }
         return entries;
     }
 

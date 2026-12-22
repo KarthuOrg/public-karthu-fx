@@ -102,6 +102,14 @@ import java.util.regex.Pattern;
  * with its own, its secret masked. A stage's outcome goes to the draft of the room the text was sent in, so a text
  * never moves to another room, and its files go to that room. The language is the view's, for every room.
  *
+ * <p>A reply ({@link #reply(ChatMessage)}) shows in the {@link ReplyBar} above the input, which the view places there,
+ * and the text area takes the focus. While it is open, a text, code or a secret goes to the view's {@code onReply}
+ * with the original in place of {@code onSend} or {@code onSendSecret}, with the same stage; the reply goes with the
+ * sent text once the stage completes and stays with it when it fails. Escape in the text area or the secret's fields,
+ * or the bar's &times;, cancels it and keeps the text; that Escape does nothing else. The reply belongs to the room's
+ * draft, as its text does, and goes when its original is deleted or the view's {@code onReply} is taken away, the
+ * text staying.
+ *
  * <p>The input tells the reader's typing ({@link ReaderTyping}) of every change the reader makes to the text, in the
  * text area or in the secret's label or value: a room's draft it puts back and the text it clears after a send are no
  * change of the reader's, another room stops the typing in the room before, and a send ends it.
@@ -175,6 +183,12 @@ final class ChatInput extends VBox {
     private boolean pastingOther;
     /** The reader's typing, which the input tells of every change of the text the reader makes. */
     private final ReaderTyping typing;
+    /** The message the shown room's reply answers; null while no reply is open. */
+    private final ObjectProperty<ChatMessage> reply = new SimpleObjectProperty<>(this, "reply");
+    /** The bar above the input while a reply is open, which the view places. */
+    private final ReplyBar replyBar;
+    /** Watches whether the open reply's original is deleted, which closes the reply. */
+    private final Watch replyWatch = new Watch(this::replyChanged);
 
     ChatInput(ChatView view) {
         this.view = view;
@@ -210,6 +224,22 @@ final class ChatInput extends VBox {
                 textMode.setSelected(true);
             }
         });
+        replyBar = new ReplyBar(texts, this::cancelReply);
+        replyBar.visibleProperty().bind(reply.isNotNull().and(visibleProperty()));
+        replyBar.disableProperty().bind(off);
+        reply.addListener((observable, before, now) -> {
+            replyWatch.clear();
+            if (now != null) {
+                replyWatch.values(now.deletedAtProperty());
+            }
+            replyBar.show(now);
+        });
+        view.onReplyProperty().addListener((observable, before, now) -> {
+            if (now == null) {
+                reply.set(null);
+                drafts.replaceAll((room, draft) -> draft.replying(null));
+            }
+        });
     }
 
     /**
@@ -219,7 +249,7 @@ final class ChatInput extends VBox {
     void show(ChatRoom room) {
         if (shown != null) {
             drafts.put(shown, new Draft(text.getText(), mode(), secretInput.typed(), secretInput.isTrimmed(),
-                    List.copyOf(strip.files()), strip.isUnfolded(), sending.get(), line.get()));
+                    List.copyOf(strip.files()), strip.isUnfolded(), sending.get(), line.get(), reply.get()));
         }
         typing.stop();
         shown = room;
@@ -234,6 +264,9 @@ final class ChatInput extends VBox {
             modeButtons.get(offered ? restored.mode() : Mode.TEXT).setSelected(true);
             sending.set(restored.sending());
             line.set(restored.line());
+            ChatMessage original = restored.reply();
+            reply.set(original == null || original.getDeletedAt() != null || view.getOnReply() == null ? null
+                    : original);
         } finally {
             ownChange = false;
         }
@@ -261,6 +294,37 @@ final class ChatInput extends VBox {
      */
     void attach(Collection<Path> files) {
         strip.add(files);
+    }
+
+    /** The bar above the input while a reply is open in the shown room, which the view places above the input. */
+    ReplyBar replyBar() {
+        return replyBar;
+    }
+
+    /**
+     * Opens a reply to a message of the shown room, in place of a reply open already, and gives the text area the
+     * focus. Nothing while the stage of what was sent runs: the draft waits for its outcome as it is.
+     */
+    void reply(ChatMessage original) {
+        if (shown == null || sending.get()) {
+            return;
+        }
+        reply.set(original);
+        focusText();
+    }
+
+    /** Cancels the shown room's reply, as Escape and ✕ do: the text stays, and the text area keeps the focus. */
+    private void cancelReply() {
+        reply.set(null);
+        focusText();
+    }
+
+    /** The open reply's original changed: once it is deleted, the reply goes and the text stays. */
+    private void replyChanged() {
+        ChatMessage original = reply.get();
+        if (original != null && original.getDeletedAt() != null) {
+            reply.set(null);
+        }
     }
 
     /**
@@ -455,12 +519,14 @@ final class ChatInput extends VBox {
         plane.setRotate(PLANE_ANGLE);
         plane.getStyleClass().add("chat-send-icon");
         sendButton.disableProperty().bind(Bindings.createBooleanBinding(() -> secretMode.isSelected()
-                        ? view.getOnSendSecret() == null || secretInput.emptyProperty().get()
+                        ? (reply.get() == null ? view.getOnSendSecret() : view.getOnReply()) == null
+                                || secretInput.emptyProperty().get()
                         : trimmed(text.getText()).isEmpty()
                                 ? strip.files().isEmpty() || view.getOnSendFiles() == null
-                                : view.getOnSend() == null,
+                                : (reply.get() == null ? view.getOnSend() : view.getOnReply()) == null,
                 secretMode.selectedProperty(), view.onSendSecretProperty(), view.onSendProperty(),
-                view.onSendFilesProperty(), text.textProperty(), secretInput.emptyProperty(), strip.files()));
+                view.onReplyProperty(), reply, view.onSendFilesProperty(), text.textProperty(),
+                secretInput.emptyProperty(), strip.files()));
         sendButton.setOnAction(event -> send());
         return sendButton;
     }
@@ -522,8 +588,9 @@ final class ChatInput extends VBox {
 
     /**
      * Enter sends, Shift+Enter makes a new line in place of the selection, in the text area and in the secret's value,
-     * and nothing in the secret's label; the fields' own Enter never runs. Escape in the text area takes every attached
-     * file back and keeps the text; without attached files it goes on. Ctrl+Shift+V (Cmd+Shift+V on the Mac) pastes
+     * and nothing in the secret's label; the fields' own Enter never runs. Escape, in the text area and the secret's
+     * fields, cancels an open reply and keeps the text; else in the text area it takes every attached file back and
+     * keeps the text; without either it goes on. Ctrl+Shift+V (Cmd+Shift+V on the Mac) pastes
      * what Ctrl+V passes over, in the text area and in the secret's value, the two text areas that paste by the
      * input's rule; the secret's label, a text field, pastes plain text only.
      */
@@ -539,8 +606,14 @@ final class ChatInput extends VBox {
             }
             return;
         }
-        if (event.getCode() == KeyCode.ESCAPE && event.getSource() == text && !strip.files().isEmpty()
-                && !event.isShiftDown() && !event.isControlDown() && !event.isAltDown() && !event.isMetaDown()) {
+        boolean plainEscape = event.getCode() == KeyCode.ESCAPE && !event.isShiftDown() && !event.isControlDown()
+                && !event.isAltDown() && !event.isMetaDown();
+        if (plainEscape && reply.get() != null) {
+            event.consume();
+            cancelReply();
+            return;
+        }
+        if (plainEscape && event.getSource() == text && !strip.files().isEmpty()) {
             event.consume();
             strip.takeBackAll();
             return;
@@ -557,10 +630,11 @@ final class ChatInput extends VBox {
     }
 
     /**
-     * Sends the input's text to the open room through the view's send handler, and shows the newest message, where the
-     * reader's will arrive; the attached files follow once the text's stage completed. A blank text sends the attached
-     * files at once. Nothing goes while a sent text's stage runs or while the reader {@linkplain ChatView#maySend() may
-     * not send} into the room, and a text not while no handler is set.
+     * Sends the input's text to the open room through the view's send handler, or its reply handler while a reply is
+     * open, and shows the newest message, where the reader's will arrive; the attached files follow once the text's
+     * stage completed. A blank text sends the attached files at once, and the reply stays open. Nothing goes while a
+     * sent text's stage runs or while the reader {@linkplain ChatView#maySend() may not send} into the room, and a
+     * text not while no handler is set.
      */
     private void send() {
         if (secretMode.isSelected()) {
@@ -578,13 +652,30 @@ final class ChatInput extends VBox {
             sendFiles(room, files);
             return;
         }
+        Mode mode = mode();
+        String markdown = mode == Mode.CODE ? fenced(written, language.getValue()) : written;
+        if (reply.get() != null) {
+            sendReply(room, mode, files, new ChatContent.Text(markdown));
+        } else if (handler != null) {
+            hand(room, mode, files, null,
+                    () -> Objects.requireNonNull(handler.apply(room, markdown), "onSend returned no stage"));
+        }
+    }
+
+    /**
+     * Sends a text or a secret as the reply open in the room through the view's {@code onReply}, in place of
+     * {@code onSend} or {@code onSendSecret}: the files attached with a text follow once its stage completed, without
+     * the reply. Nothing without the handler.
+     */
+    private void sendReply(ChatRoom room, Mode mode, List<Path> files, ChatContent content) {
+        Function<ChatReply, CompletionStage<?>> handler = view.getOnReply();
+        ChatMessage original = reply.get();
         if (handler == null) {
             return;
         }
-        Mode mode = mode();
-        String markdown = mode == Mode.CODE ? fenced(written, language.getValue()) : written;
-        hand(room, mode, files,
-                () -> Objects.requireNonNull(handler.apply(room, markdown), "onSend returned no stage"));
+        ChatReply sent = new ChatReply(room, content, original);
+        hand(room, mode, files, original,
+                () -> Objects.requireNonNull(handler.apply(sent), "onReply returned no stage"));
     }
 
     /**
@@ -613,19 +704,24 @@ final class ChatInput extends VBox {
     }
 
     /**
-     * Sends the secret to the open room through the view's {@code onSendSecret}: the label without the spaces at its
-     * ends, the value as it goes. An empty value, after the trim while the switch is on, and every secret while no
-     * handler is set, while a stage runs or while the reader may not send, goes nowhere.
+     * Sends the secret to the open room through the view's {@code onSendSecret}, or its {@code onReply} while a reply
+     * is open: the label without the spaces at its ends, the value as it goes. An empty value, after the trim while the
+     * switch is on, and every secret while no handler is set, while a stage runs or while the reader may not send,
+     * goes nowhere.
      */
     private void sendSecret() {
         BiFunction<ChatRoom, ChatContent.Secret, CompletionStage<?>> handler = view.getOnSendSecret();
         ChatRoom room = shown;
         ChatContent.Secret secret = secretInput.toSend();
-        if (sending.get() || !view.maySend().get() || handler == null || room == null || secret.value().isEmpty()) {
+        if (sending.get() || !view.maySend().get() || room == null || secret.value().isEmpty()) {
             return;
         }
-        hand(room, Mode.SECRET, List.of(),
-                () -> Objects.requireNonNull(handler.apply(room, secret), "onSendSecret returned no stage"));
+        if (reply.get() != null) {
+            sendReply(room, Mode.SECRET, List.of(), secret);
+        } else if (handler != null) {
+            hand(room, Mode.SECRET, List.of(), null,
+                    () -> Objects.requireNonNull(handler.apply(room, secret), "onSendSecret returned no stage"));
+        }
     }
 
     /**
@@ -633,9 +729,12 @@ final class ChatInput extends VBox {
      * message ends the others' hint, says <i>Sending ...</i>, shows the newest message, where the reader's will arrive,
      * and takes the stage's outcome; a handler that throws, or returns no stage, fails the send.
      *
-     * @param files the files attached when the reader sent, which follow a text once its stage completed
+     * @param files    the files attached when the reader sent, which follow a text once its stage completed
+     * @param original the message the reply sent answers, which the reply bar shows until the stage completed; null
+     *                 for what is no reply
      */
-    private void hand(ChatRoom room, Mode sent, List<Path> files, Supplier<CompletionStage<?>> handler) {
+    private void hand(ChatRoom room, Mode sent, List<Path> files, ChatMessage original,
+                      Supplier<CompletionStage<?>> handler) {
         typing.sent();
         line.set(null);
         sending.set(true);
@@ -644,23 +743,24 @@ final class ChatInput extends VBox {
         try {
             stage = handler.get();
         } catch (RuntimeException thrown) {
-            done(room, sent, files, thrown);
+            done(room, sent, files, original, thrown);
             return;
         }
-        stage.whenComplete((result, thrown) -> ChatFx.onFxThread(() -> done(room, sent, files, thrown)));
+        stage.whenComplete((result, thrown) -> ChatFx.onFxThread(() -> done(room, sent, files, original, thrown)));
     }
 
     /**
      * Takes the outcome of the host's stage for the room the text or the secret was sent in: after a success the input
      * on <i>Text</i>, without the text sent, or without the secret's label and value, its trim switch off, the newest
-     * message in sight, and then the files attached when the reader sent handed to {@code onSendFiles}; after a failure
-     * what was sent and the reason, the files kept; in the room's draft while another room is shown.
+     * message in sight, the reply sent closed, and then the files attached when the reader sent handed to
+     * {@code onSendFiles}; after a failure what was sent, its reply, and the reason, the files kept; in the room's
+     * draft while another room is shown.
      */
-    private void done(ChatRoom room, Mode sent, List<Path> files, Throwable thrown) {
+    private void done(ChatRoom room, Mode sent, List<Path> files, ChatMessage original, Throwable thrown) {
         if (room != shown) {
             Draft draft = drafts.get(room);
             if (draft != null) {
-                drafts.put(room, thrown != null ? draft.failed(reason(thrown)) : draft.sent(sent));
+                drafts.put(room, thrown != null ? draft.failed(reason(thrown)) : draft.sent(sent, original));
                 if (thrown == null) {
                     sendFiles(room, files);
                 }
@@ -680,6 +780,9 @@ final class ChatInput extends VBox {
                 ownChange = false;
             }
             textMode.setSelected(true);
+            if (original != null && reply.get() == original) {
+                reply.set(null);
+            }
             view.followNewestAgain();
             sendFiles(room, files);
         } else {
@@ -831,28 +934,30 @@ final class ChatInput extends VBox {
     /**
      * A room's draft while another room is shown, in memory only: the text, the mode, the secret's label and value,
      * whether its trim switch is on, the attached files in the order attached and whether their strip is unfolded,
-     * whether the stage of what was sent runs, and what the line under the text says, null for nothing. The secret
-     * keeps its value out of the draft's text.
+     * whether the stage of what was sent runs, what the line under the text says, null for nothing, and the message
+     * the open reply answers, null for none. The secret keeps its value out of the draft's text.
      */
     private record Draft(String text, Mode mode, ChatContent.Secret secret, boolean trim, List<Path> files,
-                         boolean unfolded, boolean sending, Line line) {
+                         boolean unfolded, boolean sending, Line line, ChatMessage reply) {
 
         /** The draft of a room the reader has not written in. */
         static final Draft EMPTY = new Draft("", Mode.TEXT, new ChatContent.Secret("", ""), false, List.of(), false,
-                false, null);
+                false, null, null);
 
         /**
-         * The draft after what it held in a mode was sent, its text or its secret: without it, on <i>Text</i>; the
-         * files stay until they are sent themselves.
+         * The draft after what it held in a mode was sent, its text or its secret, as a reply to an original or not:
+         * without it and without that reply, on <i>Text</i>; the files stay until they are sent themselves.
          */
-        Draft sent(Mode sent) {
-            return sent == Mode.SECRET ? new Draft(text, Mode.TEXT, EMPTY.secret(), false, files, unfolded, false, null)
-                    : new Draft("", Mode.TEXT, secret, trim, files, unfolded, false, null);
+        Draft sent(Mode sent, ChatMessage original) {
+            ChatMessage left = original != null && reply == original ? null : reply;
+            return sent == Mode.SECRET
+                    ? new Draft(text, Mode.TEXT, EMPTY.secret(), false, files, unfolded, false, null, left)
+                    : new Draft("", Mode.TEXT, secret, trim, files, unfolded, false, null, left);
         }
 
-        /** The draft after its send failed for a reason: all of it kept, the line saying why. */
+        /** The draft after its send failed for a reason: all of it kept, its reply too, the line saying why. */
         Draft failed(String reason) {
-            return new Draft(text, mode, secret, trim, files, unfolded, false, Line.failure(reason));
+            return new Draft(text, mode, secret, trim, files, unfolded, false, Line.failure(reason), reply);
         }
 
         /** The draft with a file attached after its files, unless it holds the file already. */
@@ -862,19 +967,24 @@ final class ChatInput extends VBox {
             }
             List<Path> more = new ArrayList<>(files);
             more.add(file);
-            return new Draft(text, mode, secret, trim, List.copyOf(more), unfolded, sending, line);
+            return new Draft(text, mode, secret, trim, List.copyOf(more), unfolded, sending, line, reply);
         }
 
         /** The draft with what the line under the text says in place of what it said. */
         Draft saying(Line said) {
-            return new Draft(text, mode, secret, trim, files, unfolded, sending, said);
+            return new Draft(text, mode, secret, trim, files, unfolded, sending, said, reply);
         }
 
         /** The draft after some of its files were sent: without them, its strip folded. */
         Draft without(Collection<Path> sent) {
             List<Path> left = new ArrayList<>(files);
             left.removeAll(sent);
-            return new Draft(text, mode, secret, trim, List.copyOf(left), false, sending, line);
+            return new Draft(text, mode, secret, trim, List.copyOf(left), false, sending, line, reply);
+        }
+
+        /** The draft with a reply to an original in place of its reply, or none for null. */
+        Draft replying(ChatMessage original) {
+            return new Draft(text, mode, secret, trim, files, unfolded, sending, line, original);
         }
     }
 

@@ -921,6 +921,23 @@ dependency.
   colour, or *Message not found* (`quoteNotFoundText`) once the room has nothing older. A reply to a
   reply quotes only its own original. A screen reader hears *Reply to Anna: ...*
   (`quoteAccessibleText`); the search does not count the quote's text.
+- **Replying** (from 1.1.0-RC3). The reader replies once the host sets `onReply`, to a message that
+  offers it by the rule of reacting (see *Reacting* below): ↩ in the bar beside the bubble, in
+  front of the reactions, or *Reply* at the top of the card's context menu and of its text's menu
+  (`replyText`) opens a reply in the open room, in place of one open already. A bar above the input
+  shows the reply icon, *Reply to Anna* (`replyToText`), the original's first line as its quote
+  reads it, never a secret's value, and ✕ (*Cancel reply*, `cancelReplyText`), and the text area
+  takes the focus; a screen reader hears *Reply to Anna: ...* (`quoteAccessibleText`). Escape in
+  the input, or ✕, cancels the reply and keeps the text, and that Escape does nothing else. The
+  reply belongs to the room's draft: another room shows its own reply or none, and back in the room
+  it is there again. A text, code or a secret sent while it is open goes to `onReply` as a
+  `ChatReply` of the room, the content and the original, in place of `onSend` or `onSendSecret`,
+  with the same stage: *Sending ...* while it runs, the text and the reply bar cleared when it
+  completes, both kept with the reason when it fails. The host sends the content with the
+  original's number and lets the reply arrive as the reader's message with its `replyTo`. Files
+  attached with the text go to `onSendFiles` after the stage, without the reply; files sent alone go
+  at once, and the reply stays open. When the original is deleted, or the host takes `onReply`
+  away, the reply goes and the text stays.
 - **The jump to the original** (from 1.1.0-RC3). A click on a quote brings the original's card into
   the middle of the list, unless it is wholly in view, and makes its bubble flash for about 1.5
   seconds (`:flash`). The list takes the focus with the original's row as the row the keyboard goes
@@ -958,18 +975,19 @@ dependency.
   in place of their own, a click on the reader's own chip takes it back, and the tooltip says so
   under the names (*Click to add yours*, *Click to take yours back*: `reactionAddText`,
   `reactionTakeBackText`). The card's context menu and the menu of its text start with *Heart*,
-  *Thumbs up* and *Thumbs down*, the reader's current one checked, which choosing again takes back,
-  then a separator and the entries of before, so the keyboard reacts through the menu key. While
-  the pointer is on the card, or the card has the keyboard focus, a bar beside the bubble holds the
-  three reactions as icon buttons out of the tab order, named in their tooltips, the reader's
-  current one marked, and a click on one reacts as on a chip. It stands towards the middle of the
+  *Thumbs up* and *Thumbs down*, after *Reply* while the view has `onReply`, the reader's current
+  one checked, which choosing again takes back, then a separator and the entries of before, so the
+  keyboard reacts through the menu key. While the pointer is on the card, or the card has the
+  keyboard focus, a bar beside the bubble holds the three reactions as icon buttons out of the tab
+  order, after ↩ while the view has `onReply`, named in their tooltips, the reader's current one
+  marked, and a click on one reacts as on a chip. It stands towards the middle of the
   list, beyond the trash of the reader's own message, so that the trash stays next to the bubble;
   where there is no room beside the bubble, above its corner on the middle side, or at its bottom
   corner at the list's upper edge. It covers the rows around it rather than moving them. The view
   hands `onReact` the new reaction, or null, and writes no map: the host writes it at once, under
   the reader, tells its backend, and undoes it if the backend refuses. Without the handler, or while
-  the message does not offer it, the chips stay, a click on them does nothing, the menus hold no
-  reactions, and no bar shows.
+  the message does not offer it, the chips stay, a click on them does nothing, and the menus and the
+  bar hold no reactions; a bar with nothing to hold does not show.
 - **The connection.** While the model's `connection` is not `CONNECTED` (reconnecting with the next
   try, not connected, waiting for the admin's confirmation, or stopped), a notice above the input
   says so with the reason, and the input is disabled, keeping what the reader typed. Sending files
@@ -1121,7 +1139,7 @@ dependency.
   `storageLimit`, a line under the table says *9.8 GB of 50 GB used*. Every room opens on *Chat*;
   the input keeps its text while *Files* hides it.
 - **Handlers.** A handler not set leaves its action off: its button does not show, or is disabled.
-  The stages of `onSend`, `onSendSecret` and `onLoadOlder` may complete on any thread; the view
+  The stages of `onSend`, `onSendSecret`, `onReply` and `onLoadOlder` may complete on any thread; the view
   takes their outcome onto the JavaFX Application Thread, and a handler that throws or returns no
   stage counts as failed.
 
@@ -1141,6 +1159,7 @@ dependency.
   | `onOpenLink` | `Consumer<String>` | the reader clicks a link in a message, given the address as written |
   | `onTyping` | `BiConsumer<ChatRoom, Boolean>` | the reader starts writing in the open room (`true`), every 3 seconds while writing on (`true`), and stops (`false`), given the room; not for a send, in the personal room or while *Show me online* is off |
   | `onReact` | `BiConsumer<ChatMessage, ChatReaction>` | the reader gives, changes or takes back their reaction by a chip, the bar beside the bubble or the context menu, given the message and the new reaction, null when taken back; the host writes the map |
+  | `onReply` | `Function<ChatReply, CompletionStage<?>>` | the reader sends a text or a secret while a reply is open, in place of `onSend` or `onSendSecret`, given the room, the content and the original; while it is set the bar beside the bubble offers ↩ and the context menus *Reply* |
 
 - **Dialogs.** The delete confirmation, the list's dialog for a folder's name and the questions of
   `Confirm` and `AskName` are `CustomDialog`s; the room's settings, the dialog of `AskPersons` and

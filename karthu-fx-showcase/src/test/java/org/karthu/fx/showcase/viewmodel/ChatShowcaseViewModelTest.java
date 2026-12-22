@@ -17,6 +17,8 @@ import org.karthu.fx.chat.ChatModel;
 import org.karthu.fx.chat.ChatNotice;
 import org.karthu.fx.chat.ChatPerson;
 import org.karthu.fx.chat.ChatReaction;
+import org.karthu.fx.chat.ChatReply;
+import org.karthu.fx.chat.ChatReplyTo;
 import org.karthu.fx.chat.ChatRoom;
 import org.karthu.fx.chat.ChatRoomKind;
 import org.karthu.fx.chat.ChatSaveMode;
@@ -236,6 +238,47 @@ class ChatShowcaseViewModelTest {
         host.advance(Duration.ofSeconds(1));
         assertTrue(refused.isCompletedExceptionally());
         assertEquals(before + 1, dora.getMessages().size(), "nothing arrives");
+    }
+
+    @Test
+    @DisplayName("a reply, the chat view's onReply, arrives after a moment as the reader's message with its replyTo, the"
+            + " original's number, a text or a secret, and the log names the room and the original but not a secret's"
+            + " value; with the switch Sending fails the stage fails and nothing arrives")
+    void replying() {
+        ChatShowcaseViewModel host = new ChatShowcaseViewModel(START);
+        ChatRoom anna = room(host, "anna");
+        ChatMessage signed = anna.getMessages().stream()
+                .filter(message -> new ChatContent.Text("The signed contract is back :)").equals(message.getContent()))
+                .findFirst().orElseThrow();
+        int before = anna.getMessages().size();
+
+        CompletableFuture<?> sent = host.reply(new ChatReply(anna, new ChatContent.Text("Great, thanks!"), signed))
+                .toCompletableFuture();
+        assertFalse(sent.isDone(), "the backend takes a moment");
+        host.advance(Duration.ofMillis(600));
+
+        assertTrue(sent.isDone() && !sent.isCompletedExceptionally());
+        ChatMessage reply = anna.getMessages().getLast();
+        assertEquals(before + 1, anna.getMessages().size());
+        assertSame(host.getModel().getMe(), reply.getAuthor());
+        assertEquals(new ChatContent.Text("Great, thanks!"), reply.getContent());
+        assertEquals(new ChatReplyTo(signed.getNumber(), null), reply.getReplyTo());
+        assertTrue(host.getLog().get(0).endsWith("Replied to message " + signed.getNumber() + " in Anna"),
+                host.getLog().get(0));
+
+        ChatContent.Secret secret = new ChatContent.Secret("Contract PIN", "4711");
+        host.reply(new ChatReply(anna, secret, signed));
+        host.advance(Duration.ofMillis(600));
+        assertEquals(secret, anna.getMessages().getLast().getContent());
+        assertEquals(new ChatReplyTo(signed.getNumber(), null), anna.getMessages().getLast().getReplyTo());
+        assertFalse(String.join("\n", host.getLog()).contains("4711"), "the value in the log");
+
+        host.failSendingProperty().set(true);
+        CompletableFuture<?> refused = host.reply(new ChatReply(anna, new ChatContent.Text("Again?"), signed))
+                .toCompletableFuture();
+        host.advance(Duration.ofSeconds(1));
+        assertTrue(refused.isCompletedExceptionally());
+        assertEquals(before + 2, anna.getMessages().size(), "nothing arrives");
     }
 
     @Test

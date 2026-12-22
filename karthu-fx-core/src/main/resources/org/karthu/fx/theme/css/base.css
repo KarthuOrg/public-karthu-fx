@@ -5008,6 +5008,13 @@ Text {
     -fx-icon-size: 14;
 }
 
+/* The bar's reply (chat-message-bar-reply-icon), in front of the
+   reactions: the same size, in the secondary text colour. */
+.chat-view .chat-message-bar .chat-message-bar-reply-icon {
+    -fx-icon-size: 14;
+    -fx-icon-color: -fx-text-secondary-color;
+}
+
 /* The mark of a message that is not verified, in the warning colour. */
 .chat-view .chat-card .chat-not-verified {
     -fx-graphic-text-gap: 4;
@@ -5241,6 +5248,60 @@ Text {
 
 .chat-view .chat-subtitle .chat-typing-dot {
     -fx-fill: -fx-accent-color;
+}
+
+/* --- The reply bar ---------------------------------------------------- */
+/* Above the input while the reader writes a reply, across the view
+ * (chat-reply-bar): a band on the canvas colour under a line in the border
+ * colour, the reply icon in the accent colour, Reply to Anna small and
+ * bold in the link colour over the original's first line, small in the
+ * secondary text colour with the icon of a secret or a file, and the
+ * quiet ✕ at the end. Faded while it is disabled, as the input is while
+ * a text is sent and without the connection. */
+.chat-view .chat-reply-bar {
+    -fx-background-color: -fx-control-border, -fx-canvas-color;
+    -fx-background-insets: 0, 1 0 0 0;
+    -fx-padding: 6 12 6 16;
+    -fx-spacing: 10;
+}
+
+.chat-view .chat-reply-bar:disabled {
+    -fx-opacity: 0.5;
+}
+
+.chat-view .chat-reply-bar-icon {
+    -fx-icon-size: 16;
+    -fx-icon-color: -fx-accent-color;
+}
+
+.chat-view .chat-reply-bar-title {
+    -fx-font-size: 11.5px;
+    -fx-font-weight: bold;
+    -fx-text-fill: -fx-link-color;
+}
+
+.chat-view .chat-reply-bar-title .text {
+    -fx-fill: -fx-link-color;
+}
+
+.chat-view .chat-reply-bar-text {
+    -fx-font-size: 11.5px;
+    -fx-text-fill: -fx-text-secondary-color;
+    -fx-graphic-text-gap: 5;
+}
+
+.chat-view .chat-reply-bar-text .text {
+    -fx-fill: -fx-text-secondary-color;
+}
+
+.chat-view .chat-reply-bar-text-icon {
+    -fx-icon-size: 12;
+    -fx-icon-color: -fx-text-secondary-color;
+}
+
+.chat-view .chat-reply-bar-cancel .ikonli-font-icon {
+    -fx-icon-size: 14;
+    -fx-icon-color: -fx-text-secondary-color;
 }
 
 /* --- The input -------------------------------------------------------- */

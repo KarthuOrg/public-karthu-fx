@@ -266,6 +266,14 @@ someone who uses the library. The sections follow [Keep a Changelog](https://kee
   bubble's corner where there is no room beside it, or at its bottom corner at the list's upper
   edge, over the rows around it without moving them. Style classes `chat-message-bar` and
   `chat-message-bar-button`, `:mine` for the reader's reaction.
+- `ChatView.onReply` and `ChatReply`: the reader replies to a message by ↩ in the bar beside the
+  bubble or *Reply* at the top of its context menus, offered by the rule of reacting. A bar above
+  the input says *Reply to Anna* with the original's first line and ✕; Escape or ✕ cancels it and
+  keeps the text, and it waits in the room's draft. A text or a secret sent then goes to `onReply`
+  with the room and the original, in place of `onSend` or `onSendSecret`, with the same stage;
+  attached files go to `onSendFiles` as before, without the reply. The texts are
+  `ChatTexts.replyText`, `replyToText` and `cancelReplyText`, the style classes `chat-reply-bar`
+  and its parts, and `chat-message-bar-reply-icon` for ↩.
 
 ### Fixed
 

@@ -172,43 +172,47 @@ final class ReplyQuote extends HBox {
         }
         name.setVisible(true);
         name.setText(author.getDisplayName());
-        String shown = shownText();
-        text.setText(shown);
-        setAccessibleText(ChatFormat.fill(texts.getQuoteAccessibleText(), author.getDisplayName(), shown));
+        Shown shown = shown(texts, original);
+        if (shown.icon() != null) {
+            icon.setIconCode(shown.icon());
+            text.setGraphic(icon);
+        }
+        text.setText(shown.text());
+        setAccessibleText(ChatFormat.fill(texts.getQuoteAccessibleText(), author.getDisplayName(), shown.text()));
     }
 
     /**
-     * What the quote shows of the original: <i>Message deleted</i> for a deleted one, the card's placeholder with the
-     * lock for an unreadable one, a file's name with its type's icon, a secret's label, or the secret's default text,
-     * with the lock, never its value, and a text as the search reads it, without its marks.
+     * What a quote shows of an original, and the reply bar above the input too: <i>Message deleted</i> for a deleted
+     * one, the card's placeholder with the lock for an unreadable one, a file's name with its type's icon, a secret's
+     * label, or the secret's default text, with the lock, never its value, and a text as the search reads it, without
+     * its marks.
      */
-    private String shownText() {
+    static Shown shown(ChatTexts texts, ChatMessage original) {
         if (original.getDeletedAt() != null) {
-            return texts.getQuoteDeletedText();
+            return new Shown(texts.getQuoteDeletedText(), null);
         }
         if (!original.isReadable()) {
-            showIcon(BootstrapIcons.LOCK);
-            return texts.getUnreadableText();
+            return new Shown(texts.getUnreadableText(), BootstrapIcons.LOCK);
         }
         ChatFile file = original.getFile();
         if (file != null) {
-            showIcon(FileCard.icon(file));
-            return file.getName();
+            return new Shown(file.getName(), FileCard.icon(file));
         }
         return switch (original.getContent()) {
-            case ChatContent.Secret secret -> {
-                showIcon(BootstrapIcons.LOCK);
-                yield secret.label().isBlank() ? texts.getSecretModeText()
-                        : ChatFormat.replaceLineBreaks(secret.label(), " ").strip();
-            }
-            case ChatContent.Text shownText -> plain(shownText.markdown());
-            case null -> "";
+            case ChatContent.Secret secret -> new Shown(secret.label().isBlank() ? texts.getSecretModeText()
+                    : ChatFormat.replaceLineBreaks(secret.label(), " ").strip(), BootstrapIcons.LOCK);
+            case ChatContent.Text shownText -> new Shown(plain(shownText.markdown()), null);
+            case null -> new Shown("", null);
         };
     }
 
-    private void showIcon(Ikon ikon) {
-        icon.setIconCode(ikon);
-        text.setGraphic(icon);
+    /**
+     * What a quote shows of an original: the text, a code block's lines joined by line breaks, and the icon beside it.
+     *
+     * @param text the text
+     * @param icon the icon of a secret, a file or an unreadable original, null for none
+     */
+    record Shown(String text, Ikon icon) {
     }
 
     /**

@@ -168,6 +168,10 @@ public final class ChatTexts {
             new SimpleStringProperty(this, "reactionAddText", "Click to add yours");
     private final StringProperty reactionTakeBackText =
             new SimpleStringProperty(this, "reactionTakeBackText", "Click to take yours back");
+    private final StringProperty replyText = new SimpleStringProperty(this, "replyText", "Reply");
+    private final StringProperty replyToText = new SimpleStringProperty(this, "replyToText", "Reply to {0}");
+    private final StringProperty cancelReplyText =
+            new SimpleStringProperty(this, "cancelReplyText", "Cancel reply");
     private final StringProperty textModeText =
             new SimpleStringProperty(this, "textModeText", "Text");
     private final StringProperty codeModeText =
@@ -2112,9 +2116,10 @@ public final class ChatTexts {
     }
 
     /**
-     * What a screen reader hears for the quote at the top of a reply's bubble, <i>Reply to {0}: {1}</i> by default:
-     * {@code {0}} the original's author, {@code {1}} what the quote shows of the original, as in <i>Reply to Anna: Does
-     * anyone know whether they need a packed lunch?</i>.
+     * What a screen reader hears for the quote at the top of a reply's bubble, and for the reply bar above the input
+     * while the reader writes a reply, <i>Reply to {0}: {1}</i> by default: {@code {0}} the original's author,
+     * {@code {1}} what the quote or the bar shows of the original, as in <i>Reply to Anna: Does anyone know whether
+     * they need a packed lunch?</i>.
      *
      * @return the property of the text
      * @since 1.1.0-RC3
@@ -2124,7 +2129,7 @@ public final class ChatTexts {
     }
 
     /**
-     * Returns what a screen reader hears for a reply's quote.
+     * Returns what a screen reader hears for a reply's quote and the reply bar.
      *
      * @return the text, {@code {0}} the original's author, {@code {1}} what the quote shows of the original
      * @since 1.1.0-RC3
@@ -2134,7 +2139,7 @@ public final class ChatTexts {
     }
 
     /**
-     * Sets what a screen reader hears for a reply's quote.
+     * Sets what a screen reader hears for a reply's quote and the reply bar.
      *
      * @param text the text, {@code {0}} the original's author, {@code {1}} what the quote shows of the original
      * @since 1.1.0-RC3
@@ -3424,6 +3429,101 @@ public final class ChatTexts {
      */
     public void setReactionTakeBackText(String text) {
         reactionTakeBackText.set(text);
+    }
+
+    // --- Replies -----------------------------------------------------------------------------------------------------
+
+    /**
+     * The name of replying to a message, <i>Reply</i> by default: the tooltip and the accessible text of ↩ in the bar
+     * beside the bubble, and the entry at the top of the context menus.
+     *
+     * @return the property of the text
+     * @since 1.1.0-RC3
+     */
+    public StringProperty replyTextProperty() {
+        return replyText;
+    }
+
+    /**
+     * Returns the name of replying to a message.
+     *
+     * @return the text
+     * @since 1.1.0-RC3
+     */
+    public String getReplyText() {
+        return replyText.get();
+    }
+
+    /**
+     * Sets the name of replying to a message.
+     *
+     * @param text the text
+     * @since 1.1.0-RC3
+     */
+    public void setReplyText(String text) {
+        replyText.set(text);
+    }
+
+    /**
+     * The title of the reply bar above the input while the reader writes a reply, <i>Reply to {0}</i> by default:
+     * {@code {0}} the original's author, as in <i>Reply to Anna</i>.
+     *
+     * @return the property of the text
+     * @since 1.1.0-RC3
+     */
+    public StringProperty replyToTextProperty() {
+        return replyToText;
+    }
+
+    /**
+     * Returns the title of the reply bar above the input.
+     *
+     * @return the text, {@code {0}} the original's author
+     * @since 1.1.0-RC3
+     */
+    public String getReplyToText() {
+        return replyToText.get();
+    }
+
+    /**
+     * Sets the title of the reply bar above the input.
+     *
+     * @param text the text, {@code {0}} the original's author
+     * @since 1.1.0-RC3
+     */
+    public void setReplyToText(String text) {
+        replyToText.set(text);
+    }
+
+    /**
+     * The tooltip and the accessible text of the reply bar's ✕, <i>Cancel reply</i> by default, which cancels the reply
+     * and keeps the text, as Escape in the input does.
+     *
+     * @return the property of the text
+     * @since 1.1.0-RC3
+     */
+    public StringProperty cancelReplyTextProperty() {
+        return cancelReplyText;
+    }
+
+    /**
+     * Returns the tooltip and the accessible text of the reply bar's ✕.
+     *
+     * @return the text
+     * @since 1.1.0-RC3
+     */
+    public String getCancelReplyText() {
+        return cancelReplyText.get();
+    }
+
+    /**
+     * Sets the tooltip and the accessible text of the reply bar's ✕.
+     *
+     * @param text the text
+     * @since 1.1.0-RC3
+     */
+    public void setCancelReplyText(String text) {
+        cancelReplyText.set(text);
     }
 
     // --- The input ---------------------------------------------------------------------------------------------------

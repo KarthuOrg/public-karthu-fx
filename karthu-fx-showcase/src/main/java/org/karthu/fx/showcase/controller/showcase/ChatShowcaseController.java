@@ -143,6 +143,7 @@ public class ChatShowcaseController {
         view.setOnShowInFolder(host::showInFolder);
         view.setOnDelete(host::delete);
         view.setOnReact(host::react);
+        view.setOnReply(host::reply);
         view.setOnOpenLink(host::openLink);
         view.getFileSources().add(new ChatFileSource("From my files...", this::fromMyFiles));
         list.getNewRoomPersons().setAll(host.getOthers());

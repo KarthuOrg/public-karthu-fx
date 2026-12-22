@@ -22,6 +22,8 @@ import org.karthu.fx.chat.ChatModel;
 import org.karthu.fx.chat.ChatNotice;
 import org.karthu.fx.chat.ChatPerson;
 import org.karthu.fx.chat.ChatReaction;
+import org.karthu.fx.chat.ChatReply;
+import org.karthu.fx.chat.ChatReplyTo;
 import org.karthu.fx.chat.ChatRoom;
 import org.karthu.fx.chat.ChatRoomKind;
 import org.karthu.fx.chat.ChatSaveMode;
@@ -790,6 +792,39 @@ public class ChatShowcaseViewModel {
             room.getMessages().add(new ChatMessage(nextNumber(room), model.getMe(), now, secret));
             log("Sent a secret to " + room.getTitle());
             sent.complete(null);
+        });
+        return sent;
+    }
+
+    /**
+     * Sends a reply, the chat view's {@code onReply}, as a backend does, with the original's number: after a moment it
+     * arrives as the reader's message, a text or a secret, with its {@link ChatReplyTo} of that number, as the server
+     * delivers it, and the stage completes; it fails with a reason while {@link #failSendingProperty() failSending} is
+     * on. The log names the room and the original's number, never a secret's value. In a group, another member gives
+     * the reply a heart {@linkplain #REACTING a few seconds} after it arrived, as a text's.
+     *
+     * @param reply the room, the content and the original
+     * @return the stage of the sending
+     */
+    public CompletionStage<Void> reply(ChatReply reply) {
+        ChatRoom room = reply.room();
+        long original = reply.original().getNumber();
+        typingEnds(room);
+        CompletableFuture<Void> sent = new CompletableFuture<>();
+        later(SENDING, () -> {
+            if (failSending.get()) {
+                sent.completeExceptionally(new IOException("the server did not answer in time."));
+                log("Could not send a reply to " + room.getTitle());
+                return;
+            }
+            ChatMessage message = new ChatMessage(nextNumber(room), model.getMe(), now, reply.content());
+            message.setReplyTo(new ChatReplyTo(original, null));
+            room.getMessages().add(message);
+            log("Replied to message " + original + " in " + room.getTitle());
+            sent.complete(null);
+            if (room.getKind() == ChatRoomKind.GROUP) {
+                later(REACTING, () -> memberReacts(room, message));
+            }
         });
         return sent;
     }

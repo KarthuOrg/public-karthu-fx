@@ -34,6 +34,8 @@ import javafx.scene.control.TreeItem;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyCodeCombination;
 import javafx.scene.input.KeyEvent;
+import javafx.scene.input.MouseButton;
+import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
@@ -1164,7 +1166,8 @@ class AgentGuideSamplesTest {
 
     @Test
     @DisplayName("Replies: a delivered reply gets its replyTo when it is made, by the original's number, or with the"
-            + " original the server sends along; the view quotes the loaded original, the copy, or an older message")
+            + " original the server sends along; the view quotes the loaded original, the copy, or an older message;"
+            + " the reader's reply goes to the backend with the original's number and arrives with its replyTo")
     void chatReplies() throws Exception {
         onFxThread(() -> {
             ChatModel model = new ChatModel();
@@ -1182,6 +1185,7 @@ class AgentGuideSamplesTest {
             model.setOpenRoom(direct);
 
             backend.setOnTextMessage((room, delivered) -> room.getMessages().add(chatMessage(delivered)));
+            view.setOnReply(reply -> backend.reply(reply.room(), reply.content(), reply.original().getNumber()));
 
             TextMessage question = new TextMessage(45, anna, Instant.parse("2026-12-08T09:30:00Z"),
                     "Do they need a **packed lunch**?", null, null);
@@ -1203,6 +1207,29 @@ class AgentGuideSamplesTest {
                     "the sample looked the original up");
             assertEquals("The trip is on *Friday*.", ((ChatContent.Text) direct.getMessages().get(2).getReplyTo()
                     .original().getContent()).markdown(), "the original the server sent along");
+
+            // The reader points at Anna's question, clicks ↩ beside it and sends a text.
+            Node card = view.lookupAll(".chat-card").stream()
+                    .filter(node -> node.lookup(".chat-quote") == null && node.lookup(".chat-text") != null
+                            && ((MarkdownView) node.lookup(".chat-text")).getMarkdown().contains("packed lunch"))
+                    .findFirst().orElseThrow();
+            card.fireEvent(new MouseEvent(MouseEvent.MOUSE_ENTERED, 0, 0, 0, 0, MouseButton.NONE, 0, false, false,
+                    false, false, false, false, false, false, false, false, null));
+            window.applyCss();
+            window.layout();
+            Button replyButton = (Button) card.lookupAll(".chat-message-bar-button").stream()
+                    .filter(node -> "Reply".equals(node.getAccessibleText()))
+                    .findFirst().orElseThrow();
+            replyButton.fire();
+            TextArea input = (TextArea) view.lookup(".chat-input-text");
+            input.setText("And a drink.");
+            input.fireEvent(new KeyEvent(KeyEvent.KEY_PRESSED, "", "", KeyCode.ENTER, false, false, false, false));
+            assertEquals(List.of("reply room-33 45 And a drink."),
+                    backend.calls.stream().filter(call -> call.startsWith("reply")).toList());
+            backend.textMessage(direct, new TextMessage(49, lena, Instant.parse("2026-12-08T09:34:00Z"),
+                    "And a drink.", 45L, null));
+            assertEquals(new ChatReplyTo(45, null), direct.getMessages().getLast().getReplyTo());
+            assertEquals("", input.getText(), "the input kept the reply's text");
         });
     }
 
@@ -1404,6 +1431,13 @@ class AgentGuideSamplesTest {
 
         CompletionStage<Void> sendSecret(ChatRoom room, ChatContent.Secret secret) {
             calls.add("secret " + room.getId() + " " + secret.label());
+            return CompletableFuture.completedFuture(null);
+        }
+
+        /** Sends a reply, a text or a secret, with the number of the message it answers. */
+        CompletionStage<Void> reply(ChatRoom room, ChatContent content, long original) {
+            calls.add("reply " + room.getId() + " " + original + " "
+                    + (content instanceof ChatContent.Text text ? text.markdown() : "a secret"));
             return CompletableFuture.completedFuture(null);
         }
 
