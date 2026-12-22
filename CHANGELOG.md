@@ -141,10 +141,11 @@ someone who uses the library. The sections follow [Keep a Changelog](https://kee
   application whose window locks.
 - `ChatView.onTyping`: the view reports the reader's typing in the open room for the application
   to pass on to its backend, `true` when the reader starts writing, in *Text*, *Code* and *Secret*
-  alike, and every 3 seconds while the reader goes on, `false` when the reader empties the input,
-  opens another room, changes nothing for 5 seconds or switches *Show me online* off; a send ends it
-  without `false`. Nothing goes in the personal room, while *Show me online* is off, for a draft
-  the view puts back or for attached files. The times are the library's, not settings.
+  alike, and every 3 seconds while the reader goes on, `false` when the reader makes the input
+  blank, opens another room, changes nothing for 5 seconds or switches *Show me online* off; a text
+  of spaces only is blank, as it can never become a message, and a send ends the typing without
+  `false`. Nothing goes in the personal room, while *Show me online* is off, for a draft the view
+  puts back or for attached files. The times are the library's, not settings.
 - `ChatView`: the row under the input cuts off no text in a narrow chat: the key hint hides
   first, then the modes show their icons only, their texts as tooltips.
 - `ChatView`: further sources of files at the paperclip, such as the files the application's

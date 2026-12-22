@@ -8,13 +8,14 @@ import java.util.function.BiConsumer;
 
 /**
  * The reader's typing as the chat view reports it to its {@code onTyping}, for the room the input shows: {@code true}
- * when the reader's change makes its text not empty while the reader is not writing, so at the first key, and at the
+ * when the reader's change makes its text not blank while the reader is not writing, so at the first key, and at the
  * first change of a draft the input put back; again {@link #KEEPALIVE} after the call before while the reader has
  * changed the text since, or at the reader's next change once that time has passed; {@code false} when the reader
- * empties the text, after {@link #IDLE} without a change, when the reader opens another room or none, and when the
- * reader switches <i>Show me online</i> off. A send ends the typing without a call. Nothing goes without the view's
- * handler, in a personal room, or while <i>Show me online</i> is off. The input tells it only of the reader's own
- * changes, never of the drafts it puts back or the text it clears after a send. The timers run on the view's clock.
+ * makes the text blank, after {@link #IDLE} without a change, when the reader opens another room or none, and when the
+ * reader switches <i>Show me online</i> off. A text of white space only is blank, as it can never become a message. A
+ * send ends the typing without a call. Nothing goes without the view's handler, in a personal room, or while <i>Show
+ * me online</i> is off. The input tells it only of the reader's own changes, never of the drafts it puts back or the
+ * text it clears after a send. The timers run on the view's clock.
  */
 final class ReaderTyping {
 
@@ -54,13 +55,13 @@ final class ReaderTyping {
 
     /**
      * The reader changed the text of the room the input shows: it starts the typing, or keeps it going and puts the
-     * stop after a pause off, or stops it once the text is empty.
+     * stop after a pause off, or stops it once the text is blank.
      *
      * @param shown the room the input shows
-     * @param empty whether the text is empty after the change
+     * @param blank whether the text is blank after the change, empty or of white space only
      */
-    void changed(ChatRoom shown, boolean empty) {
-        if (empty) {
+    void changed(ChatRoom shown, boolean blank) {
+        if (blank) {
             stop();
             return;
         }
@@ -88,8 +89,8 @@ final class ReaderTyping {
     }
 
     /**
-     * Tells the host that the reader stopped writing, if the reader writes: the reader emptied the text, paused, opened
-     * another room or none, or switched <i>Show me online</i> off.
+     * Tells the host that the reader stopped writing, if the reader writes: the reader made the text blank, paused,
+     * opened another room or none, or switched <i>Show me online</i> off.
      */
     void stop() {
         ChatRoom was = end();

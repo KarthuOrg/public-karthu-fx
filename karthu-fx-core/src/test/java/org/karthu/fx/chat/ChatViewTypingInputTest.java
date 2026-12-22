@@ -23,6 +23,7 @@ import static org.karthu.fx.chat.ChatViewAttachedFilesTest.attachedNames;
 import static org.karthu.fx.chat.ChatViewInputTest.codeMode;
 import static org.karthu.fx.chat.ChatViewInputTest.input;
 import static org.karthu.fx.chat.ChatViewInputTest.press;
+import static org.karthu.fx.chat.ChatViewInputTest.pressShifted;
 import static org.karthu.fx.chat.ChatViewInputTest.type;
 import static org.karthu.fx.chat.ChatViewPasteTest.copiedFiles;
 import static org.karthu.fx.chat.ChatViewPasteTest.shortcut;
@@ -33,9 +34,9 @@ import static org.karthu.fx.chat.ChatViewSecretInputTest.valueField;
 /**
  * The reader's typing as the chat view reports it to {@code onTyping}, through its public interface, driven by a small
  * test host in a themed scene that is never shown and by the test clock: the start at the reader's first change of the
- * open room's text, the keepalive every 3 seconds while the reader goes on, the stop when the reader empties the text,
- * opens another room, pauses for 5 seconds or switches <i>Show me online</i> off, and what never counts. The tests run
- * on the JavaFX thread, as the host drives the view there.
+ * open room's text, the keepalive every 3 seconds while the reader goes on, the stop when the reader makes the text
+ * blank, opens another room, pauses for 5 seconds or switches <i>Show me online</i> off, and what never counts. The
+ * tests run on the JavaFX thread, as the host drives the view there.
  */
 @ExtendWith(OnFxThread.class)
 class ChatViewTypingInputTest {
@@ -164,6 +165,70 @@ class ChatViewTypingInputTest {
         type(chat.view(), "No");
 
         assertEquals(List.of(typing(family), stopped(family), typing(family)), chat.typings().calls());
+    }
+
+    @Test
+    @DisplayName("a text of spaces only is blank, as it can never become a message: spaces start nothing, in Text,"
+            + " Code and Secret alike, and cutting the text down to spaces stops")
+    void aBlankTextIsNoTyping() {
+        ChatTestHost host = new ChatTestHost();
+        ChatRoom family = host.group("Family", host.anna, host.ben);
+        Chat chat = open(host, family);
+        ChatView view = chat.view();
+        view.setOnSendSecret((room, secret) -> new CompletableFuture<>());
+        relayOut(view);
+
+        type(view, "  ");
+        pressShifted(view, KeyCode.ENTER);
+        type(view, " ");
+
+        assertEquals(List.of(), chat.typings().calls(), "in Text");
+
+        type(view, "Maybe");
+        input(view).selectRange(3, input(view).getLength());
+        input(view).replaceSelection("");
+
+        assertEquals(List.of(typing(family), stopped(family)), chat.typings().calls(), "cut down to spaces");
+
+        input(view).clear();
+        codeMode(view).fire();
+        type(view, "    ");
+
+        assertEquals(List.of(typing(family), stopped(family)), chat.typings().calls(), "in Code");
+
+        secretMode(view).setSelected(true);
+        relayOut(view);
+        labelField(view).appendText(" ");
+        ChatViewSecretInputTest.type(view, "  ");
+
+        assertEquals(List.of(typing(family), stopped(family)), chat.typings().calls(), "in Secret");
+
+        labelField(view).appendText("W");
+        labelField(view).replaceText(1, 2, " ");
+
+        assertEquals(List.of(typing(family), stopped(family), typing(family), stopped(family)),
+                chat.typings().calls(), "the label cut down to spaces");
+    }
+
+    @Test
+    @DisplayName("sending only files from a text of spaces calls nothing and leaves no timer running")
+    void filesFromABlankText() throws IOException {
+        ChatTestHost host = new ChatTestHost();
+        ChatRoom family = host.group("Family", host.anna, host.ben);
+        Chat chat = open(host, family);
+        ChatView view = chat.view();
+        List<List<Path>> sentFiles = new ArrayList<>();
+        view.setOnSendFiles((room, paths) -> sentFiles.add(paths));
+        Path plan = Files.createFile(folder.resolve("Plan.pdf"));
+
+        type(view, "   ");
+        view.fileAttaching().drop(List.of(plan));
+        relayOut(view);
+        press(view, KeyCode.ENTER);
+
+        assertEquals(List.of(List.of(plan)), sentFiles);
+        assertEquals(List.of(), chat.typings().calls());
+        assertEquals(0, chat.clock().waiting(), "a timer runs on");
     }
 
     @Test

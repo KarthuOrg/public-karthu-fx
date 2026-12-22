@@ -167,9 +167,9 @@ final class SecretInput extends VBox {
         return new ChatContent.Secret(label.getText(), value.getValue());
     }
 
-    /** Whether nothing is typed: the label and the value are both empty. */
+    /** Whether nothing is typed: the label and the value are both blank, empty or of white space only. */
     boolean nothingTyped() {
-        return label.getText().isEmpty() && value.getValue().isEmpty();
+        return label.getText().isBlank() && value.getValue().isBlank();
     }
 
     /** Whether the trim switch is on. */

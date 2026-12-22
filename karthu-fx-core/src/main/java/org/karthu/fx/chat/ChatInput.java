@@ -279,13 +279,13 @@ final class ChatInput extends VBox {
 
     /**
      * Follows a change of the text, of the text area or of the secret's label or value: the line under the text goes,
-     * and the reader's typing hears of it unless the input changed the text itself. Whether the text is empty is the
-     * mode's: in <i>Secret</i>, the label's and the value's.
+     * and the reader's typing hears of it unless the input changed the text itself. Whether the text is blank, empty or
+     * of white space only, is the mode's: in <i>Secret</i>, the label's and the value's together.
      */
     private void edited() {
         line.set(null);
         if (!ownChange) {
-            typing.changed(shown, secretMode.isSelected() ? secretInput.nothingTyped() : text.getText().isEmpty());
+            typing.changed(shown, secretMode.isSelected() ? secretInput.nothingTyped() : text.getText().isBlank());
         }
     }
 
