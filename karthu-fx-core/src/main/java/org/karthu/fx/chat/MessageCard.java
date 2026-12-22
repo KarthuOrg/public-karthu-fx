@@ -237,7 +237,7 @@ final class MessageCard extends BubbleCard {
      */
     private void reactionsChange() {
         heightChanges();
-        chips.show(view.showsReactions(message) ? message : null);
+        chips.show(view.takesAnswers(message) ? message : null);
         bar.show(message);
         if (content != null) {
             showParts();
@@ -264,7 +264,7 @@ final class MessageCard extends BubbleCard {
             // A secret's value leaves the card with its message; content() gives it the message's secret again.
             secretBox.show(null);
         }
-        chips.show(view.showsReactions(message) ? message : null);
+        chips.show(view.takesAnswers(message) ? message : null);
         bar.show(message);
         quote.show(shown ? message : null);
         content = shown ? content() : null;

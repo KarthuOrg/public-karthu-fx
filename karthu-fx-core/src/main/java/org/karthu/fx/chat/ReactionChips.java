@@ -14,6 +14,7 @@ import org.kordamp.ikonli.javafx.FontIcon;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Function;
 
 /**
  * The reactions people gave a message, as its card shows them in the bubble below the content
@@ -40,6 +41,12 @@ final class ReactionChips extends HBox {
     private static final double ICON_GAP = 4;
     private static final PseudoClass MINE = PseudoClass.getPseudoClass("mine");
     private static final PseudoClass OFFERED = PseudoClass.getPseudoClass("offered");
+    /** The look of each reaction, the one place that knows the three. */
+    private static final Map<ChatReaction, Look> LOOKS = Map.of(
+            ChatReaction.HEART, new Look(BootstrapIcons.HEART_FILL, ChatTexts::heartTextProperty),
+            ChatReaction.THUMBS_UP, new Look(BootstrapIcons.HAND_THUMBS_UP_FILL, ChatTexts::thumbsUpTextProperty),
+            ChatReaction.THUMBS_DOWN, new Look(BootstrapIcons.HAND_THUMBS_DOWN_FILL,
+                    ChatTexts::thumbsDownTextProperty));
 
     private final ChatView view;
     private final ChatModel model;
@@ -158,18 +165,20 @@ final class ReactionChips extends HBox {
 
     /** The theme's icon of a reaction. */
     static Ikon ikon(ChatReaction reaction) {
-        if (reaction == ChatReaction.HEART) {
-            return BootstrapIcons.HEART_FILL;
-        }
-        return reaction == ChatReaction.THUMBS_UP ? BootstrapIcons.HAND_THUMBS_UP_FILL
-                : BootstrapIcons.HAND_THUMBS_DOWN_FILL;
+        return LOOKS.get(reaction).ikon();
     }
 
     /** The text of a reaction's name. */
     static StringProperty nameProperty(ChatTexts texts, ChatReaction reaction) {
-        if (reaction == ChatReaction.HEART) {
-            return texts.heartTextProperty();
-        }
-        return reaction == ChatReaction.THUMBS_UP ? texts.thumbsUpTextProperty() : texts.thumbsDownTextProperty();
+        return LOOKS.get(reaction).name().apply(texts);
+    }
+
+    /**
+     * How the view shows a reaction: the theme's icon and the text of its name.
+     *
+     * @param ikon the icon
+     * @param name the text of the name among the texts
+     */
+    private record Look(Ikon ikon, Function<ChatTexts, StringProperty> name) {
     }
 }

@@ -130,15 +130,22 @@ final class ReplyQuote extends HBox {
         if (replyTo == null) {
             return null;
         }
-        if (room != null) {
-            List<ChatMessage> messages = room.getMessages();
-            for (int i = messages.size() - 1; i >= 0; i--) {
-                if (messages.get(i).getNumber() == replyTo.number()) {
-                    return messages.get(i);
-                }
+        ChatMessage loaded = room == null ? null : loaded(room, replyTo.number());
+        return loaded != null ? loaded : replyTo.original();
+    }
+
+    /**
+     * The message of a number among a room's loaded messages, null for none; searched from the newest, where a reply's
+     * original mostly lies.
+     */
+    static ChatMessage loaded(ChatRoom room, long number) {
+        List<ChatMessage> messages = room.getMessages();
+        for (int i = messages.size() - 1; i >= 0; i--) {
+            if (messages.get(i).getNumber() == number) {
+                return messages.get(i);
             }
         }
-        return replyTo.original();
+        return null;
     }
 
     /** The room's messages changed: the quote shows anew when they bring its original, or take it away. */

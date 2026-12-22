@@ -5,7 +5,6 @@ import javafx.scene.Node;
 import javafx.scene.control.Button;
 import javafx.scene.layout.HBox;
 import org.kordamp.ikonli.bootstrapicons.BootstrapIcons;
-import org.kordamp.ikonli.javafx.FontIcon;
 
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -50,9 +49,10 @@ final class MessageBar extends HBox {
         reply.setOnAction(event -> view.reply(message));
         for (ChatReaction reaction : ChatReaction.all()) {
             Button button = new Button();
-            FontIcon icon = ChatFx.iconButton(button, "chat-message-bar-button", ReactionChips.ikon(reaction),
+            ChatFx.iconButton(button, "chat-message-bar-button", ReactionChips.ikon(reaction),
                     ReactionChips.nameProperty(view.texts(), reaction));
-            icon.getStyleClass().addAll("chat-reaction-icon", "chat-reaction-" + reaction.getId());
+            // The reaction's icon in its colour, as on the chips.
+            button.setGraphic(ReactionChips.icon(reaction));
             button.setOnAction(event -> view.react(message, reaction));
             reactions.put(reaction, button);
         }

@@ -49,6 +49,7 @@ abstract class BubbleCard extends Region {
     /** How far into the bubble the context menu opens from the keyboard. */
     private static final double MENU_OFFSET = 8;
     private static final PseudoClass OWN = PseudoClass.getPseudoClass("own");
+    private static final PseudoClass FLASH = PseudoClass.getPseudoClass("flash");
     /** The space between the trash and the bubble. */
     private static final double TRASH_GAP = 6;
     /** The space between the bar and the trash; the bar keeps the trash's space from the bubble. */
@@ -157,6 +158,11 @@ abstract class BubbleCard extends Region {
         keyboardFocus = focus;
         showTrash();
         showBar();
+    }
+
+    /** Lets the bubble flash ({@code :flash}) while the view flashes the card's message, after a jump to it. */
+    final void setFlash(boolean flash) {
+        bubble.pseudoClassStateChanged(FLASH, flash);
     }
 
     /**

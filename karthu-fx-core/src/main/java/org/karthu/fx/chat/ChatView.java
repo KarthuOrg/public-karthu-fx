@@ -103,8 +103,8 @@ import java.util.function.Function;
  * while the room has older messages and the view has {@link #onLoadOlderProperty() onLoadOlder}, makes the view load
  * older pages one by one, as the search does, until the original is there, and then jump. Escape, the reader's
  * scrolling, any key or mouse press in the list, another room or a new jump end the loading, as they end the search's,
- * and a page that fails ends it with <i>Could not load older messages</i> and <i>Try again</i> at the top. Without the handler, or with nothing older,
- * a click on the quote of an original that is not there does nothing.
+ * and a page that fails ends it with <i>Could not load older messages</i> and <i>Try again</i> at the top. Without
+ * the handler, or with nothing older, a click on the quote of an original that is not there does nothing.
  *
  * <p>The reader replies once the host has set {@link #onReplyProperty() onReply}, to a message that offers it by the
  * rule of reacting (see <i>Reactions</i> below): ↩ in the bar beside the bubble, in front of the reactions, or
@@ -114,12 +114,12 @@ import java.util.function.Function;
  * focus; a screen reader hears <i>Reply to Anna: ...</i>. Escape in the input, or &times;, cancels the reply and
  * keeps the text, and that Escape does nothing else. The reply belongs to the room's draft: another room shows its own
  * reply or none, and back in the room the reply is there again. While the stage of a sent text or secret runs, ↩ and
- * <i>Reply</i> do nothing: the draft, with its reply, waits for the stage's outcome as it is. A text, code or a secret the reader sends while the
- * reply is open goes to {@code onReply} with the room and the original, in place of {@code onSend} or
- * {@code onSendSecret}, with the same stage: the reply bar stays while it runs, goes with the text when it completes,
- * and stays with the text when it fails. Files attached with the text go to {@code onSendFiles} after the stage,
- * without the reply; files sent alone go at once, and the reply stays open. When the original is deleted, or the host
- * takes the handler away, the reply goes and the text stays.
+ * <i>Reply</i> do nothing: the draft, with its reply, waits for the stage's outcome as it is. A text, code or a
+ * secret the reader sends while the reply is open goes to {@code onReply} with the room and the original, in place of
+ * {@code onSend} or {@code onSendSecret}, with the same stage: the reply bar stays while it runs, goes with the text
+ * when it completes, and stays with the text when it fails. Files attached with the text go to {@code onSendFiles}
+ * after the stage, without the reply; files sent alone go at once, and the reply stays open. When the original is
+ * deleted, or the host takes the handler away, the reply goes and the text stays.
  *
  * <p><b>Reactions.</b> The {@linkplain ChatMessage#getReactions() reactions} people gave a message show as chips inside
  * its bubble, below the content at the start of a line of their own: a chip per {@link ChatReaction} at least one
@@ -1948,21 +1948,31 @@ public class ChatView extends StackPane {
     }
 
     /**
-     * Whether a message's card shows the chips of its reactions: not for a deleted or unreadable message, nor in the
-     * personal room, whatever the message's map holds.
+     * Whether a message takes reactions and replies, the one rule of both: a message that is not deleted and can be
+     * read, outside the personal room. Its card shows the chips of its reactions then, whatever the message's map holds
+     * otherwise, and offers reacting and replying while the reader may send and the host's handler is set
+     * ({@link #canReact}, {@link #canReply}).
      */
-    boolean showsReactions(ChatMessage message) {
+    boolean takesAnswers(ChatMessage message) {
         ChatRoom room = model.getOpenRoom();
         return message != null && message.getDeletedAt() == null && message.isReadable() && room != null
                 && room.getKind() != ChatRoomKind.PERSONAL;
     }
 
     /**
-     * Whether a single message's card offers reacting to its message: while it shows its reactions, the reader may send
-     * into the room and the host has set {@link #onReactProperty() onReact}.
+     * Whether a single message's card offers an answer by a handler of the host's, a reaction or a reply: while the
+     * message takes answers, the reader may send into the room and the handler is set.
+     */
+    private boolean offers(ChatMessage message, Object handler) {
+        return handler != null && takesAnswers(message) && maySend.get();
+    }
+
+    /**
+     * Whether a single message's card offers reacting to its message: by the rule of answers ({@link #takesAnswers})
+     * while the host has set {@link #onReactProperty() onReact}.
      */
     boolean canReact(ChatMessage message) {
-        return getOnReact() != null && showsReactions(message) && maySend.get();
+        return offers(message, getOnReact());
     }
 
     /** The reader's current reaction to a message, null for none. */
@@ -2035,11 +2045,11 @@ public class ChatView extends StackPane {
     }
 
     /**
-     * Whether a single message's card offers replying to its message: while it shows its reactions, the reader may send
-     * into the room and the host has set {@link #onReplyProperty() onReply}, the rule of reacting.
+     * Whether a single message's card offers replying to its message: by the rule of answers ({@link #takesAnswers}),
+     * the rule of reacting, while the host has set {@link #onReplyProperty() onReply}.
      */
     boolean canReply(ChatMessage message) {
-        return getOnReply() != null && showsReactions(message) && maySend.get();
+        return offers(message, getOnReply());
     }
 
     /**

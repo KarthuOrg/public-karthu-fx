@@ -2,7 +2,6 @@ package org.karthu.fx.chat;
 
 import javafx.beans.InvalidationListener;
 import javafx.beans.WeakInvalidationListener;
-import javafx.css.PseudoClass;
 import javafx.scene.Node;
 import javafx.scene.control.ListCell;
 import javafx.scene.layout.Region;
@@ -23,8 +22,6 @@ import java.util.List;
  * is {@code :flash}.
  */
 final class ConversationCell extends ListCell<ConversationRow> {
-
-    private static final PseudoClass FLASH = PseudoClass.getPseudoClass("flash");
 
     private final ChatView view;
     private MessageCard messageCard;
@@ -163,10 +160,10 @@ final class ConversationCell extends ListCell<ConversationRow> {
             case null, default -> false;
         };
         if (messageCard != null) {
-            messageCard.bubble.pseudoClassStateChanged(FLASH, shown == messageCard && flash);
+            messageCard.setFlash(shown == messageCard && flash);
         }
         if (groupCard != null) {
-            groupCard.bubble.pseudoClassStateChanged(FLASH, shown == groupCard && flash);
+            groupCard.setFlash(shown == groupCard && flash);
         }
     }
 

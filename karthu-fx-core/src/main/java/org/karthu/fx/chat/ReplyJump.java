@@ -10,7 +10,6 @@ import javafx.scene.input.MouseEvent;
 import javafx.scene.input.ScrollEvent;
 
 import java.time.Duration;
-import java.util.List;
 import java.util.concurrent.CompletionStage;
 
 /**
@@ -22,8 +21,9 @@ import java.util.concurrent.CompletionStage;
  * <p>An original that is not loaded, while the room has older messages and the view a handler to load them, makes the
  * jump load older pages one by one, as the search does, until the original is among the room's messages, and then jump.
  * Escape, the reader's scrolling, any key or mouse press in the list, another room or a new jump end the loading, as
- * they end the search's through older pages; a page that fails ends it too, and the row about older messages says so. Without the handler, or with nothing older to load, a
- * click on the quote of an original that is not there does nothing.
+ * they end the search's through older pages; a page that fails ends it too, and the row about older messages says
+ * so. Without the handler, or with nothing older to load, a click on the quote of an original that is not there does
+ * nothing.
  */
 final class ReplyJump {
 
@@ -94,7 +94,7 @@ final class ReplyJump {
         if (room == null || replyTo == null) {
             return;
         }
-        ChatMessage original = loaded(room, replyTo.number());
+        ChatMessage original = ReplyQuote.loaded(room, replyTo.number());
         if (original != null) {
             show(original);
         } else if (room.hasOlder() && view.getOnLoadOlder() != null) {
@@ -103,17 +103,6 @@ final class ReplyJump {
             wanted = replyTo.number();
             loadPage(load);
         }
-    }
-
-    /** The message of a number among a room's loaded messages, null for none. */
-    private static ChatMessage loaded(ChatRoom room, long number) {
-        List<ChatMessage> loaded = room.getMessages();
-        for (int i = loaded.size() - 1; i >= 0; i--) {
-            if (loaded.get(i).getNumber() == number) {
-                return loaded.get(i);
-            }
-        }
-        return null;
     }
 
     /** Has the view load the next page of older messages for a jump, or takes the one it loads already. */
@@ -144,7 +133,7 @@ final class ReplyJump {
             if (load != loading || room == null) {
                 return;
             }
-            ChatMessage original = loaded(room, wanted);
+            ChatMessage original = ReplyQuote.loaded(room, wanted);
             if (original != null) {
                 loading = null;
                 show(original);

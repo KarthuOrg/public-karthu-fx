@@ -519,11 +519,10 @@ final class ChatInput extends VBox {
         plane.setRotate(PLANE_ANGLE);
         plane.getStyleClass().add("chat-send-icon");
         sendButton.disableProperty().bind(Bindings.createBooleanBinding(() -> secretMode.isSelected()
-                        ? (reply.get() == null ? view.getOnSendSecret() : view.getOnReply()) == null
-                                || secretInput.emptyProperty().get()
+                        ? handler(shown, true) == null || secretInput.emptyProperty().get()
                         : trimmed(text.getText()).isEmpty()
                                 ? strip.files().isEmpty() || view.getOnSendFiles() == null
-                                : (reply.get() == null ? view.getOnSend() : view.getOnReply()) == null,
+                                : handler(shown, false) == null,
                 secretMode.selectedProperty(), view.onSendSecretProperty(), view.onSendProperty(),
                 view.onReplyProperty(), reply, view.onSendFilesProperty(), text.textProperty(),
                 secretInput.emptyProperty(), strip.files()));
@@ -641,7 +640,6 @@ final class ChatInput extends VBox {
             sendSecret();
             return;
         }
-        BiFunction<ChatRoom, String, CompletionStage<?>> handler = view.getOnSend();
         ChatRoom room = shown;
         String written = trimmed(text.getText());
         List<Path> files = List.copyOf(strip.files());
@@ -652,30 +650,37 @@ final class ChatInput extends VBox {
             sendFiles(room, files);
             return;
         }
-        Mode mode = mode();
-        String markdown = mode == Mode.CODE ? fenced(written, language.getValue()) : written;
-        if (reply.get() != null) {
-            sendReply(room, mode, files, new ChatContent.Text(markdown));
-        } else if (handler != null) {
-            hand(room, mode, files, null,
-                    () -> Objects.requireNonNull(handler.apply(room, markdown), "onSend returned no stage"));
+        Function<ChatContent, CompletionStage<?>> handler = handler(room, false);
+        if (handler != null) {
+            Mode mode = mode();
+            String markdown = mode == Mode.CODE ? fenced(written, language.getValue()) : written;
+            hand(room, mode, files, reply.get(), () -> handler.apply(new ChatContent.Text(markdown)));
         }
     }
 
     /**
-     * Sends a text or a secret as the reply open in the room through the view's {@code onReply}, in place of
-     * {@code onSend} or {@code onSendSecret}: the files attached with a text follow once its stage completed, without
-     * the reply. Nothing without the handler.
+     * The host's handler of what the reader sends into a room now, as one call from the content to its stage: the
+     * view's {@code onReply} while a reply is open, with the room and the original, in place of {@code onSendSecret}
+     * for a secret and {@code onSend} for a text; null while that handler is not set. A handler that returns no stage
+     * throws, which fails the send.
+     *
+     * @param secret whether the reader sends a secret, else a text
      */
-    private void sendReply(ChatRoom room, Mode mode, List<Path> files, ChatContent content) {
-        Function<ChatReply, CompletionStage<?>> handler = view.getOnReply();
+    private Function<ChatContent, CompletionStage<?>> handler(ChatRoom room, boolean secret) {
         ChatMessage original = reply.get();
-        if (handler == null) {
-            return;
+        if (original != null) {
+            Function<ChatReply, CompletionStage<?>> onReply = view.getOnReply();
+            return onReply == null ? null : content -> Objects.requireNonNull(
+                    onReply.apply(new ChatReply(room, content, original)), "onReply returned no stage");
         }
-        ChatReply sent = new ChatReply(room, content, original);
-        hand(room, mode, files, original,
-                () -> Objects.requireNonNull(handler.apply(sent), "onReply returned no stage"));
+        if (secret) {
+            BiFunction<ChatRoom, ChatContent.Secret, CompletionStage<?>> onSendSecret = view.getOnSendSecret();
+            return onSendSecret == null ? null : content -> Objects.requireNonNull(
+                    onSendSecret.apply(room, (ChatContent.Secret) content), "onSendSecret returned no stage");
+        }
+        BiFunction<ChatRoom, String, CompletionStage<?>> onSend = view.getOnSend();
+        return onSend == null ? null : content -> Objects.requireNonNull(
+                onSend.apply(room, ((ChatContent.Text) content).markdown()), "onSend returned no stage");
     }
 
     /**
@@ -710,17 +715,14 @@ final class ChatInput extends VBox {
      * goes nowhere.
      */
     private void sendSecret() {
-        BiFunction<ChatRoom, ChatContent.Secret, CompletionStage<?>> handler = view.getOnSendSecret();
         ChatRoom room = shown;
         ChatContent.Secret secret = secretInput.toSend();
         if (sending.get() || !view.maySend().get() || room == null || secret.value().isEmpty()) {
             return;
         }
-        if (reply.get() != null) {
-            sendReply(room, Mode.SECRET, List.of(), secret);
-        } else if (handler != null) {
-            hand(room, Mode.SECRET, List.of(), null,
-                    () -> Objects.requireNonNull(handler.apply(room, secret), "onSendSecret returned no stage"));
+        Function<ChatContent, CompletionStage<?>> handler = handler(room, true);
+        if (handler != null) {
+            hand(room, Mode.SECRET, List.of(), reply.get(), () -> handler.apply(secret));
         }
     }
 
