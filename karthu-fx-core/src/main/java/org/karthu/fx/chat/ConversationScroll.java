@@ -22,8 +22,11 @@ import java.util.List;
  * also after their own send, a text's or files'. When the room's rows change, the row the reader sees at the top stays
  * in place ({@link MessagePlace}), or the newest stays at the bottom when the reader saw it there; when the list's
  * height changes, as the bubble of who is typing comes or goes, the newest stays at the bottom when the reader saw it
- * there also over a row held, such as the line <i>New messages</i>. The search's current hit is brought into view
- * and held. The reader scrolling, pressing a key or a mouse button in the list lets go of all of this.
+ * there also over a row held, such as the line <i>New messages</i>. When a card's height changes in place, as its
+ * message's content or note changes, the newest stays at the bottom when the reader saw it there, and otherwise the
+ * first row whose top the reader sees stays in place, so that a card cut off at the list's top grows above it; a row
+ * held stays held. The search's current hit is brought into view and held. The reader scrolling, pressing a key or a
+ * mouse button in the list lets go of all of this.
  */
 final class ConversationScroll {
 
@@ -288,6 +291,24 @@ final class ConversationScroll {
                 followNewest = true;
             } else {
                 place.holdTop(flow);
+            }
+        }
+        view.requestLayout();
+    }
+
+    /**
+     * A card of the open room changes its height in place, as its message's content or note changes, before the change
+     * reaches the list's cells: unless the view follows the newest row or holds one already, such as the line <i>New
+     * messages</i> or the search's current hit, it follows the newest when the list shows it whole at its bottom, and
+     * else holds the first row whose top the reader sees in place, so that a card cut off at the list's top grows
+     * above it rather than push down what the reader reads.
+     */
+    void cardChanges() {
+        if (!followNewest && !place.holding() && messages.lookup(".virtual-flow") instanceof VirtualFlow<?> flow) {
+            if (MessagePlace.showsNewest(flow)) {
+                followNewest = true;
+            } else {
+                place.holdFirstInView(flow);
             }
         }
         view.requestLayout();

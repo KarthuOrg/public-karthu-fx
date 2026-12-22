@@ -52,7 +52,10 @@ final class MessageCard extends BubbleCard {
     private final MarkdownView text = new MarkdownView();
     private final FontIcon placeholderIcon = new FontIcon();
     private final Label placeholder = new Label(null, placeholderIcon);
-    private final Watch watch = new Watch(this::showContent);
+    /** Watches what the bubble shows of the message, which changes the card's height in place. */
+    private final Watch watch = new Watch(this::contentChanges);
+    /** Watches what the header line shows of the message, which may change the card's height in place. */
+    private final Watch headerWatch = new Watch(this::heightChanges);
     /** The card of a message's file, made for the first message with a file the card shows. */
     private FileCard fileCard;
     /** The file's card above the text, for a message with a file and a content. */
@@ -124,6 +127,7 @@ final class MessageCard extends BubbleCard {
     void show(ChatMessage message) {
         if (this.message != null) {
             watch.clear();
+            headerWatch.clear();
             text.markdownProperty().unbind();
             notVerified.visibleProperty().unbind();
             notVerified.tooltipProperty().unbind();
@@ -163,6 +167,7 @@ final class MessageCard extends BubbleCard {
         watch.values(message.contentProperty(), message.deletedAtProperty(), message.readableProperty(),
                 texts.deletedTextProperty(), texts.unreadableTextProperty(), view.onDeleteProperty());
         watch.values(ChatFormat.formatTexts(texts));
+        headerWatch.values(message.verifiedProperty(), message.verificationNoteProperty(), message.noteProperty());
         showContent();
         showSearch();
     }
@@ -177,6 +182,20 @@ final class MessageCard extends BubbleCard {
                 .filter(note -> !ChatFx.isBlank(note))
                 .collect(Collectors.joining("\n\n"));
         return notes.isEmpty() ? null : notes;
+    }
+
+    /**
+     * The card's height changes in place, as the list does not see by itself: the view keeps what the reader sees,
+     * before the change reaches the list.
+     */
+    private void heightChanges() {
+        view.cardChanges();
+    }
+
+    /** The message's content changes, or its deletion, or whether it can be read: the bubble shows it in place. */
+    private void contentChanges() {
+        heightChanges();
+        showContent();
     }
 
     /**

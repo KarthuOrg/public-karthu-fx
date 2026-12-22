@@ -142,7 +142,9 @@ import java.util.function.Function;
  * the view's size changes, until the reader scrolls, presses a key or a mouse button in the list. When the room's
  * messages change, it keeps the message the reader sees at the top of the list in place, so older messages the host
  * puts in front, whatever their heights, and new ones after it never move what the reader reads; while the reader
- * sees the newest message whole at the bottom, a new message shows whole at the bottom.
+ * sees the newest message whole at the bottom, a new message shows whole at the bottom. So it does when a card grows
+ * or shrinks in place, as when a message's content or note changes: the newest message stays whole at the bottom for a
+ * reader who saw it there, and a card above the reader's view never moves what the reader reads.
  *
  * <p><b>Older messages</b> load as the reader scrolls up. When the reader comes within a screen of the oldest loaded
  * message and the room {@linkplain ChatRoom#hasOlderProperty() has older ones}, the view calls
@@ -1847,6 +1849,15 @@ public class ChatView extends StackPane {
      */
     void followNewestAgain() {
         scroll.followNewestAgain();
+    }
+
+    /**
+     * A card of the open room changes its height in place, as its message's content or note changes, before the change
+     * reaches the list: the list keeps the newest message whole at the bottom when the reader saw it there, and
+     * otherwise the row the reader sees at the top in place.
+     */
+    void cardChanges() {
+        scroll.cardChanges();
     }
 
     /** The reader returns to the open room: the line <i>New messages</i> goes above what arrived meanwhile. */

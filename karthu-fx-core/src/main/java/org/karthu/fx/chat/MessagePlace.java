@@ -16,7 +16,8 @@ import java.util.function.Function;
  * heights arrive above it.
  *
  * <p>The view holds the row the reader sees at the top of the list when the room's rows change, before the change
- * reaches the list's cards, and the line <i>New messages</i> at the list's top when a room opens with unread messages.
+ * reaches the list's cards, the first row whose top the reader sees when a card's height changes in place, and the
+ * line <i>New messages</i> at the list's top when a room opens with unread messages.
  * It lets go when the reader scrolls, presses a key or a mouse button in the list.
  */
 final class MessagePlace {
@@ -82,6 +83,31 @@ final class MessagePlace {
                 return;
             }
         }
+    }
+
+    /**
+     * Holds the first row whose part's top the reader sees, at or below the list's top, where it lies now; the row
+     * reaching into the list at the top when none starts in it, as {@link #holdTop(VirtualFlow)} does. A card cut off
+     * at the list's top that grows then grows above it, and what the reader reads stays. It reads the cells as they
+     * lie, so the view calls it when a card's height changes, before the change reaches the cells.
+     */
+    void holdFirstInView(VirtualFlow<?> flow) {
+        IndexedCell<?> first = flow.getFirstVisibleCell();
+        if (first == null) {
+            return;
+        }
+        for (int index = first.getIndex(); flow.getVisibleCell(index) != null; index++) {
+            IndexedCell<?> cell = flow.getVisibleCell(index);
+            double partTop = partTop(flow, cell);
+            if (partTop > flow.getHeight()) {
+                break;
+            }
+            if (partTop >= -0.5 && cell.getItem() instanceof ConversationRow shown) {
+                hold(shown, partTop);
+                return;
+            }
+        }
+        holdTop(flow);
     }
 
     /**

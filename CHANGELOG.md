@@ -248,6 +248,9 @@ someone who uses the library. The sections follow [Keep a Changelog](https://kee
   while no room is open and the frame of dragged files no longer make it higher than that, so a
   window around it can become lower. At its least height it keeps a message of one line in sight,
   and the frame of dragged files cuts at its edges what a low view has no room for.
+- `ChatView`: a card that grows or shrinks in place, as when a message's text or note changes,
+  keeps the newest message whole at the bottom for a reader who saw it there, instead of cutting
+  it off, and never moves what a reader further up reads.
 
 ## [1.1.0-RC2] - 2026-12-08
 
