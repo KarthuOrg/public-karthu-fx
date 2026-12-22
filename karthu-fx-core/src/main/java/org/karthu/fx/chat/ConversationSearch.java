@@ -1,6 +1,5 @@
 package org.karthu.fx.chat;
 
-import javafx.application.Platform;
 import javafx.beans.value.ObservableValue;
 import javafx.css.PseudoClass;
 import javafx.geometry.Pos;
@@ -21,7 +20,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.WeakHashMap;
-import java.util.concurrent.CompletionStage;
 
 /**
  * The search in the chat view's conversation: a bar above the list of messages with the search field, opened by the
@@ -95,11 +93,8 @@ final class ConversationSearch {
     private ChatRoom room;
     /** The hit the reader is at; null while there is none. */
     private Hit current;
-    /**
-     * The search through older messages that runs, page by page, a token of its own: a page's answer that comes after
-     * its search ended, or another began, finds another token and does nothing. Null while none runs.
-     */
-    private Object olderSearch;
+    /** The search through older messages, page by page, while it runs. */
+    private final OlderPageLoop olderSearch;
     /** The number of the oldest loaded message when the search through older messages started. */
     private long searchedFrom;
     private Outcome outcome = Outcome.NONE;
@@ -107,6 +102,7 @@ final class ConversationSearch {
     ConversationSearch(ChatView view) {
         this.view = view;
         this.texts = view.texts();
+        olderSearch = new OlderPageLoop(view);
         field = new Field();
         field.promptTextProperty().bind(texts.searchPromptTextProperty());
         field.clearTextProperty().bind(texts.clearSearchTextProperty());
@@ -195,7 +191,7 @@ final class ConversationSearch {
     /** The text changed: the search starts anew, at the newest hit. */
     private void searchAgain() {
         query = PhraseQuery.of(field.getText());
-        olderSearch = null;
+        olderSearch.stop();
         outcome = Outcome.NONE;
         watchMessages();
         findHits();
@@ -213,7 +209,7 @@ final class ConversationSearch {
         int at = hits.indexOf(before);
         watchMessages();
         findHits();
-        if (olderSearch != null && goToOlderHit()) {
+        if (olderSearch.isRunning() && goToOlderHit()) {
             return;
         }
         current = hits.contains(before) ? before : hits.isEmpty() ? null : hits.get(Math.clamp(at, 0, hits.size() - 1));
@@ -325,7 +321,7 @@ final class ConversationSearch {
      * has none, the room has older messages and the view a handler to load them, and no such search runs.
      */
     private boolean canSearchOlder() {
-        return room != null && !query.isEmpty() && olderSearch == null && room.hasOlder()
+        return room != null && !query.isEmpty() && !olderSearch.isRunning() && room.hasOlder()
                 && view.getOnLoadOlder() != null && (hits.isEmpty() || hits.getLast().equals(current));
     }
 
@@ -334,51 +330,24 @@ final class ConversationSearch {
         if (!canSearchOlder()) {
             return;
         }
-        Object search = new Object();
-        olderSearch = search;
         outcome = Outcome.NONE;
         List<ChatMessage> messages = room.getMessages();
         searchedFrom = messages.isEmpty() ? Long.MAX_VALUE : messages.getFirst().getNumber();
+        olderSearch.start(this::pageLoaded, () -> endSearchingOlder(room.hasOlder() ? Outcome.NONE : Outcome.START),
+                () -> endSearchingOlder(Outcome.FAILED));
         showState();
-        loadPage(search);
-    }
-
-    /** Has the view load the next page of older messages for a search, or takes the one it loads already. */
-    private void loadPage(Object search) {
-        if (search != olderSearch) {
-            return;
-        }
-        CompletionStage<Void> load = view.olderMessages().load();
-        if (load == null) {
-            endSearchingOlder(room.hasOlder() ? Outcome.NONE : Outcome.START);
-            return;
-        }
-        load.whenComplete((done, failure) -> pageLoaded(search, failure));
     }
 
     /**
-     * A page loaded, or failed to. A hit it brought has ended the search already. Otherwise the search goes on with the
-     * next page while the room has older messages, after what the host handed to the JavaFX thread with its answer,
-     * such as the page's messages; a failure ends it.
+     * A page loaded, and a hit it brought has not ended the search: it goes on with the next page while the room has
+     * older messages, and ends at the room's start.
      */
-    private void pageLoaded(Object search, Throwable failure) {
-        if (search != olderSearch) {
-            return;
+    private boolean pageLoaded() {
+        if (room.hasOlder()) {
+            return true;
         }
-        if (failure != null) {
-            endSearchingOlder(Outcome.FAILED);
-            return;
-        }
-        Platform.runLater(() -> {
-            if (search != olderSearch) {
-                return;
-            }
-            if (room.hasOlder()) {
-                loadPage(search);
-            } else {
-                endSearchingOlder(Outcome.START);
-            }
-        });
+        endSearchingOlder(Outcome.START);
+        return false;
     }
 
     /**
@@ -390,7 +359,7 @@ final class ConversationSearch {
     private boolean goToOlderHit() {
         for (Hit hit : hits) {
             if (hit.message().getNumber() < searchedFrom) {
-                olderSearch = null;
+                olderSearch.stop();
                 current = hit;
                 showCurrent(true);
                 return true;
@@ -401,7 +370,7 @@ final class ConversationSearch {
 
     /** Ends the search through older messages, with what the line beside the field says then. */
     private void endSearchingOlder(Outcome how) {
-        olderSearch = null;
+        olderSearch.stop();
         outcome = how;
         showState();
     }
@@ -426,7 +395,7 @@ final class ConversationSearch {
         String count = !searching ? "" : hits.isEmpty() ? texts.getNoMatchesText()
                 : ChatFormat.fill(texts.getSearchCountText(), hits.indexOf(current) + 1, hits.size());
         field.showCount(searching, count, searching && hits.isEmpty());
-        ObservableValue<String> line = olderSearch != null ? texts.searchingOlderTextProperty()
+        ObservableValue<String> line = olderSearch.isRunning() ? texts.searchingOlderTextProperty()
                 : outcome == Outcome.FAILED ? texts.loadOlderFailedTextProperty()
                 : outcome == Outcome.START ? texts.searchedToStartTextProperty()
                 : null;
@@ -438,7 +407,7 @@ final class ConversationSearch {
         }
         status.setVisible(line != null);
         searchOlder.setVisible(canSearchOlder());
-        stop.setVisible(olderSearch != null);
+        stop.setVisible(olderSearch.isRunning());
     }
 
     // --- Keys and buttons --------------------------------------------------------------------------------------------
