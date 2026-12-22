@@ -192,6 +192,35 @@ class ChatShowcaseViewModelTest {
     }
 
     @Test
+    @DisplayName("the reader's typing, the chat view's onTyping: the log says when the reader starts writing in a room"
+            + " and when the reader stops, not every keepalive; a send ends the typing, so the next start is logged"
+            + " again")
+    void readersTyping() {
+        ChatShowcaseViewModel host = new ChatShowcaseViewModel(START);
+        ChatRoom dora = room(host, "dora");
+        int before = host.getLog().size();
+
+        host.typing(dora, true);
+        host.typing(dora, true);
+        host.typing(dora, true);
+
+        assertEquals(before + 1, host.getLog().size(), "a keepalive in the log");
+        assertTrue(host.getLog().get(0).endsWith("Lena is typing in Dora"), host.getLog().get(0));
+
+        host.typing(dora, false);
+
+        assertEquals(before + 2, host.getLog().size());
+        assertTrue(host.getLog().get(0).endsWith("Lena stopped typing in Dora"), host.getLog().get(0));
+
+        host.typing(dora, true);
+        host.send(dora, "On my way.");
+        host.typing(dora, true);
+
+        assertEquals(before + 4, host.getLog().size(), "the start after a send not in the log");
+        assertTrue(host.getLog().get(0).endsWith("Lena is typing in Dora"), host.getLog().get(0));
+    }
+
+    @Test
     @DisplayName("the unread sum counts every room's unread messages; opening a room marks it read, a message in "
             + "another room raises that room's count and the sum, one in the open room does not")
     void unread() {

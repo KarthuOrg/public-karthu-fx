@@ -849,6 +849,7 @@ class AgentGuideSamplesTest {
                     .whenComplete((done, failure) -> reportFailure(failure)));
             view.setOnDelete(message -> backend.delete(message));
             view.setOnOpenLink(address -> openLink(address));
+            view.setOnTyping((room, typing) -> backend.typing(room, typing));
             view.setSecretShowTime(Duration.ofSeconds(15));
             view.setSecretClipboardTime(Duration.ofSeconds(45));
 
@@ -923,6 +924,8 @@ class AgentGuideSamplesTest {
             assertTrue(backend.calls.contains("own files for room-17"), "the application's own dialog of files");
             model.setShowMeOnline(true);
             assertTrue(backend.calls.contains("online true"), "the application sent the reader's switch");
+            ((TextArea) view.lookup(".chat-input-text")).appendText("On my way");
+            assertTrue(backend.calls.contains("typing room-17 true"), "the application passed the reader's typing on");
             model.getTexts().setUnreadText("{0} ungelesen");
             withAnna.setUnreadCount(3);
             assertEquals("Chats, 3 ungelesen", chatsButton.getAccessibleText(), "the badge follows the texts");
@@ -1268,6 +1271,10 @@ class AgentGuideSamplesTest {
 
         void showMeOnline(boolean show) {
             calls.add("online " + show);
+        }
+
+        void typing(ChatRoom room, boolean typing) {
+            calls.add("typing " + room.getId() + " " + typing);
         }
 
         /** The server takes the reader into the room at once: the room has no mark and no notice any more. */

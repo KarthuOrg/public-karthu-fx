@@ -198,6 +198,20 @@ import java.util.function.Function;
  * {@linkplain #getFileSources() sources of files}; the view shows the tab <i>Chat</i>, where the line under the input
  * says why. The paperclip and its menu stay as they are.
  *
+ * <p><b>The reader's typing.</b> While the host sets {@link #onTypingProperty() onTyping}, the view tells it when the
+ * reader writes in the open room, for its backend to tell the others there:
+ * <pre>{@code
+ * view.setOnTyping((room, typing) -> backend.typing(room.getId(), typing));
+ * }</pre>
+ * It calls the handler with {@code true} when the reader's key, paste or dropped text makes the input's text not
+ * empty, in <i>Text</i>, <i>Code</i> and <i>Secret</i> alike, and again every 3 seconds while the reader goes on
+ * writing; with {@code false} when the reader empties the text, opens another room or none, for the room before,
+ * changes nothing for 5 seconds, or switches <i>Show me online</i> off. A send ends the typing without {@code false},
+ * since the message ends the others' hint. A draft the view puts back when its room opens counts once the reader
+ * changes it, the input the view empties after a send counts not at all, and nor does attaching files; nothing goes in
+ * a personal room or while <i>Show me online</i> is off. The view owns this timing, so that every application on one
+ * backend behaves alike: the host passes the calls on and never makes one itself.
+ *
  * <p><b>The connection.</b> While the model's {@linkplain ChatModel#connectionProperty() connection} is not
  * {@linkplain ChatConnection#isConnected() there}, a notice lies above the input, also while no room is open, with
  * the state's icon and text: <i>Connection lost. Next try at 14:32.</i> and the reason, <i>Not connected.</i>,
@@ -650,6 +664,7 @@ public class ChatView extends StackPane {
             new SimpleObjectProperty<>(this, "onSend");
     private final ObjectProperty<BiFunction<ChatRoom, ChatContent.Secret, CompletionStage<?>>> onSendSecret =
             new SimpleObjectProperty<>(this, "onSendSecret");
+    private final ObjectProperty<BiConsumer<ChatRoom, Boolean>> onTyping = new SimpleObjectProperty<>(this, "onTyping");
     private final ObjectProperty<BiConsumer<ChatRoom, List<Path>>> onSendFiles =
             new SimpleObjectProperty<>(this, "onSendFiles");
     private final ObservableList<ChatFileSource> fileSources = new NonNullList<>("file sources");
@@ -928,6 +943,47 @@ public class ChatView extends StackPane {
      */
     public final void setOnSendSecret(BiFunction<ChatRoom, ChatContent.Secret, CompletionStage<?>> handler) {
         onSendSecret.set(handler);
+    }
+
+    /**
+     * The handler of the reader's typing, given the room the reader writes in and whether the reader writes, which the
+     * host passes on to its backend, so that the others see who writes. The view calls it with {@code true} when the
+     * reader's own change, a key, a paste or a dropped text, turns the open room's text from empty to not empty, in
+     * <i>Text</i>, <i>Code</i> and <i>Secret</i> alike, and again every 3 seconds while the reader has changed the
+     * text since the call before; with {@code false} when the reader empties the text, opens another room or none, for
+     * the room before, changes nothing for 5 seconds, or switches the model's
+     * {@linkplain ChatModel#showMeOnlineProperty() Show me online} off while writing. Sending ends the reader's typing
+     * without a call: the message ends the others' hint. Nothing counts as typing in a personal room or while <i>Show
+     * me online</i> is off, nor do a room's draft the view puts back when the room opens, until the reader changes it,
+     * the input the view empties after a send, and attaching files. The times are the library's own, for every
+     * application alike. The view calls the handler on the JavaFX application thread and decides every call itself:
+     * the host never calls it. Null, the default, calls nothing.
+     *
+     * @return the property of the typing handler
+     * @since 1.1.0-RC3
+     */
+    public final ObjectProperty<BiConsumer<ChatRoom, Boolean>> onTypingProperty() {
+        return onTyping;
+    }
+
+    /**
+     * Returns the handler of the reader's typing.
+     *
+     * @return the handler, null for none
+     * @since 1.1.0-RC3
+     */
+    public final BiConsumer<ChatRoom, Boolean> getOnTyping() {
+        return onTyping.get();
+    }
+
+    /**
+     * Sets the handler of the reader's typing.
+     *
+     * @param handler the handler, given the room the reader writes in and whether the reader writes; null for none
+     * @since 1.1.0-RC3
+     */
+    public final void setOnTyping(BiConsumer<ChatRoom, Boolean> handler) {
+        onTyping.set(handler);
     }
 
     /**

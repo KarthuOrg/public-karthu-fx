@@ -117,6 +117,7 @@ class ChatShowcaseTest {
 
         assertNotNull(view.getOnSend(), "onSend");
         assertNotNull(view.getOnSendSecret(), "onSendSecret");
+        assertNotNull(view.getOnTyping(), "onTyping");
         assertNotNull(view.getOnLoadOlder(), "onLoadOlder");
         assertNotNull(view.getOnSendFiles(), "onSendFiles");
         assertNotNull(view.getOnCancel(), "onCancel");

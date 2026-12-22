@@ -64,7 +64,7 @@ final class SecretInput extends VBox {
      * @param roomTitle   the title of the open room, which the value's prompt names
      * @param keys        the input's keys, Enter and Shift+Enter, which both fields hand on before their own
      * @param edited      what follows an edit of the label or of the value, as the input forgetting why the last
-     *                    one was not sent
+     *                    one was not sent and telling the reader's typing
      * @param pasting     the input's rule of pasting into the value, given the field and the field's own paste,
      *                    which pastes a text into the field as before and refuses files and images
      * @param textPasting the input's paste of plain text into the label, given the field and the field's own paste
@@ -165,6 +165,11 @@ final class SecretInput extends VBox {
     /** The label and the value as typed, for a room's draft. */
     ChatContent.Secret typed() {
         return new ChatContent.Secret(label.getText(), value.getValue());
+    }
+
+    /** Whether nothing is typed: the label and the value are both empty. */
+    boolean nothingTyped() {
+        return label.getText().isEmpty() && value.getValue().isEmpty();
     }
 
     /** Whether the trim switch is on. */

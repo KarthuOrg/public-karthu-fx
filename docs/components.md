@@ -825,6 +825,17 @@ dependency.
   paperclip, the entries of its menu and *Share a file* open no dialog and call none of the host's
   sources of files (`getFileSources()`); the view shows the tab *Chat*, where the input says why.
   The paperclip and its menu stay as they are.
+- **The reader's typing.** While the host sets `onTyping`, the view reports when the reader writes
+  in the open room, for the backend to tell the others there: `true` when the reader's key, paste
+  or dropped text makes the input's text not empty, in *Text*, *Code* and *Secret* alike, and
+  again every 3 seconds while the reader goes on writing; `false` when the reader empties the text,
+  opens another room or none (for the room before), changes nothing for 5 seconds, or switches
+  *Show me online* off. A send ends the typing without `false`, since the message ends the others'
+  hint. A draft the view puts back when a room opens counts once the reader changes it, the input
+  the view empties after a send not at all, and nor do attached files; nothing goes in the personal
+  room or while *Show me online* is off. The times are the library's constants, not settings, so
+  that every application on one backend behaves alike; the host passes each call on and makes none
+  itself.
 - **Lines.** A room's `lines` (`ChatLine`, a time, a text and a note) are what happened in it
   besides the messages, in the host's words, such as *Anna invited Ben*: the view shows each
   between the messages by its time, after those sent at or before it, centred, with its time and
@@ -1036,6 +1047,7 @@ dependency.
   | `onShowInFolder` | `Consumer<ChatFile>` | *Show in folder* on a saved file; as a rule `SystemFiles.showInFolder` |
   | `onDelete` | `Consumer<ChatMessage>` | the reader confirmed the deletion of their own message, or deleted it by Shift and a click on the trash |
   | `onOpenLink` | `Consumer<String>` | the reader clicks a link in a message, given the address as written |
+  | `onTyping` | `BiConsumer<ChatRoom, Boolean>` | the reader starts writing in the open room (`true`), every 3 seconds while writing on (`true`), and stops (`false`), given the room; not for a send, in the personal room or while *Show me online* is off |
 
 - **Dialogs.** The delete confirmation, the list's dialog for a folder's name and the questions of
   `Confirm` and `AskName` are `CustomDialog`s; the room's settings, the dialog of `AskPersons` and

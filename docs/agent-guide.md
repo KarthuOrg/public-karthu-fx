@@ -179,6 +179,9 @@ Keep these; most mistakes come from breaking one of them.
     - `onDelete`: delete the reader's message for everyone and set its `deletedAt`. The view calls
       it once the reader confirms, or at once for Shift and a click on the trash: it never asks.
     - `onOpenLink`: open the address, the application deciding whether and how.
+    - `onTyping`: pass the reader's typing on to the backend, which tells the others in the room;
+      never call it yourself. The view calls it with `true` when the reader starts writing and
+      every 3 seconds while the reader goes on, and with `false` when the reader stops.
 24. **A room's `files` holds every file of the room, the same `ChatFile` objects as its loaded
     messages.** Fill it from the backend, also with the files of messages not loaded, add the file
     of a new message and take out a deleted one's; never put a copy there, so that a transfer and
@@ -937,6 +940,7 @@ view.setOnShowInFolder(file -> systemFiles.showInFolder(file.getSavedTo())
         .whenComplete((done, failure) -> reportFailure(failure)));
 view.setOnDelete(message -> backend.delete(message));
 view.setOnOpenLink(address -> openLink(address));
+view.setOnTyping((room, typing) -> backend.typing(room, typing));
 view.setSecretShowTime(Duration.ofSeconds(15));
 view.setSecretClipboardTime(Duration.ofSeconds(45));
 
@@ -986,6 +990,14 @@ Command lockCommand = registry.addCommand(registry.addGroup("window", "Window"),
   `storeChatLayout` and `openLink` stand for the application's own settings and the browser,
   `reportFailure` for its usual way of reporting a failed action, and `openOwnFilesDialog` for a
   dialog of the application's own, such as of the files its backend keeps already.
+- `onTyping` (from 1.1.0-RC3) reports the reader's typing for `backend.typing` to send to the
+  others in the room: `true` at the reader's first change of an empty input, in *Text*, *Code* and
+  *Secret* alike, and again every 3 seconds while the reader goes on; `false` when the reader
+  empties the input, opens another room or none, changes nothing for 5 seconds, or switches *Show
+  me online* off. A send ends the typing without `false`: the message ends the others' hint. The
+  view owns this timing and sends nothing in the personal room, while *Show me online* is off, for
+  a draft it puts back when a room opens, or for attached files. Pass every call on as it comes,
+  and never call the handler yourself, so that every application on one backend behaves alike.
 - This `onSendFiles` sends each file alone, so that several files the reader sends at once show
   as a card each. Take the `onSendFiles` of *Files of one send* below instead, which gives them
   one group and so one entry. The view calls it when the reader sends: the paperclip, a drop and

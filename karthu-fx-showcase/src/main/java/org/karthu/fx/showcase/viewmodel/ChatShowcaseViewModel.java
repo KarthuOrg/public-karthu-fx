@@ -177,6 +177,9 @@ public class ChatShowcaseViewModel {
     private int nextRoom;
     private int nextWriter;
 
+    /** The room the reader writes in, as the chat view last said; null while the reader does not write. */
+    private ChatRoom readerTypingIn;
+
     /** The simulated time. */
     private Instant now;
 
@@ -731,6 +734,7 @@ public class ChatShowcaseViewModel {
      * @return the stage of the sending
      */
     public CompletionStage<Void> send(ChatRoom room, String markdown) {
+        typingEnds(room);
         CompletableFuture<Void> sent = new CompletableFuture<>();
         later(SENDING, () -> {
             if (failSending.get()) {
@@ -755,6 +759,7 @@ public class ChatShowcaseViewModel {
      * @return the stage of the sending
      */
     public CompletionStage<Void> sendSecret(ChatRoom room, ChatContent.Secret secret) {
+        typingEnds(room);
         CompletableFuture<Void> sent = new CompletableFuture<>();
         later(SENDING, () -> {
             if (failSending.get()) {
@@ -767,6 +772,32 @@ public class ChatShowcaseViewModel {
             sent.complete(null);
         });
         return sent;
+    }
+
+    /**
+     * Passes the reader's typing on, the chat view's {@code onTyping}, as a backend sends it to the others in the
+     * room: the log says when the reader starts writing in a room and when the reader stops, but not every keepalive,
+     * which would bury the rest.
+     *
+     * @param room   the room the reader writes in
+     * @param typing whether the reader writes
+     */
+    public void typing(ChatRoom room, boolean typing) {
+        String reader = model.getMe().getDisplayName();
+        if (!typing) {
+            typingEnds(room);
+            log(reader + " stopped typing in " + room.getTitle());
+        } else if (readerTypingIn != room) {
+            readerTypingIn = room;
+            log(reader + " is typing in " + room.getTitle());
+        }
+    }
+
+    /** The reader's typing in the room ends, as a message the reader sends there ends it, without a call. */
+    private void typingEnds(ChatRoom room) {
+        if (readerTypingIn == room) {
+            readerTypingIn = null;
+        }
     }
 
     /**

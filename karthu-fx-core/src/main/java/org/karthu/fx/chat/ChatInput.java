@@ -101,6 +101,10 @@ import java.util.regex.Pattern;
  * trim switch, the attached files, a stage that runs and what the line under the text says, and another room opens
  * with its own, its secret masked. A stage's outcome goes to the draft of the room the text was sent in, so a text
  * never moves to another room, and its files go to that room. The language is the view's, for every room.
+ *
+ * <p>The input tells the reader's typing ({@link ReaderTyping}) of every change the reader makes to the text, in the
+ * text area or in the secret's label or value: a room's draft it puts back and the text it clears after a send are no
+ * change of the reader's, another room stops the typing in the room before, and a send ends it.
  */
 final class ChatInput extends VBox {
 
@@ -162,14 +166,20 @@ final class ChatInput extends VBox {
     private final Map<ChatRoom, Draft> drafts = new WeakHashMap<>();
     /** The room whose draft the input shows; null while no room is open. */
     private ChatRoom shown;
-    /** Whether the input puts a room's draft into its controls, which then take no focus. */
-    private boolean restoring;
+    /**
+     * Whether the input changes its controls itself, as when it puts a room's draft into them or clears what was sent:
+     * they then take no focus, and a change of the text is no typing of the reader's.
+     */
+    private boolean ownChange;
     /** Whether a field pastes for Ctrl+Shift+V, which takes what Ctrl+V passes over. */
     private boolean pastingOther;
+    /** The reader's typing, which the input tells of every change of the text the reader makes. */
+    private final ReaderTyping typing;
 
     ChatInput(ChatView view) {
         this.view = view;
         this.texts = view.texts();
+        typing = new ReaderTyping(view);
         off = sending.or(view.getModel().connectedProperty().not());
         getStyleClass().add("chat-input");
         strip = new AttachmentStrip(texts, view.groupTileLimitProperty(), text::requestFocus,
@@ -181,10 +191,10 @@ final class ChatInput extends VBox {
         text.setContextMenu(textMenu());
         text.addEventFilter(KeyEvent.KEY_PRESSED, this::keyPressed);
         text.disableProperty().bind(off);
-        text.textProperty().addListener((observable, before, now) -> line.set(null));
+        text.textProperty().addListener((observable, before, now) -> edited());
         text.visibleProperty().bind(secretMode.selectedProperty().not());
         text.managedProperty().bind(text.visibleProperty());
-        secretInput = new SecretInput(texts, roomTitle, this::keyPressed, () -> line.set(null), this::paste,
+        secretInput = new SecretInput(texts, roomTitle, this::keyPressed, this::edited, this::paste,
                 (field, ownPaste) -> view.clipboard().pasteText(field, ownPaste));
         secretInput.visibleProperty().bind(secretMode.selectedProperty());
         secretInput.managedProperty().bind(secretInput.visibleProperty());
@@ -211,9 +221,10 @@ final class ChatInput extends VBox {
             drafts.put(shown, new Draft(text.getText(), mode(), secretInput.typed(), secretInput.isTrimmed(),
                     List.copyOf(strip.files()), strip.isUnfolded(), sending.get(), line.get()));
         }
+        typing.stop();
         shown = room;
         Draft draft = room == null ? null : drafts.remove(room);
-        restoring = true;
+        ownChange = true;
         try {
             Draft restored = draft != null ? draft : Draft.EMPTY;
             text.setText(restored.text());
@@ -224,7 +235,7 @@ final class ChatInput extends VBox {
             sending.set(restored.sending());
             line.set(restored.line());
         } finally {
-            restoring = false;
+            ownChange = false;
         }
         setVisible(room != null);
         setManaged(room != null);
@@ -264,6 +275,18 @@ final class ChatInput extends VBox {
         }
         field.requestFocus();
         return true;
+    }
+
+    /**
+     * Follows a change of the text, of the text area or of the secret's label or value: the line under the text goes,
+     * and the reader's typing hears of it unless the input changed the text itself. Whether the text is empty is the
+     * mode's: in <i>Secret</i>, the label's and the value's.
+     */
+    private void edited() {
+        line.set(null);
+        if (!ownChange) {
+            typing.changed(shown, secretMode.isSelected() ? secretInput.nothingTyped() : text.getText().isEmpty());
+        }
     }
 
     /** Takes a note away from the line under the text, which keeps why a text was not sent. */
@@ -474,7 +497,7 @@ final class ChatInput extends VBox {
         pseudoClassStateChanged(SECRET, secret);
         // The family only: the text keeps the size the theme gives it.
         text.setStyle(code ? MonospaceFont.style() : "");
-        if (!restoring) {
+        if (!ownChange) {
             (secret ? secretInput.labelField() : text).requestFocus();
         }
     }
@@ -606,12 +629,14 @@ final class ChatInput extends VBox {
     }
 
     /**
-     * Hands what the input sends in a mode to the host: says <i>Sending ...</i>, shows the newest message, where the
-     * reader's will arrive, and takes the stage's outcome; a handler that throws, or returns no stage, fails the send.
+     * Hands what the input sends in a mode to the host: ends the reader's typing without telling the host, since the
+     * message ends the others' hint, says <i>Sending ...</i>, shows the newest message, where the reader's will arrive,
+     * and takes the stage's outcome; a handler that throws, or returns no stage, fails the send.
      *
      * @param files the files attached when the reader sent, which follow a text once its stage completed
      */
     private void hand(ChatRoom room, Mode sent, List<Path> files, Supplier<CompletionStage<?>> handler) {
+        typing.sent();
         line.set(null);
         sending.set(true);
         view.followNewestAgain();
@@ -644,10 +669,15 @@ final class ChatInput extends VBox {
         }
         sending.set(false);
         if (thrown == null) {
-            if (sent == Mode.SECRET) {
-                secretInput.clear();
-            } else {
-                text.clear();
+            ownChange = true;
+            try {
+                if (sent == Mode.SECRET) {
+                    secretInput.clear();
+                } else {
+                    text.clear();
+                }
+            } finally {
+                ownChange = false;
             }
             textMode.setSelected(true);
             view.followNewestAgain();
