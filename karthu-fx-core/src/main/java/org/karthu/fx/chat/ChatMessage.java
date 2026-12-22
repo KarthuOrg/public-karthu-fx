@@ -35,7 +35,9 @@ import java.util.Objects;
  *   <li>{@linkplain #deletedAtProperty() deletedAt}: when the author deleted the message, which shows a placeholder
  *       with the author and the time of the deletion instead of the content;</li>
  *   <li>{@linkplain #getReactions() reactions}: the reaction each person gave the message, shown as chips at the
- *       bottom of its bubble.</li>
+ *       bottom of its bubble;</li>
+ *   <li>{@linkplain #replyToProperty() replyTo}: the message this one answers, shown as a quote at the top of its
+ *       bubble.</li>
  * </ul>
  *
  * <p>Like every model object of the chat, a message is changed by the host on the JavaFX Application Thread only.
@@ -54,6 +56,7 @@ public class ChatMessage {
     private final StringProperty note = new SimpleStringProperty(this, "note");
     private final ObjectProperty<Instant> deletedAt = new SimpleObjectProperty<>(this, "deletedAt");
     private final ObservableMap<ChatPerson, ChatReaction> reactions = FXCollections.observableMap(new Reactions());
+    private final ObjectProperty<ChatReplyTo> replyTo = new SimpleObjectProperty<>(this, "replyTo");
     private final ChatFile file;
 
     /**
@@ -336,6 +339,41 @@ public class ChatMessage {
      */
     public final void setDeletedAt(Instant deletedAt) {
         this.deletedAt.set(deletedAt);
+    }
+
+    /**
+     * The message this one answers, null for a message that answers none. The host sets it when it makes the message,
+     * from what its backend delivers: the original's number and, only if its server sends it along, the original
+     * itself. It may set it again later, such as when the server sends the original afterwards. The chat view shows a
+     * quote of the original at the top of the message's bubble, the original's author and up to two lines of it, and
+     * takes the original from the room's loaded messages first, so that a deletion shows at once (see
+     * {@link ChatReplyTo}). A change shows at once.
+     *
+     * @return the property of the message answered
+     * @since 1.1.0-RC3
+     */
+    public final ObjectProperty<ChatReplyTo> replyToProperty() {
+        return replyTo;
+    }
+
+    /**
+     * Returns the message this one answers.
+     *
+     * @return the message answered, null for none
+     * @since 1.1.0-RC3
+     */
+    public final ChatReplyTo getReplyTo() {
+        return replyTo.get();
+    }
+
+    /**
+     * Sets the message this one answers.
+     *
+     * @param replyTo the message answered, null for none
+     * @since 1.1.0-RC3
+     */
+    public final void setReplyTo(ChatReplyTo replyTo) {
+        this.replyTo.set(replyTo);
     }
 
     /**

@@ -59,6 +59,7 @@ import org.karthu.fx.chat.ChatModel;
 import org.karthu.fx.chat.ChatNotice;
 import org.karthu.fx.chat.ChatPerson;
 import org.karthu.fx.chat.ChatReaction;
+import org.karthu.fx.chat.ChatReplyTo;
 import org.karthu.fx.chat.ChatRoom;
 import org.karthu.fx.chat.ChatRoomKind;
 import org.karthu.fx.chat.ChatSound;
@@ -1162,6 +1163,60 @@ class AgentGuideSamplesTest {
     }
 
     @Test
+    @DisplayName("Replies: a delivered reply gets its replyTo when it is made, by the original's number, or with the"
+            + " original the server sends along; the view quotes the loaded original, the copy, or an older message")
+    void chatReplies() throws Exception {
+        onFxThread(() -> {
+            ChatModel model = new ChatModel();
+            ChatPerson lena = new ChatPerson("lena", "Lena");
+            ChatPerson anna = new ChatPerson("anna", "Anna");
+            model.setMe(lena);
+            ChatRoom direct = new ChatRoom("room-33", ChatRoomKind.DIRECT, "Anna");
+            direct.getMembers().addAll(lena, anna);
+            model.getRooms().add(direct);
+            ChatView view = new ChatView(model);
+            BorderPane window = new BorderPane(view);
+            Scene scene = new Scene(window, 1100, 700);
+            ThemeManager.apply(scene);
+            model.setOpenRoom(direct);
+
+            backend.setOnTextMessage((room, delivered) -> room.getMessages().add(chatMessage(delivered)));
+
+            TextMessage question = new TextMessage(45, anna, Instant.parse("2026-12-08T09:30:00Z"),
+                    "Do they need a **packed lunch**?", null, null);
+            TextMessage trip = new TextMessage(12, anna, Instant.parse("2026-12-01T18:00:00Z"),
+                    "The trip is on *Friday*.", null, null);
+            backend.textMessage(direct, question);
+            backend.textMessage(direct, new TextMessage(46, lena, Instant.parse("2026-12-08T09:31:00Z"),
+                    "Yes, and a drink.", 45L, null));
+            backend.textMessage(direct, new TextMessage(47, lena, Instant.parse("2026-12-08T09:32:00Z"),
+                    "Which Friday?", 12L, trip));
+            backend.textMessage(direct, new TextMessage(48, anna, Instant.parse("2026-12-08T09:33:00Z"),
+                    "The one before.", 9L, null));
+            window.applyCss();
+            window.layout();
+            List<String> quotes = view.lookupAll(".chat-quote").stream().map(Node::getAccessibleText).toList();
+            assertEquals(List.of("Reply to Anna: Do they need a packed lunch?", "Reply to Anna: The trip is on Friday.",
+                    "Reply to an older message"), quotes);
+            assertEquals(new ChatReplyTo(45, null), direct.getMessages().get(1).getReplyTo(),
+                    "the sample looked the original up");
+            assertEquals("The trip is on *Friday*.", ((ChatContent.Text) direct.getMessages().get(2).getReplyTo()
+                    .original().getContent()).markdown(), "the original the server sent along");
+        });
+    }
+
+    private static ChatMessage chatMessage(TextMessage delivered) {
+        ChatMessage message = new ChatMessage(delivered.number(), delivered.author(), delivered.sentAt(),
+                new ChatContent.Text(delivered.markdown()));
+        if (delivered.original() != null) {
+            message.setReplyTo(new ChatReplyTo(chatMessage(delivered.original())));
+        } else if (delivered.replyTo() != null) {
+            message.setReplyTo(new ChatReplyTo(delivered.replyTo(), null));
+        }
+        return message;
+    }
+
+    @Test
     @DisplayName("Files of one send: the uploads of one send of several paths with one group, the message of a sent"
             + " upload with the upload's ChatFile, another member's files with the group their messages carry, a"
             + " group counted once as unread, and the view's tile limit")
@@ -1337,6 +1392,7 @@ class AgentGuideSamplesTest {
         private PersonTyping onPersonTyping;
         private BiConsumer<ChatRoom, ChatMessage> onMessage;
         private ReactionHandler onReaction;
+        private BiConsumer<ChatRoom, TextMessage> onTextMessage;
         /** Whether the server refuses the reader's reactions. */
         private boolean refuseReactions;
 
@@ -1436,6 +1492,16 @@ class AgentGuideSamplesTest {
             onReaction.reaction(message, person, id);
         }
 
+        /** Takes the application's handler of a text message the server delivers. */
+        void setOnTextMessage(BiConsumer<ChatRoom, TextMessage> handler) {
+            onTextMessage = handler;
+        }
+
+        /** The server delivers a text message into a room, on the JavaFX Application Thread. */
+        void textMessage(ChatRoom room, TextMessage message) {
+            onTextMessage.accept(room, message);
+        }
+
         void cancel(ChatFile file) {
             calls.add("cancel " + file.getName());
         }
@@ -1512,6 +1578,14 @@ class AgentGuideSamplesTest {
      */
     private record FileMessage(long number, ChatPerson sender, Instant sentAt, String name, long size, String type,
             String groupId, int groupCount) {
+    }
+
+    /**
+     * What a chat server delivers of a text message: its number, author, time and Markdown, the number of the message
+     * it answers, null for none, and that original where the server sends it along, else null.
+     */
+    private record TextMessage(long number, ChatPerson author, Instant sentAt, String markdown, Long replyTo,
+            TextMessage original) {
     }
 
     /** The application's handler of an upload the server took, given the room, the upload and its message. */

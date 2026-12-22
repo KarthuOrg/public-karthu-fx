@@ -10,6 +10,7 @@ import org.karthu.fx.chat.ChatLine;
 import org.karthu.fx.chat.ChatMessage;
 import org.karthu.fx.chat.ChatPerson;
 import org.karthu.fx.chat.ChatReaction;
+import org.karthu.fx.chat.ChatReplyTo;
 import org.karthu.fx.chat.ChatRoom;
 import org.karthu.fx.chat.ChatRoomKind;
 import org.karthu.fx.chat.ChatSaveMode;
@@ -194,7 +195,8 @@ final class ChatSample {
                 | § 7 | Zürich, not Bern | Anna |
                 | Annex | attach the price list | Lena |""");
         points.getReactions().put(this.anna, ChatReaction.THUMBS_UP);
-        anna.text(this.anna, at(5, 10, 9), "Perfect, I'll fix § 7. Can you send me the price list?");
+        anna.text(this.anna, at(5, 10, 9), "Perfect, I'll fix § 7. Can you send me the price list?")
+                .setReplyTo(new ChatReplyTo(points.getNumber(), null));
         anna.file(lena, at(5, 10, 30), "price-list-2027.pdf", 245_760, "application/pdf", null);
         ChatMessage signed = anna.text(this.anna, minutesAgo(48), "The signed contract is back :)");
         // Both reacted: Anna first, then the reader, who shows first in the chip's tooltip all the same.
@@ -220,8 +222,10 @@ final class ChatSample {
         Conversation family = new Conversation(group("family", "Family", lena, anna, carl, emil, frida), lena);
         ChatMessage unreadable = family.text(emil, at(12, 20, 15), null);
         unreadable.setVerified(false);
-        family.text(carl, at(8, 19, 2), "Who is coming for Christmas? I need to know for the table.");
-        family.text(anna, at(8, 19, 10), "Ben and I, from the 23rd.");
+        ChatMessage christmas = family.text(carl, at(8, 19, 2),
+                "Who is coming for Christmas? I need to know for the table.");
+        family.text(anna, at(8, 19, 10), "Ben and I, from the 23rd.")
+                .setReplyTo(new ChatReplyTo(christmas.getNumber(), null));
         family.text(frida, at(8, 19, 30), "Me too, with the kids.");
         ChatMessage plan = family.text(lena, at(8, 20, 1), """
                 Here is the plan so far:
@@ -338,7 +342,8 @@ final class ChatSample {
                     - run: gh release create v${VERSION} --notes-file notes.md
                 ```""");
         release.text(lena, at(1, 10, 20), "Thanks. I'll check the Markdown view on Windows tonight.");
-        release.text(ben, minutesAgo(180), "Found one: the copy button covers the end of a long code line.");
+        ChatMessage found = release.text(ben, minutesAgo(180),
+                "Found one: the copy button covers the end of a long code line.");
         release.text(dora, minutesAgo(170), """
                 Here's how it looks in the settings:
 
@@ -362,8 +367,15 @@ final class ChatSample {
         release.text(dora, minutesAgo(25), "I do, tomorrow morning.");
         release.text(carl, minutesAgo(8), "Pipeline is green: `verify` 4 min 12 s, 2 995 tests.");
         release.load(5);
-        older.put(room, release.olderThan(LOADED_OF_LONG_ROOM));
+        List<ChatMessage> notLoaded = release.olderThan(LOADED_OF_LONG_ROOM);
+        older.put(room, notLoaded);
         room.setHasOlder(true);
+        // Ben's find answers the newest code among the older messages, by its number only, as a server names it: the
+        // quote fills in once the page that holds the code is loaded.
+        found.setReplyTo(new ChatReplyTo(notLoaded.reversed().stream()
+                .filter(message -> message.getContent() instanceof ChatContent.Text text
+                        && text.markdown().contains("```"))
+                .findFirst().orElseThrow().getNumber(), null));
     }
 
     private void ben() {

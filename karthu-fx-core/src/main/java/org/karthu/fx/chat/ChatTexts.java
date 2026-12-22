@@ -112,6 +112,12 @@ public final class ChatTexts {
             new SimpleStringProperty(this, "deletedText", "Deleted at {0}");
     private final StringProperty unreadableText =
             new SimpleStringProperty(this, "unreadableText", "This device cannot read this message yet.");
+    private final StringProperty quoteDeletedText =
+            new SimpleStringProperty(this, "quoteDeletedText", "Message deleted");
+    private final StringProperty quoteOlderText =
+            new SimpleStringProperty(this, "quoteOlderText", "Reply to an older message");
+    private final StringProperty quoteAccessibleText =
+            new SimpleStringProperty(this, "quoteAccessibleText", "Reply to {0}: {1}");
     private final StringProperty notVerifiedText =
             new SimpleStringProperty(this, "notVerifiedText", "Not verified");
     private final StringProperty deleteMessageTooltipText =
@@ -2005,6 +2011,102 @@ public final class ChatTexts {
      */
     public void setUnreadableText(String text) {
         unreadableText.set(text);
+    }
+
+    // --- Quotes ------------------------------------------------------------------------------------------------------
+
+    /**
+     * What the quote at the top of a reply's bubble says of an original that is deleted, <i>Message deleted</i> by
+     * default, under the original's author.
+     *
+     * @return the property of the text
+     * @since 1.1.0-RC3
+     */
+    public StringProperty quoteDeletedTextProperty() {
+        return quoteDeletedText;
+    }
+
+    /**
+     * Returns what a reply's quote says of a deleted original.
+     *
+     * @return the text
+     * @since 1.1.0-RC3
+     */
+    public String getQuoteDeletedText() {
+        return quoteDeletedText.get();
+    }
+
+    /**
+     * Sets what a reply's quote says of a deleted original.
+     *
+     * @param text the text
+     * @since 1.1.0-RC3
+     */
+    public void setQuoteDeletedText(String text) {
+        quoteDeletedText.set(text);
+    }
+
+    /**
+     * What the quote at the top of a reply's bubble says while the view has no original, neither among the room's
+     * loaded messages nor from the host, <i>Reply to an older message</i> by default, without a name.
+     *
+     * @return the property of the text
+     * @since 1.1.0-RC3
+     */
+    public StringProperty quoteOlderTextProperty() {
+        return quoteOlderText;
+    }
+
+    /**
+     * Returns what a reply's quote says without its original.
+     *
+     * @return the text
+     * @since 1.1.0-RC3
+     */
+    public String getQuoteOlderText() {
+        return quoteOlderText.get();
+    }
+
+    /**
+     * Sets what a reply's quote says without its original.
+     *
+     * @param text the text
+     * @since 1.1.0-RC3
+     */
+    public void setQuoteOlderText(String text) {
+        quoteOlderText.set(text);
+    }
+
+    /**
+     * What a screen reader hears for the quote at the top of a reply's bubble, <i>Reply to {0}: {1}</i> by default:
+     * {@code {0}} the original's author, {@code {1}} what the quote shows of the original, as in <i>Reply to Anna: Does
+     * anyone know whether they need a packed lunch?</i>.
+     *
+     * @return the property of the text
+     * @since 1.1.0-RC3
+     */
+    public StringProperty quoteAccessibleTextProperty() {
+        return quoteAccessibleText;
+    }
+
+    /**
+     * Returns what a screen reader hears for a reply's quote.
+     *
+     * @return the text, {@code {0}} the original's author, {@code {1}} what the quote shows of the original
+     * @since 1.1.0-RC3
+     */
+    public String getQuoteAccessibleText() {
+        return quoteAccessibleText.get();
+    }
+
+    /**
+     * Sets what a screen reader hears for a reply's quote.
+     *
+     * @param text the text, {@code {0}} the original's author, {@code {1}} what the quote shows of the original
+     * @since 1.1.0-RC3
+     */
+    public void setQuoteAccessibleText(String text) {
+        quoteAccessibleText.set(text);
     }
 
     /**

@@ -6,7 +6,8 @@
  * {@link org.karthu.fx.chat.ChatModel} with the reader, the rooms and the open room, its
  * {@linkplain org.karthu.fx.chat.ChatPerson persons}, {@linkplain org.karthu.fx.chat.ChatRoom rooms} of a
  * {@linkplain org.karthu.fx.chat.ChatRoomKind kind}, {@linkplain org.karthu.fx.chat.ChatMessage messages} with their
- * {@linkplain org.karthu.fx.chat.ChatContent content}, a text or a secret, the
+ * {@linkplain org.karthu.fx.chat.ChatContent content}, a text or a secret, the message a reply
+ * {@linkplain org.karthu.fx.chat.ChatReplyTo answers}, the
  * {@linkplain org.karthu.fx.chat.ChatReaction reactions} people gave them, their
  * {@linkplain org.karthu.fx.chat.ChatFile files} with the {@linkplain org.karthu.fx.chat.ChatTransfer state} of a
  * transfer and the {@linkplain org.karthu.fx.chat.ChatFileGroup group} of the files sent together, the

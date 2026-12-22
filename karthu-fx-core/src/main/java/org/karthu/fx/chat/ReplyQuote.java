@@ -1,0 +1,232 @@
+package org.karthu.fx.chat;
+
+import javafx.geometry.Insets;
+import javafx.scene.control.Label;
+import javafx.scene.control.OverrunStyle;
+import javafx.scene.layout.HBox;
+import javafx.scene.layout.Priority;
+import javafx.scene.layout.Region;
+import javafx.scene.layout.VBox;
+import javafx.scene.paint.Color;
+import javafx.scene.text.Font;
+import javafx.scene.text.Text;
+import javafx.scene.text.TextBoundsType;
+import org.karthu.fx.markdown.parser.Block;
+import org.karthu.fx.markdown.parser.CodeBlock;
+import org.karthu.fx.markdown.parser.MarkdownParser;
+import org.karthu.fx.markdown.parser.SourceBlock;
+import org.kordamp.ikonli.Ikon;
+import org.kordamp.ikonli.bootstrapicons.BootstrapIcons;
+import org.kordamp.ikonli.javafx.FontIcon;
+
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * The quote at the top of a reply's bubble ({@code chat-quote}): a stripe in the original author's avatar colour
+ * ({@code chat-quote-stripe}, with {@code chat-quote-stripe-1} to {@code chat-quote-stripe-8} for the author's automatic
+ * colour, a chosen colour through its inline style), the author's display name ({@code chat-quote-name}) and up to two
+ * lines of the original ({@code chat-quote-text}), cut off with an ellipsis, with the icon {@code chat-quote-icon} of a
+ * secret, a file or an unreadable original. Its accessible text is <i>Reply to Anna: ...</i>.
+ *
+ * <p>The original is the message with the reply's number among the open room's loaded messages, else the original the
+ * host set on the reply, else none, which the quote says without a name or a stripe colour. The quote follows the
+ * room's messages, the original's content, deletion and readability, its author's name and colour and the texts through
+ * weak listeners until it shows another reply; a change of what it shows tells the card, which shows the quote anew.
+ */
+final class ReplyQuote extends HBox {
+
+    /** How many lines of the original the quote shows at most. */
+    private static final int LINES = 2;
+    /** The widest the quote gets by its own text: a short reply's bubble does not grow to the share for its quote. */
+    private static final double MOST_WIDTH = 340;
+    private static final String STRIPE_COLOUR = "chat-quote-stripe-";
+    /** The space around the quote in its bubble, but below it, where the content's own padding follows. */
+    private static final double QUOTE_INSET = 8;
+
+    private final ChatView view;
+    private final ChatTexts texts;
+    /** What the card does when the quote changes: it shows the quote anew, which may change its height in place. */
+    private final Runnable changes;
+    private final Region stripe = new Region();
+    private final Label name = new Label();
+    private final FontIcon icon = new FontIcon();
+    private final Label text = new Label();
+    /** Watches what the quote shows of the original, and the texts. */
+    private final Watch watch;
+    /** Watches the room's loaded messages, among which the original may come or go. */
+    private final Watch roomWatch = new Watch(this::roomChanged);
+    /** The reply whose quote shows, null for none. */
+    private ChatMessage reply;
+    /** The original the quote shows, null for none. */
+    private ChatMessage original;
+
+    ReplyQuote(ChatView view, Runnable changes) {
+        this.view = view;
+        this.texts = view.texts();
+        this.changes = changes;
+        watch = new Watch(changes);
+        getStyleClass().add("chat-quote");
+        stripe.getStyleClass().add("chat-quote-stripe");
+        name.getStyleClass().add("chat-quote-name");
+        name.managedProperty().bind(name.visibleProperty());
+        icon.getStyleClass().add("chat-quote-icon");
+        text.getStyleClass().add("chat-quote-text");
+        text.setWrapText(true);
+        text.setTextOverrun(OverrunStyle.ELLIPSIS);
+        text.maxHeightProperty().bind(text.fontProperty().map(ReplyQuote::linesHeight));
+        VBox lines = new VBox(name, text);
+        lines.setMinWidth(0);
+        HBox.setHgrow(lines, Priority.ALWAYS);
+        getChildren().addAll(stripe, lines);
+        VBox.setMargin(this, new Insets(QUOTE_INSET, QUOTE_INSET, 0, QUOTE_INSET));
+    }
+
+    /** Shows the quote of a reply's original, or nothing for null and for a message that answers none. */
+    void show(ChatMessage reply) {
+        watch.clear();
+        roomWatch.clear();
+        this.reply = reply;
+        ChatRoom room = view.getModel().getOpenRoom();
+        original = originalOf(room, reply);
+        if (reply == null || reply.getReplyTo() == null) {
+            return;
+        }
+        if (room != null) {
+            roomWatch.list(room.getMessages());
+        }
+        watch.values(texts.quoteDeletedTextProperty(), texts.quoteOlderTextProperty(),
+                texts.quoteAccessibleTextProperty(), texts.unreadableTextProperty(), texts.secretModeTextProperty());
+        if (original != null) {
+            watch.values(original.contentProperty(), original.deletedAtProperty(), original.readableProperty(),
+                    original.getAuthor().displayNameProperty(), original.getAuthor().colorProperty());
+        }
+        showOriginal();
+    }
+
+    /** Whether the quote shows nothing: its reply answers no message. */
+    boolean isEmpty() {
+        return reply == null || reply.getReplyTo() == null;
+    }
+
+    /**
+     * The original of a reply: the message with its number among the room's loaded messages, else the original the host
+     * set, else null.
+     */
+    private static ChatMessage originalOf(ChatRoom room, ChatMessage reply) {
+        ChatReplyTo replyTo = reply == null ? null : reply.getReplyTo();
+        if (replyTo == null) {
+            return null;
+        }
+        if (room != null) {
+            List<ChatMessage> messages = room.getMessages();
+            for (int i = messages.size() - 1; i >= 0; i--) {
+                if (messages.get(i).getNumber() == replyTo.number()) {
+                    return messages.get(i);
+                }
+            }
+        }
+        return replyTo.original();
+    }
+
+    /** The room's messages changed: the quote shows anew when they bring its original, or take it away. */
+    private void roomChanged() {
+        if (originalOf(view.getModel().getOpenRoom(), reply) != original) {
+            changes.run();
+        }
+    }
+
+    /** Shows the original, or that there is none. */
+    private void showOriginal() {
+        stripe.getStyleClass().removeIf(styleClass -> styleClass.startsWith(STRIPE_COLOUR));
+        stripe.setStyle("");
+        text.setGraphic(null);
+        if (original == null) {
+            name.setVisible(false);
+            name.setText(null);
+            text.setText(texts.getQuoteOlderText());
+            setAccessibleText(texts.getQuoteOlderText());
+            return;
+        }
+        ChatPerson author = original.getAuthor();
+        Color chosen = author.getColor();
+        if (chosen == null) {
+            stripe.getStyleClass().add(STRIPE_COLOUR + ChatFormat.avatarColour(author.getId()));
+        } else {
+            stripe.setStyle("-fx-background-color: " + ChatFormat.webColour(chosen) + ";");
+        }
+        name.setVisible(true);
+        name.setText(author.getDisplayName());
+        String shown = shownText();
+        text.setText(shown);
+        setAccessibleText(ChatFormat.fill(texts.getQuoteAccessibleText(), author.getDisplayName(), shown));
+    }
+
+    /**
+     * What the quote shows of the original: <i>Message deleted</i> for a deleted one, the card's placeholder with the
+     * lock for an unreadable one, a file's name with its type's icon, a secret's label, or the secret's default text,
+     * with the lock, never its value, and a text as the search reads it, without its marks.
+     */
+    private String shownText() {
+        if (original.getDeletedAt() != null) {
+            return texts.getQuoteDeletedText();
+        }
+        if (!original.isReadable()) {
+            showIcon(BootstrapIcons.LOCK);
+            return texts.getUnreadableText();
+        }
+        ChatFile file = original.getFile();
+        if (file != null) {
+            showIcon(FileCard.icon(file));
+            return file.getName();
+        }
+        return switch (original.getContent()) {
+            case ChatContent.Secret secret -> {
+                showIcon(BootstrapIcons.LOCK);
+                yield secret.label().isBlank() ? texts.getSecretModeText()
+                        : ChatFormat.replaceLineBreaks(secret.label(), " ").strip();
+            }
+            case ChatContent.Text shownText -> plain(shownText.markdown());
+            case null -> "";
+        };
+    }
+
+    private void showIcon(Ikon ikon) {
+        icon.setIconCode(ikon);
+        text.setGraphic(icon);
+    }
+
+    /**
+     * A text as the quote shows it, without the Markdown's marks as the search reads it: its lines joined by spaces,
+     * which wrap to two lines; a text that starts with code its first lines as they are.
+     */
+    static String plain(String markdown) {
+        List<String> lines = new ArrayList<>();
+        for (String piece : SearchTexts.of(markdown)) {
+            for (String line : piece.split("\\R")) {
+                if (!line.isBlank()) {
+                    lines.add(line.strip());
+                }
+            }
+        }
+        List<Block> blocks = MarkdownParser.parse(markdown).blocks();
+        boolean code = !blocks.isEmpty() && (blocks.getFirst() instanceof CodeBlock
+                || blocks.getFirst() instanceof SourceBlock);
+        return code ? String.join("\n", lines.subList(0, Math.min(LINES, lines.size()))) : String.join(" ", lines);
+    }
+
+    /** The height of the lines the quote shows at most, in a font. */
+    private static double linesHeight(Font font) {
+        Text lines = new Text("X" + "\nX".repeat(LINES - 1));
+        lines.setFont(font);
+        // Measured as a label measures its text.
+        lines.setBoundsType(TextBoundsType.LOGICAL_VERTICAL_CENTER);
+        return Math.ceil(lines.getLayoutBounds().getHeight());
+    }
+
+    /** No wider than its most by its own text; the bubble's content may give it more. */
+    @Override
+    protected double computePrefWidth(double height) {
+        return Math.min(super.computePrefWidth(height), MOST_WIDTH);
+    }
+}

@@ -4804,6 +4804,92 @@ Text {
     -fx-icon-size: 13;
 }
 
+/* The quote at the top of a reply's bubble (chat-quote): a box a shade
+   off the bubble, on the canvas colour, with the hover colour over it
+   under the pointer, as a click on it shows the original. At its left
+   the stripe (chat-quote-stripe), in the original author's avatar colour
+   (chat-quote-stripe-1 to chat-quote-stripe-8, a chosen colour inline),
+   in the border colour while the view has no original; then the author's
+   name (chat-quote-name), bold, over up to two lines of the original
+   (chat-quote-text), small in the secondary text colour, with the icon
+   of a secret, a file or an unreadable original (chat-quote-icon). */
+.chat-view .chat-quote {
+    -fx-background-color: -fx-canvas-color;
+    -fx-background-radius: 5;
+    -fx-padding: 4 8 5 0;
+    -fx-spacing: 7;
+    -fx-cursor: hand;
+}
+
+.chat-view .chat-quote:hover {
+    -fx-background-color: -fx-canvas-color, -fx-hover-color;
+}
+
+.chat-view .chat-quote-stripe {
+    -fx-background-color: -fx-control-border;
+    -fx-background-radius: 5 0 0 5;
+    -fx-min-width: 3;
+    -fx-pref-width: 3;
+    -fx-max-width: 3;
+}
+
+.chat-view .chat-quote-stripe-1 {
+    -fx-background-color: -fx-chat-avatar-1-color;
+}
+
+.chat-view .chat-quote-stripe-2 {
+    -fx-background-color: -fx-chat-avatar-2-color;
+}
+
+.chat-view .chat-quote-stripe-3 {
+    -fx-background-color: -fx-chat-avatar-3-color;
+}
+
+.chat-view .chat-quote-stripe-4 {
+    -fx-background-color: -fx-chat-avatar-4-color;
+}
+
+.chat-view .chat-quote-stripe-5 {
+    -fx-background-color: -fx-chat-avatar-5-color;
+}
+
+.chat-view .chat-quote-stripe-6 {
+    -fx-background-color: -fx-chat-avatar-6-color;
+}
+
+.chat-view .chat-quote-stripe-7 {
+    -fx-background-color: -fx-chat-avatar-7-color;
+}
+
+.chat-view .chat-quote-stripe-8 {
+    -fx-background-color: -fx-chat-avatar-8-color;
+}
+
+.chat-view .chat-quote-name {
+    -fx-font-size: 11.5px;
+    -fx-font-weight: bold;
+    -fx-text-fill: -fx-text-color;
+}
+
+.chat-view .chat-quote-name .text {
+    -fx-fill: -fx-text-color;
+}
+
+.chat-view .chat-quote-text {
+    -fx-font-size: 11.5px;
+    -fx-text-fill: -fx-text-secondary-color;
+    -fx-graphic-text-gap: 5;
+}
+
+.chat-view .chat-quote-text .text {
+    -fx-fill: -fx-text-secondary-color;
+}
+
+.chat-view .chat-quote-icon {
+    -fx-icon-size: 12;
+    -fx-icon-color: -fx-text-secondary-color;
+}
+
 /* The reactions at the bottom of a bubble (chat-reactions), at the start
    of a line of their own: a chip per reaction (chat-reaction), a small
    pill on the surface with the border colour, which holds the reaction's

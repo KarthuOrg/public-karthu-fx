@@ -16,6 +16,7 @@ import org.kordamp.ikonli.bootstrapicons.BootstrapIcons;
 import org.kordamp.ikonli.javafx.FontIcon;
 
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Consumer;
 import java.util.stream.Collectors;
@@ -68,7 +69,9 @@ final class MessageCard extends BubbleCard {
     private final VBox labelAndSecret = new VBox();
     /** The chips of the reactions people gave the message, below its content. */
     private final ReactionChips chips;
-    /** The content over the chips, for a message with reactions. */
+    /** The quote of the message a reply answers, above its content. */
+    private final ReplyQuote quote;
+    /** The content under the quote and over the chips, for a reply or a message with reactions. */
     private final VBox contentAndChips = new VBox();
     /** The bar beside the bubble with what the reader does with the message. */
     private final MessageBar bar;
@@ -110,6 +113,7 @@ final class MessageCard extends BubbleCard {
         chips = new ReactionChips(view);
         bar = new MessageBar(view);
         setBar(bar);
+        quote = new ReplyQuote(view, this::contentChanges);
         setUpTrash();
     }
 
@@ -157,6 +161,7 @@ final class MessageCard extends BubbleCard {
             }
             chips.show(null);
             bar.show(null);
+            quote.show(null);
             showTrash();
             showSearch();
             return;
@@ -178,7 +183,8 @@ final class MessageCard extends BubbleCard {
         text.markdownProperty().bind(message.contentProperty().map(ChatFormat::shownMarkdown));
         // The content's kind decides what the bubble holds.
         watch.values(message.contentProperty(), message.deletedAtProperty(), message.readableProperty(),
-                texts.deletedTextProperty(), texts.unreadableTextProperty(), view.onDeleteProperty());
+                texts.deletedTextProperty(), texts.unreadableTextProperty(), view.onDeleteProperty(),
+                message.replyToProperty());
         watch.values(ChatFormat.formatTexts(texts));
         watch.map(message.getReactions());
         headerWatch.values(message.verifiedProperty(), message.verificationNoteProperty(), message.noteProperty());
@@ -207,8 +213,8 @@ final class MessageCard extends BubbleCard {
     }
 
     /**
-     * The message's content changes, or its deletion, whether it can be read, or its reactions: the bubble shows it in
-     * place.
+     * The message's content changes, or its deletion, whether it can be read, its reactions, or the quote of the
+     * message it answers: the bubble shows it in place.
      */
     private void contentChanges() {
         heightChanges();
@@ -216,8 +222,9 @@ final class MessageCard extends BubbleCard {
     }
 
     /**
-     * Shows the message's content with the chips of its reactions below it, or the placeholder of a deleted message,
-     * with the time of the deletion, or of a message the device cannot read.
+     * Shows the message's content with the quote of the message it answers above it and the chips of its reactions
+     * below it, or the placeholder of a deleted message, with the time of the deletion, or of a message the device
+     * cannot read.
      */
     private void showContent() {
         Instant deletedAt = message.getDeletedAt();
@@ -235,7 +242,8 @@ final class MessageCard extends BubbleCard {
         }
         chips.show(view.showsReactions(message) ? message : null);
         bar.show(message);
-        bubble.getChildren().setAll(shown ? withChips(content()) : placeholder);
+        quote.show(shown ? message : null);
+        bubble.getChildren().setAll(shown ? withQuoteAndChips(content()) : placeholder);
         bubble.pseudoClassStateChanged(PLACEHOLDER, !shown);
         showTrash();
         requestLayout();
@@ -274,12 +282,23 @@ final class MessageCard extends BubbleCard {
         return fileAndText;
     }
 
-    /** The content, over the chips when the message shows reactions, which make the bubble at least as wide. */
-    private Region withChips(Region content) {
-        if (chips.isEmpty()) {
+    /**
+     * The content, under the quote when the message is a reply and over the chips when it shows reactions, which make
+     * the bubble at least as wide.
+     */
+    private Region withQuoteAndChips(Region content) {
+        if (quote.isEmpty() && chips.isEmpty()) {
             return content;
         }
-        contentAndChips.getChildren().setAll(content, chips);
+        List<Node> parts = new ArrayList<>(3);
+        if (!quote.isEmpty()) {
+            parts.add(quote);
+        }
+        parts.add(content);
+        if (!chips.isEmpty()) {
+            parts.add(chips);
+        }
+        contentAndChips.getChildren().setAll(parts);
         return contentAndChips;
     }
 

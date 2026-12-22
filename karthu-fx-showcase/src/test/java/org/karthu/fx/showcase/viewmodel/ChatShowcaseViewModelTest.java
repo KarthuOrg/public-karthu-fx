@@ -136,6 +136,30 @@ class ChatShowcaseViewModelTest {
     }
 
     @Test
+    @DisplayName("the sample's replies: in the direct conversation with Anna and in the family group one quoting an"
+            + " earlier message, in the release group one quoting a message on an older page by its number only")
+    void sampleReplies() {
+        ChatShowcaseViewModel host = new ChatShowcaseViewModel(START);
+
+        for (String id : List.of("anna", "family")) {
+            List<ChatMessage> messages = room(host, id).getMessages();
+            assertTrue(messages.stream().anyMatch(message -> message.getReplyTo() != null
+                    && message.getReplyTo().original() == null
+                    && messages.stream().anyMatch(original -> original.getNumber() == message.getReplyTo().number()
+                            && original.getSentAt().isBefore(message.getSentAt()))),
+                    id + ": no reply quoting an earlier message");
+        }
+        ChatRoom release = longRoom(host);
+        long oldest = release.getMessages().getFirst().getNumber();
+        ChatMessage reply = release.getMessages().stream()
+                .filter(message -> message.getReplyTo() != null && message.getReplyTo().number() < oldest)
+                .findFirst().orElseThrow(() -> new AssertionError("no reply quoting a message on an older page"));
+        assertNull(reply.getReplyTo().original(), "the original sent along");
+        assertTrue(oldest - reply.getReplyTo().number() <= ChatShowcaseViewModel.OLDER_PAGE,
+                "the original not on the first older page");
+    }
+
+    @Test
     @DisplayName("a room's files are complete, also of messages not loaded, and the same objects as the loaded "
             + "messages' files")
     void roomFilesAreTheMessagesFiles() {

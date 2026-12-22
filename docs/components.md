@@ -660,8 +660,8 @@ dependency.
   (`ChatTexts`). A room holds its members, those writing in it right now (`typing`), the messages
   the host has loaded (`ChatMessage`, oldest first, and `hasOlder` while there are more), each with
   its content (`ChatContent`: a `Text` of Markdown or a `Secret`, none while the device cannot read
-  it) and the reactions people gave it (`reactions`, a `ChatReaction` per person), the files the
-  reader sends (`uploads`), the files another device uploads (`arrivingFiles`),
+  it), the message it answers (`replyTo`, a `ChatReplyTo`) and the reactions people gave it
+  (`reactions`, a `ChatReaction` per person), the files the reader sends (`uploads`), the files another device uploads (`arrivingFiles`),
   every file of the room (`files`), the lines of its history (`lines`), its notice (`notice`) and
   mark (`mark`), its member lines and actions for its settings (`memberLines`, `roomActions`), its
   actions in the list's context menu (`listActions`), and the unread count, which counts the
@@ -903,6 +903,23 @@ dependency.
   does not move: a reader at the end of the conversation keeps the newest message in view, one
   further up the place. The accessible text of the bubble and of the header's line is what they say;
   nothing is announced. The list refuses a null person.
+- **Replies** (from 1.1.0-RC3). A message that answers another carries a `ChatReplyTo` in its
+  `replyTo`: the original's number and, where the host's server sends it along, the original
+  message itself (`new ChatReplyTo(41, null)`, `new ChatReplyTo(original)`, which refuses an
+  original of another number). The host sets it when it makes the message, and may set it again,
+  such as when its server sends the original afterwards. The view shows a quote at the top of the
+  reply's bubble, above the content: a stripe in the original author's avatar colour, the author's
+  display name and up to two lines of the original, cut off with an ellipsis, with a hover look. The
+  original is the message of the number among the room's loaded messages, else the one in
+  `ChatReplyTo`, so that a deletion shows at once and a page of older messages that brings the
+  original fills the quote in; a reader at the end of the conversation keeps the newest message
+  whole in view meanwhile. The quote shows a text without its Markdown's marks, as the search reads
+  it, its lines joined; of a code block its first lines; of a secret the lock and its label, or
+  *Secret* without one, never its value; of a file its type's icon and its name; of a deleted
+  original *Message deleted* (`quoteDeletedText`), of an unreadable one the card's placeholder; and
+  without any original *Reply to an older message* (`quoteOlderText`), without a name or a stripe
+  colour. A reply to a reply quotes only its own original. A screen reader hears *Reply to Anna:
+  ...* (`quoteAccessibleText`); the search does not count the quote's text.
 - **Reactions** (from 1.1.0-RC3). A `ChatReaction` is a heart, a thumbs-up or a thumbs-down, in this
   order, each with a fixed id (`heart`, `thumbs-up`, `thumbs-down`) that the host sends and stores;
   `ChatReaction.byId` gives null for an id the library does not know, such as a newer client's, and

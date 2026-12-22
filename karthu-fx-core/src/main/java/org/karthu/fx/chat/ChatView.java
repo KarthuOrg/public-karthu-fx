@@ -82,6 +82,18 @@ import java.util.function.Function;
  * blank line after the verification note. A link the reader clicks goes to {@link #onOpenLinkProperty() onOpenLink};
  * the view opens nothing by itself.
  *
+ * <p><b>Replies.</b> A message that answers another, whose {@linkplain ChatMessage#replyToProperty() replyTo} the host
+ * set, shows a quote of the original at the top of its bubble, above the content: a stripe in the colour of the
+ * original author's avatar, the author's display name and up to two lines of the original, cut off with an ellipsis.
+ * The original is the message of the {@linkplain ChatReplyTo#number() number} among the room's loaded messages, else
+ * the {@linkplain ChatReplyTo#original() original} the host's server sent along, so that a deletion shows at once and a
+ * page of older messages that brings the original fills the quote in. The quote shows a text without its Markdown's
+ * marks, as the search reads it, its lines joined; of a code block its first lines; of a secret the lock and its label,
+ * never its value; of a file its type's icon and its name; of a deleted original <i>Message deleted</i>, of an
+ * unreadable one the card's placeholder, and without any original <i>Reply to an older message</i>, without a name or
+ * a stripe colour. A reply to a reply quotes only its own original. A screen reader hears <i>Reply to Anna: ...</i>;
+ * the search does not count the quote's text.
+ *
  * <p><b>Reactions.</b> The {@linkplain ChatMessage#getReactions() reactions} people gave a message show as chips inside
  * its bubble, below the content at the start of a line of their own: a chip per {@link ChatReaction} at least one
  * person gave, always in the order heart, thumbs up, thumbs down, each with the reaction's icon in its colour and the
@@ -573,6 +585,11 @@ import java.util.function.Function;
  *       {@code :placeholder} while it shows a placeholder, holding the Markdown view {@code chat-text} or the label
  *       {@code chat-placeholder} with the icon {@code chat-placeholder-icon}, and {@code chat-delete-button} the
  *       trash beside the bubble, an {@code icon-button}, also beside a group's;</li>
+ *   <li>{@code chat-quote} the quote of the message a reply answers, at the top of its bubble, holding the stripe
+ *       {@code chat-quote-stripe}, also {@code chat-quote-stripe-1} to {@code chat-quote-stripe-8} for the original
+ *       author's colour, which a chosen colour sets in its inline style, the author's name {@code chat-quote-name} and
+ *       the label {@code chat-quote-text} with the icon {@code chat-quote-icon} of a secret, a file or an unreadable
+ *       original;</li>
  *   <li>{@code chat-reactions} the row of a message's reactions in its bubble below the content, holding a chip
  *       {@code chat-reaction} per reaction given, {@code :mine} for the reader's own, {@code :offered} while a click
  *       on it reacts, with the icon

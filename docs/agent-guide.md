@@ -262,6 +262,12 @@ Keep these; most mistakes come from breaking one of them.
     does not know, such as a newer client's, gives null, so take the person out. A reaction is no
     new message: raise no unread count and ring no sound for it. The view shows the chips by
     itself, and none on a deleted or unreadable message or in the personal conversation.
+34. **A message's `replyTo` is set when you make the message, from what the backend delivers.**
+    Give a reply `new ChatReplyTo(number, null)` with the number of the message it answers, and
+    the original itself, `new ChatReplyTo(original)`, only if the server sends it along, made as
+    any message. Do not look the original up among the room's messages: the view does, and shows
+    the loaded one rather than the copy, so that a deletion shows at once and a page of older
+    messages fills the quote in. Set `replyTo` again when the server sends the original later.
 
 ## 3. Which component for what
 
@@ -1293,6 +1299,34 @@ private static void showReaction(ChatMessage message, ChatPerson person, ChatRea
   thumbs down, with the count, the reader's own in the accent colour, and who reacted in its
   tooltip, *you* first. The texts are `ChatTexts.heartText` to `thumbsDownText` and the
   `reaction...Text`s.
+
+### Replies
+
+```java
+backend.setOnTextMessage((room, delivered) -> room.getMessages().add(chatMessage(delivered)));
+
+private static ChatMessage chatMessage(TextMessage delivered) {
+    ChatMessage message = new ChatMessage(delivered.number(), delivered.author(), delivered.sentAt(),
+            new ChatContent.Text(delivered.markdown()));
+    if (delivered.original() != null) {
+        message.setReplyTo(new ChatReplyTo(chatMessage(delivered.original())));
+    } else if (delivered.replyTo() != null) {
+        message.setReplyTo(new ChatReplyTo(delivered.replyTo(), null));
+    }
+    return message;
+}
+```
+
+- From 1.1.0-RC3 on. `backend` delivers a text message with the number of the message it
+  answers, null for none, and the original as a message of its own where the server sends it
+  along.
+- The reply gets its `replyTo` when it is made: the number alone, or the original made as any
+  message. The view looks the original up among the room's loaded messages and prefers that one,
+  so the sample does not.
+- The view does the rest: a quote at the top of the reply's bubble with the original author's
+  colour and name and up to two lines of the original, *Reply to an older message* while it has
+  neither, read as *Reply to Anna: ...*. The texts are `ChatTexts.quoteDeletedText`,
+  `quoteOlderText` and `quoteAccessibleText`.
 
 ### Controls
 

@@ -227,6 +227,15 @@ someone who uses the library. The sections follow [Keep a Changelog](https://kee
   direct conversation the header says *typing* with the dots in place of *Online*, in the accent
   colour (`ChatTexts.typingText`). Never the reader, nothing in the personal conversation; the
   input does not move, and the newest message stays in view.
+- `ChatReplyTo` and `ChatMessage.replyTo`: the message a reply answers, by its number and, where
+  the application's server sends it along, the original itself. `ChatView` shows a quote of the
+  original at the top of the reply's bubble: a stripe in the author's avatar colour, the author's
+  name and up to two lines of the original, cut off with an ellipsis, a secret by its label and a
+  file by its name, never a secret's value. The original loaded in the room wins over the
+  application's copy, so a deletion shows at once and a page of older messages fills a quote in;
+  without either it says *Reply to an older message*. Read as *Reply to Anna: ...*, not counted by
+  the search. The texts are `ChatTexts.quoteDeletedText`, `quoteOlderText` and
+  `quoteAccessibleText`, the style classes `chat-quote` and its parts.
 - `ChatReaction` and `ChatMessage.getReactions()`: the reaction each person gave a message, a heart,
   a thumbs-up or a thumbs-down with a fixed id (`ChatReaction.byId`), which the application fills
   from its backend. `ChatView` shows them as chips at the bottom of the bubble, one per reaction

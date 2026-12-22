@@ -302,6 +302,27 @@ class ChatModelTest {
     }
 
     @Test
+    @DisplayName("a message answers none until the host sets what it replies to: a number with the original or without,"
+            + " or the original alone, which gives its number; an original of another number is refused")
+    void replyTo() {
+        ChatPerson anna = new ChatPerson("anna", "Anna");
+        ChatMessage question = new ChatMessage(10, anna, NOON, HI);
+        ChatMessage answer = new ChatMessage(12, anna, NOON, HI);
+
+        assertNull(answer.getReplyTo());
+        answer.setReplyTo(new ChatReplyTo(question));
+        assertEquals(new ChatReplyTo(10, question), answer.getReplyTo());
+        assertSame(question, answer.replyToProperty().get().original());
+        assertEquals(new ChatReplyTo(7, null), new ChatReplyTo(7, null));
+        assertNull(new ChatReplyTo(7, null).original());
+        answer.setReplyTo(null);
+        assertNull(answer.getReplyTo());
+
+        assertThrows(IllegalArgumentException.class, () -> new ChatReplyTo(11, question));
+        assertThrows(NullPointerException.class, () -> new ChatReplyTo(null));
+    }
+
+    @Test
     @DisplayName("a file keeps name, size, type, sender and time; it starts without a transfer and not saved")
     void file() {
         ChatPerson anna = new ChatPerson("anna", "Anna");
