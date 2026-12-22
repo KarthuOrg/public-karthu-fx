@@ -760,7 +760,10 @@ dependency.
   such as a hint about its time, shows as a small icon beside its time with the note in its
   tooltip, and on a message that is not verified also in the mark's tooltip, a blank line after
   the verification note; without a note the card shows no icon and looks as before. A link the
-  reader clicks goes to `onOpenLink`; the view opens nothing by itself.
+  reader clicks goes to `onOpenLink`; the view opens nothing by itself. The view needs the room of
+  what it shows and no more: the header, the page of the selected tab and the input, with room
+  for a message of one line in the conversation, or only *Choose a conversation*. A window around
+  it can become that low; the frame of dragged files takes the place it gets.
 - **Where a room opens.** The view reads the room's unread count as it was when the room opened,
   before the host marked it read, less what the host counts besides the messages
   (`unreadBesidesMessages`), such as an invitation or the reader's removal, which the list counts

@@ -799,7 +799,7 @@ public class ChatView extends StackPane {
         roomPane.setCenter(pages());
         input = new ChatInput(this);
         fileAttaching = new FileAttaching(this);
-        BorderPane frame = new BorderPane(new StackPane(roomPane, noRoom, fileAttaching.frame()));
+        BorderPane frame = new BorderPane(new ShownLayers(roomPane, noRoom, fileAttaching.frame()));
         // The connection's notice above the input, shown also while no room is open.
         frame.setBottom(new VBox(new ConnectionNotice(model), roomNotice, input));
         getChildren().add(frame);
@@ -1512,14 +1512,14 @@ public class ChatView extends StackPane {
 
     /**
      * The pages of the tabs: the conversation under the header while <i>Chat</i> is selected, the room's files while
-     * <i>Files</i> is, which also hides the input, keeping its text.
+     * <i>Files</i> is, which also hides the input, keeping its text. The view needs the room of the page that shows.
      */
     private StackPane pages() {
         BorderPane conversation = conversation();
         conversation.visibleProperty().bind(tabs.filesShownProperty().not());
         files.visibleProperty().bind(tabs.filesShownProperty());
         tabs.filesShownProperty().addListener((observable, before, now) -> showInput());
-        return new StackPane(conversation, files);
+        return new ShownLayers(conversation, files);
     }
 
     /** Shows another room's files, and the tab <i>Chat</i>, the conversation, as every room opens. */

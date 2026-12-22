@@ -4597,11 +4597,14 @@ Text {
 }
 
 /* --- The list of messages --------------------------------------------- */
+/* At least as high as a message of one line, so that the view at its
+ * least height, in the lowest window, still shows a message. */
 .chat-view .chat-messages,
 .chat-view .chat-messages:focused {
     -fx-background-color: -fx-surface-color;
     -fx-border-color: transparent;
     -fx-padding: 0;
+    -fx-min-height: 64;
 }
 
 .chat-view .chat-messages .list-cell,

@@ -14,6 +14,7 @@ import javafx.scene.input.TransferMode;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
+import javafx.scene.shape.Rectangle;
 import javafx.stage.FileChooser;
 import javafx.stage.Window;
 import org.kordamp.ikonli.bootstrapicons.BootstrapIcons;
@@ -93,6 +94,11 @@ final class FileAttaching {
         frame.getChildren().add(content);
         frame.setMouseTransparent(true);
         frame.setVisible(false);
+        frame.setMinSize(0, 0);
+        Rectangle edges = new Rectangle();
+        edges.widthProperty().bind(frame.widthProperty());
+        edges.heightProperty().bind(frame.heightProperty());
+        frame.setClip(edges);
         view.addEventHandler(DragEvent.DRAG_OVER, this::onDragOver);
         view.addEventHandler(DragEvent.DRAG_EXITED, event -> dragExited());
         view.addEventHandler(DragEvent.DRAG_DROPPED, this::onDragDropped);
@@ -106,7 +112,11 @@ final class FileAttaching {
         });
     }
 
-    /** The frame over the conversation while files are dragged onto it. */
+    /**
+     * The frame over the conversation while files are dragged onto it. It shows over the room for a moment and needs no
+     * room of its own: it takes the place the room has and cuts what does not fit there at its edges, as in a low
+     * window, so that a drag never makes the view need more room.
+     */
     Region frame() {
         return frame;
     }

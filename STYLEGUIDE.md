@@ -924,7 +924,7 @@ The messages and the search:
 
 | Style class | On | Look |
 |---|---|---|
-| `chat-messages` | the list of the messages, a `ListView` (keeps `list-view`) | `-fx-surface-color`, no frame, no padding, also focused; its cells transparent, without padding, also under the pointer and focused |
+| `chat-messages` | the list of the messages, a `ListView` (keeps `list-view`) | `-fx-surface-color`, no frame, no padding, also focused; at least 64 high, a message of one line, which the view keeps in sight at its least height; its cells transparent, without padding, also under the pointer and focused |
 | `chat-message-cell` | a row of the list, a `ListCell`, a message's or, among the messages by time, a line's, an arriving file's, an upload's or a group's of files sent together: the older row on the first, the unread line where it applies, the card; never `:selected` | no look of its own; in the focused list the card of the focused row in a 1px `-fx-accent-color` frame, radius 6 |
 | `chat-message-menu` | the context menu of the cards, of a group's card and of its tiles, the list's `ContextMenu`, also from the menu key at a row out of view: for a message *Copy text*, for a secret *Copy secret*, *Delete*; for a group *Show all files*, *Save all...*, *Cancel all*, *Retry the files not sent*, *Delete all*; for a tile its file's actions and *Delete* | the theme's context menu |
 | `chat-older` | the row above the list's first row, whatever it is (the oldest loaded message, a group's card, a line, an arriving file or an upload), and in an empty list, an `HBox`, centred: *Loading older messages ...*, *Could not load older messages* with *Try again*, or *This is the start of the conversation* | padding `10 16 6 16`, spacing 10 |
@@ -1029,7 +1029,7 @@ its tiles, and the frame of a drop:
 | `chat-file-tile-name` | the file's name, a `Label`, at most 12 characters, else shortened in the middle (*Proj…-v3.pdf*) | 11px `-fx-text-color`, centred; `-fx-status-error` while the tile is `:failed` or `:cancelled` |
 | `chat-file-tile-progress` | the bar of a transfer that moves or waits, a `ProgressBar` | 64 wide, a 5px track |
 | `chat-file-tile-actions` | the tile's action on its top right corner, an `HBox` with the buttons of a file's card, `chat-file-cancel`, `chat-file-retry`, `chat-file-open`, `chat-file-show`, `chat-file-save` and `chat-file-dismiss`, not focus traversable, of which the first that applies shows while the pointer is on the tile; *Try again* also for a cancelled upload | the buttons padding 2 |
-| `chat-drop-frame` | the frame over the conversation while files are dragged onto it, a `StackPane` | `-fx-surface-color` at opacity 0.95, a dashed 2px `-fx-accent-color` frame (segments 10, 6), radius 10, 10 in from the edges |
+| `chat-drop-frame` | the frame over the conversation while files are dragged onto it, a `StackPane`; it needs no room of its own and cuts at its edges what a low view has no room for (set in code) | `-fx-surface-color` at opacity 0.95, a dashed 2px `-fx-accent-color` frame (segments 10, 6), radius 10, 10 in from the edges |
 | `chat-drop-content` | its content, a `VBox`, centred | spacing 6, padding 24 |
 | `chat-drop-icon` | the icon, Bootstrap `UPLOAD` | 40px `-fx-accent-color` |
 | `chat-drop-title` | what a drop does, or why it is refused, *Only files can be sent.* or in *Secret* *Files cannot be sent as a secret.*, a `Label` | 17px bold `-fx-text-color`, centred |
