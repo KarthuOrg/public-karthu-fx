@@ -94,7 +94,9 @@ class ChatViewReplyingTest {
         assertTrue(bar != null, "no reply bar");
         assertTrue(shownNode(bar, ".chat-reply-bar-icon") != null, "no reply icon");
         assertEquals("Reply to Anna", shownText(bar, ".chat-reply-bar-title"));
-        assertEquals("Can you send me the price list? The one of 2027.", shownText(bar, ".chat-reply-bar-text"));
+        assertEquals("Can you send me the price list?", shownText(bar, ".chat-reply-bar-text"),
+                "not the first line without its marks");
+        assertEquals("Reply to Anna: Can you send me the price list?", bar.getAccessibleText());
         Button cancel = cancelButton(view);
         assertEquals("Cancel reply", cancel.getTooltip().getText());
         assertEquals("Cancel reply", cancel.getAccessibleText());
@@ -531,6 +533,27 @@ class ChatViewReplyingTest {
         pointer(card, MouseEvent.MOUSE_ENTERED);
         assertEquals(List.of("Antworten"), barTexts(card));
         assertEquals("Antworten", barButtons(card).getFirst().getTooltip().getText());
+    }
+
+    @Test
+    @DisplayName("the reply bar follows whether its original can be read, and the text it shows for an unreadable one")
+    void barFollowsReadability() {
+        ChatTestHost host = new ChatTestHost();
+        ChatRoom room = host.direct(host.anna);
+        ChatMessage original = host.write(room, host.anna, "Cake at five.");
+        host.model.setOpenRoom(room);
+        ChatView view = replyingView(host, new ArrayList<>());
+        replyButton(view, "Cake at five.").fire();
+        relayOut(view);
+
+        original.setReadable(false);
+        assertEquals("This device cannot read this message yet.", replyText(view),
+                "the bar did not follow its original's readability");
+        host.model.getTexts().setUnreadableText("Not readable here");
+        assertEquals("Not readable here", replyText(view), "the bar did not follow the text");
+        assertEquals("Reply to Anna: Not readable here", replyBar(view).getAccessibleText());
+        original.setReadable(true);
+        assertEquals("Cake at five.", replyText(view));
     }
 
     // --- Helpers -----------------------------------------------------------------------------------------------------

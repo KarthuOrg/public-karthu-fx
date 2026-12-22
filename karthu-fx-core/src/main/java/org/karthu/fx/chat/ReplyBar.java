@@ -16,8 +16,8 @@ import org.kordamp.ikonli.javafx.FontIcon;
  * quote shows it ({@code chat-reply-bar-text}), with the icon of a secret or a file ({@code chat-reply-bar-text-icon}),
  * cut off with an ellipsis, and ✕ ({@code chat-reply-bar-cancel}, an {@code icon-button} out of the tab order), which
  * cancels the reply. Its accessible text is <i>Reply to Anna: ...</i>. The input shows it while the open room's draft
- * holds a reply, and gives it the reply's original; the bar follows the original's content, its author's name and the
- * texts through weak listeners until it shows another.
+ * holds a reply, and gives it the reply's original; the bar follows the original's content, deletion and readability,
+ * its author's name and the texts through weak listeners until it shows another.
  */
 final class ReplyBar extends HBox {
 
@@ -61,8 +61,9 @@ final class ReplyBar extends HBox {
         watch.clear();
         this.original = original;
         if (original != null) {
-            watch.values(original.contentProperty(), original.getAuthor().displayNameProperty(),
-                    texts.replyToTextProperty(), texts.quoteAccessibleTextProperty(), texts.secretModeTextProperty());
+            ReplyQuote.watchShown(watch, texts, original);
+            watch.values(original.getAuthor().displayNameProperty(), texts.replyToTextProperty(),
+                    texts.quoteAccessibleTextProperty());
         }
         fill();
     }
@@ -78,7 +79,7 @@ final class ReplyBar extends HBox {
         }
         String name = original.getAuthor().getDisplayName();
         ReplyQuote.Shown shown = ReplyQuote.shown(texts, original);
-        String firstLine = shown.text().lines().findFirst().orElse("");
+        String firstLine = shown.firstLine();
         if (shown.icon() != null) {
             textIcon.setIconCode(shown.icon());
             text.setGraphic(textIcon);

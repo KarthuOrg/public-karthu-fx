@@ -105,14 +105,13 @@ final class ReplyQuote extends HBox {
         if (room != null) {
             roomWatch.list(room.getMessages());
         }
-        watch.values(texts.quoteDeletedTextProperty(), texts.quoteOlderTextProperty(),
-                texts.quoteNotFoundTextProperty(), texts.quoteAccessibleTextProperty(), texts.unreadableTextProperty(),
-                texts.secretModeTextProperty());
+        watch.values(texts.quoteOlderTextProperty(), texts.quoteNotFoundTextProperty(),
+                texts.quoteAccessibleTextProperty());
         if (original == null && room != null) {
             watch.values(room.hasOlderProperty());
         } else if (original != null) {
-            watch.values(original.contentProperty(), original.deletedAtProperty(), original.readableProperty(),
-                    original.getAuthor().displayNameProperty(), original.getAuthor().colorProperty());
+            watchShown(watch, texts, original);
+            watch.values(original.getAuthor().displayNameProperty(), original.getAuthor().colorProperty());
         }
         showOriginal();
     }
@@ -189,49 +188,68 @@ final class ReplyQuote extends HBox {
      */
     static Shown shown(ChatTexts texts, ChatMessage original) {
         if (original.getDeletedAt() != null) {
-            return new Shown(texts.getQuoteDeletedText(), null);
+            return Shown.line(texts.getQuoteDeletedText(), null);
         }
         if (!original.isReadable()) {
-            return new Shown(texts.getUnreadableText(), BootstrapIcons.LOCK);
+            return Shown.line(texts.getUnreadableText(), BootstrapIcons.LOCK);
         }
         ChatFile file = original.getFile();
         if (file != null) {
-            return new Shown(file.getName(), FileCard.icon(file));
+            return Shown.line(file.getName(), FileCard.icon(file));
         }
         return switch (original.getContent()) {
-            case ChatContent.Secret secret -> new Shown(secret.label().isBlank() ? texts.getSecretModeText()
+            case ChatContent.Secret secret -> Shown.line(secret.label().isBlank() ? texts.getSecretModeText()
                     : ChatFormat.replaceLineBreaks(secret.label(), " ").strip(), BootstrapIcons.LOCK);
-            case ChatContent.Text shownText -> new Shown(plain(shownText.markdown()), null);
-            case null -> new Shown("", null);
+            case ChatContent.Text shownText -> plain(shownText.markdown());
+            case null -> Shown.line("", null);
         };
     }
 
     /**
-     * What a quote shows of an original: the text, a code block's lines joined by line breaks, and the icon beside it.
-     *
-     * @param text the text
-     * @param icon the icon of a secret, a file or an unreadable original, null for none
+     * Has a watch follow what {@link #shown(ChatTexts, ChatMessage)} reads of an original and of the texts: its
+     * content, deletion and readability, and the texts of a deleted, an unreadable original and a secret without a
+     * label.
      */
-    record Shown(String text, Ikon icon) {
+    static void watchShown(Watch watch, ChatTexts texts, ChatMessage original) {
+        watch.values(original.contentProperty(), original.deletedAtProperty(), original.readableProperty(),
+                texts.quoteDeletedTextProperty(), texts.unreadableTextProperty(), texts.secretModeTextProperty());
+    }
+
+    /**
+     * What a quote shows of an original, and the reply bar its first line of.
+     *
+     * @param text      what the quote shows: the text, a code block's lines joined by line breaks
+     * @param firstLine what the reply bar shows: the first line of the text, the whole of a text of one line
+     * @param icon      the icon of a secret, a file or an unreadable original, null for none
+     */
+    record Shown(String text, String firstLine, Ikon icon) {
+
+        /** What shows of an original in one line, the same in the quote and the reply bar. */
+        static Shown line(String text, Ikon icon) {
+            return new Shown(text, text, icon);
+        }
     }
 
     /**
      * A text as the quote shows it, without the Markdown's marks as the search reads it: its lines joined by spaces,
-     * which wrap to two lines; a text that starts with code its first lines as they are.
+     * which wrap to two lines; a text that starts with code its first lines as they are. The first line is the text's
+     * first line that is not blank, as the reply bar shows it.
      */
-    static String plain(String markdown) {
+    static Shown plain(String markdown) {
+        List<Block> blocks = MarkdownParser.parse(markdown).blocks();
         List<String> lines = new ArrayList<>();
-        for (String piece : SearchTexts.of(markdown)) {
+        for (String piece : SearchTexts.of(blocks)) {
             for (String line : piece.split("\\R")) {
                 if (!line.isBlank()) {
                     lines.add(line.strip());
                 }
             }
         }
-        List<Block> blocks = MarkdownParser.parse(markdown).blocks();
         boolean code = !blocks.isEmpty() && (blocks.getFirst() instanceof CodeBlock
                 || blocks.getFirst() instanceof SourceBlock);
-        return code ? String.join("\n", lines.subList(0, Math.min(LINES, lines.size()))) : String.join(" ", lines);
+        String text = code ? String.join("\n", lines.subList(0, Math.min(LINES, lines.size())))
+                : String.join(" ", lines);
+        return new Shown(text, lines.isEmpty() ? "" : lines.getFirst(), null);
     }
 
     /** The height of the lines the quote shows at most, in a font. */

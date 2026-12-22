@@ -45,10 +45,21 @@ final class SearchTexts {
      * @return the texts in the order of the document, none for no text
      */
     static List<String> of(String markdown) {
-        List<String> texts = new ArrayList<>();
-        if (markdown != null && !markdown.isBlank()) {
-            addBlocks(MarkdownParser.parse(markdown).blocks(), texts);
+        if (markdown == null || markdown.isBlank()) {
+            return new ArrayList<>();
         }
+        return of(MarkdownParser.parse(markdown).blocks());
+    }
+
+    /**
+     * Returns the texts of a parsed Markdown text that its view searches, for a caller that parsed it already.
+     *
+     * @param blocks the text's blocks
+     * @return the texts in the order of the document, none for no blocks
+     */
+    static List<String> of(List<Block> blocks) {
+        List<String> texts = new ArrayList<>();
+        addBlocks(blocks, texts);
         return texts;
     }
 
