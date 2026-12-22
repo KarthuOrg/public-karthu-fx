@@ -1180,7 +1180,9 @@ dependency.
   person keeps their colour. A person's `color`, the colour she chose, fills every circle of hers in
   its place, in both schemes, with near-black initials on a light colour and white ones on a dark
   colour (`-fx-chat-avatar-on-light-text-color`, `-fx-chat-avatar-on-dark-text-color`); null keeps
-  the automatic colour. The style classes (`chat-list`, `chat-view` and their parts) are listed
+  the automatic colour. The reactions' icons and the text of a reply's quote and of the reply bar
+  have tokens of their own too (`-fx-chat-reaction-heart-color`, `-fx-chat-reaction-thumbs-color`,
+  `-fx-chat-quote-text-color`). The style classes (`chat-list`, `chat-view` and their parts) are listed
   in [`STYLEGUIDE.md`](../STYLEGUIDE.md) (*Chat list and chat view*).
 - **In the showcase.** The *Chat* page in the *Components* group: an example window with the chat
   list in a side bar tab, whose badge sums the unread counts, and the chat view beside it, open on

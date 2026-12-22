@@ -235,7 +235,8 @@ someone who uses the library. The sections follow [Keep a Changelog](https://kee
   application's copy, so a deletion shows at once and a page of older messages fills a quote in;
   without either it says *Reply to an older message*. Read as *Reply to Anna: ...*, not counted by
   the search. The texts are `ChatTexts.quoteDeletedText`, `quoteOlderText` and
-  `quoteAccessibleText`, the style classes `chat-quote` and its parts.
+  `quoteAccessibleText`, the style classes `chat-quote` and its parts, the text's colour the theme
+  token `-fx-chat-quote-text-color`, a step darker than the secondary text in Nebula Light.
 - `ChatView`: a click on a reply's quote jumps to the original, into the middle of the list unless
   it is in view, and its bubble flashes (`:flash`); the next key in the list goes on from the
   original. An original that is not loaded makes the view load older pages one by one through
@@ -250,7 +251,8 @@ someone who uses the library. The sections follow [Keep a Changelog](https://kee
   not in the tab order, read as *Heart, 2: you and Anna*. None on a deleted or unreadable message,
   a group of files or in the personal conversation. The texts are `ChatTexts.heartText` to
   `thumbsDownText` and the `reaction...Text`s, the icons' colours the theme tokens
-  `-fx-chat-reaction-heart-color` and `-fx-chat-reaction-thumbs-color`.
+  `-fx-chat-reaction-heart-color` and `-fx-chat-reaction-thumbs-color`, the thumbs a darker amber
+  in Nebula Light.
 - `ChatView.onReact`: the reader gives, changes and takes back their reaction to a message, by a
   click on a chip, on another's to give that reaction and on their own to take it back, or by
   *Heart*, *Thumbs up* and *Thumbs down* at the top of the card's context menu and of its text's
@@ -273,7 +275,8 @@ someone who uses the library. The sections follow [Keep a Changelog](https://kee
   with the room and the original, in place of `onSend` or `onSendSecret`, with the same stage;
   attached files go to `onSendFiles` as before, without the reply. The texts are
   `ChatTexts.replyText`, `replyToText` and `cancelReplyText`, the style classes `chat-reply-bar`
-  and its parts, and `chat-message-bar-reply-icon` for ↩.
+  and its parts, its first line in `-fx-chat-quote-text-color` as a quote's text, and
+  `chat-message-bar-reply-icon` for ↩.
 
 ### Fixed
 

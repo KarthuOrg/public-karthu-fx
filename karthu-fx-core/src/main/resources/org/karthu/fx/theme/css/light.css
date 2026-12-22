@@ -221,9 +221,14 @@
      * schemes. The near-black is dark enough that either keeps 4.5:1 where they turn (ChatFormat.isLight). */
     -fx-chat-avatar-on-light-text-color: #050309;
     -fx-chat-avatar-on-dark-text-color: #FFFFFF;
-    /* The icons of the reactions on their chips: a red heart and yellow thumbs, the same in both schemes. */
+    /* The icons of the reactions on their chips and in the bar beside the bubble: a red heart and yellow thumbs. The
+     * heart is the same in both schemes; light takes a darker amber of the thumbs' hue, which reads on its greys
+     * (3.5:1 or more on a chip and the bar, 3.1:1 on a bar's button under the pointer). */
     -fx-chat-reaction-heart-color: #E5484D;
-    -fx-chat-reaction-thumbs-color: #E0A43A;
+    -fx-chat-reaction-thumbs-color: #9E6A0A;
+    /* The text of a reply's quote and of the reply bar above the input, on the canvas colour and its hover: a step
+     * darker than the secondary text, which falls below 4.5:1 there in light (5.1:1, 4.6:1 under the pointer). */
+    -fx-chat-quote-text-color: #555A69;
 
     /* Base color for JavaFX default styling: the surface, so that JavaFX derives dark text for the controls the
      * theme does not style. The inner background is the white of fields, the faint focus the focus blue at 22

@@ -744,7 +744,9 @@ import java.util.function.Function;
  * The avatars' colours are the theme's tokens {@code -fx-chat-avatar-1-color} to {@code -fx-chat-avatar-8-color} and
  * {@code -fx-chat-avatar-text-color} for the initials; on a chosen colour the initials are
  * {@code -fx-chat-avatar-on-light-text-color}, a near-black, while it is light, and
- * {@code -fx-chat-avatar-on-dark-text-color}, white, while it is dark.
+ * {@code -fx-chat-avatar-on-dark-text-color}, white, while it is dark; the avatar colours also fill a quote's stripe.
+ * The reactions' icons are {@code -fx-chat-reaction-heart-color} and {@code -fx-chat-reaction-thumbs-color}, and the
+ * text of a reply's quote and of the reply bar above the input is {@code -fx-chat-quote-text-color}.
  *
  * @since 1.1.0-RC3
  */

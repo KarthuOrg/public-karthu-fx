@@ -55,11 +55,11 @@ Nebula Light.
 |---|---|---|---|---|---|
 | `-fx-background-color` | the window, the root of every themed scene | `#1b1d30` | `#E4E5E8` | `-app-bg-window` | background |
 | `-fx-background-color-selected` | no place in the theme, for an application's own use: a veil in the window colour | `rgba(18, 19, 32, 0.78)` | `rgba(228, 229, 232, 0.78)` *proposed* | — | a veil, the window colour at 78 percent as in dark; no text of its own |
-| `-fx-canvas-color` | the area behind cards (so surface cards stand out), the group rows of the shortcuts editor, the settings dialog, the image window's image area, a file's tile in a chat group's card | `#1b1d30` | `#DCDDE1` *proposed* | `-app-bg-canvas` | background, the design's canvas and raised grey, darker than the window as dark's canvas is darker than its surface; text on it 11.6:1, `-fx-text-secondary-color` 4.4:1, below 4.5:1 |
+| `-fx-canvas-color` | the area behind cards (so surface cards stand out), the group rows of the shortcuts editor, the settings dialog, the image window's image area, a file's tile in a chat group's card, a reply's quote in a chat bubble, the chat's reply bar above the input | `#1b1d30` | `#DCDDE1` *proposed* | `-app-bg-canvas` | background, the design's canvas and raised grey, darker than the window as dark's canvas is darker than its surface; text on it 11.6:1, `-fx-text-secondary-color` 4.4:1, below 4.5:1 (the chat's quote text takes `-fx-chat-quote-text-color`, 5.07:1) |
 | `-fx-surface-color` | panels, tool and menu bars, the menus of the menu bar and context menus, tab headers, dialogs, the status bar, cards | `#24273c` | `#E4E5E8` | `-app-bg-surface` | background; in light the same grey as the window, so the chrome reads as one surface, an open menu with the bar it hangs from |
 | `-fx-readonly-bg` | read-only text fields, text areas and form fields | `#1e202f` | `#DCDDE1` *proposed* | — | background, grey as the design's field that cannot be edited (`-app-bg-raised`); text on it 11.6:1, the warning outline 4.4:1, the error outline 3.8:1, the focus outline 3.5:1 |
 | `-fx-field-color` | every editable surface: text fields, password fields, combo and choice boxes, date pickers, spinners, text areas, the form fields, the zoom group, dropdown lists (a combo box's and a choice box's), the date picker's and the suggestion popup, list, tree and table bodies and the rows of tables | `-fx-surface-color` | `#FFFFFF` | `-app-bg-field` | background, white (the design's ivory replaced); text on it 15.8:1, `-fx-control-border` against it 1.7:1, below 3:1 |
-| `-fx-raised-color` | a raised surface: the Markdown view's content area | `-fx-surface-color` | `#EEEFF2` (lighter than the design's `#DCDDE1`) | `-app-bg-raised` | background; text on it 13.7:1, `-fx-text-secondary-color` 5.1:1, inline code 5.4:1, links 6.0:1 |
+| `-fx-raised-color` | a raised surface: the Markdown view's content area, the bar beside a chat bubble | `-fx-surface-color` | `#EEEFF2` (lighter than the design's `#DCDDE1`) | `-app-bg-raised` | background; text on it 13.7:1, `-fx-text-secondary-color` 5.1:1, inline code 5.4:1, links 6.0:1 |
 
 ### Text
 | Token | Use | Dark | Light | Design | Contrast in light |
@@ -72,7 +72,7 @@ Nebula Light.
 ### Accent
 | Token | Use | Dark | Light | Design | Contrast in light |
 |---|---|---|---|---|---|
-| `-fx-accent-color` | focus borders, the toggle switch's focus ring, primary buttons, selected toggle buttons, checked boxes and radios, the slider's fill, the selected tab's underline, the quote bar, the shortcuts editor's modified dot | `#7b8cff` | `#2F6FD6` | `-app-focus`; `-app-status-modified` *proposed* | 3.8:1 against window and surface; white text on it 4.8:1 |
+| `-fx-accent-color` | focus borders, the toggle switch's focus ring, primary buttons, selected toggle buttons, checked boxes and radios, the slider's fill, the selected tab's underline, the quote bar, the shortcuts editor's modified dot, the frame of a chat bubble that flashes after the jump to it (`:flash`) | `#7b8cff` | `#2F6FD6` | `-app-focus`; `-app-status-modified` *proposed* | 3.8:1 against window and surface; white text on it 4.8:1 |
 | `-fx-accent-hover-color` | the accent fill under the pointer (primary button, selected toggle button, checked box and radio, the slider's thumb), a hyperlink and the shortcuts editor's fix link under the pointer | `#8f9dff` | `derive(-fx-accent-color, -12%)` (`#2962BC`) *proposed* | — | darker under the pointer, as the primary green; white text on it 5.9:1; as text 4.7:1 on window and surface |
 | `-fx-accent-pressed-color` | the accent fill pressed (primary button, the slider's thumb) | `#6675ff` | `derive(-fx-accent-color, -23%)` (`#2455A5`) *proposed* | — | white text on it 7.2:1 |
 | `-fx-accent-text-color` | text on the accent fill (primary button, selected toggle button, the date picker's selected day) | `#ffffff` | `#FFFFFF` *proposed* | — | white, as on the primary fill; 4.8:1 on `-fx-accent-color` |
@@ -101,12 +101,12 @@ Nebula Light.
 | `-fx-selection-text-color` | text on the selection | `#eef1fb` | `#1F2230` | `-app-text-strong` | 11.6:1 on selection |
 | `-fx-selection-neutral-color` | a neutral selection: the cron input's format selector | `-fx-button-color` | `#D3DDF2` | `-app-bg-selected-neutral` | background; text on it 11.6:1 |
 | `-fx-table-row-odd` | the odd rows of tables and tree tables (zebra) | `#2a2d41` | `#F2F3F5` *proposed* | — | background, a neutral light grey, 1.1:1 against the white rows; text on it 14.2:1, `-fx-text-secondary-color` 5.3:1 |
-| `-fx-hover-color` | rows, menu items, icon buttons and popup entries under the pointer; in dark a blue tint, NOT white | `rgba(139, 152, 255, 0.09)` | `#D0D3DA` | `-app-bg-hover` | background |
+| `-fx-hover-color` | rows, menu items, icon buttons and popup entries under the pointer, a reply's quote in a chat bubble under the pointer; in dark a blue tint, NOT white | `rgba(139, 152, 255, 0.09)` | `#D0D3DA` | `-app-bg-hover` | background |
 
 ### Shadows and tooltips
 | Token | Use | Dark | Light | Design | Contrast in light |
 |---|---|---|---|---|---|
-| `-fx-shadow-color` | the shadow of menus, popups and the slider's thumb | `rgba(0, 0, 0, 0.2)` | `rgba(31, 34, 48, 0.18)` | (popup shadow) | a shadow; offsets and radii as in dark |
+| `-fx-shadow-color` | the shadow of menus, popups and the slider's thumb, and of the bar beside a chat bubble | `rgba(0, 0, 0, 0.2)` | `rgba(31, 34, 48, 0.18)` | (popup shadow) | a shadow; offsets and radii as in dark |
 | `-fx-shadow-strong-color` | the focused slider thumb's shadow | `rgba(0, 0, 0, 0.3)` | `rgba(31, 34, 48, 0.27)` *proposed* | — | a shadow, one and a half times the other, as in dark |
 | `-fx-tooltip-color` | a tooltip's background; JavaFX's own shape, padding, font and the shape of its shadow stay in both schemes | `rgba(30, 30, 30, 0.8)` (JavaFX's) | `#FFFFFF` *proposed* | `-app-bg-field` | background, the white of the fields' popups, not the grey of menus (the design's ivory replaced); 1.3:1 against the window, its shadow sets it apart |
 | `-fx-tooltip-text-color` | a tooltip's text | `#ffffff` (JavaFX's) | `#1F2230` *proposed* | `-app-text` | 15.8:1 on the tooltip |
@@ -242,7 +242,10 @@ that colour, in both schemes, with the initials in a near-black on a light colou
 a dark one, whichever has the higher contrast by the colour's relative luminance. The near-black
 carries the scheme's blue hue rather than being pure black (§1), and is dark enough that both keep
 4.5:1 or more where they turn, at a luminance of about 0.18. The reactions' icons on their chips
-are a red heart and yellow thumbs, the same in both schemes, also in the bar beside the bubble.
+and in the bar beside the bubble are a red heart and yellow thumbs: the heart the same in both
+schemes, the thumbs in light a darker amber of the same hue, which reads on light's greys. The text
+of a reply's quote and of the reply bar above the input has a token of its own: the secondary text
+in dark, a step darker in light, where the secondary text falls below 4.5:1 on the canvas.
 
 | Token | Use | Dark | Light | Design | Contrast in light |
 |---|---|---|---|---|---|
@@ -257,8 +260,9 @@ are a red heart and yellow thumbs, the same in both schemes, also in the bar bes
 | `-fx-chat-avatar-text-color` | the initials on an avatar's circle | `#FFFFFF` | `#FFFFFF` | — | 5.0:1 or more on every avatar colour |
 | `-fx-chat-avatar-on-light-text-color` | the initials on a light colour a person chose, a near-black of the blue hue | `#050309` | `#050309` | — | 4.5:1 or more on every light colour |
 | `-fx-chat-avatar-on-dark-text-color` | the initials on a dark colour a person chose | `#FFFFFF` | `#FFFFFF` | — | 4.5:1 or more on every dark colour |
-| `-fx-chat-reaction-heart-color` | the heart's icon on a reaction's chip and in the bar beside the bubble, a red | `#E5484D` | `#E5484D` | — | 3.1:1 on the chip, 3.0:1 on the reader's own |
-| `-fx-chat-reaction-thumbs-color` | the thumbs' icons on a reaction's chip and in the bar beside the bubble, a yellow | `#E0A43A` | `#E0A43A` | — | 1.8:1 on the chip, 1.7:1 on the reader's own, below 3:1 (the icon's shape and the count tell the reaction; in dark 6.7:1) |
+| `-fx-chat-reaction-heart-color` | the heart's icon on a reaction's chip and in the bar beside the bubble, a red | `#E5484D` | `#E5484D` | — | 3.1:1 on the chip, 3.4:1 on the bar; about 3.0:1 on the reader's own chip and the bar's marked button, 2.6:1 on a bar's button under the pointer, below 3:1 (the icon's shape and the count tell the reaction); in dark 3.7:1 on the chip and the bar, 2.9:1 on the reader's own chip, below 3:1 |
+| `-fx-chat-reaction-thumbs-color` | the thumbs' icons on a reaction's chip and in the bar beside the bubble, an amber | `#E0A43A` | `#9E6A0A` | — | a darker amber of dark's hue, as the theme pairs its ambers: 3.69:1 on the chip, 3.56:1 on the reader's own and on the bar's marked button, 4.04:1 on the bar, 3.10:1 on a bar's button under the pointer; in dark 6.7:1 on the chip, 5.2:1 on the reader's own |
+| `-fx-chat-quote-text-color` | the text of a reply's quote in its bubble and of the reply bar above the input, both on `-fx-canvas-color` | `-fx-text-secondary-color` | `#555A69` | — | 5.07:1 on the canvas, 4.59:1 on the quote under the pointer (`-fx-hover-color`), a step darker than `-fx-text-secondary-color` (4.4:1, 3.9:1); in dark 5.25:1 and 4.53:1 |
 
 ### JavaFX's own tokens
 Tokens of JavaFX's default stylesheet, which its own rules read where the theme does not style a
@@ -835,32 +839,40 @@ while its person is online and a hollow ring while not. Rules in `base.css` unde
 `-fx-chat-avatar-1-color` to `-fx-chat-avatar-8-color` (the circles) and
 `-fx-chat-avatar-text-color` (the initials), the same in both schemes; a colour the person chose
 fills her circle instead, with the initials in `-fx-chat-avatar-on-light-text-color` or
-`-fx-chat-avatar-on-dark-text-color`; the reactions' icons are `-fx-chat-reaction-heart-color` and
-`-fx-chat-reaction-thumbs-color`. Every other colour is a theme token: `-fx-surface-color` (the
+`-fx-chat-avatar-on-dark-text-color`; the avatars' colours also fill the stripe of a reply's quote
+by its original's author; the reactions' icons are `-fx-chat-reaction-heart-color` and
+`-fx-chat-reaction-thumbs-color`, the text of a reply's quote and of the reply bar
+`-fx-chat-quote-text-color`. Every other colour is a theme token: `-fx-surface-color` (the
 view, the input, the tab *Files*, the drop frame, the ring of the list's presence dots, the ring of
 the avatars of who is typing), `-fx-raised-color` (the header, the search bar, others' bubbles, the
-ring of the header's presence dots, the bubble of the dots of who is typing),
+ring of the header's presence dots, the bubble of the dots of who is typing, the bar beside a
+bubble), `-fx-shadow-color` (the bar beside a bubble),
 `-fx-row-divider-color` (the lines below the header and the search bar and above the reader in the
 list), `-fx-control-border` (a bubble's frame, also of the dots of who is typing, a placeholder's
-dashed frame, the frame of the switch *Text* / *Code*, a reaction's chip), `-fx-accent-tint-color`
-(the reader's bubbles, a group's circle, the reader's reaction chip), `-fx-accent-color` (the
-reader's reaction chip's frame, the unread badges, a group's symbol, the rules of
-*New messages*, the shown tab's bar, the send button, a file's icon, a group's icon, a tile's icon,
+dashed frame, the frame of the switch *Text* / *Code*, a reaction's chip, the bar beside a bubble,
+the line above the reply bar, the stripe of a quote without its original), `-fx-accent-tint-color`
+(the reader's bubbles, a group's circle, the reader's reaction chip and its button in the bar
+beside a bubble), `-fx-accent-color` (the frame of a bubble that flashes after a jump to it, the
+reply bar's icon, the reader's reaction chip's frame, the unread badges, a group's symbol, the
+rules of *New messages*, the shown tab's bar, the send button, a file's icon, a group's icon, a tile's icon,
 the drop frame, where a dragged row would go, the frame of the card with the keyboard focus, the
 settings and paperclip icons under the pointer, the header's *typing* and its dots),
 `-fx-accent-hover-color` (the send button under the pointer), `-fx-accent-text-color` (a badge's
-count, the send icon), `-fx-accent-tint-text-color` (the count of the reader's reaction chip), `-fx-link-color` (*New messages*), `-fx-status-normal` (a presence dot while
-online, the mark of a tile that is done), `-fx-status-paused` (a transfer that waits for the
+count, the send icon), `-fx-accent-tint-text-color` (the count of the reader's reaction chip),
+`-fx-link-color` (*New messages*, the reply bar's *Reply to Anna*), `-fx-status-normal` (a
+presence dot while online, the mark of a tile that is done), `-fx-status-paused` (a transfer that waits for the
 connection), `-fx-status-error` (why a text or a file was not sent, or a file not saved, a group's
 files not sent, a tile of a file that failed or was cancelled), `-fx-danger-border` (an upload that
 was not sent), `-fx-danger-text-hover-color` (the trash under the pointer), `-fx-warning-bg` and
 `-fx-warning-text` (the connection notice; the mark *Not verified* in `-fx-warning-text`),
 `-fx-markdown-search-current-color` and `-fx-markdown-search-current-text-color` (a file's name, on
 a card or a tile, that holds the search's current hit), `-fx-canvas-color` (a file's tile in a
-group's card), `-fx-code-background-color` (a revealed secret's box), `-fx-hover-color` (a folder's
-row a drop would go into, a side of the switch under the pointer), `-fx-button-color` (the switch's
+group's card, a reply's quote, the reply bar), `-fx-code-background-color` (a revealed secret's
+box), `-fx-hover-color` (a folder's row a drop would go into, a side of the switch under the
+pointer, a quote under the pointer), `-fx-button-color` (the switch's
 chosen side), `-fx-selection-text-color` (a selected row of the files' table), `-fx-text-color` and
-`-fx-text-secondary-color` (among others, the text and the dots of who is typing in a group). The
+`-fx-text-secondary-color` (among others, the text and the dots of who is typing in a group, the
+icons of a quote and of the reply bar, ↩ in the bar beside a bubble). The
 labels in the list's cells set the fill of their `.text`, since the theme's rule for every text of a
 list cell would win over their text fill. The style classes and pseudo-classes are a public
 contract, also listed in the classes' JavaDoc: renaming one is a breaking change.
@@ -979,7 +991,7 @@ The cards:
 | `chat-quote` | the quote of the message a reply answers, at the top of its bubble above the content, an `HBox` of the stripe, the name and the text, at most 340px wide by its own text (set in code); its accessible text *Reply to Anna: ...*; shown while the message is a reply and shows its content; a click on it jumps to the original | `-fx-canvas-color`, radius 5, padding `4 8 5 0`, spacing 7, the hand; under the pointer `-fx-hover-color` over it; 8px from the bubble's edges above and beside it (set in code) |
 | `chat-quote-stripe` | the stripe at the quote's left, a `Region`, also `chat-quote-stripe-1` to `chat-quote-stripe-8` for the original author's colour, as the avatar's; a chosen colour in its inline style | 3px wide, radius `5 0 0 5`; `-fx-chat-avatar-1-color` to `-fx-chat-avatar-8-color`; `-fx-control-border` while the view has no original |
 | `chat-quote-name` | the original author's display name, a `Label`; not shown without an original | 11.5px bold `-fx-text-color` |
-| `chat-quote-text` | up to two lines of the original, a `Label` that wraps, cut off with an ellipsis: a text without its marks, the first lines of a code block, a secret's label, a file's name, *Message deleted*, the unreadable placeholder, *Reply to an older message* or *Message not found* | 11.5px `-fx-text-secondary-color`, 5px between icon and text |
+| `chat-quote-text` | up to two lines of the original, a `Label` that wraps, cut off with an ellipsis: a text without its marks, the first lines of a code block, a secret's label, a file's name, *Message deleted*, the unreadable placeholder, *Reply to an older message* or *Message not found* | 11.5px `-fx-chat-quote-text-color`, 5px between icon and text |
 | `chat-quote-icon` | its icon, Bootstrap `LOCK` for a secret or an unreadable original, a file's type's icon as on a file's card | 12px `-fx-text-secondary-color` |
 | `chat-reactions` | the row of a message's reactions in its bubble below the content, at the start of a line of its own, an `HBox`: a chip per reaction at least one person gave, heart, thumbs up, thumbs down; none on a deleted or unreadable message, a group of files or in the personal conversation | spacing 4, padding `0 8 7 8` |
 | `chat-reaction` | a reaction's chip, a `Button` of the icon and the count, not focus traversable; its tooltip names the reaction and who gave it, *you* first, at most ten names, then *and 3 more*; its accessible text *Heart, 2: you and Anna*; `:mine` for the reader's reaction; `:offered` while the message offers reacting and the view has `onReact`, when a click gives the reader the reaction or takes back their own and the tooltip says so in a second line, *Click to add yours* or *Click to take yours back* | a 1px `-fx-control-border` frame on `-fx-surface-color`, radius 10, padding `1 7 1 6`, at least 20px high, 4px between icon and count (set in code), the default pointer; `:mine` a 1px `-fx-accent-color` frame on `-fx-accent-tint-color`; `:offered` the hand, and under the pointer a `-fx-text-secondary-color` frame, the reader's own unchanged |
@@ -1111,7 +1123,7 @@ The room's settings, the connection's notice and the input:
 | `chat-reply-bar` | the bar above the input while the reader writes a reply, an `HBox` across the view of the icon, the title over the first line, and ✕; its accessible text *Reply to Anna: ...*; shown while the open room's draft holds a reply and the input shows, `:disabled` while the input is | `-fx-canvas-color` under a 1px `-fx-control-border` line, padding `6 12 6 16`, spacing 10; opacity 0.5 while `:disabled`, as a disabled control |
 | `chat-reply-bar-icon` | its icon, Bootstrap `REPLY` | 16px `-fx-accent-color` |
 | `chat-reply-bar-title` | *Reply to Anna*, a `Label` | 11.5px bold `-fx-link-color` |
-| `chat-reply-bar-text` | the original's first line as its quote reads it, never a secret's value, a `Label` cut off with an ellipsis, with the icon of a secret or a file (`chat-reply-bar-text-icon`) | 11.5px `-fx-text-secondary-color`, 5px to the icon; the icon 12px `-fx-text-secondary-color` |
+| `chat-reply-bar-text` | the original's first line as its quote reads it, never a secret's value, a `Label` cut off with an ellipsis, with the icon of a secret or a file (`chat-reply-bar-text-icon`) | 11.5px `-fx-chat-quote-text-color`, 5px to the icon; the icon 12px `-fx-text-secondary-color` |
 | `chat-reply-bar-cancel` | ✕, which cancels the reply and keeps the text, a `Button` beside `icon-button`, Bootstrap `X`, tooltip and accessible text *Cancel reply*, not focus traversable | the theme's icon button; the icon 14px `-fx-text-secondary-color` |
 | `chat-input` | the input below the list, a `VBox`: the strip of the attached files, the text area or the secret's fields, the status line, the tools; `:code` while its switch is on *Code*, `:secret` while it is on *Secret* | padding `8 16 12 16`, spacing 6, `-fx-surface-color` |
 | `chat-attachments` | the strip of the files attached to the input, above the text, a `VBox`: the head, the tiles up to the view's `groupTileLimit`, above it the scroll area while unfolded and the link; shown while a file is attached, `:disabled` while the input is and in *Secret*, where the files wait | padding `6 8 8 8`, spacing 6, a 1px `-fx-control-border` frame, radius 6; opacity 0.5 while `:disabled`, as a disabled control |
