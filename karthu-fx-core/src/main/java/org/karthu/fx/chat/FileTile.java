@@ -37,7 +37,9 @@ import java.util.Map;
  * ({@link FileOffer#offeredOnTile}): the first of the actions as an icon button on its top right corner while the
  * pointer is on the tile ({@code chat-file-tile-actions}), all of them in the list's context menu at the tile
  * ({@link #entries()}), where the reader's own sent file also offers <i>Delete</i>, which asks as a message's does.
- * Its buttons stay out of the tab order: the tab <i>Files</i> holds every file for the keyboard.
+ * That file's tile shows its trash on its top left corner while the pointer is on it ({@code chat-file-tile-delete}),
+ * which deletes as a message's trash does: a click asks, Shift and a click deletes at once. Corner and corner, the
+ * buttons leave the icon free. They stay out of the tab order: the tab <i>Files</i> holds every file for the keyboard.
  *
  * <p>A tile is reused for another file as the card shows another group: {@link #show(ChatFile, ChatMessage, boolean)}
  * takes the new one, or none for a tile the card does not show, which then holds nothing of a file or a message. It
@@ -66,6 +68,8 @@ final class FileTile extends VBox {
     /** The buttons of the actions on the tile's corner, one per action a file may offer. */
     private final HBox actions = new HBox();
     private final Map<FileOffer, Button> buttons = new EnumMap<>(FileOffer.class);
+    /** The trash of the reader's sent file, on the tile's top left corner. */
+    private final Button trash = new Button();
     /** Follows the file's transfer and save, which the tile shows. */
     private final Watch watch = new Watch(this::showFile);
     private ChatFile file;
@@ -98,9 +102,13 @@ final class FileTile extends VBox {
             actions.getChildren().add(button);
         }
         actions.getStyleClass().add("chat-file-tile-actions");
-        // On the tile's corner, over its icon's row: laid out by the tile, not in its column.
+        // On the tile's corners, over its icon's row: laid out by the tile, not in its column.
         actions.setManaged(false);
-        getChildren().addAll(iconBox, name, bar, actions);
+        MessageActions.makeTrash(trash, "chat-file-tile-delete", view.texts(), () -> view.actions().askDelete(message),
+                () -> view.actions().delete(message));
+        trash.setManaged(false);
+        trash.setVisible(false);
+        getChildren().addAll(iconBox, name, bar, actions, trash);
         Tooltip.install(this, tooltip);
         addEventHandler(MouseEvent.MOUSE_ENTERED, event -> {
             pointerOn = true;
@@ -166,11 +174,18 @@ final class FileTile extends VBox {
         return getPseudoClassStates().contains(ConversationSearch.SEARCH_CURRENT);
     }
 
-    /** Shows the button of the first action the tile offers while the pointer is on it, else none. */
+    /**
+     * Shows the button of the first action the tile offers while the pointer is on it, else none, and the trash while
+     * the pointer is on it and the reader may delete the file's message.
+     */
     private void showActions() {
         List<FileOffer> offered = file == null ? List.of() : FileOffer.offeredOnTile(view, file, upload);
         FileOffer first = pointerOn && !offered.isEmpty() ? offered.getFirst() : null;
         buttons.forEach((offer, button) -> button.setVisible(offer == first));
+        trash.setVisible(pointerOn && file != null && view.canDelete(message));
+        // The corners are not managed: a button that comes or goes asks the tile, not the column, to size them anew,
+        // or the action would show in the room of none, past the tile's edge and under the next tile.
+        requestLayout();
     }
 
     /**
@@ -192,11 +207,14 @@ final class FileTile extends VBox {
         return entries;
     }
 
-    /** Lays out the column, and the action's button on the tile's top right corner. */
+    /** Lays out the column, the action's button on the tile's top right corner and the trash on its top left. */
     @Override
     protected void layoutChildren() {
         super.layoutChildren();
         layOutOnCorner(this, actions);
+        double width = snapSizeX(trash.prefWidth(-1));
+        double height = snapSizeY(trash.prefHeight(-1));
+        trash.resizeRelocate(snappedLeftInset(), snappedTopInset(), width, height);
     }
 
     /**

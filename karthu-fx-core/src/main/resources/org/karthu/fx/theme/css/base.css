@@ -4820,15 +4820,19 @@ Text {
     -fx-icon-size: 12;
 }
 
-/* The trash beside the reader's own bubble (chat-delete-button): the
-   theme's icon button, its icon quiet at rest and in the danger colour
-   under the pointer, as the theme's other destructive icon buttons. */
-.chat-view .chat-delete-button .ikonli-font-icon {
+/* The trash beside the reader's own bubble, a message's or a group's
+   (chat-delete-button), and on a tile of the reader's sent file
+   (chat-file-tile-delete): the theme's icon button, its icon quiet at
+   rest and in the danger colour under the pointer, as the theme's other
+   destructive icon buttons. */
+.chat-view .chat-delete-button .ikonli-font-icon,
+.chat-view .chat-file-tile-delete .ikonli-font-icon {
     -fx-icon-size: 14;
     -fx-icon-color: -fx-text-secondary-color;
 }
 
-.chat-view .chat-delete-button:hover .ikonli-font-icon {
+.chat-view .chat-delete-button:hover .ikonli-font-icon,
+.chat-view .chat-file-tile-delete:hover .ikonli-font-icon {
     -fx-icon-color: -fx-danger-text-hover-color;
 }
 
@@ -5459,7 +5463,8 @@ Text {
     -fx-fill: -fx-status-error;
 }
 
-.chat-view .chat-file-tile-actions .button {
+.chat-view .chat-file-tile-actions .button,
+.chat-view .chat-file-tile-delete {
     -fx-padding: 2;
 }
 

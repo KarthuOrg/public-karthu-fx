@@ -1,10 +1,12 @@
 package org.karthu.fx.chat;
 
+import javafx.beans.binding.Bindings;
 import javafx.collections.ObservableList;
 import javafx.event.ActionEvent;
 import javafx.event.EventTarget;
 import javafx.geometry.Point2D;
 import javafx.scene.Node;
+import javafx.scene.control.Button;
 import javafx.scene.control.ContextMenu;
 import javafx.scene.control.ListView;
 import javafx.scene.control.MenuItem;
@@ -12,6 +14,8 @@ import javafx.scene.control.SeparatorMenuItem;
 import javafx.scene.input.ContextMenuEvent;
 import javafx.scene.input.DataFormat;
 import javafx.scene.input.KeyEvent;
+import javafx.scene.input.MouseButton;
+import javafx.scene.input.MouseEvent;
 import javafx.stage.Stage;
 import javafx.stage.Window;
 import javafx.stage.WindowEvent;
@@ -20,6 +24,7 @@ import org.karthu.fx.dialog.CustomDialog.DefaultButton;
 import org.karthu.fx.dialog.CustomDialog.DialogResult;
 import org.karthu.fx.dialog.CustomDialog.DialogType;
 import org.karthu.fx.markdown.MarkdownView;
+import org.kordamp.ikonli.bootstrapicons.BootstrapIcons;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -43,8 +48,9 @@ import java.util.function.Consumer;
  * still has its menu from the keyboard, shown where the request places it. An upload's card, which is no message, has
  * no menu, nor has a group's card or tile that offers nothing.
  *
- * <p><i>Delete all</i> on a group of files asks once for the reader's messages of the group, <i>Delete these 3 files
- * for everyone?</i>, also with Shift held ({@link #askDeleteAll(List)}).
+ * <p><i>Delete all</i> on a group of files, in its menu and on the trash beside its card, asks once for the reader's
+ * messages of the group, <i>Delete these 3 files for everyone?</i>, also with Shift held ({@link #askDeleteAll(List)}).
+ * The trash on a tile of the reader's sent file deletes as a message's trash does.
  *
  * <p>The confirmation is a {@link CustomDialog} with <i>Delete</i> and <i>Cancel</i>, <i>Cancel</i> the default, which
  * the view opens with {@link CustomDialog#show()}, so nothing waits for the answer, and only while the view lies in a
@@ -189,6 +195,40 @@ final class MessageActions {
             addDelete(entries, texts.getDeleteMessageText(), () -> askDelete(message));
         }
         return entries;
+    }
+
+    /**
+     * Makes a button the trash of one message, a card's or a tile's: the theme's icon button, out of the tab order,
+     * with its accessible text and the first line of its tooltip bound to <i>Delete for everyone</i>, and below it the
+     * hint about the Shift click. A click asks before it deletes; Shift and a click deletes at once. A button does not
+     * arm for a press with Shift, so its action never runs for that click, and the click itself deletes.
+     *
+     * @param trash      the button
+     * @param styleClass its style class
+     * @param texts      the view's texts
+     * @param ask        what a click does: asks, then deletes
+     * @param atOnce     what Shift and a click do: deletes without asking
+     */
+    static void makeTrash(Button trash, String styleClass, ChatTexts texts, Runnable ask, Runnable atOnce) {
+        ChatFx.iconButton(trash, styleClass, BootstrapIcons.TRASH, texts.deleteMessageTooltipTextProperty());
+        trash.getTooltip().textProperty().bind(Bindings.createStringBinding(() -> {
+            String hint = texts.getDeleteAtOnceHintText();
+            String text = texts.getDeleteMessageTooltipText();
+            return hint == null || hint.isEmpty() ? text : text + "\n" + hint;
+        }, texts.deleteMessageTooltipTextProperty(), texts.deleteAtOnceHintTextProperty()));
+        trash.setOnAction(event -> ask.run());
+        trash.addEventHandler(MouseEvent.MOUSE_CLICKED, event -> {
+            if (isShiftClick(event)) {
+                event.consume();
+                atOnce.run();
+            }
+        });
+    }
+
+    /** Whether a click is a single primary click with Shift and no other modifier, still since its press. */
+    static boolean isShiftClick(MouseEvent event) {
+        return event.getButton() == MouseButton.PRIMARY && event.getClickCount() == 1 && event.isStillSincePress()
+                && event.isShiftDown() && !event.isControlDown() && !event.isAltDown() && !event.isMetaDown();
     }
 
     /**

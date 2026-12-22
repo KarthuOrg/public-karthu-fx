@@ -560,7 +560,7 @@ class ChatViewDeletingTest {
     }
 
     /** A key pressed and released at a node that has the focus, and the scene laid out after it. */
-    private static void press(Node node, KeyCode code) {
+    static void press(Node node, KeyCode code) {
         Event.fireEvent(node, new KeyEvent(KeyEvent.KEY_PRESSED, "", "", code, false, false, false, false));
         Event.fireEvent(node, new KeyEvent(KeyEvent.KEY_RELEASED, "", "", code, false, false, false, false));
         relayOut(node);
@@ -577,17 +577,17 @@ class ChatViewDeletingTest {
     private static final List<ChatMessage> DELETED = new ArrayList<>();
 
     /** The card's trash while the card has one, shown or not, else null. */
-    private static Button trash(Region card) {
+    static Button trash(Region card) {
         return (Button) card.lookup(".chat-delete-button");
     }
 
     /** Whether the card shows its trash. */
-    private static boolean trashShown(Region card) {
+    static boolean trashShown(Region card) {
         Button trash = trash(card);
         return trash != null && shown(trash, card);
     }
 
-    private static Region shownBubble(Region card) {
+    static Region shownBubble(Region card) {
         return (Region) ChatTestHost.shownNode(card, ".chat-bubble");
     }
 
@@ -595,7 +595,7 @@ class ChatViewDeletingTest {
      * A primary click on the middle of a node, with Shift held or not, as JavaFX delivers it: the press, the release
      * and the click.
      */
-    private static void mouseClick(Node node, boolean shift) {
+    static void mouseClick(Node node, boolean shift) {
         Bounds bounds = sceneBounds(node);
         double x = bounds.getCenterX();
         double y = bounds.getCenterY();

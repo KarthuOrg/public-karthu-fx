@@ -9,6 +9,7 @@ import javafx.scene.control.Hyperlink;
 import javafx.scene.control.Label;
 import javafx.scene.control.MenuItem;
 import javafx.scene.control.ProgressBar;
+import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.FlowPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
@@ -46,7 +47,9 @@ import java.util.List;
  * to {@link ChatView#getOnDismiss()}. The list's context menu at the card holds them too
  * ({@link #entries(ChatView, ConversationRow.Group)}), after <i>Show all files</i> for a folded summary, so the
  * keyboard reaches them, also while the card is out of view, and then <i>Delete all</i> while the reader may delete a
- * message of the group, which asks once and deletes each ({@link MessageActions#askDeleteAll(List)}).
+ * message of the group, which asks once and deletes each ({@link MessageActions#askDeleteAll(List)}). The trash beside
+ * the bubble does the same, as a message's trash shows: while the pointer is on the card or it has the keyboard focus
+ * ({@link BubbleCard}).
  *
  * <p>A deleted member keeps the group's place among the rows, but shows no tile and counts for nothing in the header.
  * A group whose members are all deleted, no upload left, shows the placeholder of a deleted message in its bubble
@@ -167,6 +170,48 @@ final class GroupCard extends BubbleCard {
         content.getChildren().setAll(head, tiles);
         this.head = head;
         bubble.getChildren().add(content);
+        setUpTrash();
+    }
+
+    /**
+     * The trash beside the bubble: the theme's icon button, out of the tab order, <i>Delete all</i> its tooltip and
+     * accessible text. A click asks once for the reader's messages of the group, as the menu's <i>Delete all</i> does,
+     * and so does a click with Shift held: a whole group never goes without the question. A button does not arm for a
+     * press with Shift, so the click itself asks then.
+     */
+    private void setUpTrash() {
+        ChatFx.iconButton(trash, "chat-delete-button", BootstrapIcons.TRASH, texts.fileGroupDeleteAllTextProperty());
+        trash.setOnAction(event -> askDeleteAll());
+        trash.addEventHandler(MouseEvent.MOUSE_CLICKED, event -> {
+            if (MessageActions.isShiftClick(event)) {
+                event.consume();
+                askDeleteAll();
+            }
+        });
+    }
+
+    /** Asks once whether to delete the reader's messages of the group shown, and deletes them on <i>Delete</i>. */
+    private void askDeleteAll() {
+        if (row != null) {
+            view.actions().askDeleteAll(deletable(view, row));
+        }
+    }
+
+    /** The reader may delete a message of the group shown, which is not deleted, while the view has its handler. */
+    @Override
+    boolean deletable() {
+        return row != null && !deletable(view, row).isEmpty();
+    }
+
+    /** The messages of a group the reader may delete, in the group's order (see {@link ChatView#canDelete}). */
+    private static List<ChatMessage> deletable(ChatView view, ConversationRow.Group row) {
+        List<ChatMessage> deletable = new ArrayList<>();
+        for (Member member : row.members()) {
+            if (member instanceof ConversationRow.Message(ChatMessage message) && view.canDelete(message)) {
+                deletable.add(message);
+            }
+        }
+        return deletable;
     }
 
     /**
@@ -230,12 +275,7 @@ final class GroupCard extends BubbleCard {
         if (offered.retryAll()) {
             entries.add(entry(texts.getFileGroupRetryText(), FileOffer.offNow(view), () -> retryAll(view, row)));
         }
-        List<ChatMessage> deletable = new ArrayList<>();
-        for (Member member : row.members()) {
-            if (member instanceof ConversationRow.Message(ChatMessage message) && view.canDelete(message)) {
-                deletable.add(message);
-            }
-        }
+        List<ChatMessage> deletable = deletable(view, row);
         if (!deletable.isEmpty()) {
             // Always with the question: a menu entry knows no Shift.
             MessageActions.addDelete(entries, texts.getFileGroupDeleteAllText(),
@@ -356,6 +396,7 @@ final class GroupCard extends BubbleCard {
             showPerson(null, null);
             emptyTiles(0);
             tiles.getChildren().clear();
+            showTrash();
             return;
         }
         setOwn(view.getModel().isReader(group.sender()));
@@ -376,7 +417,7 @@ final class GroupCard extends BubbleCard {
                 texts.fileGroupShowAllTextProperty(), texts.fileGroupShowFewerTextProperty(),
                 texts.fileGroupNotSentTextProperty(), view.onCancelProperty(), view.onRetryProperty(),
                 view.onDismissProperty(), view.onSaveProperty(), view.onOpenFileProperty(),
-                view.onShowInFolderProperty(), texts.deletedTextProperty());
+                view.onShowInFolderProperty(), view.onDeleteProperty(), texts.deletedTextProperty());
         watch.values(TransferStates.lineTexts(texts));
         showState(true);
     }
@@ -391,6 +432,7 @@ final class GroupCard extends BubbleCard {
      *                 follows
      */
     private void showState(boolean tilesToo) {
+        showTrash();
         boolean own = isOwn();
         ConversationRow.Group.Totals totals = row.totals(own);
         List<Member> present = totals.present();

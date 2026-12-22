@@ -1,11 +1,15 @@
 package org.karthu.fx.chat;
 
 import javafx.css.PseudoClass;
+import javafx.geometry.Bounds;
 import javafx.scene.Node;
 import javafx.scene.Scene;
+import javafx.scene.control.Button;
 import javafx.scene.control.ContextMenu;
 import javafx.scene.control.Label;
+import javafx.scene.input.KeyCode;
 import javafx.scene.input.MouseButton;
+import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.Region;
 import javafx.stage.Stage;
 import org.junit.jupiter.api.BeforeAll;
@@ -18,21 +22,31 @@ import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.karthu.fx.chat.ChatTestHost.card;
 import static org.karthu.fx.chat.ChatTestHost.laidOut;
 import static org.karthu.fx.chat.ChatTestHost.relayOut;
+import static org.karthu.fx.chat.ChatTestHost.sceneBounds;
+import static org.karthu.fx.chat.ChatTestHost.shown;
 import static org.karthu.fx.chat.ChatTestHost.shownNode;
 import static org.karthu.fx.chat.ChatTestHost.today;
 import static org.karthu.fx.chat.ChatViewDeletingTest.button;
 import static org.karthu.fx.chat.ChatViewDeletingTest.buttonTexts;
 import static org.karthu.fx.chat.ChatViewDeletingTest.confirmation;
 import static org.karthu.fx.chat.ChatViewDeletingTest.entries;
+import static org.karthu.fx.chat.ChatViewDeletingTest.mouseClick;
+import static org.karthu.fx.chat.ChatViewDeletingTest.press;
 import static org.karthu.fx.chat.ChatViewDeletingTest.rightClick;
 import static org.karthu.fx.chat.ChatViewDeletingTest.shiftPressed;
+import static org.karthu.fx.chat.ChatViewDeletingTest.shownBubble;
+import static org.karthu.fx.chat.ChatViewDeletingTest.trash;
+import static org.karthu.fx.chat.ChatViewDeletingTest.trashShown;
+import static org.karthu.fx.chat.ChatViewFileGroupActionsTest.buttons;
 import static org.karthu.fx.chat.ChatViewFileGroupActionsTest.entry;
 import static org.karthu.fx.chat.ChatViewFileGroupActionsTest.headerButton;
+import static org.karthu.fx.chat.ChatViewFileGroupActionsTest.pointer;
 import static org.karthu.fx.chat.ChatViewFileGroupsTest.group;
 import static org.karthu.fx.chat.ChatViewFileGroupsTest.tileNames;
 import static org.karthu.fx.chat.ChatViewFileGroupsTest.tiles;
@@ -40,8 +54,8 @@ import static org.karthu.fx.chat.ChatViewLinesTest.rows;
 
 /**
  * Deleting the files of a group dropped together, through the chat view's public interface, driven by a small test host
- * in a themed scene that is never shown: <i>Delete all</i> in the card's menu, <i>Delete</i> in a tile's menu, and what
- * a group shows once members of it are deleted. The view shows its confirmation only in a shown window, so the tests
+ * in a themed scene that is never shown: <i>Delete all</i> in the card's menu and on the trash beside it, <i>Delete</i>
+ * in a tile's menu and on its trash, and what a group shows once members of it are deleted. The view shows its confirmation only in a shown window, so the tests
  * answer it without one. They run on the JavaFX thread, as the host drives the view there.
  */
 @ExtendWith(OnFxThread.class)
@@ -158,6 +172,158 @@ class ChatViewFileGroupDeletingTest {
     }
 
     @Test
+    @DisplayName("the trash beside the reader's group shows under the pointer, Delete all its tooltip, and asks Delete"
+            + " these N files for everyone? once, also on a click with Shift held, then hands the reader's messages"
+            + " of the group not deleted to onDelete; another's group has none")
+    void trashBesideTheGroup() {
+        ChatTestHost host = new ChatTestHost();
+        ChatRoom room = host.direct(host.anna);
+        ChatFileGroup received = new ChatFileGroup("anna-1", 2);
+        host.share(room, host.anna, "P.pdf", today(9, 0), received);
+        host.share(room, host.anna, "Q.pdf", today(9, 1), received);
+        ChatFileGroup mine = new ChatFileGroup("me-1", 3);
+        ChatMessage a = host.share(room, host.me, "A.pdf", today(10, 0), mine);
+        ChatMessage b = host.share(room, host.me, "B.pdf", today(10, 1), mine);
+        ChatMessage c = host.share(room, host.me, "C.pdf", today(10, 2), mine);
+        b.setDeletedAt(today(10, 30));
+        host.model.setOpenRoom(room);
+        ChatView view = laidOut(host.viewSendingFiles());
+        List<ChatMessage> deleted = new ArrayList<>();
+        view.setOnDelete(deleted::add);
+        relayOut(view);
+        Region card = group(view, "2 of 3 files sent");
+        Region annas = group(view, "2 files");
+
+        assertFalse(trashShown(card), "at rest");
+        pointer(card, MouseEvent.MOUSE_ENTERED);
+        assertTrue(trashShown(card), "under the pointer");
+        assertTrue(sceneBounds(trash(card)).getMaxX() <= sceneBounds(shownBubble(card)).getMinX(),
+                "beside the bubble, towards the middle");
+        assertEquals("Delete all", trash(card).getAccessibleText());
+        assertEquals("Delete all", trash(card).getTooltip().getText());
+        pointer(card, MouseEvent.MOUSE_EXITED);
+        assertFalse(trashShown(card), "the pointer left");
+        pointer(annas, MouseEvent.MOUSE_ENTERED);
+        assertNull(trash(annas), "no trash on another's group");
+
+        pointer(card, MouseEvent.MOUSE_ENTERED);
+        mouseClick(trash(card), true);
+        assertEquals(List.of(), deleted, "Shift does not skip the question");
+        assertEquals("Delete these 2 files for everyone?",
+                ((Label) confirmation(view).getRoot().lookup(".custom-dialog-header-text")).getText());
+        button(confirmation(view), "Cancel").fire();
+
+        trash(card).fire();
+        button(confirmation(view), "Delete").fire();
+        assertEquals(List.of(a, c), deleted);
+    }
+
+    @Test
+    @DisplayName("the group's trash shows while the card has the keyboard focus in the list; none without onDelete,"
+            + " none on a group of the reader's uploads only and none once every member is deleted")
+    void trashOnlyWhileTheGroupHoldsAMessageToDelete() {
+        ChatTestHost host = new ChatTestHost();
+        ChatRoom room = host.direct(host.anna);
+        ChatFileGroup unsent = new ChatFileGroup("drop-1", 2);
+        host.upload(room, "U.pdf", 1_000, new ChatTransfer.Failed("Refused"), today(9, 0), unsent);
+        host.upload(room, "V.pdf", 1_000, new ChatTransfer.Failed("Refused"), today(9, 0), unsent);
+        host.write(room, host.anna, "Hello Lena");
+        ChatFileGroup mine = new ChatFileGroup("me-1", 2);
+        ChatMessage x = host.share(room, host.me, "X.pdf", today(10, 0), mine);
+        ChatMessage y = host.share(room, host.me, "Y.pdf", today(10, 1), mine);
+        host.model.setOpenRoom(room);
+        ChatView view = laidOut(host.viewSendingFiles());
+        view.setOnDelete(message -> { });
+        relayOut(view);
+        Node list = view.lookup(".chat-messages");
+        list.requestFocus();
+
+        press(list, KeyCode.END);
+        assertTrue(trashShown(group(view, "2 files sent")), "the focus on the reader's group");
+        press(list, KeyCode.UP);
+        assertFalse(trashShown(group(view, "2 files sent")), "the focus moved on");
+
+        Region uploads = group(view, "0 of 2 files sent");
+        pointer(uploads, MouseEvent.MOUSE_ENTERED);
+        assertNull(trash(uploads), "an upload is no message");
+
+        view.setOnDelete(null);
+        relayOut(view);
+        Region card = group(view, "2 files sent");
+        pointer(card, MouseEvent.MOUSE_ENTERED);
+        assertNull(trash(card), "without onDelete");
+
+        view.setOnDelete(message -> { });
+        x.setDeletedAt(today(11, 0));
+        y.setDeletedAt(today(11, 5));
+        relayOut(view);
+        Region placeholder = card(view, "Deleted at 11:05");
+        pointer(placeholder, MouseEvent.MOUSE_ENTERED);
+        assertNull(trash(placeholder), "every member deleted");
+    }
+
+    @Test
+    @DisplayName("a tile of the reader's sent file shows under the pointer a trash on its top left and its first action"
+            + " on its top right, both clear of its icon; the trash asks as a message's does, Shift and a click deletes"
+            + " at once; an upload's tile and another's have none")
+    void trashOnTheTile() {
+        ChatTestHost host = new ChatTestHost();
+        ChatRoom room = host.direct(host.anna);
+        ChatFileGroup received = new ChatFileGroup("anna-1", 2);
+        host.share(room, host.anna, "P.pdf", today(9, 0), received);
+        host.share(room, host.anna, "Q.pdf", today(9, 1), received);
+        ChatFileGroup mine = new ChatFileGroup("drop-1", 3);
+        ChatMessage x = host.share(room, host.me, "X.pdf", today(10, 0), mine);
+        ChatMessage y = host.share(room, host.me, "Y.pdf", today(10, 1), mine);
+        host.upload(room, "Z.pdf", 1_000, new ChatTransfer.Failed("Refused"), today(10, 0), mine);
+        host.model.setOpenRoom(room);
+        ChatView view = laidOut(host.viewSavingFiles());
+        List<ChatMessage> deleted = new ArrayList<>();
+        view.setOnDelete(deleted::add);
+        relayOut(view);
+        List<Region> tiles = tiles(group(view, "2 of 3 files sent"));
+        Region tile = tiles.getFirst();
+
+        assertNull(tileTrash(tile), "at rest");
+        pointer(tile, MouseEvent.MOUSE_ENTERED);
+        // One layout pass, as the pulse after the pointer came runs it, before CSS lays anything out anew.
+        view.getScene().getRoot().layout();
+        Button trash = tileTrash(tile);
+        assertNotNull(trash, "under the pointer");
+        assertEquals(List.of("Save", "Delete for everyone"), buttons(tile));
+        assertEquals("Delete for everyone\nShift+click deletes without asking.", trash.getTooltip().getText());
+        Bounds icon = sceneBounds(tile.lookup(".chat-file-tile-icon"));
+        assertTrue(sceneBounds(trash).getMaxX() <= icon.getMinX(), "the trash left of the icon");
+        Bounds save = sceneBounds(tileButton(tile, "Save"));
+        assertTrue(save.getMinX() >= icon.getMaxX(), "Save right of the icon");
+        assertTrue(save.getMaxX() <= sceneBounds(tile).getMaxX(), () -> "Save inside the tile: " + save + ", tile "
+                + sceneBounds(tile));
+        assertTrue(sceneBounds(trash).getMinX() >= sceneBounds(tile).getMinX(), "the trash inside the tile");
+        assertFalse(trash.isFocusTraversable(), "the trash in the tab order");
+
+        trash.fire();
+        assertEquals("Delete this message for everyone?",
+                ((Label) confirmation(view).getRoot().lookup(".custom-dialog-header-text")).getText());
+        button(confirmation(view), "Delete").fire();
+        assertEquals(List.of(x), deleted);
+        pointer(tile, MouseEvent.MOUSE_EXITED);
+        assertNull(tileTrash(tile), "the pointer left");
+
+        Region second = tiles.get(1);
+        pointer(second, MouseEvent.MOUSE_ENTERED);
+        mouseClick(tileTrash(second), true);
+        assertEquals(List.of(x, y), deleted, "Shift and a click deletes at once");
+        assertNull(view.confirmation(), "without asking");
+
+        Region upload = tiles.get(2);
+        pointer(upload, MouseEvent.MOUSE_ENTERED);
+        assertNull(tileTrash(upload), "an upload's tile");
+        Region annas = tiles(group(view, "2 files")).getFirst();
+        pointer(annas, MouseEvent.MOUSE_ENTERED);
+        assertNull(tileTrash(annas), "another's tile");
+    }
+
+    @Test
     @DisplayName("a deleted member keeps the group's place, shows no tile and no longer counts in the header")
     void deletedMembersLeaveTheTiles() {
         ChatTestHost host = new ChatTestHost();
@@ -268,5 +434,21 @@ class ChatViewFileGroupDeletingTest {
     /** The header of a group's card, beside its tiles. */
     private static Node header(Region card) {
         return card.lookup(".chat-file-group-header");
+    }
+
+    /** The trash a tile shows, null while it shows none. */
+    private static Button tileTrash(Region tile) {
+        Node trash = tile.lookup(".chat-file-tile-delete");
+        return trash instanceof Button button && shown(button, tile) ? button : null;
+    }
+
+    /** The button with an accessible text that a tile shows. */
+    private static Button tileButton(Region tile, String text) {
+        for (Node node : tile.lookupAll(".button")) {
+            if (node instanceof Button button && text.equals(button.getAccessibleText()) && shown(button, tile)) {
+                return button;
+            }
+        }
+        throw new AssertionError("no button " + text + " on the tile");
     }
 }

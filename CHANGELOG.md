@@ -85,7 +85,9 @@ someone who uses the library. The sections follow [Keep a Changelog](https://kee
   folder when the room saves into its folder, and calls `onSave` per file under a free name
   (*Photo (2).jpg*). The entry's context menu, from a right click, the menu key or Shift+F10,
   holds these, *Show all files* and *Delete all*, which asks once, *Delete these 3 files for
-  everyone?*, and calls `onDelete` per message. A file not sent stays in the group in red with *Try
+  everyone?*, and calls `onDelete` per message; the trash beside the sender's entry does the same,
+  and a tile of the sender's sent file shows a trash of its own on its top left corner under the
+  pointer, which deletes as a message's trash does (`chat-file-tile-delete`). A file not sent stays in the group in red with *Try
   again* and its close button, a group of which nothing was sent closes as a whole, a deleted file
   leaves the tiles and the header's count, and a group whose files are all deleted shows the
   placeholder of a deleted message.

@@ -172,10 +172,17 @@ final class ConversationCell extends ListCell<ConversationRow> {
         }
     }
 
-    /** Gives the message's card the keyboard focus while the cell is the focused row of the focused list. */
+    /**
+     * Gives the card of a message or of a group the keyboard focus while the cell is the focused row of the focused
+     * list, which shows its trash.
+     */
     private void showKeyboardFocus() {
+        boolean focus = isFocused() && view.listFocused().getValue();
         if (messageCard != null) {
-            messageCard.setKeyboardFocus(shown == messageCard && isFocused() && view.listFocused().getValue());
+            messageCard.setKeyboardFocus(shown == messageCard && focus);
+        }
+        if (groupCard != null) {
+            groupCard.setKeyboardFocus(shown == groupCard && focus);
         }
     }
 

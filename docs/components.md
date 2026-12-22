@@ -960,7 +960,9 @@ dependency.
   the line of the file that goes now, and *Show all 22 files*, which unfolds the tiles in an area of
   at most three rows that scrolls. A tile offers what a file's card offers, and *Try again* also for
   a cancelled upload; the header *Cancel all*, *Retry the files not sent* and *Save all...*, which
-  asks for a folder once; the entry's context menu these and *Delete all*, which asks once. Each
+  asks for a folder once; the entry's context menu these and *Delete all*, which asks once, as
+  does the trash beside the sender's entry; a tile of the sender's sent file has a trash of its own
+  on its top left corner, which deletes as a message's trash does. Each
   calls the view's handler of a single file once per file, so the host adds no handler. The host
   counts a send as one unread message, the search marks a file's tile, and the tab *Files* keeps one
   row per file. Files without a group show one by one, as before.

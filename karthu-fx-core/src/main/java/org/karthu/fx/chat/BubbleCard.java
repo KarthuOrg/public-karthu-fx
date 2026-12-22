@@ -4,8 +4,10 @@ import javafx.beans.binding.Bindings;
 import javafx.css.PseudoClass;
 import javafx.geometry.Orientation;
 import javafx.geometry.Point2D;
+import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.control.Tooltip;
+import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
@@ -18,7 +20,9 @@ import java.time.Instant;
  * sit on the left with the avatar first, the reader's own on the right with the avatar last ({@code :own}). The bubble
  * is as wide as its content, at most a share of the card's width, or a least width the card may give it where that
  * share is narrower, and never wider than the room beside the avatar; the card is as high as its column or its avatar.
- * A card may keep something beside its bubble, towards the middle, such as a message's trash. The header line's name
+ * Beside the bubble, towards the middle, a card keeps its trash ({@code chat-delete-button}) while the reader may delete
+ * what it shows, a message of their own or a group of files with such messages, and shows it while the pointer is on
+ * the card or the card has the keyboard focus; the card gives the trash its tooltip and action. The header line's name
  * and time, which each card puts into the line in its order, the card shares too, and shows the person and the time of
  * its row by {@link #showPerson(ChatPerson, Instant)}.
  *
@@ -37,6 +41,8 @@ abstract class BubbleCard extends Region {
     /** How far into the bubble the context menu opens from the keyboard. */
     private static final double MENU_OFFSET = 8;
     private static final PseudoClass OWN = PseudoClass.getPseudoClass("own");
+    /** The space between the trash and the bubble. */
+    private static final double TRASH_GAP = 6;
 
     /** The person's avatar. */
     final Avatar avatar = new Avatar(AVATAR_SIZE);
@@ -48,9 +54,15 @@ abstract class BubbleCard extends Region {
     final Label name = new Label();
     /** The time of the row, for the header line. */
     final Label time = new Label();
+    /** The trash beside the bubble, which the card gives its tooltip and action. */
+    final Button trash = new Button();
     private final Tooltip nameTooltip = new Tooltip();
     private final ChatTexts texts;
     private boolean own;
+    /** Whether the pointer is on the card, which shows the trash. */
+    private boolean pointerOn;
+    /** Whether the card has the keyboard focus, which shows the trash too. */
+    private boolean keyboardFocus;
 
     BubbleCard(ChatTexts texts) {
         this.texts = texts;
@@ -61,6 +73,14 @@ abstract class BubbleCard extends Region {
         time.getStyleClass().add("chat-time");
         time.setMinWidth(USE_PREF_SIZE);
         getChildren().addAll(avatar, header, bubble);
+        addEventHandler(MouseEvent.MOUSE_ENTERED, event -> {
+            pointerOn = true;
+            showTrash();
+        });
+        addEventHandler(MouseEvent.MOUSE_EXITED, event -> {
+            pointerOn = false;
+            showTrash();
+        });
     }
 
     /**
@@ -111,13 +131,54 @@ abstract class BubbleCard extends Region {
         return 0;
     }
 
-    /** The room what the card keeps beside its bubble takes, with its gap: none, unless the card keeps something. */
-    double besideRoom() {
-        return 0;
+    /** Whether the reader may delete what the card shows, which puts the trash beside the bubble: not by default. */
+    boolean deletable() {
+        return false;
     }
 
-    /** Lays out what the card keeps beside its bubble, which lies where it is given; nothing by default. */
-    void layoutBeside(double bubbleX, double bubbleY, double bubbleHeight) {
+    /** Tells the card whether it has the keyboard focus: its row is the list's focused one, and the list has it. */
+    final void setKeyboardFocus(boolean focus) {
+        keyboardFocus = focus;
+        showTrash();
+    }
+
+    /**
+     * Puts the trash beside the bubble while the reader may delete what the card shows ({@link #deletable()}), and
+     * shows it while the pointer is on the card or the card has the keyboard focus.
+     */
+    final void showTrash() {
+        boolean deletable = deletable();
+        if (deletable != hasTrash()) {
+            if (deletable) {
+                getChildren().add(trash);
+            } else {
+                getChildren().remove(trash);
+            }
+            requestLayout();
+        }
+        trash.setVisible(pointerOn || keyboardFocus);
+    }
+
+    private boolean hasTrash() {
+        return getChildren().contains(trash);
+    }
+
+    /** The room the trash takes beside the bubble, with its gap; none while the card has no trash. */
+    private double besideRoom() {
+        return hasTrash() ? snapSizeX(trash.prefWidth(-1)) + TRASH_GAP : 0;
+    }
+
+    /**
+     * The trash beside the bubble towards the middle, which is its left for the reader's own cards, the only ones with
+     * a trash; centred on the bubble's first line, so it stays in sight beside a long text.
+     */
+    private void layoutTrash(double bubbleX, double bubbleY, double bubbleHeight) {
+        if (hasTrash()) {
+            double trashWidth = snapSizeX(trash.prefWidth(-1));
+            double trashHeight = snapSizeY(trash.prefHeight(-1));
+            double trashY = bubbleY + Math.max(0, (Math.min(bubbleHeight, AVATAR_SIZE) - trashHeight) / 2);
+            trash.resizeRelocate(bubbleX - TRASH_GAP - trashWidth, trashY, trashWidth, trashHeight);
+        }
     }
 
     /**
@@ -163,7 +224,7 @@ abstract class BubbleCard extends Region {
         double bubbleX = own ? columnRight - bubbleWidth : columnLeft;
         double bubbleY = top + headerHeight + LINE_GAP;
         bubble.resizeRelocate(bubbleX, bubbleY, bubbleWidth, bubbleHeight);
-        layoutBeside(bubbleX, bubbleY, bubbleHeight);
+        layoutTrash(bubbleX, bubbleY, bubbleHeight);
     }
 
     /** The room beside the avatar at a width of the card. */
@@ -174,7 +235,7 @@ abstract class BubbleCard extends Region {
     /**
      * The bubble's width in a card of the given width, which is the list's: as wide as its content, at most the card's
      * share of the width or the card's least width for a bubble, whichever is wider, and never wider than the room
-     * beside the avatar and what the card keeps beside the bubble.
+     * beside the avatar and the trash beside the bubble.
      */
     private double bubbleWidth(double cardWidth) {
         double share = Math.max(cardWidth * bubbleShare(), leastBubbleWidth());

@@ -355,12 +355,16 @@ import java.util.function.Function;
  * files</i> for a folded summary, then <i>Save all...</i>, <i>Cancel all</i> and <i>Retry the files not sent</i> as the
  * header shows them, and, while the reader may delete a message of the group, <i>Delete all</i>: it asks once in the
  * chat's confirmation, <i>Delete these 3 files for everyone?</i>, also with Shift held, and on <i>Delete</i> hands each
- * of the reader's messages of the group that is not deleted to {@code onDelete}. A tile offers what a file's card
+ * of the reader's messages of the group that is not deleted to {@code onDelete}. The trash beside the bubble of such a
+ * group does the same, <i>Delete all</i> its tooltip, and shows as a message's trash does, while the pointer is on the
+ * card or the card has the keyboard focus; a Shift click on it asks too, as a whole group never goes without the
+ * question. A tile offers what a file's card
  * offers for its file: <i>Cancel</i>, <i>Try again</i>, <i>Open</i>, <i>Show in folder</i>, <i>Save</i> and the close
  * button, each while it applies and the view has its handler, and <i>Try again</i> also for a cancelled upload, which
  * an upload's own card does not offer; the first of them as a button on the tile's corner while the pointer is on the
  * tile, all of them in the list's context menu at the tile, where the reader's own sent file also offers <i>Delete</i>,
- * which asks and deletes as a message's does. A file not sent, failed or cancelled, stays in the group in red with
+ * which asks and deletes as a message's does. That file's tile also shows a trash on its top left corner while the
+ * pointer is on it, which deletes as a message's trash does, Shift and a click at once. A file not sent, failed or cancelled, stays in the group in red with
  * <i>Try again</i> and its close button until the host takes it out of the room's uploads. The buttons of the card and
  * its tiles stay out of the tab order: the tab <i>Files</i> holds every file for the keyboard. A deleted member stays
  * in the group's place but shows no tile and counts for nothing in the header; a group whose members are all deleted,
@@ -538,7 +542,7 @@ import java.util.function.Function;
  *       {@code chat-not-verified} (with the icon {@code chat-not-verified-icon}), {@code chat-bubble},
  *       {@code :placeholder} while it shows a placeholder, holding the Markdown view {@code chat-text} or the label
  *       {@code chat-placeholder} with the icon {@code chat-placeholder-icon}, and {@code chat-delete-button} the
- *       trash, an {@code icon-button};</li>
+ *       trash beside the bubble, an {@code icon-button}, also beside a group's;</li>
  *   <li>{@code chat-secret} a secret in its bubble, under its label in {@code chat-text}, holding the row
  *       {@code chat-secret-actions} of the button {@code chat-secret-show} and the copy button {@code chat-secret-copy},
  *       an {@code icon-button} in its place {@code chat-secret-copy-place}, and under the row the stars
@@ -588,7 +592,8 @@ import java.util.function.Function;
  *       {@code chat-file-tile-progress}, and on its top right corner {@code chat-file-tile-actions} with the buttons of
  *       a file's card, {@code chat-file-cancel}, {@code chat-file-retry}, {@code chat-file-open},
  *       {@code chat-file-show}, {@code chat-file-save} and {@code chat-file-dismiss}, of which the first that applies
- *       shows while the pointer is on the tile;</li>
+ *       shows while the pointer is on the tile, and on its top left corner the trash {@code chat-file-tile-delete}, an
+ *       {@code icon-button}, while the pointer is on a tile of the reader's sent file;</li>
  *   <li>{@code chat-drop-frame} the frame over the conversation while files are dragged onto it, holding
  *       {@code chat-drop-content} with the icon {@code chat-drop-icon} and the labels {@code chat-drop-title},
  *       {@code chat-drop-names} and {@code chat-drop-folders};</li>
