@@ -241,7 +241,8 @@ when the scheme changes. A person who chose her own colour (`ChatPerson.color`) 
 that colour, in both schemes, with the initials in a near-black on a light colour and in white on
 a dark one, whichever has the higher contrast by the colour's relative luminance. The near-black
 carries the scheme's blue hue rather than being pure black (§1), and is dark enough that both keep
-4.5:1 or more where they turn, at a luminance of about 0.18.
+4.5:1 or more where they turn, at a luminance of about 0.18. The reactions' icons on their chips
+are a red heart and yellow thumbs, the same in both schemes.
 
 | Token | Use | Dark | Light | Design | Contrast in light |
 |---|---|---|---|---|---|
@@ -256,6 +257,8 @@ carries the scheme's blue hue rather than being pure black (§1), and is dark en
 | `-fx-chat-avatar-text-color` | the initials on an avatar's circle | `#FFFFFF` | `#FFFFFF` | — | 5.0:1 or more on every avatar colour |
 | `-fx-chat-avatar-on-light-text-color` | the initials on a light colour a person chose, a near-black of the blue hue | `#050309` | `#050309` | — | 4.5:1 or more on every light colour |
 | `-fx-chat-avatar-on-dark-text-color` | the initials on a dark colour a person chose | `#FFFFFF` | `#FFFFFF` | — | 4.5:1 or more on every dark colour |
+| `-fx-chat-reaction-heart-color` | the heart's icon on a reaction's chip, a red | `#E5484D` | `#E5484D` | — | 3.1:1 on the chip, 3.0:1 on the reader's own |
+| `-fx-chat-reaction-thumbs-color` | the thumbs' icons on a reaction's chip, a yellow | `#E0A43A` | `#E0A43A` | — | 1.8:1 on the chip, 1.7:1 on the reader's own, below 3:1 (the icon's shape and the count tell the reaction; in dark 6.7:1) |
 
 ### JavaFX's own tokens
 Tokens of JavaFX's default stylesheet, which its own rules read where the theme does not style a
@@ -832,19 +835,21 @@ while its person is online and a hollow ring while not. Rules in `base.css` unde
 `-fx-chat-avatar-1-color` to `-fx-chat-avatar-8-color` (the circles) and
 `-fx-chat-avatar-text-color` (the initials), the same in both schemes; a colour the person chose
 fills her circle instead, with the initials in `-fx-chat-avatar-on-light-text-color` or
-`-fx-chat-avatar-on-dark-text-color`. Every other colour is a theme token: `-fx-surface-color` (the
+`-fx-chat-avatar-on-dark-text-color`; the reactions' icons are `-fx-chat-reaction-heart-color` and
+`-fx-chat-reaction-thumbs-color`. Every other colour is a theme token: `-fx-surface-color` (the
 view, the input, the tab *Files*, the drop frame, the ring of the list's presence dots, the ring of
 the avatars of who is typing), `-fx-raised-color` (the header, the search bar, others' bubbles, the
 ring of the header's presence dots, the bubble of the dots of who is typing),
 `-fx-row-divider-color` (the lines below the header and the search bar and above the reader in the
 list), `-fx-control-border` (a bubble's frame, also of the dots of who is typing, a placeholder's
-dashed frame, the frame of the switch *Text* / *Code*), `-fx-accent-tint-color` (the reader's
-bubbles, a group's circle), `-fx-accent-color` (the unread badges, a group's symbol, the rules of
+dashed frame, the frame of the switch *Text* / *Code*, a reaction's chip), `-fx-accent-tint-color`
+(the reader's bubbles, a group's circle, the reader's reaction chip), `-fx-accent-color` (the
+reader's reaction chip's frame, the unread badges, a group's symbol, the rules of
 *New messages*, the shown tab's bar, the send button, a file's icon, a group's icon, a tile's icon,
 the drop frame, where a dragged row would go, the frame of the card with the keyboard focus, the
 settings and paperclip icons under the pointer, the header's *typing* and its dots),
 `-fx-accent-hover-color` (the send button under the pointer), `-fx-accent-text-color` (a badge's
-count, the send icon), `-fx-link-color` (*New messages*), `-fx-status-normal` (a presence dot while
+count, the send icon), `-fx-accent-tint-text-color` (the count of the reader's reaction chip), `-fx-link-color` (*New messages*), `-fx-status-normal` (a presence dot while
 online, the mark of a tile that is done), `-fx-status-paused` (a transfer that waits for the
 connection), `-fx-status-error` (why a text or a file was not sent, or a file not saved, a group's
 files not sent, a tile of a file that failed or was cancelled), `-fx-danger-border` (an upload that
@@ -967,10 +972,14 @@ The cards:
 | `chat-note-icon` | the sign beside the time that the message has a note of the application's, a `Label` with Bootstrap `INFO_CIRCLE`, the note in its tooltip and its accessible help; shown while the message has a note that is not blank | its icon 12px `-fx-text-secondary-color` |
 | `chat-not-verified` | *Not verified*, a `Label` with the icon, the verification note and the message's note in its tooltip; shown while the message is not verified | 11px bold `-fx-warning-text`, 4px between icon and text |
 | `chat-not-verified-icon` | its icon, Bootstrap `SHIELD_EXCLAMATION` | 12px `-fx-warning-text` |
-| `chat-bubble` | the bubble, a `StackPane` holding the text, a secret under its label, a file's card with the text under it, or the placeholder; `:placeholder` while it shows the placeholder | a 1px `-fx-control-border` frame on `-fx-raised-color`, radius 8; in an `:own` card `-fx-accent-tint-color` without frame, radius 8 |
+| `chat-bubble` | the bubble, a `StackPane` holding the text, a secret under its label, a file's card with the text under it, each over the reactions' chips when the message has any, or the placeholder; `:placeholder` while it shows the placeholder | a 1px `-fx-control-border` frame on `-fx-raised-color`, radius 8; in an `:own` card `-fx-accent-tint-color` without frame, radius 8 |
 | `chat-text` | the message's text, or a secret's label as plain text on one line, a `MarkdownView` as high as its text, without zoom bar | transparent, no padding; its document padding `7 10`, spacing 6 |
 | `chat-placeholder` | the placeholder of a deleted or unreadable message, a `Label` with the icon | italic `-fx-text-secondary-color`, 6px between icon and text |
 | `chat-placeholder-icon` | its icon, Bootstrap `TRASH` for a deleted message, `LOCK` for an unreadable one | 13px `-fx-text-secondary-color` |
+| `chat-reactions` | the row of a message's reactions in its bubble below the content, at the start of a line of its own, an `HBox`: a chip per reaction at least one person gave, heart, thumbs up, thumbs down; none on a deleted or unreadable message, a group of files or in the personal conversation | spacing 4, padding `0 8 7 8` |
+| `chat-reaction` | a reaction's chip, a `Button` of the icon and the count, not focus traversable; its tooltip names the reaction and who gave it, *you* first, at most ten names, then *and 3 more*; its accessible text *Heart, 2: you and Anna*; `:mine` for the reader's reaction | a 1px `-fx-control-border` frame on `-fx-surface-color`, radius 10, padding `1 7 1 6`, at least 20px high, 4px between icon and count (set in code); `:mine` a 1px `-fx-accent-color` frame on `-fx-accent-tint-color` |
+| `chat-reaction-icon` | its icon, Bootstrap `HEART_FILL` (also `chat-reaction-heart`), `HAND_THUMBS_UP_FILL` (`chat-reaction-thumbs-up`) or `HAND_THUMBS_DOWN_FILL` (`chat-reaction-thumbs-down`) | 12px; `-fx-chat-reaction-heart-color`, the thumbs `-fx-chat-reaction-thumbs-color` |
+| `chat-reaction-count` | how many people gave the reaction, a `Label` | 11px `-fx-text-color`; `:mine` bold `-fx-accent-tint-text-color` |
 | `chat-delete-button` | the trash beside the reader's bubble, a `Button` beside `icon-button`, Bootstrap `TRASH`, tooltip *Delete for everyone* over *Shift+click deletes without asking.*, not focus traversable; shown while the pointer is on the card or the card has the keyboard focus, and the view has `onDelete`. Beside a group's card of the reader's with a message not deleted too, tooltip *Delete all*, which always asks | icon 14px `-fx-text-secondary-color`, `-fx-danger-text-hover-color` under the pointer |
 | `chat-secret` | a secret in its bubble, under its label: the row of *Show* and the copy button, then the stars or the revealed value, a `VBox` | padding `7 10`, spacing 6 |
 | `chat-secret-actions` | the row of *Show* and the copy button, an `HBox`, above the stars and the value, so that neither the value's width nor its height moves the buttons | spacing 8; at the bubble's left, in an `:own` card at its right: the side that stays put while the value widens the bubble |

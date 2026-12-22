@@ -146,6 +146,16 @@ public final class ChatTexts {
             new SimpleStringProperty(this, "typingSeveralText", "Several people are typing");
     private final StringProperty typingText =
             new SimpleStringProperty(this, "typingText", "typing");
+    private final StringProperty heartText = new SimpleStringProperty(this, "heartText", "Heart");
+    private final StringProperty thumbsUpText = new SimpleStringProperty(this, "thumbsUpText", "Thumbs up");
+    private final StringProperty thumbsDownText = new SimpleStringProperty(this, "thumbsDownText", "Thumbs down");
+    private final StringProperty reactionTooltipText =
+            new SimpleStringProperty(this, "reactionTooltipText", "{0}: {1}");
+    private final StringProperty reactionYouText = new SimpleStringProperty(this, "reactionYouText", "you");
+    private final StringProperty reactionNamesText = new SimpleStringProperty(this, "reactionNamesText", "{0} and {1}");
+    private final StringProperty reactionMoreText = new SimpleStringProperty(this, "reactionMoreText", "and {0} more");
+    private final StringProperty reactionAccessibleText =
+            new SimpleStringProperty(this, "reactionAccessibleText", "{0}, {1}: {2}");
     private final StringProperty textModeText =
             new SimpleStringProperty(this, "textModeText", "Text");
     private final StringProperty codeModeText =
@@ -2957,6 +2967,257 @@ public final class ChatTexts {
      */
     public void setTypingSeveralText(String text) {
         typingSeveralText.set(text);
+    }
+
+    // --- Reactions ---------------------------------------------------------------------------------------------------
+
+    /**
+     * The name of the reaction {@link ChatReaction#HEART}, <i>Heart</i> by default, in the tooltip and the accessible
+     * text of its chip.
+     *
+     * @return the property of the text
+     * @since 1.1.0-RC3
+     */
+    public StringProperty heartTextProperty() {
+        return heartText;
+    }
+
+    /**
+     * Returns the name of the reaction heart.
+     *
+     * @return the text
+     * @since 1.1.0-RC3
+     */
+    public String getHeartText() {
+        return heartText.get();
+    }
+
+    /**
+     * Sets the name of the reaction heart.
+     *
+     * @param text the text
+     * @since 1.1.0-RC3
+     */
+    public void setHeartText(String text) {
+        heartText.set(text);
+    }
+
+    /**
+     * The name of the reaction {@link ChatReaction#THUMBS_UP}, <i>Thumbs up</i> by default, in the tooltip and the
+     * accessible text of its chip.
+     *
+     * @return the property of the text
+     * @since 1.1.0-RC3
+     */
+    public StringProperty thumbsUpTextProperty() {
+        return thumbsUpText;
+    }
+
+    /**
+     * Returns the name of the reaction thumbs up.
+     *
+     * @return the text
+     * @since 1.1.0-RC3
+     */
+    public String getThumbsUpText() {
+        return thumbsUpText.get();
+    }
+
+    /**
+     * Sets the name of the reaction thumbs up.
+     *
+     * @param text the text
+     * @since 1.1.0-RC3
+     */
+    public void setThumbsUpText(String text) {
+        thumbsUpText.set(text);
+    }
+
+    /**
+     * The name of the reaction {@link ChatReaction#THUMBS_DOWN}, <i>Thumbs down</i> by default, in the tooltip and the
+     * accessible text of its chip.
+     *
+     * @return the property of the text
+     * @since 1.1.0-RC3
+     */
+    public StringProperty thumbsDownTextProperty() {
+        return thumbsDownText;
+    }
+
+    /**
+     * Returns the name of the reaction thumbs down.
+     *
+     * @return the text
+     * @since 1.1.0-RC3
+     */
+    public String getThumbsDownText() {
+        return thumbsDownText.get();
+    }
+
+    /**
+     * Sets the name of the reaction thumbs down.
+     *
+     * @param text the text
+     * @since 1.1.0-RC3
+     */
+    public void setThumbsDownText(String text) {
+        thumbsDownText.set(text);
+    }
+
+    /**
+     * The first line of the tooltip of a reaction's chip, <i>{0}: {1}</i> by default: {@code {0}} the reaction's name,
+     * {@code {1}} who gave it, the reader first, as in <i>Heart: you, Anna and Ben</i>.
+     *
+     * @return the property of the text
+     * @since 1.1.0-RC3
+     */
+    public StringProperty reactionTooltipTextProperty() {
+        return reactionTooltipText;
+    }
+
+    /**
+     * Returns the first line of a reaction chip's tooltip.
+     *
+     * @return the text, {@code {0}} the reaction's name, {@code {1}} who gave it
+     * @since 1.1.0-RC3
+     */
+    public String getReactionTooltipText() {
+        return reactionTooltipText.get();
+    }
+
+    /**
+     * Sets the first line of a reaction chip's tooltip.
+     *
+     * @param text the text, {@code {0}} the reaction's name, {@code {1}} who gave it
+     * @since 1.1.0-RC3
+     */
+    public void setReactionTooltipText(String text) {
+        reactionTooltipText.set(text);
+    }
+
+    /**
+     * The reader among the people who gave a reaction, <i>you</i> by default, named first in the tooltip and the
+     * accessible text of its chip.
+     *
+     * @return the property of the text
+     * @since 1.1.0-RC3
+     */
+    public StringProperty reactionYouTextProperty() {
+        return reactionYouText;
+    }
+
+    /**
+     * Returns the reader among the people who gave a reaction.
+     *
+     * @return the text
+     * @since 1.1.0-RC3
+     */
+    public String getReactionYouText() {
+        return reactionYouText.get();
+    }
+
+    /**
+     * Sets the reader among the people who gave a reaction.
+     *
+     * @param text the text
+     * @since 1.1.0-RC3
+     */
+    public void setReactionYouText(String text) {
+        reactionYouText.set(text);
+    }
+
+    /**
+     * How the names of the people who gave a reaction end, <i>{0} and {1}</i> by default: {@code {0}} the names before
+     * the last, joined by commas, {@code {1}} the last, as in <i>you, Anna and Ben</i>. One name stands alone.
+     *
+     * @return the property of the text
+     * @since 1.1.0-RC3
+     */
+    public StringProperty reactionNamesTextProperty() {
+        return reactionNamesText;
+    }
+
+    /**
+     * Returns how the names of who gave a reaction end.
+     *
+     * @return the text, {@code {0}} the names before the last, {@code {1}} the last
+     * @since 1.1.0-RC3
+     */
+    public String getReactionNamesText() {
+        return reactionNamesText.get();
+    }
+
+    /**
+     * Sets how the names of who gave a reaction end.
+     *
+     * @param text the text, {@code {0}} the names before the last, {@code {1}} the last
+     * @since 1.1.0-RC3
+     */
+    public void setReactionNamesText(String text) {
+        reactionNamesText.set(text);
+    }
+
+    /**
+     * What follows the first ten names of the people who gave a reaction, when more gave it, <i>and {0} more</i> by
+     * default: {@code {0}} the number of the others, as in <i>you, Anna, ... and 3 more</i>.
+     *
+     * @return the property of the text
+     * @since 1.1.0-RC3
+     */
+    public StringProperty reactionMoreTextProperty() {
+        return reactionMoreText;
+    }
+
+    /**
+     * Returns what follows the first ten names of who gave a reaction.
+     *
+     * @return the text, {@code {0}} the number of the others
+     * @since 1.1.0-RC3
+     */
+    public String getReactionMoreText() {
+        return reactionMoreText.get();
+    }
+
+    /**
+     * Sets what follows the first ten names of who gave a reaction.
+     *
+     * @param text the text, {@code {0}} the number of the others
+     * @since 1.1.0-RC3
+     */
+    public void setReactionMoreText(String text) {
+        reactionMoreText.set(text);
+    }
+
+    /**
+     * What a screen reader hears for the chip of a reaction, <i>{0}, {1}: {2}</i> by default: {@code {0}} the
+     * reaction's name, {@code {1}} how many people gave it, {@code {2}} who, the reader first, as in <i>Heart, 2: you
+     * and Anna</i>.
+     *
+     * @return the property of the text
+     * @since 1.1.0-RC3
+     */
+    public StringProperty reactionAccessibleTextProperty() {
+        return reactionAccessibleText;
+    }
+
+    /**
+     * Returns what a screen reader hears for a reaction's chip.
+     *
+     * @return the text, {@code {0}} the reaction's name, {@code {1}} the count, {@code {2}} who gave it
+     * @since 1.1.0-RC3
+     */
+    public String getReactionAccessibleText() {
+        return reactionAccessibleText.get();
+    }
+
+    /**
+     * Sets what a screen reader hears for a reaction's chip.
+     *
+     * @param text the text, {@code {0}} the reaction's name, {@code {1}} the count, {@code {2}} who gave it
+     * @since 1.1.0-RC3
+     */
+    public void setReactionAccessibleText(String text) {
+        reactionAccessibleText.set(text);
     }
 
     // --- The input ---------------------------------------------------------------------------------------------------

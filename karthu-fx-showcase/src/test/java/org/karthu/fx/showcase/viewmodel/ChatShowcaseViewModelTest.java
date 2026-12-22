@@ -16,6 +16,7 @@ import org.karthu.fx.chat.ChatMessage;
 import org.karthu.fx.chat.ChatModel;
 import org.karthu.fx.chat.ChatNotice;
 import org.karthu.fx.chat.ChatPerson;
+import org.karthu.fx.chat.ChatReaction;
 import org.karthu.fx.chat.ChatRoom;
 import org.karthu.fx.chat.ChatRoomKind;
 import org.karthu.fx.chat.ChatSaveMode;
@@ -29,6 +30,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashSet;
 import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Set;
@@ -110,6 +112,26 @@ class ChatShowcaseViewModelTest {
                 && message.getFile().getSize() > 1_000_000_000L), "a file of more than a gigabyte");
         assertTrue(all.stream().anyMatch(message -> message.getFile() != null
                 && message.getFile().getSize() < 100_000L), "a small file");
+    }
+
+    @Test
+    @DisplayName("the sample's reactions: messages with several reactions in the direct conversation with Anna and in"
+            + " the family group, the reader's among them, of every kind")
+    void sampleReactions() {
+        ChatShowcaseViewModel host = new ChatShowcaseViewModel(START);
+        ChatPerson me = host.getModel().getMe();
+        Set<ChatReaction> given = new HashSet<>();
+
+        for (String id : List.of("anna", "family")) {
+            List<ChatMessage> reacted = room(host, id).getMessages().stream()
+                    .filter(message -> message.getReactions().size() >= 2)
+                    .toList();
+            assertFalse(reacted.isEmpty(), id + ": no message with several reactions");
+            assertTrue(reacted.stream().anyMatch(message -> message.getReactions().containsKey(me)),
+                    id + ": none of the reader's");
+            reacted.forEach(message -> given.addAll(message.getReactions().values()));
+        }
+        assertEquals(Set.copyOf(ChatReaction.all()), given);
     }
 
     @Test

@@ -4804,6 +4804,55 @@ Text {
     -fx-icon-size: 13;
 }
 
+/* The reactions at the bottom of a bubble (chat-reactions), at the start
+   of a line of their own: a chip per reaction (chat-reaction), a small
+   pill on the surface with the border colour, which holds the reaction's
+   icon in its colour (chat-reaction-icon with chat-reaction-heart,
+   chat-reaction-thumbs-up or chat-reaction-thumbs-down, the tokens
+   -fx-chat-reaction-*-color) and the count in the text colour. The
+   reader's own (:mine) lies on the accent's tint inside an accent border,
+   its count bold in the tint's text colour. */
+.chat-view .chat-reactions {
+    -fx-spacing: 4;
+    -fx-padding: 0 8 7 8;
+}
+
+.chat-view .chat-reaction {
+    -fx-background-color: -fx-control-border, -fx-surface-color;
+    -fx-background-insets: 0, 1;
+    -fx-background-radius: 10, 9;
+    -fx-padding: 1 7 1 6;
+    -fx-min-height: 20;
+    -fx-cursor: default;
+}
+
+.chat-view .chat-reaction:mine {
+    -fx-background-color: -fx-accent-color, -fx-accent-tint-color;
+}
+
+.chat-view .chat-reaction .chat-reaction-count .text {
+    -fx-font-size: 11px;
+    -fx-fill: -fx-text-color;
+}
+
+.chat-view .chat-reaction:mine .chat-reaction-count .text {
+    -fx-font-weight: bold;
+    -fx-fill: -fx-accent-tint-text-color;
+}
+
+.chat-view .chat-reaction-icon {
+    -fx-icon-size: 12;
+}
+
+.chat-view .chat-reaction-heart {
+    -fx-icon-color: -fx-chat-reaction-heart-color;
+}
+
+.chat-view .chat-reaction-thumbs-up,
+.chat-view .chat-reaction-thumbs-down {
+    -fx-icon-color: -fx-chat-reaction-thumbs-color;
+}
+
 /* The mark of a message that is not verified, in the warning colour. */
 .chat-view .chat-card .chat-not-verified {
     -fx-graphic-text-gap: 4;

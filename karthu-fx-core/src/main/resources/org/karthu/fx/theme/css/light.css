@@ -221,6 +221,9 @@
      * schemes. The near-black is dark enough that either keeps 4.5:1 where they turn (ChatFormat.isLight). */
     -fx-chat-avatar-on-light-text-color: #050309;
     -fx-chat-avatar-on-dark-text-color: #FFFFFF;
+    /* The icons of the reactions on their chips: a red heart and yellow thumbs, the same in both schemes. */
+    -fx-chat-reaction-heart-color: #E5484D;
+    -fx-chat-reaction-thumbs-color: #E0A43A;
 
     /* Base color for JavaFX default styling: the surface, so that JavaFX derives dark text for the controls the
      * theme does not style. The inner background is the white of fields, the faint focus the focus blue at 22

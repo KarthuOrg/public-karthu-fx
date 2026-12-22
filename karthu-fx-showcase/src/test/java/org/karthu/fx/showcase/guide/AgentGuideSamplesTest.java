@@ -58,6 +58,7 @@ import org.karthu.fx.chat.ChatMessage;
 import org.karthu.fx.chat.ChatModel;
 import org.karthu.fx.chat.ChatNotice;
 import org.karthu.fx.chat.ChatPerson;
+import org.karthu.fx.chat.ChatReaction;
 import org.karthu.fx.chat.ChatRoom;
 import org.karthu.fx.chat.ChatRoomKind;
 import org.karthu.fx.chat.ChatSound;
@@ -1075,6 +1076,54 @@ class AgentGuideSamplesTest {
     }
 
     @Test
+    @DisplayName("Reactions: the backend's reports put a person's reaction into the message's map, replace it, and take"
+            + " it out for none and for an id the library does not know; the chips follow, the unread count does not")
+    void chatReactions() throws Exception {
+        onFxThread(() -> {
+            ChatModel model = new ChatModel();
+            ChatPerson lena = new ChatPerson("lena", "Lena");
+            ChatPerson anna = new ChatPerson("anna", "Anna");
+            model.setMe(lena);
+            ChatRoom direct = new ChatRoom("room-32", ChatRoomKind.DIRECT, "Anna");
+            direct.getMembers().addAll(lena, anna);
+            ChatMessage cake = new ChatMessage(44, anna, Instant.parse("2026-12-08T09:20:00Z"),
+                    new ChatContent.Text("Cake at five."));
+            direct.getMessages().add(cake);
+            model.getRooms().add(direct);
+            ChatView view = new ChatView(model);
+            BorderPane window = new BorderPane(view);
+            Scene scene = new Scene(window, 1100, 700);
+            ThemeManager.apply(scene);
+            model.setOpenRoom(direct);
+
+            backend.setOnReaction((message, person, id) -> {
+                ChatReaction reaction = ChatReaction.byId(id);
+                if (reaction == null) {
+                    message.getReactions().remove(person);
+                } else {
+                    message.getReactions().put(person, reaction);
+                }
+            });
+
+            backend.reaction(cake, anna, "heart");
+            backend.reaction(cake, lena, "thumbs-up");
+            backend.reaction(cake, lena, "heart");
+            window.applyCss();
+            window.layout();
+            assertEquals(Map.of(anna, ChatReaction.HEART, lena, ChatReaction.HEART), cake.getReactions());
+            assertEquals("Heart, 2: you and Anna", view.lookup(".chat-reaction").getAccessibleText());
+            assertEquals(0, direct.getUnreadCount(), "a reaction counted as unread");
+
+            backend.reaction(cake, anna, "party-popper");
+            backend.reaction(cake, lena, null);
+            window.applyCss();
+            window.layout();
+            assertEquals(Map.of(), cake.getReactions(), "a reaction taken back, or one of a newer client, stays");
+            assertNull(view.lookup(".chat-reaction"), "a chip stays");
+        });
+    }
+
+    @Test
     @DisplayName("Files of one send: the uploads of one send of several paths with one group, the message of a sent"
             + " upload with the upload's ChatFile, another member's files with the group their messages carry, a"
             + " group counted once as unread, and the view's tile limit")
@@ -1249,6 +1298,7 @@ class AgentGuideSamplesTest {
         private BiConsumer<ChatRoom, FileMessage> onFileMessage;
         private PersonTyping onPersonTyping;
         private BiConsumer<ChatRoom, ChatMessage> onMessage;
+        private ReactionHandler onReaction;
 
         CompletionStage<Void> send(ChatRoom room, String markdown) {
             calls.add("send " + room.getId() + " " + markdown);
@@ -1321,6 +1371,19 @@ class AgentGuideSamplesTest {
         /** The server delivers a message into a room, on the JavaFX Application Thread. */
         void message(ChatRoom room, ChatMessage message) {
             onMessage.accept(room, message);
+        }
+
+        /** Takes the application's handler of the server's report that a person reacted to a message. */
+        void setOnReaction(ReactionHandler handler) {
+            onReaction = handler;
+        }
+
+        /**
+         * The server reports a person's reaction to a message by its id, null when the person took it back, on the
+         * JavaFX Application Thread.
+         */
+        void reaction(ChatMessage message, ChatPerson person, String id) {
+            onReaction.reaction(message, person, id);
         }
 
         void cancel(ChatFile file) {
@@ -1411,6 +1474,15 @@ class AgentGuideSamplesTest {
     @FunctionalInterface
     private interface PersonTyping {
         void typing(ChatRoom room, ChatPerson person, boolean typing);
+    }
+
+    /**
+     * The application's handler of the server's report that a person gave a message a reaction, by its id, or took it
+     * back, null.
+     */
+    @FunctionalInterface
+    private interface ReactionHandler {
+        void reaction(ChatMessage message, ChatPerson person, String id);
     }
 
     /** Runs a sample on the JavaFX application thread, as an application builds its window there, and waits. */

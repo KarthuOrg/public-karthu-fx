@@ -81,6 +81,16 @@ import java.util.function.Function;
  * blank line after the verification note. A link the reader clicks goes to {@link #onOpenLinkProperty() onOpenLink};
  * the view opens nothing by itself.
  *
+ * <p><b>Reactions.</b> The {@linkplain ChatMessage#getReactions() reactions} people gave a message show as chips inside
+ * its bubble, below the content at the start of a line of their own: a chip per {@link ChatReaction} at least one
+ * person gave, always in the order heart, thumbs up, thumbs down, each with the reaction's icon in its colour and the
+ * number of people, and the bubble at least as wide as its chips. The chip of the reader's reaction is drawn in the
+ * accent colour. Its tooltip names the reaction and who gave it, <i>you</i> first, then the others in the map's order
+ * by their display names, at most ten names in all, then <i>and 3 more</i>; a screen reader hears the name, the count
+ * and the names, as in <i>Heart, 2: you and Anna</i>. The chips are not in the tab order. A deleted or unreadable
+ * message shows no chips, nor does a group of files or any message of the personal conversation, whatever the map
+ * holds. A change of the map shows at once.
+ *
  * <p><b>Secrets.</b> A message whose {@linkplain ChatMessage#contentProperty() content} is a
  * {@link ChatContent.Secret}, such as a password, shows its label as plain text on one line, then <i>Show</i> and the
  * copy button, and under them exactly eight stars, whatever the value's length and lines. <i>Show</i> puts the value
@@ -545,6 +555,10 @@ import java.util.function.Function;
  *       {@code :placeholder} while it shows a placeholder, holding the Markdown view {@code chat-text} or the label
  *       {@code chat-placeholder} with the icon {@code chat-placeholder-icon}, and {@code chat-delete-button} the
  *       trash beside the bubble, an {@code icon-button}, also beside a group's;</li>
+ *   <li>{@code chat-reactions} the row of a message's reactions in its bubble below the content, holding a chip
+ *       {@code chat-reaction} per reaction given, {@code :mine} for the reader's own, with the icon
+ *       {@code chat-reaction-icon}, also {@code chat-reaction-heart}, {@code chat-reaction-thumbs-up} or
+ *       {@code chat-reaction-thumbs-down}, and the count {@code chat-reaction-count};</li>
  *   <li>{@code chat-secret} a secret in its bubble, under its label in {@code chat-text}, holding the row
  *       {@code chat-secret-actions} of the button {@code chat-secret-show} and the copy button {@code chat-secret-copy},
  *       an {@code icon-button} in its place {@code chat-secret-copy-place}, and under the row the stars
@@ -1792,6 +1806,16 @@ public class ChatView extends StackPane {
     boolean canDelete(ChatMessage message) {
         return message != null && getOnDelete() != null && message.getDeletedAt() == null
                 && model.isReader(message.getAuthor());
+    }
+
+    /**
+     * Whether a message's card shows the chips of its reactions: not for a deleted or unreadable message, nor in the
+     * personal room, whatever the message's map holds.
+     */
+    boolean showsReactions(ChatMessage message) {
+        ChatRoom room = model.getOpenRoom();
+        return message != null && message.getDeletedAt() == null && message.isReadable() && room != null
+                && room.getKind() != ChatRoomKind.PERSONAL;
     }
 
     /** What the reader does with a message: the cards' trash and context menu go through it. */

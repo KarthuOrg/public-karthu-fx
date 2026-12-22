@@ -6,8 +6,12 @@ import javafx.beans.property.SimpleBooleanProperty;
 import javafx.beans.property.SimpleObjectProperty;
 import javafx.beans.property.SimpleStringProperty;
 import javafx.beans.property.StringProperty;
+import javafx.collections.FXCollections;
+import javafx.collections.ObservableMap;
 
+import java.io.Serial;
 import java.time.Instant;
+import java.util.LinkedHashMap;
 import java.util.Objects;
 
 /**
@@ -29,7 +33,9 @@ import java.util.Objects;
  *   <li>{@linkplain #noteProperty() note}: the host's note on the message, verified or not, shown by an icon beside
  *       its time, the note in the icon's tooltip;</li>
  *   <li>{@linkplain #deletedAtProperty() deletedAt}: when the author deleted the message, which shows a placeholder
- *       with the author and the time of the deletion instead of the content.</li>
+ *       with the author and the time of the deletion instead of the content;</li>
+ *   <li>{@linkplain #getReactions() reactions}: the reaction each person gave the message, shown as chips at the
+ *       bottom of its bubble.</li>
  * </ul>
  *
  * <p>Like every model object of the chat, a message is changed by the host on the JavaFX Application Thread only.
@@ -47,6 +53,7 @@ public class ChatMessage {
     private final StringProperty verificationNote = new SimpleStringProperty(this, "verificationNote");
     private final StringProperty note = new SimpleStringProperty(this, "note");
     private final ObjectProperty<Instant> deletedAt = new SimpleObjectProperty<>(this, "deletedAt");
+    private final ObservableMap<ChatPerson, ChatReaction> reactions = FXCollections.observableMap(new Reactions());
     private final ChatFile file;
 
     /**
@@ -332,6 +339,26 @@ public class ChatMessage {
     }
 
     /**
+     * Returns the reaction each person gave the message, one per person, in the order the host put the people in: the
+     * host fills the map from its backend on the JavaFX Application Thread, as it fills a room's members, and the
+     * library never writes it. The host puts a person's reaction when the person reacts or changes their reaction,
+     * which keeps the person's place, and removes the person when they take it back, one change per event. The chat
+     * view shows a chip per reaction that at least one person gave, in the order of {@link ChatReaction#all()}, with the
+     * number of people, the reader's own marked, the people's names in its tooltip in the map's order, the reader first;
+     * the reader is the person with the {@linkplain ChatModel#meProperty() reader's} id. A deleted or unreadable message
+     * shows no chips, nor does a message of the personal conversation, whatever the map holds. A change of the map
+     * shows at once. The map refuses a null person or reaction with a {@link NullPointerException}.
+     *
+     * <p>A reaction is silent: it is no new message, so the host raises no unread count for it.
+     *
+     * @return the live map of the people's reactions
+     * @since 1.1.0-RC3
+     */
+    public final ObservableMap<ChatPerson, ChatReaction> getReactions() {
+        return reactions;
+    }
+
+    /**
      * Returns a text that names the message by number and author, for logs and tests.
      *
      * @return the message's number and author's id
@@ -340,5 +367,20 @@ public class ChatMessage {
     @Override
     public String toString() {
         return "ChatMessage[" + number + ", " + author.getId() + "]";
+    }
+
+    /**
+     * The map behind a message's reactions: the people in the order they were put in, and no null person or reaction,
+     * so that a component that shows them never meets a null.
+     */
+    private static final class Reactions extends LinkedHashMap<ChatPerson, ChatReaction> {
+
+        @Serial
+        private static final long serialVersionUID = 1L;
+
+        @Override
+        public ChatReaction put(ChatPerson person, ChatReaction reaction) {
+            return super.put(Objects.requireNonNull(person, "person"), Objects.requireNonNull(reaction, "reaction"));
+        }
     }
 }

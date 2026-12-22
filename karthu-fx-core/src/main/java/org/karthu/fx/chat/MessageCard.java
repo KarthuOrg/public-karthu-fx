@@ -64,6 +64,10 @@ final class MessageCard extends BubbleCard {
     private SecretBox secretBox;
     /** A secret's label over its box, for a secret with a label. */
     private final VBox labelAndSecret = new VBox();
+    /** The chips of the reactions people gave the message, below its content. */
+    private final ReactionChips chips;
+    /** The content over the chips, for a message with reactions. */
+    private final VBox contentAndChips = new VBox();
     private ChatMessage message;
 
     MessageCard(ChatView view) {
@@ -99,6 +103,7 @@ final class MessageCard extends BubbleCard {
         placeholderIcon.getStyleClass().add("chat-placeholder-icon");
         placeholder.getStyleClass().add("chat-placeholder");
         placeholder.setWrapText(true);
+        chips = new ReactionChips(view.getModel());
         setUpTrash();
     }
 
@@ -144,6 +149,7 @@ final class MessageCard extends BubbleCard {
             if (secretBox != null) {
                 secretBox.show(null);
             }
+            chips.show(null);
             showTrash();
             showSearch();
             return;
@@ -167,6 +173,7 @@ final class MessageCard extends BubbleCard {
         watch.values(message.contentProperty(), message.deletedAtProperty(), message.readableProperty(),
                 texts.deletedTextProperty(), texts.unreadableTextProperty(), view.onDeleteProperty());
         watch.values(ChatFormat.formatTexts(texts));
+        watch.map(message.getReactions());
         headerWatch.values(message.verifiedProperty(), message.verificationNoteProperty(), message.noteProperty());
         showContent();
         showSearch();
@@ -192,15 +199,18 @@ final class MessageCard extends BubbleCard {
         view.cardChanges();
     }
 
-    /** The message's content changes, or its deletion, or whether it can be read: the bubble shows it in place. */
+    /**
+     * The message's content changes, or its deletion, whether it can be read, or its reactions: the bubble shows it in
+     * place.
+     */
     private void contentChanges() {
         heightChanges();
         showContent();
     }
 
     /**
-     * Shows the message's content, or the placeholder of a deleted message, with the time of the deletion, or of a
-     * message the device cannot read.
+     * Shows the message's content with the chips of its reactions below it, or the placeholder of a deleted message,
+     * with the time of the deletion, or of a message the device cannot read.
      */
     private void showContent() {
         Instant deletedAt = message.getDeletedAt();
@@ -216,7 +226,8 @@ final class MessageCard extends BubbleCard {
             // A secret's value leaves the card with its message; content() gives it the message's secret again.
             secretBox.show(null);
         }
-        bubble.getChildren().setAll(shown ? content() : placeholder);
+        chips.show(view.showsReactions(message) ? message : null);
+        bubble.getChildren().setAll(shown ? withChips(content()) : placeholder);
         bubble.pseudoClassStateChanged(PLACEHOLDER, !shown);
         showTrash();
         requestLayout();
@@ -253,6 +264,15 @@ final class MessageCard extends BubbleCard {
         }
         fileAndText.getChildren().setAll(fileCard, content);
         return fileAndText;
+    }
+
+    /** The content, over the chips when the message shows reactions, which make the bubble at least as wide. */
+    private Region withChips(Region content) {
+        if (chips.isEmpty()) {
+            return content;
+        }
+        contentAndChips.getChildren().setAll(content, chips);
+        return contentAndChips;
     }
 
     /** A secret's box with the message's secret, under its label when it has one, which the text view shows. */

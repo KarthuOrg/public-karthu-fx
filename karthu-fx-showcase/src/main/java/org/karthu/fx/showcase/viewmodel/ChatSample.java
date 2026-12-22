@@ -9,6 +9,7 @@ import org.karthu.fx.chat.ChatLayout.Folder;
 import org.karthu.fx.chat.ChatLine;
 import org.karthu.fx.chat.ChatMessage;
 import org.karthu.fx.chat.ChatPerson;
+import org.karthu.fx.chat.ChatReaction;
 import org.karthu.fx.chat.ChatRoom;
 import org.karthu.fx.chat.ChatRoomKind;
 import org.karthu.fx.chat.ChatSaveMode;
@@ -180,7 +181,7 @@ final class ChatSample {
                 "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
                 "Could you look it over by Friday? Mostly **§ 4 Liability**.");
         anna.text(lena, at(6, 16, 40), "Will do, I'll get back to you tomorrow.");
-        anna.text(lena, at(5, 10, 2), """
+        ChatMessage points = anna.text(lena, at(5, 10, 2), """
                 Read it. Three points:
 
                 1. § 4 caps the liability at **one** year's fees, fine.
@@ -192,9 +193,13 @@ final class ChatSample {
                 | § 4 | none | - |
                 | § 7 | Zürich, not Bern | Anna |
                 | Annex | attach the price list | Lena |""");
+        points.getReactions().put(this.anna, ChatReaction.THUMBS_UP);
         anna.text(this.anna, at(5, 10, 9), "Perfect, I'll fix § 7. Can you send me the price list?");
         anna.file(lena, at(5, 10, 30), "price-list-2027.pdf", 245_760, "application/pdf", null);
-        anna.text(this.anna, minutesAgo(48), "The signed contract is back :)");
+        ChatMessage signed = anna.text(this.anna, minutesAgo(48), "The signed contract is back :)");
+        // Both reacted: Anna first, then the reader, who shows first in the chip's tooltip all the same.
+        signed.getReactions().put(this.anna, ChatReaction.HEART);
+        signed.getReactions().put(lena, ChatReaction.HEART);
         anna.file(this.anna, minutesAgo(47), "contract-signed.pdf", 3_481_002, "application/pdf",
                 "Here it is, with the annex.");
         anna.load(2);
@@ -218,7 +223,7 @@ final class ChatSample {
         family.text(carl, at(8, 19, 2), "Who is coming for Christmas? I need to know for the table.");
         family.text(anna, at(8, 19, 10), "Ben and I, from the 23rd.");
         family.text(frida, at(8, 19, 30), "Me too, with the kids.");
-        family.text(lena, at(8, 20, 1), """
+        ChatMessage plan = family.text(lena, at(8, 20, 1), """
                 Here is the plan so far:
 
                 | Day | Who cooks | What |
@@ -226,6 +231,10 @@ final class ChatSample {
                 | 24th | Carl | fondue |
                 | 25th | Lena | roast and red cabbage |
                 | 26th | everyone | leftovers |""");
+        plan.getReactions().put(carl, ChatReaction.HEART);
+        plan.getReactions().put(anna, ChatReaction.HEART);
+        plan.getReactions().put(frida, ChatReaction.THUMBS_UP);
+        plan.getReactions().put(emil, ChatReaction.THUMBS_DOWN);
         family.file(frida, at(7, 11, 0), "garden-snow.jpg", 3_412_880, "image/jpeg", "The garden this morning ❄");
         ChatMessage deleted = family.text(frida, at(7, 11, 2), "Wrong picture, sorry.");
         deleted.setDeletedAt(at(7, 11, 3));
@@ -235,6 +244,9 @@ final class ChatSample {
         family.text(anna, minutesAgo(120), "Who takes the train on the 23rd? We could share a taxi.");
         ChatMessage train = family.text(frida, minutesAgo(65), "We do, the 10:12 from Basel.");
         train.setNote("Frida's clock was 25 minutes ahead of the server's when she sent this.");
+        train.getReactions().put(anna, ChatReaction.THUMBS_UP);
+        train.getReactions().put(lena, ChatReaction.THUMBS_UP);
+        train.getReactions().put(carl, ChatReaction.HEART);
         family.text(emil, minutesAgo(12), "I'll pick you up at the station.");
         family.load(4);
         ChatLine renamed = new ChatLine(at(8, 18, 55), "Carl renamed the room to Family");

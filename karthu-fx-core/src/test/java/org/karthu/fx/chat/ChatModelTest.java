@@ -263,6 +263,45 @@ class ChatModelTest {
     }
 
     @Test
+    @DisplayName("the reactions are heart, thumbs up and thumbs down, in this order, each with its fixed id; a lookup"
+            + " by id gives the reaction, and null for an id the library does not know")
+    void reactions() {
+        assertEquals(List.of(ChatReaction.HEART, ChatReaction.THUMBS_UP, ChatReaction.THUMBS_DOWN),
+                ChatReaction.all());
+        assertEquals(List.of("heart", "thumbs-up", "thumbs-down"),
+                ChatReaction.all().stream().map(ChatReaction::getId).toList());
+        assertSame(ChatReaction.THUMBS_UP, ChatReaction.byId("thumbs-up"));
+        assertSame(ChatReaction.HEART, ChatReaction.byId("heart"));
+        assertNull(ChatReaction.byId("party-popper"), "a newer client's reaction");
+        assertNull(ChatReaction.byId(null));
+        assertThrows(UnsupportedOperationException.class, () -> ChatReaction.all().add(ChatReaction.HEART));
+        assertEquals("ChatReaction[thumbs-down]", ChatReaction.THUMBS_DOWN.toString());
+    }
+
+    @Test
+    @DisplayName("a message starts without reactions; its map keeps the order the host put the people in, one"
+            + " reaction each, and refuses a null person or reaction")
+    void messageReactions() {
+        ChatPerson anna = new ChatPerson("anna", "Anna");
+        ChatPerson ben = new ChatPerson("ben", "Ben");
+        ChatPerson carl = new ChatPerson("carl", "Carl");
+        ChatMessage message = new ChatMessage(10, anna, NOON, HI);
+
+        assertTrue(message.getReactions().isEmpty());
+        message.getReactions().put(carl, ChatReaction.THUMBS_UP);
+        message.getReactions().put(anna, ChatReaction.HEART);
+        message.getReactions().put(ben, ChatReaction.HEART);
+        message.getReactions().put(carl, ChatReaction.THUMBS_DOWN);
+        message.getReactions().remove(anna);
+
+        assertEquals(List.of(carl, ben), new ArrayList<>(message.getReactions().keySet()));
+        assertEquals(ChatReaction.THUMBS_DOWN, message.getReactions().get(carl), "a new reaction replaces the old");
+        assertThrows(NullPointerException.class, () -> message.getReactions().put(null, ChatReaction.HEART));
+        assertThrows(NullPointerException.class, () -> message.getReactions().put(anna, null));
+        assertEquals(2, message.getReactions().size());
+    }
+
+    @Test
     @DisplayName("a file keeps name, size, type, sender and time; it starts without a transfer and not saved")
     void file() {
         ChatPerson anna = new ChatPerson("anna", "Anna");

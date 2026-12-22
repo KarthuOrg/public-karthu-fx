@@ -660,7 +660,8 @@ dependency.
   (`ChatTexts`). A room holds its members, those writing in it right now (`typing`), the messages
   the host has loaded (`ChatMessage`, oldest first, and `hasOlder` while there are more), each with
   its content (`ChatContent`: a `Text` of Markdown or a `Secret`, none while the device cannot read
-  it), the files the reader sends (`uploads`), the files another device uploads (`arrivingFiles`),
+  it) and the reactions people gave it (`reactions`, a `ChatReaction` per person), the files the
+  reader sends (`uploads`), the files another device uploads (`arrivingFiles`),
   every file of the room (`files`), the lines of its history (`lines`), its notice (`notice`) and
   mark (`mark`), its member lines and actions for its settings (`memberLines`, `roomActions`), its
   actions in the list's context menu (`listActions`), and the unread count, which counts the
@@ -902,6 +903,27 @@ dependency.
   does not move: a reader at the end of the conversation keeps the newest message in view, one
   further up the place. The accessible text of the bubble and of the header's line is what they say;
   nothing is announced. The list refuses a null person.
+- **Reactions** (from 1.1.0-RC3). A `ChatReaction` is a heart, a thumbs-up or a thumbs-down, in this
+  order, each with a fixed id (`heart`, `thumbs-up`, `thumbs-down`) that the host sends and stores;
+  `ChatReaction.byId` gives null for an id the library does not know, such as a newer client's, and
+  `ChatReaction.all()` the three in order. It is a class rather than an enum, so that a list of an
+  application's own reactions can come later without breaking a `switch`. A message's `reactions`
+  map each person to their one reaction, in the order the host put them in: the host fills it from
+  its backend on the JavaFX Application Thread, as it fills the members, a `put` when a person
+  reacts or changes their reaction and a `remove` when they take it back; the library never writes
+  it. A reaction is no new message and raises no unread count. The view shows them as chips inside
+  the bubble, below the content at the start of a line of their own: a chip per reaction at least
+  one person gave, heart, thumbs up, thumbs down, with the reaction's icon in its colour (theme
+  tokens, a red heart and yellow thumbs, not emoji characters) and the count; the bubble is at least
+  as wide as its chips, and the reader's own chip is drawn in the accent colour. A chip's tooltip
+  names the reaction and who gave it, *you* first, then the others in the map's order by their
+  display names, at most ten names, then *and 3 more* (`heartText` to `thumbsDownText`,
+  `reactionTooltipText`, `reactionYouText`, `reactionNamesText`, `reactionMoreText`); a screen
+  reader hears *Heart, 2: you and Anna* (`reactionAccessibleText`). The chips are not in the tab
+  order. A deleted or unreadable message shows no chips, nor does a group of files or any message
+  of the personal conversation, whatever the map holds. A change of the map shows at once, and a
+  reader at the end of the conversation keeps the newest message whole in view as a chip comes or
+  goes. The map refuses a null person or reaction.
 - **The connection.** While the model's `connection` is not `CONNECTED` (reconnecting with the next
   try, not connected, waiting for the admin's confirmation, or stopped), a notice above the input
   says so with the reason, and the input is disabled, keeping what the reader typed. Sending files

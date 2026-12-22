@@ -227,6 +227,15 @@ someone who uses the library. The sections follow [Keep a Changelog](https://kee
   direct conversation the header says *typing* with the dots in place of *Online*, in the accent
   colour (`ChatTexts.typingText`). Never the reader, nothing in the personal conversation; the
   input does not move, and the newest message stays in view.
+- `ChatReaction` and `ChatMessage.getReactions()`: the reaction each person gave a message, a heart,
+  a thumbs-up or a thumbs-down with a fixed id (`ChatReaction.byId`), which the application fills
+  from its backend. `ChatView` shows them as chips at the bottom of the bubble, one per reaction
+  given, always in that order, with the icon in its colour and the count, the reader's own in the
+  accent colour, and who reacted in the tooltip, *you* first, at most ten names, then *and 3 more*;
+  not in the tab order, read as *Heart, 2: you and Anna*. None on a deleted or unreadable message,
+  a group of files or in the personal conversation. The texts are `ChatTexts.heartText` to
+  `thumbsDownText` and the `reaction...Text`s, the icons' colours the theme tokens
+  `-fx-chat-reaction-heart-color` and `-fx-chat-reaction-thumbs-color`.
 
 ### Fixed
 

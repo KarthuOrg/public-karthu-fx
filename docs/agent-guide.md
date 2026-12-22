@@ -250,6 +250,13 @@ Keep these; most mistakes come from breaking one of them.
     linger. The view shows the open room's list by itself, by the room's kind: in a group as a
     bubble at the end of the conversation, in a direct conversation as *typing* in place of
     *Online* in the header, in the personal conversation not at all, and never the reader.
+33. **A message's `reactions` are what the backend reports, one per person.** Fill
+    `ChatMessage.getReactions()` from the backend on the JavaFX Application Thread, one change per
+    event: `put` the person's reaction when they react or change it, `remove` the person when they
+    take it back. Turn the backend's id into a `ChatReaction` with `ChatReaction.byId`; an id it
+    does not know, such as a newer client's, gives null, so take the person out. A reaction is no
+    new message: raise no unread count and ring no sound for it. The view shows the chips by
+    itself, and none on a deleted or unreadable message or in the personal conversation.
 
 ## 3. Which component for what
 
@@ -1242,6 +1249,29 @@ backend.setOnMessage((room, message) -> {
   typing*; the input does not move, and the newest message stays in view. In a direct
   conversation the header says *typing* under the other person's name in place of *Online*. The
   texts are `ChatTexts.typingOneText` to `typingSeveralText` and `typingText`.
+
+### Reactions
+
+```java
+backend.setOnReaction((message, person, id) -> {
+    ChatReaction reaction = ChatReaction.byId(id);
+    if (reaction == null) {
+        message.getReactions().remove(person);
+    } else {
+        message.getReactions().put(person, reaction);
+    }
+});
+```
+
+- From 1.1.0-RC3 on. `backend` reports on the JavaFX Application Thread that a person gave a
+  message a reaction, by its id (`heart`, `thumbs-up` or `thumbs-down`), or took it back (null).
+- One `put` per report: a new reaction of the same person replaces the old one and keeps the
+  person's place. An id `ChatReaction.byId` does not know takes the person out, as null does.
+- The message's unread count stays: a reaction is no message.
+- The view does the rest: a chip per reaction at the bottom of the bubble, heart, thumbs up,
+  thumbs down, with the count, the reader's own in the accent colour, and who reacted in its
+  tooltip, *you* first. The texts are `ChatTexts.heartText` to `thumbsDownText` and the
+  `reaction...Text`s.
 
 ### Controls
 
