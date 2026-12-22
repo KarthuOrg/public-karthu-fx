@@ -244,8 +244,8 @@ someone who uses the library. The sections follow [Keep a Changelog](https://kee
   with the default size, instead of out of sight with only its taskbar button.
 - `ChatView` needs only the room of what it shows: the hidden page of the tabs, the room's header
   while no room is open and the frame of dragged files no longer make it higher than that, so a
-  window around it can become lower. At its least height it keeps a message of one line in sight, and the frame of
-  dragged files cuts at its edges what a low view has no room for.
+  window around it can become lower. At its least height it keeps a message of one line in sight,
+  and the frame of dragged files cuts at its edges what a low view has no room for.
 
 ## [1.1.0-RC2] - 2026-12-08
 
