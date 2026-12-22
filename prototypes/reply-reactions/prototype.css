@@ -1,0 +1,190 @@
+/* PROTOTYPE reply-reactions: the look of what the product lacks, in the theme's tokens. */
+
+.screen-title {
+    -fx-padding: 4 10 4 10;
+    -fx-min-height: 34;
+    -fx-background-color: -fx-canvas-color;
+    -fx-border-color: transparent transparent -fx-control-border transparent;
+}
+
+.screen-title-text {
+    -fx-font-weight: bold;
+}
+
+.proto-heading {
+    -fx-font-size: 10.5px;
+    -fx-font-weight: bold;
+    -fx-text-fill: -fx-text-secondary-color;
+    -fx-padding: 6 0 0 0;
+}
+
+.proto-state {
+    -fx-font-family: monospace;
+    -fx-font-size: 11px;
+}
+
+/* The quote at the top of a reply's bubble: a tinted box with a bar in the author's colour. */
+.proto-quote {
+    -fx-background-color: derive(-fx-raised-color, -5%);
+    -fx-background-radius: 5;
+    -fx-padding: 4 8 5 0;
+    -fx-spacing: 7;
+}
+
+.chat-card:own .proto-quote {
+    -fx-background-color: derive(-fx-accent-tint-color, -7%);
+}
+
+.proto-quote:hover {
+    -fx-background-color: derive(-fx-raised-color, -10%);
+}
+
+.chat-card:own .proto-quote:hover {
+    -fx-background-color: derive(-fx-accent-tint-color, -13%);
+}
+
+.proto-quote-stripe {
+    -fx-background-color: -fx-accent-color;
+    -fx-background-radius: 5 0 0 5;
+}
+
+.proto-quote-name {
+    -fx-font-size: 11.5px;
+    -fx-font-weight: bold;
+}
+
+.proto-quote-text {
+    -fx-font-size: 11.5px;
+    -fx-text-fill: -fx-text-secondary-color;
+}
+
+/* The reactions under the content, inside the bubble. */
+.proto-chip {
+    -fx-background-color: -fx-control-border, -fx-surface-color;
+    -fx-background-insets: 0, 1;
+    -fx-background-radius: 10, 9;
+    -fx-padding: 1 7 1 6;
+    -fx-graphic-text-gap: 4;
+    -fx-font-size: 11px;
+    -fx-min-height: 20;
+    -fx-cursor: hand;
+}
+
+.proto-chip:hover {
+    -fx-background-color: -fx-text-secondary-color, -fx-surface-color;
+}
+
+.proto-chip-mine,
+.proto-chip-mine:hover {
+    -fx-background-color: -fx-accent-color, -fx-accent-tint-color;
+    -fx-text-fill: -fx-accent-tint-text-color;
+    -fx-font-weight: bold;
+}
+
+.proto-reaction-icon {
+    -fx-icon-size: 12;
+    -fx-icon-color: -fx-text-color;
+}
+
+.proto-reaction-icon.proto-heart {
+    -fx-icon-color: #E5484D;
+}
+
+.proto-reaction-icon.proto-up,
+.proto-reaction-icon.proto-down {
+    -fx-icon-color: #E0A43A;
+}
+
+.proto-emoji {
+    -fx-font-size: 12px;
+}
+
+/* The hover bar beside the bubble. */
+.proto-toolbar {
+    -fx-background-color: -fx-control-border, -fx-raised-color;
+    -fx-background-insets: 0, 1;
+    -fx-background-radius: 8, 7;
+    -fx-padding: 2;
+    -fx-effect: dropshadow(gaussian, -fx-shadow-color, 6, 0, 0, 1);
+}
+
+.proto-bar-button {
+    -fx-background-color: transparent;
+    -fx-background-radius: 6;
+    -fx-padding: 4 5 4 5;
+    -fx-cursor: hand;
+}
+
+.proto-bar-button:hover {
+    -fx-background-color: -fx-hover-color;
+}
+
+.proto-bar-button.proto-bar-mine {
+    -fx-background-color: -fx-accent-tint-color;
+}
+
+.proto-bar-button > .ikonli-font-icon {
+    -fx-icon-size: 14;
+    -fx-icon-color: -fx-text-secondary-color;
+}
+
+.proto-bar-button > .proto-reaction-icon {
+    -fx-icon-size: 14;
+}
+
+.proto-bar-button > .proto-reaction-icon.proto-heart {
+    -fx-icon-color: #E5484D;
+}
+
+.proto-bar-button > .proto-reaction-icon.proto-up,
+.proto-bar-button > .proto-reaction-icon.proto-down {
+    -fx-icon-color: #E0A43A;
+}
+
+.proto-bar-button > .proto-emoji {
+    -fx-font-size: 14px;
+}
+
+/* The bar above the input while a reply waits. */
+.proto-reply-bar {
+    -fx-background-color: -fx-control-border, -fx-canvas-color;
+    -fx-background-insets: 0, 1 0 0 0;
+    -fx-padding: 6 10 6 14;
+}
+
+.proto-reply-bar-icon {
+    -fx-icon-size: 16;
+    -fx-icon-color: -fx-accent-color;
+}
+
+.proto-reply-bar-title {
+    -fx-font-size: 11.5px;
+    -fx-font-weight: bold;
+    -fx-text-fill: -fx-accent-color;
+}
+
+.proto-reply-bar-text {
+    -fx-font-size: 11.5px;
+    -fx-text-fill: -fx-text-secondary-color;
+}
+
+/* The quoted message after a jump. */
+.chat-view .chat-card .chat-bubble.proto-flash {
+    -fx-background-color: -fx-accent-color, -fx-raised-color;
+    -fx-background-insets: 0, 2;
+    -fx-background-radius: 8, 6;
+}
+
+.chat-view .chat-card:own .chat-bubble.proto-flash {
+    -fx-background-color: -fx-accent-color, -fx-accent-tint-color;
+    -fx-background-insets: 0, 2;
+    -fx-background-radius: 8, 6;
+}
+.proto-quote-stripe.proto-avatar-1 { -fx-background-color: -fx-chat-avatar-1-color; }
+.proto-quote-stripe.proto-avatar-2 { -fx-background-color: -fx-chat-avatar-2-color; }
+.proto-quote-stripe.proto-avatar-3 { -fx-background-color: -fx-chat-avatar-3-color; }
+.proto-quote-stripe.proto-avatar-4 { -fx-background-color: -fx-chat-avatar-4-color; }
+.proto-quote-stripe.proto-avatar-5 { -fx-background-color: -fx-chat-avatar-5-color; }
+.proto-quote-stripe.proto-avatar-6 { -fx-background-color: -fx-chat-avatar-6-color; }
+.proto-quote-stripe.proto-avatar-7 { -fx-background-color: -fx-chat-avatar-7-color; }
+.proto-quote-stripe.proto-avatar-8 { -fx-background-color: -fx-chat-avatar-8-color; }
