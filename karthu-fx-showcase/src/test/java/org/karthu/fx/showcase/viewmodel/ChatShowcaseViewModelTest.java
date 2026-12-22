@@ -395,7 +395,7 @@ class ChatShowcaseViewModelTest {
 
     @Test
     @DisplayName("in a direct conversation the other person types for 2 seconds before the message arrives, for the"
-            + " header's typing")
+            + " bubble of who is typing")
     void theOtherPersonTypesInADirectConversation() {
         ChatShowcaseViewModel host = new ChatShowcaseViewModel(START);
         ChatRoom withAnna = room(host, "anna");

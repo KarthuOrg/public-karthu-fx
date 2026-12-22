@@ -5198,11 +5198,12 @@ Text {
 }
 
 /* --- Who is typing ----------------------------------------------------- */
-/* In a group, a row between the list and the input on the surface, laid
- * out like an arriving message on the others' side: the writers'
- * avatars, smaller and overlapping, each with a ring of the surface that
- * keeps it apart from the one before; a bubble of three dots in the
- * look of others' bubbles; and the text, small, italic and secondary. */
+/* In a group and in a direct conversation, a row between the list and
+ * the input on the surface, laid out like an arriving message on the
+ * others' side: the writers' avatars, smaller and overlapping, each with a
+ * ring of the surface that keeps it apart from the one before; a bubble
+ * of three dots in the look of others' bubbles; and the text, small,
+ * italic and secondary. */
 .chat-view .chat-typing {
     -fx-padding: 4 16 6 16;
     -fx-spacing: 8;
@@ -5237,18 +5238,6 @@ Text {
 
 .chat-view .chat-typing-dot {
     -fx-fill: -fx-text-secondary-color;
-}
-
-/* In a direct conversation's header, typing and the dots take the place
- * of the presence under the other person's name, in the accent colour. */
-.chat-view .chat-subtitle:typing {
-    -fx-text-fill: -fx-accent-color;
-    -fx-font-style: italic;
-    -fx-graphic-text-gap: 4;
-}
-
-.chat-view .chat-subtitle .chat-typing-dot {
-    -fx-fill: -fx-accent-color;
 }
 
 /* --- The reply bar ---------------------------------------------------- */

@@ -220,13 +220,13 @@ someone who uses the library. The sections follow [Keep a Changelog](https://kee
   samples use it for *Open* and *Show in folder* in place of `showDocument`, which may open a
   file's path in the browser.
 - `ChatRoom.getTyping()`: the people writing in a room right now, which the application fills from
-  its backend. `ChatView` shows the open room's in a group as a bubble at the end of the
-  conversation, between the last message and the input: the avatars of the first three writers,
-  three pulsing dots and *Anna is typing*, *Anna and Ben are typing*, *Anna, Ben and Carl are
-  typing* or *Several people are typing* (`ChatTexts.typingOneText` to `typingSeveralText`). In a
-  direct conversation the header says *typing* with the dots in place of *Online*, in the accent
-  colour (`ChatTexts.typingText`). Never the reader, nothing in the personal conversation; the
-  input does not move, and the newest message stays in view.
+  its backend. `ChatView` shows the open room's, in a group and in a direct conversation alike, as
+  a bubble at the end of the conversation, between the last message and the input, where the
+  reader looks while writing: the avatars of the first three writers, three pulsing dots and *Anna
+  is typing*, *Anna and Ben are typing*, *Anna, Ben and Carl are typing* or *Several people are
+  typing* (`ChatTexts.typingOneText` to `typingSeveralText`). The header stays as it is. Never the
+  reader, nothing in the personal conversation; the input does not move, and the newest message
+  stays in view.
 - `ChatReplyTo` and `ChatMessage.replyTo`: the message a reply answers, by its number and, where
   the application's server sends it along, the original itself. `ChatView` shows a quote of the
   original at the top of the reply's bubble: a stripe in the author's avatar colour, the author's

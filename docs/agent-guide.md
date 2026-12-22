@@ -257,9 +257,9 @@ Keep these; most mistakes come from breaking one of them.
     the person types in the room, take the person out when it reports that they stopped, and take
     the writer out in the same step in which you add the writer's message to the room's
     `messages`, so that the message takes the hint's place without a gap and the hint does not
-    linger. The view shows the open room's list by itself, by the room's kind: in a group as a
-    bubble at the end of the conversation, in a direct conversation as *typing* in place of
-    *Online* in the header, in the personal conversation not at all, and never the reader.
+    linger. The view shows the open room's list by itself: in a group and in a direct
+    conversation as a bubble at the end of the conversation, in the personal conversation not at
+    all, and never the reader.
 33. **A message's `reactions` are what the backend reports, one per person.** Fill
     `ChatMessage.getReactions()` from the backend on the JavaFX Application Thread, one change per
     event: `put` the person's reaction when they react or change it, `remove` the person when they
@@ -1261,11 +1261,11 @@ backend.setOnMessage((room, message) -> {
   writer once, in the order they began.
 - The message takes its writer out in the same step in which it goes into the room's
   `messages`: the view's hint goes as the message arrives, without a gap and without lingering.
-- The view does the rest. In a group the bubble stands between the last message and the input,
-  with the avatars of the first three writers and *Anna is typing*, up to *Several people are
-  typing*; the input does not move, and the newest message stays in view. In a direct
-  conversation the header says *typing* under the other person's name in place of *Online*. The
-  texts are `ChatTexts.typingOneText` to `typingSeveralText` and `typingText`.
+- The view does the rest. In a group and in a direct conversation the bubble stands between the
+  last message and the input, with the avatars of the first three writers and *Anna is typing*,
+  up to *Several people are typing*; the input does not move, and the newest message stays in
+  view. The header stays as it is. The texts are `ChatTexts.typingOneText` to
+  `typingSeveralText`.
 
 ### Reactions
 

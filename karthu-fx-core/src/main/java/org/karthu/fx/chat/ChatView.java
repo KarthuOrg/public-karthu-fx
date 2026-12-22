@@ -57,7 +57,7 @@ import java.util.function.Function;
  * {@linkplain ChatRoomKind kind} tells about its people:
  * <ul>
  *   <li>a {@link ChatRoomKind#DIRECT direct conversation} the other person's initials with a presence dot, and whether
- *       they are online, or <i>typing</i> while they type (see <i>Who is typing</i> below);</li>
+ *       they are online;</li>
  *   <li>a {@link ChatRoomKind#GROUP group} the group symbol and its members besides the reader, each with a presence
  *       dot: up to three names, else the first two and the number of the others (<i>Anna, Ben and 4 more</i>), with
  *       all names in the line's tooltip;</li>
@@ -556,20 +556,18 @@ import java.util.function.Function;
  * }</pre>
  *
  * <p><b>Who is typing.</b> The host fills a room's {@linkplain ChatRoom#getTyping() list of the people typing} from its
- * backend, and the view shows the open room's. In a {@link ChatRoomKind#GROUP group} a bubble stands at the end of the
- * conversation, between the last message and the input, laid out like an arriving message: the avatars of the first
- * three writers in their colours, three dots that pulse while it shows, and <i>Anna is typing</i>, <i>Anna and Ben are
- * typing</i>, <i>Anna, Ben and Carl are typing</i> or, from four writers on, <i>Several people are typing</i>, where
- * the avatars show who, by the model's {@linkplain ChatTexts#typingOneTextProperty() texts}. In a
- * {@link ChatRoomKind#DIRECT direct conversation} the header's line under the other person's name says
- * {@linkplain ChatTexts#typingTextProperty() <i>typing</i>} with the three dots, in the accent colour, in place of
- * <i>Online</i> or <i>Offline</i>, and the presence again once nobody types; a group's header stays as it is. In the
- * personal conversation nothing shows, whatever its list holds, and the reader never shows, should the host put the
- * reader in; a person the host put in twice shows once. The hint comes when the list has a writer besides the reader
- * and goes when it has none: a host that takes a writer out in the same step in which it adds the writer's message has
- * the message take the hint's place without a gap. The input does not move; while the reader sees the newest message
- * whole at the bottom it stays there, and a reader further up keeps the place. The accessible text of the bubble and of
- * the header's line is what they say; the view announces nothing.
+ * backend, and the view shows the open room's. In a {@link ChatRoomKind#GROUP group} and in a
+ * {@link ChatRoomKind#DIRECT direct conversation} alike a bubble stands at the end of the conversation, between the
+ * last message and the input, where the reader looks while writing, laid out like an arriving message: the avatars of
+ * the first three writers in their colours, three dots that pulse while it shows, and <i>Anna is typing</i>, <i>Anna
+ * and Ben are typing</i>, <i>Anna, Ben and Carl are typing</i> or, from four writers on, <i>Several people are
+ * typing</i>, where the avatars show who, by the model's {@linkplain ChatTexts#typingOneTextProperty() texts}. The
+ * header stays as it is. In the personal conversation nothing shows, whatever its list holds, and the reader never
+ * shows, should the host put the reader in; a person the host put in twice shows once. The hint comes when the list
+ * has a writer besides the reader and goes when it has none: a host that takes a writer out in the same step in which
+ * it adds the writer's message has the message take the hint's place without a gap. The input does not move; while
+ * the reader sees the newest message whole at the bottom it stays there, and a reader further up keeps the place. The
+ * accessible text of the bubble is what it says; the view announces nothing.
  *
  * <p>The view follows the model at once: the open room, the room's title, members and messages, every message's and
  * person's properties, the reader and the {@linkplain ChatModel#getTexts() texts}, through bindings and weak
@@ -583,8 +581,7 @@ import java.util.function.Function;
  *       room, header and list;</li>
  *   <li>{@code chat-header} the header, holding {@code chat-header-picture} (the avatar and, for a direct
  *       conversation, its presence dot), {@code chat-header-names} with {@code chat-title}, {@code chat-subtitle}
- *       (online or offline, or <i>Only you</i>; {@code :typing} while the other person of a direct conversation types,
- *       with the dots {@code chat-typing-dots} as its graphic, each a {@code chat-typing-dot}) and {@code chat-members}
+ *       (online or offline, or <i>Only you</i>) and {@code chat-members}
  *       (a group's members, whose graphic {@code chat-member-line} holds a {@code chat-member} per name, a label with
  *       its presence dot as graphic, and {@code chat-more-members}), the tabs {@code chat-tabs}, and the settings
  *       button {@code chat-settings-button}, an {@code icon-button} with the icon {@code chat-settings-icon};</li>
@@ -703,7 +700,7 @@ import java.util.function.Function;
  *       colour, {@code chat-avatar-chosen} for a colour the person chose, which fills the circle through its inline
  *       style, with {@code :light} while that colour is light, or {@code chat-avatar-group} for a group, holding
  *       {@code chat-avatar-circle}, {@code chat-initials} and {@code chat-avatar-icon}, the group symbol;</li>
- *   <li>{@code chat-typing} the bubble of who is typing in a group, below the list, holding
+ *   <li>{@code chat-typing} the bubble of who is typing in a group or a direct conversation, below the list, holding
  *       {@code chat-typing-avatars} with the avatars of the first three writers, each a {@code chat-avatar} that is
  *       also {@code chat-typing-avatar}, the bubble {@code chat-typing-bubble} of the dots {@code chat-typing-dots},
  *       each a {@code chat-typing-dot}, and the label {@code chat-typing-text};</li>
@@ -815,7 +812,7 @@ public class ChatView extends StackPane {
     /** The tabs <i>Chat</i> and <i>Files</i> in the header. */
     private final ChatTabs tabs;
     private final ChatHeader header;
-    /** Who is typing in the open room: in a group the bubble between the conversation and the input. */
+    /** Who is typing in the open room: the bubble between the conversation and the input. */
     private final TypingHint typing;
     private final ListView<ConversationRow> messages = new ListView<>();
     /** The row above the oldest loaded message, which asks the host for older ones. */
@@ -895,7 +892,7 @@ public class ChatView extends StackPane {
         tabs = new ChatTabs(model.getTexts());
         files = new FilesTab(this);
         typing = new TypingHint(this, scroll);
-        header = new ChatHeader(this, typing.headerDots());
+        header = new ChatHeader(this);
         search = new ConversationSearch(this);
         roomPane.getStyleClass().add("chat-room");
         roomPane.setTop(header);
@@ -1605,7 +1602,7 @@ public class ChatView extends StackPane {
     /**
      * The conversation under the header: the search's bar above the list of the messages with, among them, the cards
      * of the files another device uploads and of those the reader sends, and below the list the bubble of who is
-     * typing in a group.
+     * typing.
      */
     private BorderPane conversation() {
         BorderPane conversation = new BorderPane(messages);
@@ -1619,11 +1616,6 @@ public class ChatView extends StackPane {
     /** The tabs <i>Chat</i> and <i>Files</i>, which the header shows at its end, beside the settings button. */
     ChatTabs tabs() {
         return tabs;
-    }
-
-    /** The header of the open room, which says <i>typing</i> while the other person of a direct conversation types. */
-    ChatHeader header() {
-        return header;
     }
 
     /**

@@ -10,7 +10,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * The bubble of who is typing in a group, at the end of the conversation between the list and the input, laid out like
+ * The bubble of who is typing in a group or a direct conversation, at the end of the conversation between the list and the input, laid out like
  * an arriving message on the others' side: the avatars of the first three writers, overlapping, in the library's look
  * and the people's colours, a bubble of three pulsing dots, and the text, <i>Anna is typing</i>, which is also what a
  * screen reader hears. It shows while it has writers and takes no room while it has none.

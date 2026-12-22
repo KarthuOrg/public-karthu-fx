@@ -4,7 +4,6 @@ import javafx.css.PseudoClass;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
 import javafx.scene.control.Button;
-import javafx.scene.control.ContentDisplay;
 import javafx.scene.control.Label;
 import javafx.scene.control.Tooltip;
 import javafx.scene.layout.HBox;
@@ -21,8 +20,8 @@ import java.util.stream.Collectors;
 
 /**
  * The header of the open room: its avatar and title, and under the title what the room's kind tells about its people.
- * A direct conversation shows the other person's initials with a presence dot and says whether they are online, or,
- * while they type, <i>typing</i> with three pulsing dots in its place; a group shows the group symbol and its members
+ * A direct conversation shows the other person's initials with a presence dot and says whether they are online; a
+ * group shows the group symbol and its members
  * besides the reader, each with a presence dot, shortened to the first names and the number of the others, with all
  * names in the tooltip; the personal conversation shows the reader's initials and says <i>Only you</i>. The tabs
  * <i>Chat</i> and <i>Files</i> sit at a fixed place at the header's end, beside the settings button, which opens the
@@ -45,7 +44,6 @@ final class ChatHeader extends HBox {
     /** The diameter of a member's presence dot. */
     private static final double MEMBER_DOT_SIZE = 8;
     private static final PseudoClass ONLINE = PseudoClass.getPseudoClass("online");
-    private static final PseudoClass TYPING = PseudoClass.getPseudoClass("typing");
 
     private final ChatView view;
     private final ChatModel model;
@@ -63,20 +61,14 @@ final class ChatHeader extends HBox {
     private final Watch settingsWatch = new Watch(this::showSettingsButton);
     private Button settings;
     private ChatRoom room;
-    /** The dots beside the subtitle's text while the other person of a direct conversation types. */
-    private final TypingDots typingDots;
-    /** What the subtitle says while the other person types, in place of the presence; null while nobody types. */
-    private String typing;
 
     /**
      * Makes the header of the view's open room.
      *
-     * @param view       the view the header belongs to
-     * @param typingDots the dots beside <i>typing</i>, which pulse with the view's others
+     * @param view the view the header belongs to
      */
-    ChatHeader(ChatView view, TypingDots typingDots) {
+    ChatHeader(ChatView view) {
         this.view = view;
-        this.typingDots = typingDots;
         this.model = view.getModel();
         this.texts = model.getTexts();
         getStyleClass().add("chat-header");
@@ -89,7 +81,6 @@ final class ChatHeader extends HBox {
         presence.managedProperty().bind(presence.visibleProperty());
         title.getStyleClass().add("chat-title");
         subtitle.getStyleClass().add("chat-subtitle");
-        subtitle.setContentDisplay(ContentDisplay.RIGHT);
         subtitle.managedProperty().bind(subtitle.visibleProperty());
         memberLine.getStyleClass().add("chat-member-line");
         memberLine.setAlignment(Pos.BASELINE_LEFT);
@@ -136,7 +127,6 @@ final class ChatHeader extends HBox {
         settingsWatch.clear();
         title.textProperty().unbind();
         this.room = room;
-        typing = null;
         settingsWatch.values(view.onSaveProperty());
         settingsWatch.list(model.getSounds());
         if (room != null) {
@@ -163,21 +153,10 @@ final class ChatHeader extends HBox {
         fill();
     }
 
-    /**
-     * Shows in a direct conversation's subtitle that the other person types, the text followed by the dots in place of
-     * the presence, or the presence again for null.
-     */
-    void showTyping(String text) {
-        typing = text;
-        fill();
-    }
-
     /** Shows the room's people as its kind tells. */
     private void fill() {
         presence.setVisible(false);
         subtitle.setVisible(false);
-        subtitle.setGraphic(null);
-        subtitle.pseudoClassStateChanged(TYPING, false);
         members.setVisible(false);
         if (room == null) {
             avatar.showPerson(null);
@@ -210,13 +189,7 @@ final class ChatHeader extends HBox {
         }
         presence.setVisible(true);
         presence.pseudoClassStateChanged(ONLINE, other.isOnline());
-        if (typing != null) {
-            say(typing);
-            subtitle.setGraphic(typingDots);
-            subtitle.pseudoClassStateChanged(TYPING, true);
-        } else {
-            say(other.isOnline() ? texts.getOnlineText() : texts.getOfflineText());
-        }
+        say(other.isOnline() ? texts.getOnlineText() : texts.getOfflineText());
     }
 
     /** Shows a group's members, each with a presence dot, the first names only of a long list, all in the tooltip. */

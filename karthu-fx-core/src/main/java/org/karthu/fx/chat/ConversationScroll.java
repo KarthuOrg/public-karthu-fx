@@ -87,6 +87,20 @@ final class ConversationScroll {
         messages.addEventFilter(ScrollEvent.SCROLL, event -> readerMoves());
         messages.addEventFilter(MouseEvent.MOUSE_PRESSED, event -> readerMoves());
         messages.addEventFilter(KeyEvent.KEY_PRESSED, event -> readerMoves());
+        messages.heightProperty().addListener((observable, before, now) -> listResized(before.doubleValue()));
+    }
+
+    /**
+     * The list got another height in the layout of its parent, after the view's own layout placed what it shows, as
+     * when the bubble of who is typing comes below it or the window changes its size: while the view follows the newest
+     * row it shows it at the bottom of the new height at once. A conversation that fitted the list and no longer does
+     * would else stay at its top, with the newest message cut off, since the view lays out again only when something
+     * asks it to. The list's first height is none of this.
+     */
+    private void listResized(double before) {
+        if (before > 0 && followNewest && messages.lookup(".virtual-flow") instanceof VirtualFlow<?> flow) {
+            showNewest(flow);
+        }
     }
 
     /** The row with the line <i>New messages</i> above it, a message's or a group's; null for none. */

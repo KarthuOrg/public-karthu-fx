@@ -1,17 +1,13 @@
 package org.karthu.fx.chat;
 
 import javafx.application.Platform;
-import javafx.css.PseudoClass;
 import javafx.geometry.Bounds;
-import javafx.scene.AccessibleAttribute;
 import javafx.scene.AccessibleRole;
 import javafx.scene.Node;
 import javafx.scene.Parent;
 import javafx.scene.control.Label;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
-import javafx.scene.paint.Paint;
-import javafx.scene.shape.Shape;
 import javafx.stage.Stage;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.DisplayName;
@@ -25,7 +21,6 @@ import java.util.Comparator;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
@@ -48,16 +43,15 @@ import static org.karthu.fx.chat.ChatViewFilesTabTest.tab;
 
 /**
  * Who is typing in the open room, as the chat view shows it, through its public interface, driven by a small test host
- * in a themed scene, shown in a window only where the window matters, the view's timers on a test clock: in a group a
- * bubble at the end of the conversation with the writers' avatars, the text and three pulsing dots; in a direct
- * conversation <i>typing</i> and the dots in place of the presence in the header; nothing in the personal room; never
- * the reader; each following the room's list of writers at once. The tests run on the JavaFX thread, as the host
+ * in a themed scene, shown in a window only where the window matters, the view's timers on a test clock: in a group and
+ * in a direct conversation a bubble at the end of the conversation with the writers' avatars, the text and three
+ * pulsing dots, while the header stays as it is; nothing in the personal room; never the reader; each following the
+ * room's list of writers at once. The tests run on the JavaFX thread, as the host
  * drives the view there.
  */
 @ExtendWith(OnFxThread.class)
 class ChatViewTypingHintTest {
 
-    private static final PseudoClass TYPING = PseudoClass.getPseudoClass("typing");
     /** A message of several lines and a list. */
     private static final String LONG = """
             Two more points:
@@ -372,7 +366,7 @@ class ChatViewTypingHintTest {
 
     @Test
     @DisplayName("the dots rest while the hint does not show to the reader: outside a scene, behind the tab Files, in a"
-            + " window that does not show; they pulse again when it shows, and the header's behind the tab Files too")
+            + " window that does not show; they pulse again when it shows, in a direct conversation too")
     void dotsRestWhileTheHintDoesNotShow() {
         ChatTestHost host = new ChatTestHost();
         ChatRoom family = host.group("Family", host.anna, host.ben);
@@ -400,8 +394,11 @@ class ChatViewTypingHintTest {
         assertEquals(0, clock.waiting(), "the dots pulse in a closed window");
         window.show();
         host.model.setOpenRoom(withAnna);
+        assertEquals(1, clock.waiting(), "the dots rest in a direct conversation");
         tab(view, "Files").fire();
-        assertEquals(1, clock.waiting(), "the header's dots rest behind the tab Files");
+        assertEquals(0, clock.waiting(), "the dots pulse behind the tab Files in a direct conversation");
+        tab(view, "Chat").fire();
+        assertEquals(1, clock.waiting(), "the dots rest on the tab Chat in a direct conversation");
         window.getScene().setRoot(new StackPane());
         assertEquals(0, clock.waiting(), "the dots pulse once the view left its scene");
         window.hide();
@@ -456,56 +453,83 @@ class ChatViewTypingHintTest {
         return reference.get() == null;
     }
 
-    // --- The header of a direct conversation -------------------------------------------------------------------------
+    // --- A direct conversation --------------------------------------------------------------------------------------
 
     @Test
-    @DisplayName("in a direct conversation typing and three pulsing dots take the place of Online under the other"
-            + " person's name, in the accent colour, without a bubble; the presence comes back when the list empties")
-    void directConversationsHeader() {
+    @DisplayName("in a direct conversation the other person's typing shows as the same bubble between the last message"
+            + " and the input, and the header keeps saying Online or Offline under their name")
+    void directConversation() {
         ChatTestHost host = new ChatTestHost();
         ChatRoom withAnna = host.direct(host.anna);
         host.anna.setOnline(true);
+        host.write(withAnna, host.anna, "Are you there?");
         host.model.setOpenRoom(withAnna);
         ChatView view = host.view();
         TestClock clock = TestClock.on(view);
         laidOut(view);
-        Label subtitle = subtitle(view);
-        Paint presenceFill = subtitle.getTextFill();
-        assertEquals("Online", subtitle.getText());
+        assertNull(bubble(view), "a bubble while nobody writes");
 
         withAnna.getTyping().add(host.anna);
         relayOut(view);
 
-        assertEquals("typing", subtitle(view).getText());
-        assertTrue(subtitle.getPseudoClassStates().contains(TYPING), "the subtitle not :typing");
-        assertEquals("typing", subtitle.queryAccessibleAttribute(AccessibleAttribute.TEXT));
-        List<Node> dots = shownDots(subtitle);
-        assertEquals(3, dots.size(), "no dots beside typing");
-        assertNotEquals(presenceFill, subtitle.getTextFill(), "typing in the presence's colour");
-        assertEquals(subtitle.getTextFill(), ((Shape) dots.getFirst()).getFill(), "the dots not in typing's colour");
-        assertNull(bubble(view), "a bubble in a direct conversation");
-        List<Double> first = dots.stream().map(Node::getOpacity).toList();
+        Parent bubble = bubble(view);
+        assertEquals("Anna is typing", shownText(bubble, ".chat-typing-text"));
+        assertEquals(List.of("A"), initials(bubble));
+        Bounds at = sceneBounds(bubble);
+        assertTrue(at.getMinY() >= sceneBounds(card(view, "Are you there?")).getMaxY() - 0.5,
+                () -> "not below the last message: " + at);
+        assertTrue(at.getMaxY() <= sceneBounds(shownNode(view, ".chat-input")).getMinY() + 0.5,
+                () -> "not above the input: " + at);
+        assertEquals("Online", subtitle(view).getText(), "the header no longer says Online");
+        assertTrue(header(view).lookupAll(".chat-typing-dot").isEmpty(), "dots in the header");
+        List<Double> first = opacities(bubble);
         clock.advance(Duration.ofMillis(180));
-        assertNotEquals(first, dots.stream().map(Node::getOpacity).toList(), "the dots stand still");
+        assertNotEquals(first, opacities(bubble), "the dots stand still");
 
         host.anna.setOnline(false);
         relayOut(view);
-        assertEquals("typing", subtitle(view).getText(), "the presence took typing's place");
+        assertEquals("Offline", subtitle(view).getText());
+        assertEquals("Anna is typing", typingText(view), "the presence took the bubble away");
 
         withAnna.getTyping().clear();
         relayOut(view);
 
-        assertEquals("Offline", subtitle(view).getText());
-        assertFalse(subtitle.getPseudoClassStates().contains(TYPING), "the subtitle still :typing");
-        assertEquals(presenceFill, subtitle.getTextFill());
-        assertEquals(List.of(), shownDots(subtitle), "the dots stay");
+        assertNull(bubble(view), "the bubble stays without writers");
         assertEquals(0, clock.waiting(), "the dots pulse on");
     }
 
     @Test
-    @DisplayName("the header's typing follows its text, leaves the reader out, and a group's and the personal"
-            + " conversation's headers stay as they are while someone types")
-    void headerTextReaderAndOtherKinds() {
+    @DisplayName("a short conversation that fits the list keeps its newest message whole in view in the very layout in"
+            + " which the bubble comes, also one that opened at its line New messages")
+    void aShortConversationKeepsTheNewestInView() {
+        for (int unread : new int[] {0, 2}) {
+            ChatTestHost host = new ChatTestHost();
+            ChatRoom withAnna = host.direct(host.anna);
+            for (int i = 0; i < 4; i++) {
+                host.write(withAnna, i % 2 == 0 ? host.anna : host.me, "Message " + i);
+            }
+            withAnna.setUnreadCount(unread);
+            host.model.setOpenRoom(withAnna);
+            ChatView view = host.view();
+            TestClock.on(view);
+            laidOut(view);
+            settle(view);
+            laidOut(view, ChatTestHost.WIDTH, ChatTestHost.HEIGHT - gapBelowTheNewest(view) + 4);
+            settle(view);
+            assertEquals(4, gapBelowTheNewest(view), 1.0, "the conversation does not end just above the list's bottom");
+
+            withAnna.getTyping().add(host.anna);
+            pulse(view);
+
+            assertNotNull(bubble(view), "no bubble");
+            assertNewestAtTheBottom(view, "Message 3");
+        }
+    }
+
+    @Test
+    @DisplayName("in a direct conversation the reader's own typing shows no bubble, and the header's text stays the"
+            + " presence in every kind of room while someone types")
+    void directConversationLeavesTheReaderOut() {
         ChatTestHost host = new ChatTestHost();
         ChatRoom withAnna = host.direct(host.anna);
         ChatRoom family = host.group("Family", host.anna, host.ben);
@@ -517,12 +541,13 @@ class ChatViewTypingHintTest {
 
         withAnna.getTyping().add(host.me);
         relayOut(view);
-        assertEquals("Offline", subtitle(view).getText(), "the reader's own typing shown");
+        assertNull(bubble(view), "the reader's own typing shown");
+        assertEquals("Offline", subtitle(view).getText());
 
         withAnna.getTyping().add(host.anna);
-        host.model.getTexts().setTypingText("schreibt");
         relayOut(view);
-        assertEquals("schreibt", subtitle(view).getText());
+        assertEquals("Anna is typing", typingText(view));
+        assertEquals("Offline", subtitle(view).getText(), "the header says the typing");
 
         family.getTyping().add(host.anna);
         host.model.setOpenRoom(family);
@@ -535,7 +560,7 @@ class ChatViewTypingHintTest {
         host.model.setOpenRoom(notes);
         relayOut(view);
         assertEquals("Only you", subtitle(view).getText());
-        assertEquals(List.of(), shownDots(subtitle(view)));
+        assertNull(bubble(view), "a writer in the personal room");
     }
 
     // --- Helpers -----------------------------------------------------------------------------------------------------
@@ -554,23 +579,16 @@ class ChatViewTypingHintTest {
         return subtitle;
     }
 
-    /** The dots shown in the subtitle, from left to right. */
-    private static List<Node> shownDots(Label subtitle) {
-        List<Node> dots = new ArrayList<>();
-        for (Node dot : subtitle.lookupAll(".chat-typing-dot")) {
-            if (shown(dot, subtitle)) {
-                dots.add(dot);
-            }
-        }
-        dots.sort(Comparator.comparingDouble(dot -> sceneBounds(dot).getMinX()));
-        return dots;
-    }
-
     /** The opacities of the bubble's dots, from left to right. */
     private static List<Double> opacities(Parent bubble) {
         List<Node> dots = new ArrayList<>(bubble.lookupAll(".chat-typing-dot"));
         dots.sort(Comparator.comparingDouble(dot -> sceneBounds(dot).getMinX()));
         return dots.stream().map(Node::getOpacity).toList();
+    }
+
+    /** The room between the newest card and the bottom of the list, of a conversation that fits the list. */
+    private static double gapBelowTheNewest(ChatView view) {
+        return sceneBounds(view.lookup(".chat-messages")).getMaxY() - sceneBounds(cards(view).getLast()).getMaxY();
     }
 
     /** The newest card shows the text, whole at the bottom of the list. */
