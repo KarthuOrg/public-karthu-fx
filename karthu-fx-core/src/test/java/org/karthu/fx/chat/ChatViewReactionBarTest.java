@@ -269,6 +269,30 @@ class ChatViewReactionBarTest {
     }
 
     @Test
+    @DisplayName("the bar stands at the bubble's place of the moment it shows, also after the bubble changed while it"
+            + " was hidden and the pointer comes with nothing else to lay out, as when the page scrolls the card under"
+            + " a resting pointer")
+    void atTheBubblesPlaceWhenItShows() {
+        ChatTestHost host = new ChatTestHost();
+        ChatRoom room = host.direct(host.anna);
+        String code = "Look:\n\n```java\nint answer = compute(\"" + "x".repeat(150) + "\");\n```";
+        host.write(room, host.anna, code);
+        host.model.setOpenRoom(room);
+        ChatView view = reactingView(host, new ArrayList<>());
+        Region annas = card(view, code);
+        pointer(annas, MouseEvent.MOUSE_ENTERED);
+        pointer(annas, MouseEvent.MOUSE_EXITED);
+
+        view.setMaxWidth(view.getWidth() - 160);
+        relayOut(view);
+        enteredAlone(annas);
+        Bounds bar = sceneBounds(bar(annas));
+        Bounds bubble = sceneBounds(bubble(annas));
+        assertTrue(bar.getMaxX() <= bubble.getMaxX() && bar.getMinX() > bubble.getCenterX(),
+                () -> "not at the narrower bubble's right corner: " + bar + ", " + bubble);
+    }
+
+    @Test
     @DisplayName("at the list's upper edge, where the place above a wide bubble's corner lies outside the list's view,"
             + " the bar stands at the bubble's bottom corner")
     void atTheBottomCornerAtTheUpperEdge() {
@@ -405,11 +429,25 @@ class ChatViewReactionBarTest {
 
     /** The pointer entering or leaving a node, as JavaFX delivers it, and a layout pass after it. */
     static void pointer(Node node, EventType<MouseEvent> type) {
+        fire(node, type);
+        relayOut(node);
+    }
+
+    /**
+     * The pointer entering a node and then one layout pass with no style to apply anew, as the pulse after a scroll
+     * that brought the node under a resting pointer.
+     */
+    private static void enteredAlone(Node node) {
+        fire(node, MouseEvent.MOUSE_ENTERED);
+        node.getScene().getRoot().layout();
+    }
+
+    /** A mouse event of a type at the node's centre, as JavaFX delivers it. */
+    private static void fire(Node node, EventType<MouseEvent> type) {
         Bounds bounds = sceneBounds(node);
         double x = bounds.getCenterX();
         double y = bounds.getCenterY();
         Event.fireEvent(node, new MouseEvent(type, x, y, x, y, MouseButton.NONE, 0, false, false, false, false,
                 false, false, false, false, false, false, null));
-        relayOut(node);
     }
 }

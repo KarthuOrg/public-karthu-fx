@@ -193,10 +193,17 @@ abstract class BubbleCard extends Region {
         getChildren().add(bar);
     }
 
-    /** Shows the bar while it holds a button and the pointer is on the card or the card has the keyboard focus. */
+    /**
+     * Shows the bar while it holds a button and the pointer is on the card or the card has the keyboard focus. A bar
+     * that comes is laid out at the bubble's place of the moment, since the card does not lay out a hidden bar.
+     */
     private void showBar() {
         if (bar != null) {
-            bar.setVisible((pointerOn || keyboardFocus) && !bar.getChildren().isEmpty());
+            boolean shown = (pointerOn || keyboardFocus) && !bar.getChildren().isEmpty();
+            if (shown && !bar.isVisible()) {
+                requestLayout();
+            }
+            bar.setVisible(shown);
         }
     }
 
