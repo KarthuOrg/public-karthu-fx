@@ -827,17 +827,17 @@ dependency.
   sources of files (`getFileSources()`); the view shows the tab *Chat*, where the input says why.
   The paperclip and its menu stay as they are.
 - **The reader's typing.** While the host sets `onTyping`, the view reports when the reader writes
-  in the open room, for the backend to tell the others there: `true` when the reader's key, paste or
-  dropped text makes the input's text not blank, in *Text*, *Code* and *Secret* alike (in *Secret*
-  its label and value together), and again every 3 seconds while the reader goes on writing; `false`
-  when the reader makes the text blank, opens another room or none (for the room before), changes
-  nothing for 5 seconds, or switches *Show me online* off. A text of spaces only is blank, since it
-  can never become a message. A send ends the typing without `false`, since the message ends the
-  others' hint. A draft the view puts back when a room opens counts once the reader changes it, the
-  input the view empties after a send not at all, and nor do attached files; nothing goes in the
-  personal room or while *Show me online* is off. The times are the library's constants, not
-  settings, so that every application on one backend behaves alike; the host passes each call on and
-  makes none itself.
+  in the open room, for the backend to tell the others there: `true` when the reader's own change of
+  the text, such as a key or a paste, makes it not blank, in *Text*, *Code* and *Secret* alike (in
+  *Secret* its label and value together), and again every 3 seconds while the reader goes on
+  writing; `false` when the reader makes the text blank, opens another room or none (for the room
+  before), changes nothing for 5 seconds, or switches *Show me online* off. A text of spaces only is
+  blank, since it can never become a message. A send ends the typing without `false`, since the
+  message ends the others' hint. A draft the view puts back when a room opens counts once the reader
+  changes it, the input the view empties after a send not at all, and nor do attached files; nothing
+  goes in the personal room or while *Show me online* is off. The times are the library's constants,
+  not settings, so that every application on one backend behaves alike; the host passes each call on
+  and makes none itself.
 - **Lines.** A room's `lines` (`ChatLine`, a time, a text and a note) are what happened in it
   besides the messages, in the host's words, such as *Anna invited Ben*: the view shows each
   between the messages by its time, after those sent at or before it, centred, with its time and

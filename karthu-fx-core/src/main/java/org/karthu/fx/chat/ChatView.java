@@ -203,15 +203,15 @@ import java.util.function.Function;
  * <pre>{@code
  * view.setOnTyping((room, typing) -> backend.typing(room.getId(), typing));
  * }</pre>
- * It calls the handler with {@code true} when the reader's key, paste or dropped text makes the input's text not
- * blank, in <i>Text</i>, <i>Code</i> and <i>Secret</i> alike, in <i>Secret</i> its label and value together, and again
- * every 3 seconds while the reader goes on writing; with {@code false} when the reader makes the text blank, opens
- * another room or none, for the room before, changes nothing for 5 seconds, or switches <i>Show me online</i> off. A
- * text of spaces only is blank, since it can never become a message. A send ends the typing without {@code false},
- * since the message ends the others' hint. A draft the view puts back when its room opens counts once the reader
- * changes it, the input the view empties after a send counts not at all, and nor does attaching files; nothing goes in
- * a personal room or while <i>Show me online</i> is off. The view owns this timing, so that every application on one
- * backend behaves alike: the host passes the calls on and never makes one itself.
+ * It calls the handler with {@code true} when the reader's own change of the text, such as a key or a paste, makes it
+ * not blank, in <i>Text</i>, <i>Code</i> and <i>Secret</i> alike, in <i>Secret</i> its label and value together, and
+ * again every 3 seconds while the reader goes on writing; with {@code false} when the reader makes the text blank,
+ * opens another room or none, for the room before, changes nothing for 5 seconds, or switches <i>Show me online</i>
+ * off. A text of spaces only is blank, since it can never become a message. A send ends the typing without
+ * {@code false}, since the message ends the others' hint. A draft the view puts back when its room opens counts once
+ * the reader changes it, the input the view empties after a send counts not at all, and nor does attaching files;
+ * nothing goes in a personal room or while <i>Show me online</i> is off. The view owns this timing, so that every
+ * application on one backend behaves alike: the host passes the calls on and never makes one itself.
  *
  * <p><b>The connection.</b> While the model's {@linkplain ChatModel#connectionProperty() connection} is not
  * {@linkplain ChatConnection#isConnected() there}, a notice lies above the input, also while no room is open, with
@@ -973,17 +973,18 @@ public class ChatView extends StackPane {
     /**
      * The handler of the reader's typing, given the room the reader writes in and whether the reader writes, which the
      * host passes on to its backend, so that the others see who writes. The view calls it with {@code true} when the
-     * reader's own change, a key, a paste or a dropped text, turns the open room's text from blank to not blank, in
+     * reader's own change of the text, such as a key or a paste, turns the open room's text from blank to not blank, in
      * <i>Text</i>, <i>Code</i> and <i>Secret</i> alike, in <i>Secret</i> its label and value together, and again every
      * 3 seconds while the reader has changed the text since the call before; with {@code false} when the reader makes
      * the text blank, opens another room or none, for the room before, changes nothing for 5 seconds, or switches the
      * model's {@linkplain ChatModel#showMeOnlineProperty() Show me online} off while writing. A text of spaces only is
      * blank, since it can never become a message. Sending ends the reader's typing without a call: the message ends the
-     * others' hint. Nothing counts as typing in a personal room or while <i>Show
-     * me online</i> is off, nor do a room's draft the view puts back when the room opens, until the reader changes it,
-     * the input the view empties after a send, and attaching files. The times are the library's own, for every
-     * application alike. The view calls the handler on the JavaFX application thread and decides every call itself:
-     * the host never calls it. Null, the default, calls nothing.
+     * others' hint. A send that fails calls nothing either: the backend forgets the writer when its time runs out, and
+     * the reader's next change starts the typing again. Nothing counts as typing in a personal room or while <i>Show me
+     * online</i> is off, nor do a room's draft the view puts back when the room opens, until the reader changes it, the
+     * input the view empties after a send, and attaching files. The times are the library's own, for every application
+     * alike. The view calls the handler on the JavaFX application thread and decides every call itself: the host never
+     * calls it. Null, the default, calls nothing.
      *
      * @return the property of the typing handler
      * @since 1.1.0-RC3
