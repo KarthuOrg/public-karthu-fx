@@ -264,8 +264,9 @@ Keep these; most mistakes come from breaking one of them.
     `ChatMessage.getReactions()` from the backend on the JavaFX Application Thread, one change per
     event: `put` the person's reaction when they react or change it, `remove` the person when they
     take it back. Turn the backend's id into a `ChatReaction` with `ChatReaction.byId`; an id it
-    does not know, such as a newer client's, gives null, so take the person out. A reaction is no
-    new message: raise no unread count and ring no sound for it. The view shows the chips by
+    does not know, such as a newer client's, gives null: ignore that report and leave the person's
+    reaction as it is, as only a report that they took it back takes the person out. A reaction
+    is no new message: raise no unread count and ring no sound for it. The view shows the chips by
     itself, and none on a deleted or unreadable message or in the personal conversation.
 34. **A message's `replyTo` is set when you make the message, from what the backend delivers.**
     Give a reply `new ChatReplyTo(number, null)` with the number of the message it answers, and
@@ -1269,7 +1270,12 @@ backend.setOnMessage((room, message) -> {
 ### Reactions
 
 ```java
-backend.setOnReaction((message, person, id) -> showReaction(message, person, ChatReaction.byId(id)));
+backend.setOnReaction((message, person, id) -> {
+    ChatReaction reaction = ChatReaction.byId(id);
+    if (id == null || reaction != null) {
+        showReaction(message, person, reaction);
+    }
+});
 view.setOnReact((message, reaction) -> {
     ChatPerson me = model.getMe();
     ChatReaction before = message.getReactions().get(me);
@@ -1294,7 +1300,9 @@ private static void showReaction(ChatMessage message, ChatPerson person, ChatRea
 - From 1.1.0-RC3 on. `backend` reports on the JavaFX Application Thread that a person gave a
   message a reaction, by its id (`heart`, `thumbs-up` or `thumbs-down`), or took it back (null).
 - One `put` per report: a new reaction of the same person replaces the old one and keeps the
-  person's place. An id `ChatReaction.byId` does not know takes the person out, as null does.
+  person's place. An id `ChatReaction.byId` does not know, such as a newer client's, changes
+  nothing: the person's reaction stays. Only a report that the person took it back (null) takes
+  the person out.
 - The message's unread count stays: a reaction is no message.
 - The reader reacts by a click on a chip or in the bar beside the bubble, or through the context
   menu; the view hands `onReact` the reader's new reaction, or null when the reader took it back,

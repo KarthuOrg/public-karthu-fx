@@ -1080,8 +1080,9 @@ class AgentGuideSamplesTest {
 
     @Test
     @DisplayName("Reactions: the backend's reports put a person's reaction into the message's map, replace it, and take"
-            + " it out for none and for an id the library does not know; the chips follow, the unread count does not;"
-            + " the reader's reaction shows at once, goes to the backend by its id, and goes again when it refuses")
+            + " it out for none, and an id the library does not know changes nothing; the chips follow, the unread"
+            + " count does not; the reader's reaction shows at once, goes to the backend by its id, and goes again when"
+            + " it refuses")
     void chatReactions() throws Exception {
         ChatPerson[] reader = new ChatPerson[1];
         ChatMessage[] reacted = new ChatMessage[1];
@@ -1102,7 +1103,12 @@ class AgentGuideSamplesTest {
             ThemeManager.apply(scene);
             model.setOpenRoom(direct);
 
-            backend.setOnReaction((message, person, id) -> showReaction(message, person, ChatReaction.byId(id)));
+            backend.setOnReaction((message, person, id) -> {
+                ChatReaction reaction = ChatReaction.byId(id);
+                if (id == null || reaction != null) {
+                    showReaction(message, person, reaction);
+                }
+            });
             view.setOnReact((message, reaction) -> {
                 ChatPerson me = model.getMe();
                 ChatReaction before = message.getReactions().get(me);
@@ -1125,10 +1131,13 @@ class AgentGuideSamplesTest {
             assertEquals(0, direct.getUnreadCount(), "a reaction counted as unread");
 
             backend.reaction(cake, anna, "party-popper");
+            assertEquals(Map.of(anna, ChatReaction.HEART, lena, ChatReaction.HEART), cake.getReactions(),
+                    "a reaction of a newer client changed the map");
+            backend.reaction(cake, anna, null);
             backend.reaction(cake, lena, null);
             window.applyCss();
             window.layout();
-            assertEquals(Map.of(), cake.getReactions(), "a reaction taken back, or one of a newer client, stays");
+            assertEquals(Map.of(), cake.getReactions(), "a reaction taken back stays");
             assertNull(view.lookup(".chat-reaction"), "a chip stays");
 
             backend.reaction(cake, anna, "thumbs-up");

@@ -9,10 +9,14 @@ import javafx.beans.property.StringProperty;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableMap;
 
-import java.io.Serial;
 import java.time.Instant;
+import java.util.AbstractMap;
+import java.util.AbstractSet;
+import java.util.Iterator;
 import java.util.LinkedHashMap;
+import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 
 /**
  * A message of a {@link ChatRoom}. The host creates it from what its backend delivers and puts it into the room's
@@ -385,7 +389,9 @@ public class ChatMessage {
      * number of people, the reader's own marked, the people's names in its tooltip in the map's order, the reader first;
      * the reader is the person with the {@linkplain ChatModel#meProperty() reader's} id. A deleted or unreadable message
      * shows no chips, nor does a message of the personal conversation, whatever the map holds. A change of the map
-     * shows at once. The map refuses a null person or reaction with a {@link NullPointerException}.
+     * shows at once. The map refuses a null person or reaction with a {@link NullPointerException} however it is
+     * changed, also through its entries, {@code replaceAll}, {@code merge} or {@code putAll}; a change of several
+     * people stops at the first null.
      *
      * <p>A reaction is silent: it is no new message, so the host raises no unread count for it.
      *
@@ -408,17 +414,99 @@ public class ChatMessage {
     }
 
     /**
-     * The map behind a message's reactions: the people in the order they were put in, and no null person or reaction,
-     * so that a component that shows them never meets a null.
+     * The map behind a message's reactions: the people in the order they were put in, and no null person or reaction
+     * however it is changed, by {@code put} or through an entry's {@code setValue}, which every other change of the
+     * observable map around it comes down to, so that a component that shows them never meets a null. A change of
+     * several people stops at the first null.
      */
-    private static final class Reactions extends LinkedHashMap<ChatPerson, ChatReaction> {
+    private static final class Reactions extends AbstractMap<ChatPerson, ChatReaction> {
 
-        @Serial
-        private static final long serialVersionUID = 1L;
+        private final Map<ChatPerson, ChatReaction> people = new LinkedHashMap<>();
+        private final Set<Entry<ChatPerson, ChatReaction>> entries = new AbstractSet<>() {
+            @Override
+            public Iterator<Entry<ChatPerson, ChatReaction>> iterator() {
+                Iterator<Entry<ChatPerson, ChatReaction>> iterator = people.entrySet().iterator();
+                return new Iterator<>() {
+                    @Override
+                    public boolean hasNext() {
+                        return iterator.hasNext();
+                    }
+
+                    @Override
+                    public Entry<ChatPerson, ChatReaction> next() {
+                        return new Reaction(iterator.next());
+                    }
+
+                    @Override
+                    public void remove() {
+                        iterator.remove();
+                    }
+                };
+            }
+
+            @Override
+            public int size() {
+                return people.size();
+            }
+        };
 
         @Override
         public ChatReaction put(ChatPerson person, ChatReaction reaction) {
-            return super.put(Objects.requireNonNull(person, "person"), Objects.requireNonNull(reaction, "reaction"));
+            return people.put(Objects.requireNonNull(person, "person"), Objects.requireNonNull(reaction, "reaction"));
+        }
+
+        @Override
+        public ChatReaction get(Object person) {
+            return people.get(person);
+        }
+
+        @Override
+        public boolean containsKey(Object person) {
+            return people.containsKey(person);
+        }
+
+        @Override
+        public ChatReaction remove(Object person) {
+            return people.remove(person);
+        }
+
+        @Override
+        public void clear() {
+            people.clear();
+        }
+
+        @Override
+        public Set<Entry<ChatPerson, ChatReaction>> entrySet() {
+            return entries;
+        }
+    }
+
+    /** A person's reaction in the map behind a message's reactions, which refuses a null reaction. */
+    private record Reaction(Map.Entry<ChatPerson, ChatReaction> entry) implements Map.Entry<ChatPerson, ChatReaction> {
+
+        @Override
+        public ChatPerson getKey() {
+            return entry.getKey();
+        }
+
+        @Override
+        public ChatReaction getValue() {
+            return entry.getValue();
+        }
+
+        @Override
+        public ChatReaction setValue(ChatReaction reaction) {
+            return entry.setValue(Objects.requireNonNull(reaction, "reaction"));
+        }
+
+        @Override
+        public boolean equals(Object other) {
+            return entry.equals(other);
+        }
+
+        @Override
+        public int hashCode() {
+            return entry.hashCode();
         }
     }
 }

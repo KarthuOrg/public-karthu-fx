@@ -1,5 +1,6 @@
 package org.karthu.fx.chat;
 
+import javafx.collections.ObservableMap;
 import javafx.scene.paint.Color;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -9,7 +10,9 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionStage;
 import java.util.function.Supplier;
@@ -299,6 +302,44 @@ class ChatModelTest {
         assertThrows(NullPointerException.class, () -> message.getReactions().put(null, ChatReaction.HEART));
         assertThrows(NullPointerException.class, () -> message.getReactions().put(anna, null));
         assertEquals(2, message.getReactions().size());
+    }
+
+    @Test
+    @DisplayName("a message's reactions refuse a null person or reaction however the map is changed, through its"
+            + " entries, replaceAll, compute, merge, putIfAbsent, replace or putAll, and keep their order")
+    void messageReactionsRefuseNullEverywhere() {
+        ChatPerson anna = new ChatPerson("anna", "Anna");
+        ChatPerson ben = new ChatPerson("ben", "Ben");
+        ChatMessage message = new ChatMessage(10, anna, NOON, HI);
+        ObservableMap<ChatPerson, ChatReaction> reactions = message.getReactions();
+        reactions.put(anna, ChatReaction.HEART);
+        reactions.put(ben, ChatReaction.THUMBS_UP);
+        Map<ChatPerson, ChatReaction> withNullPerson = new HashMap<>();
+        withNullPerson.put(null, ChatReaction.HEART);
+        Map<ChatPerson, ChatReaction> withNullReaction = new HashMap<>();
+        withNullReaction.put(ben, null);
+
+        assertThrows(NullPointerException.class, () -> reactions.entrySet().iterator().next().setValue(null));
+        assertThrows(NullPointerException.class, () -> reactions.replaceAll((person, reaction) -> null));
+        assertThrows(NullPointerException.class,
+                () -> reactions.compute(null, (person, reaction) -> ChatReaction.HEART));
+        assertThrows(NullPointerException.class,
+                () -> reactions.computeIfAbsent(null, person -> ChatReaction.HEART));
+        assertThrows(NullPointerException.class, () -> reactions.merge(null, ChatReaction.HEART, (a, b) -> b));
+        assertThrows(NullPointerException.class, () -> reactions.merge(anna, null, (a, b) -> b));
+        assertThrows(NullPointerException.class, () -> reactions.putIfAbsent(null, ChatReaction.HEART));
+        assertThrows(NullPointerException.class, () -> reactions.replace(anna, null));
+        assertThrows(NullPointerException.class, () -> reactions.replace(anna, ChatReaction.HEART, null));
+        assertThrows(NullPointerException.class, () -> reactions.putAll(withNullPerson));
+        assertThrows(NullPointerException.class, () -> reactions.putAll(withNullReaction));
+
+        assertEquals(List.of(anna, ben), new ArrayList<>(reactions.keySet()));
+        assertEquals(List.of(ChatReaction.HEART, ChatReaction.THUMBS_UP), new ArrayList<>(reactions.values()));
+        reactions.entrySet().iterator().next().setValue(ChatReaction.THUMBS_DOWN);
+        reactions.compute(ben, (person, reaction) -> null);
+        reactions.merge(ben, ChatReaction.HEART, (a, b) -> b);
+        assertEquals(List.of(anna, ben), new ArrayList<>(reactions.keySet()));
+        assertEquals(List.of(ChatReaction.THUMBS_DOWN, ChatReaction.HEART), new ArrayList<>(reactions.values()));
     }
 
     @Test
