@@ -908,7 +908,7 @@ The view and its header:
 | `chat-header-picture` | the room's avatar with, for a direct conversation, the presence dot at its bottom right, a `StackPane` | no look of its own |
 | `chat-header-names` | the title and the line under it, a `VBox` that takes the room between the picture and the tabs; a title too long for it is cut | spacing 2 |
 | `chat-title` | the room's title, a `Label` | 15px bold `-fx-text-color` |
-| `chat-subtitle` | the line under the title, a `Label`: *Online* or *Offline* for a direct conversation, *Only you* for the personal one | 11.5px `-fx-text-secondary-color` |
+| `chat-subtitle` | the line under the title, a `Label`: *Online* or *Offline* for a direct conversation, *Only you* for the personal one; `:typing` while the other person of a direct conversation types, *typing* with `chat-typing-dots` as its graphic on the right in place of the presence | 11.5px `-fx-text-secondary-color`; while `:typing` italic `-fx-accent-color`, its dots in `-fx-accent-color`, 4px between text and dots |
 | `chat-members` | a group's members besides the reader, a `Label` whose graphic is the member line, every name in its tooltip | no look of its own |
 | `chat-member-line` | the member line, an `HBox`: up to three names, else the first two and `chat-more-members` | spacing 6 |
 | `chat-member` | a member's name, a `Label` with the presence dot as its graphic | 11.5px `-fx-text-secondary-color`, 4px between dot and name |
@@ -943,7 +943,7 @@ The messages and the search:
 | `chat-search-older`, `chat-search-stop` | *Search older messages* and *Stop*, `Button`s, each shown while it has something to do | the theme's button |
 | `chat-search-close` | the close button, a `Button` beside `icon-button`, Bootstrap `X`, not focus traversable | the theme's icon button |
 
-Who is typing in a group, below the list (`ChatRoom.getTyping()`):
+Who is typing in a group, below the list (`ChatRoom.getTyping()`); a direct conversation's header shows it in `chat-subtitle`, above:
 
 | Style class | On | Look |
 |---|---|---|
@@ -951,8 +951,8 @@ Who is typing in a group, below the list (`ChatRoom.getTyping()`):
 | `chat-typing-avatars` | the avatars of the first three writers, an `HBox` | spacing -6: they overlap |
 | `chat-typing-avatar` | a writer's avatar, also `chat-avatar`, 22px | its circle with a 1.5px ring of `-fx-surface-color` inside, the initials 10px |
 | `chat-typing-bubble` | the bubble of the dots, a `StackPane` | a 1px `-fx-control-border` frame on `-fx-raised-color`, radius 12, padding `8 12` |
-| `chat-typing-dots` | the three dots, an `HBox` of `Circle`s of radius 2.6 with 3px between them, which pulse one after the other every 180 ms while they show: one lifted by 2px, it and the next at full opacity, the third at 0.35 (set in code) | no look of its own |
-| `chat-typing-dot` | a dot, a `Circle` | `-fx-text-secondary-color` |
+| `chat-typing-dots` | the three dots, in the bubble and in a direct conversation's `chat-subtitle`, an `HBox` of `Circle`s of radius 2.6 with 3px between them, which pulse one after the other every 180 ms while they show, in step: one lifted by 2px, it and the next at full opacity, the third at 0.35 (set in code) | no look of its own |
+| `chat-typing-dot` | a dot, a `Circle` | `-fx-text-secondary-color`; `-fx-accent-color` in the header |
 | `chat-typing-text` | *Anna is typing*, *Anna and Ben are typing*, *Anna, Ben and Carl are typing*, *Several people are typing*, a `Label` | 11.5px italic `-fx-text-secondary-color` |
 
 The cards:

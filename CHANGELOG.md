@@ -220,9 +220,10 @@ someone who uses the library. The sections follow [Keep a Changelog](https://kee
   its backend. `ChatView` shows the open room's in a group as a bubble at the end of the
   conversation, between the last message and the input: the avatars of the first three writers,
   three pulsing dots and *Anna is typing*, *Anna and Ben are typing*, *Anna, Ben and Carl are
-  typing* or *Several people are typing* (`ChatTexts.typingOneText` to `typingSeveralText`). Never
-  the reader, nothing in the personal conversation; the input does not move, and the newest
-  message stays in view.
+  typing* or *Several people are typing* (`ChatTexts.typingOneText` to `typingSeveralText`). In a
+  direct conversation the header says *typing* with the dots in place of *Online*, in the accent
+  colour (`ChatTexts.typingText`). Never the reader, nothing in the personal conversation; the
+  input does not move, and the newest message stays in view.
 
 ### Fixed
 

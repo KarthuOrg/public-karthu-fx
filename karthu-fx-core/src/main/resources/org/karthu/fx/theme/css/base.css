@@ -5020,6 +5020,18 @@ Text {
     -fx-fill: -fx-text-secondary-color;
 }
 
+/* In a direct conversation's header, typing and the dots take the place
+ * of the presence under the other person's name, in the accent colour. */
+.chat-view .chat-subtitle:typing {
+    -fx-text-fill: -fx-accent-color;
+    -fx-font-style: italic;
+    -fx-graphic-text-gap: 4;
+}
+
+.chat-view .chat-subtitle .chat-typing-dot {
+    -fx-fill: -fx-accent-color;
+}
+
 /* --- The input -------------------------------------------------------- */
 /* Under the list on the surface: the strip of the attached files (see
  * chat-attachments below), the text area, or the secret's fields,

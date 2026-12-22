@@ -144,6 +144,8 @@ public final class ChatTexts {
             new SimpleStringProperty(this, "typingThreeText", "{0}, {1} and {2} are typing");
     private final StringProperty typingSeveralText =
             new SimpleStringProperty(this, "typingSeveralText", "Several people are typing");
+    private final StringProperty typingText =
+            new SimpleStringProperty(this, "typingText", "typing");
     private final StringProperty textModeText =
             new SimpleStringProperty(this, "textModeText", "Text");
     private final StringProperty codeModeText =
@@ -2735,6 +2737,37 @@ public final class ChatTexts {
      */
     public void setOfflineText(String text) {
         offlineText.set(text);
+    }
+
+    /**
+     * What the header of a direct conversation says while the other person types, <i>typing</i> by default, in place of
+     * <i>Online</i> or <i>Offline</i> and followed by three pulsing dots.
+     *
+     * @return the property of the text
+     * @since 1.1.0-RC3
+     */
+    public StringProperty typingTextProperty() {
+        return typingText;
+    }
+
+    /**
+     * Returns what the header of a direct conversation says while the other person types.
+     *
+     * @return the text
+     * @since 1.1.0-RC3
+     */
+    public String getTypingText() {
+        return typingText.get();
+    }
+
+    /**
+     * Sets what the header of a direct conversation says while the other person types.
+     *
+     * @param text the text
+     * @since 1.1.0-RC3
+     */
+    public void setTypingText(String text) {
+        typingText.set(text);
     }
 
     /**

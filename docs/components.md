@@ -890,11 +890,14 @@ dependency.
   arriving message: the avatars of the first three writers in their colours, three dots that pulse
   while it shows, and *Anna is typing*, *Anna and Ben are typing*, *Anna, Ben and Carl are typing*
   or, from four on, *Several people are typing*, where the avatars show who (`typingOneText` to
-  `typingSeveralText`, the display names in the list's order). The personal conversation shows
-  nothing, whatever its list holds, and the reader never shows, should the host put the reader in.
-  The input does not move: a reader at the end of the conversation keeps the newest message in
-  view, one further up the place. The bubble's accessible text is what it says; nothing is
-  announced. The list refuses a null person.
+  `typingSeveralText`, the display names in the list's order). In a direct conversation the
+  header's line under the other person's name says *typing* with the three dots, in the accent
+  colour, in place of *Online* or *Offline* (`typingText`), and the presence again once the list is
+  empty; a group's header stays as it is. The personal conversation shows nothing, whatever its
+  list holds, and the reader never shows, should the host put the reader in. The input does not
+  move: a reader at the end of the conversation keeps the newest message in view, one further up
+  the place. The accessible text of the bubble and of the header's line is what they say; nothing
+  is announced. The list refuses a null person.
 - **The connection.** While the model's `connection` is not `CONNECTED` (reconnecting with the next
   try, not connected, waiting for the admin's confirmation, or stopped), a notice above the input
   says so with the reason, and the input is disabled, keeping what the reader typed. Sending files
@@ -1103,8 +1106,9 @@ dependency.
   conversation unread until it comes back; buttons send sample files, have others write in the open
   conversation or in another, and have another device send a file into the open conversation, which
   arrives on the simulated clock. A message in the open conversation comes after its writer typed
-  for 2 seconds of the simulated clock, in the room's `typing`; the files that come every fourth
-  time instead come at once, without typing. The view's commands are in the window's command
+  for 2 seconds of the simulated clock, in the room's `typing`, which shows the bubble in a group
+  and *typing* in a direct conversation's header; the files that come every fourth time instead
+  come at once, without typing. The view's commands are in the window's command
   registry, which the *Shortcuts* page shares.
 
 ## Icons

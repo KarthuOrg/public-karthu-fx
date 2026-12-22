@@ -165,7 +165,8 @@ public class ChatRoom {
      * Returns the people writing in the room right now, in the order the host gives them: the host fills the list from
      * its backend and the library never writes it. The chat view shows the list of the open room: in a group a bubble
      * at the end of the conversation, with the avatars of the first three and <i>Anna is typing</i>, <i>Anna and Ben
-     * are typing</i>, <i>Anna, Ben and Carl are typing</i> or, from four on, <i>Several people are typing</i>; in the
+     * are typing</i>, <i>Anna, Ben and Carl are typing</i> or, from four on, <i>Several people are typing</i>; in a
+     * direct conversation <i>typing</i> in place of <i>Online</i> under the other person's name in the header; in the
      * personal conversation nothing. It leaves the reader out, should the host put the reader in. The host takes a
      * writer out in the same step in which it adds the writer's message to the {@linkplain #getMessages() messages},
      * so that the message takes the hint's place without a gap, and when its backend reports that the writer stopped.

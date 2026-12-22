@@ -304,6 +304,28 @@ class ChatShowcaseViewModelTest {
     }
 
     @Test
+    @DisplayName("in a direct conversation the other person types for 2 seconds before the message arrives, for the"
+            + " header's typing")
+    void theOtherPersonTypesInADirectConversation() {
+        ChatShowcaseViewModel host = new ChatShowcaseViewModel(START);
+        ChatRoom withAnna = room(host, "anna");
+        host.getModel().setOpenRoom(withAnna);
+        int messages = withAnna.getMessages().size();
+
+        host.messageInOpenRoom();
+        assertEquals(List.of("anna"), ids(withAnna.getTyping()), "Anna not typing");
+        host.advance(Duration.ofMillis(1900));
+        assertEquals(List.of("anna"), ids(withAnna.getTyping()));
+        assertEquals(messages, withAnna.getMessages().size(), "the message before the 2 seconds");
+
+        host.advance(Duration.ofMillis(100));
+
+        assertEquals(List.of(), withAnna.getTyping(), "Anna stays typing");
+        assertEquals(messages + 1, withAnna.getMessages().size(), "the message did not arrive");
+        assertEquals("anna", withAnna.getMessages().getLast().getAuthor().getId());
+    }
+
+    @Test
     @DisplayName("a message whose writer typed in the open room stays unread when the reader opened another room before"
             + " it arrived")
     void typedMessageInARoomLeft() {

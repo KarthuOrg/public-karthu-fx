@@ -8,7 +8,8 @@ import java.util.List;
  * {@linkplain ChatRoom#getTyping() list} besides the reader, in the list's order; the personal conversation has none,
  * whatever its list holds. In a group they show as a bubble at the end of the conversation ({@link TypingBubble}),
  * whose coming and going keeps the newest message in view for a reader at the end of the conversation and the place of
- * a reader further up. The dots pulse on the view's clock while the hint shows, and stop when it goes.
+ * a reader further up; in a direct conversation the header says <i>typing</i> in place of the other person's presence.
+ * The dots of both pulse in step on the view's clock while the hint shows, and stop when it goes.
  *
  * <p>It follows the open room's list, the reader, the writers' display names and the texts through weak listeners, so
  * the model never holds on to it.
@@ -22,6 +23,7 @@ final class TypingHint {
     private final ChatModel model;
     private final ChatTexts texts;
     private final ConversationScroll scroll;
+    private final ChatHeader header;
     private final TypingDots bubbleDots = new TypingDots();
     private final TypingBubble bubble = new TypingBubble(bubbleDots);
     /** Watches the open room's list of writers and the reader. */
@@ -35,11 +37,12 @@ final class TypingHint {
     /** Cancels the next phase of the pulse; null while the dots rest. */
     private Runnable nextPulse;
 
-    TypingHint(ChatView view, ConversationScroll scroll) {
+    TypingHint(ChatView view, ConversationScroll scroll, ChatHeader header) {
         this.view = view;
         this.model = view.getModel();
         this.texts = model.getTexts();
         this.scroll = scroll;
+        this.header = header;
     }
 
     /** The bubble of a group's writers, which the view puts between the conversation and the input. */
@@ -66,7 +69,7 @@ final class TypingHint {
             textWatch.values(writer.displayNameProperty());
         }
         textWatch.values(texts.typingOneTextProperty(), texts.typingTwoTextProperty(),
-                texts.typingThreeTextProperty(), texts.typingSeveralTextProperty());
+                texts.typingThreeTextProperty(), texts.typingSeveralTextProperty(), texts.typingTextProperty());
         fill();
     }
 
@@ -78,15 +81,20 @@ final class TypingHint {
         return room.getTyping().stream().filter(person -> !model.isReader(person)).toList();
     }
 
-    /** Shows the writers where the room's kind puts them, and lets the dots pulse while they show. */
+    /**
+     * Shows the writers where the room's kind puts them, a group's in the bubble, a direct conversation's other person
+     * in the header, and lets the dots pulse while they show.
+     */
     private void fill() {
         List<ChatPerson> writers = writers();
         boolean inBubble = room != null && room.getKind() == ChatRoomKind.GROUP && !writers.isEmpty();
+        boolean inHeader = room != null && room.getKind() == ChatRoomKind.DIRECT && !writers.isEmpty();
         if (inBubble != bubble.isVisible()) {
             scroll.keepPlace();
         }
         bubble.show(inBubble ? writers : List.of(), said(writers));
-        pulse(inBubble);
+        header.showTyping(inHeader ? texts.getTypingText() : null);
+        pulse(inBubble || inHeader);
     }
 
     /** What the bubble says of the writers: their names, up to three, else that several people type. */
@@ -111,6 +119,7 @@ final class TypingHint {
             nextPulse = null;
             phase = 0;
             bubbleDots.pulse(phase);
+            header.typingDots().pulse(phase);
         }
     }
 
@@ -118,6 +127,7 @@ final class TypingHint {
     private void nextPhase() {
         phase = (phase + 1) % TypingDots.PHASES;
         bubbleDots.pulse(phase);
+        header.typingDots().pulse(phase);
         nextPulse = view.clock().after(PULSE, this::nextPhase);
     }
 }

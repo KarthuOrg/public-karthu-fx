@@ -247,8 +247,9 @@ Keep these; most mistakes come from breaking one of them.
     the person types in the room, take the person out when it reports that they stopped, and take
     the writer out in the same step in which you add the writer's message to the room's
     `messages`, so that the message takes the hint's place without a gap and the hint does not
-    linger. The view shows the open room's list by itself: in a group as a bubble at the end of the
-    conversation, in the personal conversation not at all, and never the reader.
+    linger. The view shows the open room's list by itself, by the room's kind: in a group as a
+    bubble at the end of the conversation, in a direct conversation as *typing* in place of
+    *Online* in the header, in the personal conversation not at all, and never the reader.
 
 ## 3. Which component for what
 
@@ -1237,8 +1238,9 @@ backend.setOnMessage((room, message) -> {
   `messages`: the view's hint goes as the message arrives, without a gap and without lingering.
 - The view does the rest. In a group the bubble stands between the last message and the input,
   with the avatars of the first three writers and *Anna is typing*, up to *Several people are
-  typing*; the input does not move, and the newest message stays in view. The texts are
-  `ChatTexts.typingOneText` to `typingSeveralText`.
+  typing*; the input does not move, and the newest message stays in view. In a direct
+  conversation the header says *typing* under the other person's name in place of *Online*. The
+  texts are `ChatTexts.typingOneText` to `typingSeveralText` and `typingText`.
 
 ### Controls
 
