@@ -883,22 +883,22 @@ dependency.
   room's mark) takes null or blank for none. The lists of lines, member lines and actions and the
   persons of a new room refuse a null element.
 - **Who is typing** (from 1.1.0-RC3). A room's `typing` is the people writing in it right now, in
-  the host's order: the host fills it from its backend, on the JavaFX Application Thread, and
-  takes a writer out when the backend reports that the writer stopped, and in the same step in
-  which it adds the writer's message, so that the message takes the hint's place without a gap.
-  The library never writes it. The view shows the open room's list only. In a group a bubble stands
-  at the end of the conversation, between the last message and the input, laid out like an
-  arriving message: the avatars of the first three writers in their colours, three dots that pulse
-  while it shows, and *Anna is typing*, *Anna and Ben are typing*, *Anna, Ben and Carl are typing*
-  or, from four on, *Several people are typing*, where the avatars show who (`typingOneText` to
-  `typingSeveralText`, the display names in the list's order). In a direct conversation the
-  header's line under the other person's name says *typing* with the three dots, in the accent
-  colour, in place of *Online* or *Offline* (`typingText`), and the presence again once the list is
-  empty; a group's header stays as it is. The personal conversation shows nothing, whatever its
-  list holds, and the reader never shows, should the host put the reader in. The input does not
-  move: a reader at the end of the conversation keeps the newest message in view, one further up
-  the place. The accessible text of the bubble and of the header's line is what they say; nothing
-  is announced. The list refuses a null person.
+  the host's order: the host fills it from its backend, on the JavaFX Application Thread, and takes
+  a writer out when the backend reports that the writer stopped, and in the same step in which it
+  adds the writer's message, so that the message takes the hint's place without a gap. The library
+  never writes it. The view shows the open room's list only. In a group a bubble stands at the end
+  of the conversation, between the last message and the input, laid out like an arriving message:
+  the avatars of the first three writers in their colours, three dots that pulse while it shows, and
+  *Anna is typing*, *Anna and Ben are typing*, *Anna, Ben and Carl are typing* or, from four on,
+  *Several people are typing*, where the avatars show who (`typingOneText` to `typingSeveralText`,
+  the display names in the list's order). In a direct conversation the header's line under the other
+  person's name says *typing* with the three dots, in the accent colour, in place of *Online* or
+  *Offline* (`typingText`), and the presence again once the list is empty; a group's header stays as
+  it is. The personal conversation shows nothing, whatever its list holds, and the reader never
+  shows, should the host put the reader in; a person the host put in twice shows once. The input
+  does not move: a reader at the end of the conversation keeps the newest message in view, one
+  further up the place. The accessible text of the bubble and of the header's line is what they say;
+  nothing is announced. The list refuses a null person.
 - **The connection.** While the model's `connection` is not `CONNECTED` (reconnecting with the next
   try, not connected, waiting for the admin's confirmation, or stopped), a notice above the input
   says so with the reason, and the input is disabled, keeping what the reader typed. Sending files

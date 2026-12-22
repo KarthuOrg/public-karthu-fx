@@ -171,6 +171,24 @@ class ChatViewTypingHintTest {
     }
 
     @Test
+    @DisplayName("a writer in the list twice, also as another object of the same person, shows once, in the text and"
+            + " the avatars")
+    void aWriterTwiceShowsOnce() {
+        ChatTestHost host = new ChatTestHost();
+        ChatRoom family = host.group("Family", host.anna, host.ben);
+        host.model.setOpenRoom(family);
+        ChatView view = host.view();
+        TestClock.on(view);
+        laidOut(view);
+
+        family.getTyping().addAll(host.anna, host.ben, host.anna, new ChatPerson("anna", "Anna"));
+        relayOut(view);
+
+        assertEquals("Anna and Ben are typing", typingText(view));
+        assertEquals(List.of("A", "B"), initials(bubble(view)));
+    }
+
+    @Test
     @DisplayName("the reader is left out of the bubble, and a list that holds only the reader shows none")
     void theReaderLeftOut() {
         ChatTestHost host = new ChatTestHost();

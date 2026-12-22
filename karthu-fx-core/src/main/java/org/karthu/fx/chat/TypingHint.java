@@ -5,18 +5,20 @@ import javafx.beans.value.ObservableValue;
 import javafx.stage.Window;
 
 import java.time.Duration;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
 /**
  * Who is typing in the open room, as the chat view shows it. The writers are the people of the room's
- * {@linkplain ChatRoom#getTyping() list} besides the reader, in the list's order; the personal conversation has none,
- * whatever its list holds. In a group they show as a bubble at the end of the conversation ({@link TypingBubble}),
- * whose coming and going keeps the newest message in view for a reader at the end of the conversation and the place of
- * a reader further up; in a direct conversation the header says <i>typing</i> in place of the other person's presence.
- * It owns the dots of both, which pulse in step on the view's clock while the hint shows to the reader: while the
- * bubble shows on the tab <i>Chat</i> or the header says <i>typing</i>, and the view lies in a scene whose window, if
- * it has one, shows. They rest behind the tab <i>Files</i>, once the view leaves its scene or its window closes, and
- * once the hint goes, so that no timer of the toolkit holds on to a view the host let go.
+ * {@linkplain ChatRoom#getTyping() list} besides the reader, in the list's order, each once; the personal conversation
+ * has none, whatever its list holds. In a group they show as a bubble at the end of the conversation
+ * ({@link TypingBubble}), whose coming and going keeps the newest message in view for a reader at the end of the
+ * conversation and the place of a reader further up; in a direct conversation the header says <i>typing</i> in place of
+ * the other person's presence. It owns the dots of both, which pulse in step on the view's clock while the hint shows
+ * to the reader: while the bubble shows on the tab <i>Chat</i> or the header says <i>typing</i>, and the view lies in a
+ * scene whose window, if it has one, shows. They rest behind the tab <i>Files</i>, once the view leaves its scene or
+ * its window closes, and once the hint goes, so that no timer of the toolkit holds on to a view the host let go.
  *
  * <p>It follows the open room's list, the reader, the writers' display names and the texts through weak listeners, so
  * the model never holds on to it.
@@ -100,12 +102,18 @@ final class TypingHint {
         fill();
     }
 
-    /** The people writing in the open room besides the reader, in the list's order; none in the personal one. */
+    /**
+     * The people writing in the open room besides the reader, in the list's order, each once by its id, should the host
+     * put a person in twice; none in the personal one.
+     */
     private List<ChatPerson> writers() {
         if (room == null || room.getKind() == ChatRoomKind.PERSONAL) {
             return List.of();
         }
-        return room.getTyping().stream().filter(person -> !model.isReader(person)).toList();
+        Set<String> ids = new HashSet<>();
+        return room.getTyping().stream()
+                .filter(person -> !model.isReader(person) && ids.add(person.getId()))
+                .toList();
     }
 
     /**

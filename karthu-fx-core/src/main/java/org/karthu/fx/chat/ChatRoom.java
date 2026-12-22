@@ -167,10 +167,11 @@ public class ChatRoom {
      * at the end of the conversation, with the avatars of the first three and <i>Anna is typing</i>, <i>Anna and Ben
      * are typing</i>, <i>Anna, Ben and Carl are typing</i> or, from four on, <i>Several people are typing</i>; in a
      * direct conversation <i>typing</i> in place of <i>Online</i> under the other person's name in the header; in the
-     * personal conversation nothing. It leaves the reader out, should the host put the reader in. The host takes a
-     * writer out in the same step in which it adds the writer's message to the {@linkplain #getMessages() messages},
-     * so that the message takes the hint's place without a gap, and when its backend reports that the writer stopped.
-     * A change of the list shows at once. The list refuses a null person with a {@link NullPointerException}.
+     * personal conversation nothing. It leaves the reader out, should the host put the reader in, and shows a person
+     * the host put in twice once. The host takes a writer out in the same step in which it adds the writer's message to
+     * the {@linkplain #getMessages() messages}, so that the message takes the hint's place without a gap, and when its
+     * backend reports that the writer stopped. A change of the list shows at once. The list refuses a null person with
+     * a {@link NullPointerException}.
      *
      * @return the live list of the people writing in the room
      * @since 1.1.0-RC3

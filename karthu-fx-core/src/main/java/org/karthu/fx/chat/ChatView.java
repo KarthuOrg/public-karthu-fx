@@ -490,11 +490,11 @@ import java.util.function.Function;
  * {@linkplain ChatTexts#typingTextProperty() <i>typing</i>} with the three dots, in the accent colour, in place of
  * <i>Online</i> or <i>Offline</i>, and the presence again once nobody types; a group's header stays as it is. In the
  * personal conversation nothing shows, whatever its list holds, and the reader never shows, should the host put the
- * reader in. The hint comes when the list has a writer besides the reader and goes when it has none: a host that takes
- * a writer out in the same step in which it adds the writer's message has the message take the hint's place without a
- * gap. The input does not move; while the reader sees the newest message whole at the bottom it stays there, and a
- * reader further up keeps the place. The accessible text of the bubble and of the header's line is what they say; the
- * view announces nothing.
+ * reader in; a person the host put in twice shows once. The hint comes when the list has a writer besides the reader
+ * and goes when it has none: a host that takes a writer out in the same step in which it adds the writer's message has
+ * the message take the hint's place without a gap. The input does not move; while the reader sees the newest message
+ * whole at the bottom it stays there, and a reader further up keeps the place. The accessible text of the bubble and of
+ * the header's line is what they say; the view announces nothing.
  *
  * <p>The view follows the model at once: the open room, the room's title, members and messages, every message's and
  * person's properties, the reader and the {@linkplain ChatModel#getTexts() texts}, through bindings and weak
