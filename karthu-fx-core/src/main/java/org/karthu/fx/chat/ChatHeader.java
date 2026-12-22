@@ -64,12 +64,19 @@ final class ChatHeader extends HBox {
     private Button settings;
     private ChatRoom room;
     /** The dots beside the subtitle's text while the other person of a direct conversation types. */
-    private final TypingDots typingDots = new TypingDots();
+    private final TypingDots typingDots;
     /** What the subtitle says while the other person types, in place of the presence; null while nobody types. */
     private String typing;
 
-    ChatHeader(ChatView view) {
+    /**
+     * Makes the header of the view's open room.
+     *
+     * @param view       the view the header belongs to
+     * @param typingDots the dots beside <i>typing</i>, which pulse with the view's others
+     */
+    ChatHeader(ChatView view, TypingDots typingDots) {
         this.view = view;
+        this.typingDots = typingDots;
         this.model = view.getModel();
         this.texts = model.getTexts();
         getStyleClass().add("chat-header");
@@ -154,11 +161,6 @@ final class ChatHeader extends HBox {
                     texts.moreMembersTextProperty());
         }
         fill();
-    }
-
-    /** The dots beside the subtitle's text while the other person types, which pulse with the view's others. */
-    TypingDots typingDots() {
-        return typingDots;
     }
 
     /**

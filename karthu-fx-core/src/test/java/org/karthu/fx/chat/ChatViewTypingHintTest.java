@@ -1,5 +1,6 @@
 package org.karthu.fx.chat;
 
+import javafx.application.Platform;
 import javafx.css.PseudoClass;
 import javafx.geometry.Bounds;
 import javafx.scene.AccessibleAttribute;
@@ -8,12 +9,16 @@ import javafx.scene.Node;
 import javafx.scene.Parent;
 import javafx.scene.control.Label;
 import javafx.scene.layout.Region;
+import javafx.scene.layout.StackPane;
 import javafx.scene.paint.Paint;
 import javafx.scene.shape.Shape;
+import javafx.stage.Stage;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 
+import java.lang.ref.WeakReference;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -39,6 +44,7 @@ import static org.karthu.fx.chat.ChatTestHost.shown;
 import static org.karthu.fx.chat.ChatTestHost.shownNode;
 import static org.karthu.fx.chat.ChatTestHost.shownText;
 import static org.karthu.fx.chat.ChatTestHost.wheel;
+import static org.karthu.fx.chat.ChatViewFilesTabTest.tab;
 
 /**
  * Who is typing in the open room, as the chat view shows it, through its public interface, driven by a small test host
@@ -47,6 +53,7 @@ import static org.karthu.fx.chat.ChatTestHost.wheel;
  * the dots in place of the presence in the header; nothing in the personal room; never the reader; each following
  * the room's list of writers at once.
  */
+@ExtendWith(OnFxThread.class)
 class ChatViewTypingHintTest {
 
     private static final PseudoClass TYPING = PseudoClass.getPseudoClass("typing");
@@ -60,6 +67,8 @@ class ChatViewTypingHintTest {
     @BeforeAll
     static void initToolkit() throws InterruptedException {
         ChatTestHost.startToolkit();
+        // Some tests show a window and close it again: the toolkit must not end with it, as the tests after need it.
+        Platform.setImplicitExit(false);
     }
 
     @Test
@@ -340,6 +349,92 @@ class ChatViewTypingHintTest {
         family.getTyping().clear();
         settle(view);
         assertEquals(seenTop, top(card(view, seen)), 1.0, "the place moved as the bubble went");
+    }
+
+    @Test
+    @DisplayName("the dots rest while the hint does not show to the reader: outside a scene, behind the tab Files, in a"
+            + " window that does not show; they pulse again when it shows, and the header's behind the tab Files too")
+    void dotsRestWhileTheHintDoesNotShow() {
+        ChatTestHost host = new ChatTestHost();
+        ChatRoom family = host.group("Family", host.anna, host.ben);
+        ChatRoom withAnna = host.direct(host.anna);
+        family.getTyping().add(host.anna);
+        withAnna.getTyping().add(host.anna);
+        host.model.setOpenRoom(family);
+        ChatView view = host.view();
+        TestClock clock = TestClock.on(view);
+        assertEquals(0, clock.waiting(), "the dots pulse outside a scene");
+
+        laidOut(view);
+        assertEquals(1, clock.waiting(), "the dots rest in a scene");
+        tab(view, "Files").fire();
+        assertEquals(0, clock.waiting(), "the dots pulse behind the tab Files");
+        tab(view, "Chat").fire();
+        assertEquals(1, clock.waiting(), "the dots rest on the tab Chat");
+
+        Stage window = new Stage();
+        window.setScene(view.getScene());
+        assertEquals(0, clock.waiting(), "the dots pulse in a window that does not show");
+        window.show();
+        assertEquals(1, clock.waiting(), "the dots rest in a window that shows");
+        window.hide();
+        assertEquals(0, clock.waiting(), "the dots pulse in a closed window");
+        window.show();
+        host.model.setOpenRoom(withAnna);
+        tab(view, "Files").fire();
+        assertEquals(1, clock.waiting(), "the header's dots rest behind the tab Files");
+        window.getScene().setRoot(new StackPane());
+        assertEquals(0, clock.waiting(), "the dots pulse once the view left its scene");
+        window.hide();
+    }
+
+    @Test
+    @DisplayName("a view whose open room keeps a writer is collected once the host takes it out of its scene, or"
+            + " closes its window, and lets go of it: no timer of the toolkit holds on to it")
+    void aViewLetGoIsCollected() {
+        ChatTestHost host = new ChatTestHost();
+        ChatRoom family = host.group("Family", host.anna, host.ben);
+        family.getTyping().add(host.anna);
+        host.model.setOpenRoom(family);
+
+        WeakReference<ChatView> takenOut = viewTakenOutOfItsScene(host.model);
+        WeakReference<ChatView> closed = viewOfAClosedWindow(host.model);
+
+        assertTrue(collected(takenOut), "the view taken out of its scene stays");
+        assertTrue(collected(closed), "the view of the closed window stays");
+    }
+
+    /** A view of the model on the toolkit's clock, laid out in a scene, which the host then takes out of it. */
+    private static WeakReference<ChatView> viewTakenOutOfItsScene(ChatModel model) {
+        ChatView view = laidOut(new ChatView(model));
+        view.getScene().setRoot(new StackPane());
+        return new WeakReference<>(view);
+    }
+
+    /** A view of the model on the toolkit's clock, shown in a window, which the host then closes. */
+    private static WeakReference<ChatView> viewOfAClosedWindow(ChatModel model) {
+        ChatView view = laidOut(new ChatView(model));
+        Stage window = new Stage();
+        window.setScene(view.getScene());
+        window.show();
+        window.hide();
+        return new WeakReference<>(view);
+    }
+
+    /**
+     * Whether the referenced object is collected: the garbage collector is asked a few times, with some allocation in
+     * between, since one request is a hint only.
+     */
+    private static boolean collected(WeakReference<?> reference) {
+        for (int attempt = 0; attempt < 20 && reference.get() != null; attempt++) {
+            ChatTestHost.fxEvents();
+            System.gc();
+            byte[][] garbage = new byte[64][];
+            for (int index = 0; index < garbage.length; index++) {
+                garbage[index] = new byte[16 * 1024];
+            }
+        }
+        return reference.get() == null;
     }
 
     // --- The header of a direct conversation -------------------------------------------------------------------------

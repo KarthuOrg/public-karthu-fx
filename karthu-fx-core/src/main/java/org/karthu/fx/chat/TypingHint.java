@@ -1,5 +1,9 @@
 package org.karthu.fx.chat;
 
+import javafx.beans.value.ChangeListener;
+import javafx.beans.value.ObservableValue;
+import javafx.stage.Window;
+
 import java.time.Duration;
 import java.util.List;
 
@@ -9,7 +13,10 @@ import java.util.List;
  * whatever its list holds. In a group they show as a bubble at the end of the conversation ({@link TypingBubble}),
  * whose coming and going keeps the newest message in view for a reader at the end of the conversation and the place of
  * a reader further up; in a direct conversation the header says <i>typing</i> in place of the other person's presence.
- * The dots of both pulse in step on the view's clock while the hint shows, and stop when it goes.
+ * It owns the dots of both, which pulse in step on the view's clock while the hint shows to the reader: while the
+ * bubble shows on the tab <i>Chat</i> or the header says <i>typing</i>, and the view lies in a scene whose window, if
+ * it has one, shows. They rest behind the tab <i>Files</i>, once the view leaves its scene or its window closes, and
+ * once the hint goes, so that no timer of the toolkit holds on to a view the host let go.
  *
  * <p>It follows the open room's list, the reader, the writers' display names and the texts through weak listeners, so
  * the model never holds on to it.
@@ -18,36 +25,56 @@ final class TypingHint {
 
     /** How long a phase of the dots' pulse lasts. */
     private static final Duration PULSE = Duration.ofMillis(180);
+    /** What cancels no timer: the dots rest. */
+    private static final Runnable RESTING = () -> { };
 
     private final ChatView view;
     private final ChatModel model;
     private final ChatTexts texts;
     private final ConversationScroll scroll;
-    private final ChatHeader header;
     private final TypingDots bubbleDots = new TypingDots();
     private final TypingBubble bubble = new TypingBubble(bubbleDots);
+    /** The dots beside the header's <i>typing</i>, which the view gives the header. */
+    private final TypingDots headerDots = new TypingDots();
+    /** Whether the view lies in a scene whose window, if it has one, shows; false while it lies in none. */
+    private final ObservableValue<Boolean> inShownScene;
+    /** Lets the dots pulse or rest when the view's scene or window, or the tab shown, changes. */
+    private final ChangeListener<Boolean> showingListener = (observable, before, now) -> pulse();
     /** Watches the open room's list of writers and the reader. */
     private final Watch roomWatch = new Watch(this::rewatch);
     /** Watches what the hint says: the writers' display names and the texts. */
     private final Watch textWatch = new Watch(this::fill);
     /** The open room; null while none is. */
     private ChatRoom room;
+    /** Whether the hint shows in the bubble, a group's writers. */
+    private boolean inBubble;
+    /** Whether the hint shows in the header, the other person of a direct conversation. */
+    private boolean inHeader;
     /** The phase of the dots' pulse. */
     private int phase;
-    /** Cancels the next phase of the pulse; null while the dots rest. */
-    private Runnable nextPulse;
+    /** Cancels the next phase of the pulse; {@link #RESTING} while the dots rest. */
+    private Runnable nextPulse = RESTING;
 
-    TypingHint(ChatView view, ConversationScroll scroll, ChatHeader header) {
+    TypingHint(ChatView view, ConversationScroll scroll) {
         this.view = view;
         this.model = view.getModel();
         this.texts = model.getTexts();
         this.scroll = scroll;
-        this.header = header;
+        inShownScene = view.sceneProperty()
+                .flatMap(scene -> scene.windowProperty().flatMap(Window::showingProperty).orElse(true))
+                .orElse(false);
+        inShownScene.addListener(showingListener);
+        view.tabs().filesShownProperty().addListener(showingListener);
     }
 
     /** The bubble of a group's writers, which the view puts between the conversation and the input. */
     TypingBubble bubble() {
         return bubble;
+    }
+
+    /** The dots of the header's <i>typing</i>, which the view gives the header. */
+    TypingDots headerDots() {
+        return headerDots;
     }
 
     /** Shows who is typing in another room, or in none. */
@@ -87,14 +114,14 @@ final class TypingHint {
      */
     private void fill() {
         List<ChatPerson> writers = writers();
-        boolean inBubble = room != null && room.getKind() == ChatRoomKind.GROUP && !writers.isEmpty();
-        boolean inHeader = room != null && room.getKind() == ChatRoomKind.DIRECT && !writers.isEmpty();
+        inBubble = room != null && room.getKind() == ChatRoomKind.GROUP && !writers.isEmpty();
+        inHeader = room != null && room.getKind() == ChatRoomKind.DIRECT && !writers.isEmpty();
         if (inBubble != bubble.isVisible()) {
             scroll.heightChanges();
         }
         bubble.show(inBubble ? writers : List.of(), said(writers));
-        header.showTyping(inHeader ? texts.getTypingText() : null);
-        pulse(inBubble || inHeader);
+        view.header().showTyping(inHeader ? texts.getTypingText() : null);
+        pulse();
     }
 
     /** What the bubble says of the writers: their names, up to three, else that several people type. */
@@ -110,24 +137,31 @@ final class TypingHint {
         };
     }
 
-    /** Lets the dots pulse while the hint shows, and puts them to rest when it goes. */
-    private void pulse(boolean shows) {
-        if (shows && nextPulse == null) {
+    /**
+     * Lets the dots pulse while the hint shows to the reader, the bubble on the tab <i>Chat</i> or the header's
+     * <i>typing</i>, in a scene whose window shows; puts them to rest at their first phase otherwise.
+     */
+    private void pulse() {
+        boolean shows = (inBubble && !view.tabs().filesShown() || inHeader) && inShownScene.getValue();
+        if (shows && nextPulse == RESTING) {
             nextPulse = view.clock().after(PULSE, this::nextPhase);
-        } else if (!shows && nextPulse != null) {
+        } else if (!shows && nextPulse != RESTING) {
             nextPulse.run();
-            nextPulse = null;
-            phase = 0;
-            bubbleDots.pulse(phase);
-            header.typingDots().pulse(phase);
+            nextPulse = RESTING;
+            showPhase(0);
         }
     }
 
     /** The next phase of the pulse, and the one after it planned. */
     private void nextPhase() {
-        phase = (phase + 1) % TypingDots.PHASES;
-        bubbleDots.pulse(phase);
-        header.typingDots().pulse(phase);
+        showPhase((phase + 1) % TypingDots.PHASES);
         nextPulse = view.clock().after(PULSE, this::nextPhase);
+    }
+
+    /** Shows a phase of the pulse in both sets of dots, so that they pulse in step. */
+    private void showPhase(int phase) {
+        this.phase = phase;
+        bubbleDots.pulse(phase);
+        headerDots.pulse(phase);
     }
 }

@@ -790,8 +790,8 @@ public class ChatView extends StackPane {
         scroll = new ConversationScroll(this, messages, older);
         tabs = new ChatTabs(model.getTexts());
         files = new FilesTab(this);
-        header = new ChatHeader(this);
-        typing = new TypingHint(this, scroll, header);
+        typing = new TypingHint(this, scroll);
+        header = new ChatHeader(this, typing.headerDots());
         search = new ConversationSearch(this);
         roomPane.getStyleClass().add("chat-room");
         roomPane.setTop(header);
@@ -1500,6 +1500,11 @@ public class ChatView extends StackPane {
     /** The tabs <i>Chat</i> and <i>Files</i>, which the header shows at its end, beside the settings button. */
     ChatTabs tabs() {
         return tabs;
+    }
+
+    /** The header of the open room, which says <i>typing</i> while the other person of a direct conversation types. */
+    ChatHeader header() {
+        return header;
     }
 
     /**
