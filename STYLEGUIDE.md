@@ -888,7 +888,7 @@ Avatars and presence dots, in both components; their sizes are set in code:
 
 | Style class | On | Look |
 |---|---|---|
-| `chat-avatar` | an avatar, a `StackPane` of the circle, the initials and the group symbol: 28px in a list's row, 32px in `chat-me` and on a card, 36px in the header | no look of its own |
+| `chat-avatar` | an avatar, a `StackPane` of the circle, the initials and the group symbol: 28px in a list's row, 32px in `chat-me` and on a card, 36px in the header, 22px in the bubble of who is typing | no look of its own |
 | `chat-avatar-1` … `chat-avatar-8` | on a person's avatar, the colour chosen by the person's id | the circle in `-fx-chat-avatar-1-color` … `-fx-chat-avatar-8-color` |
 | `chat-avatar-chosen` | on a person's avatar in a colour the person chose, in place of `chat-avatar-1` … `chat-avatar-8`; `:light` while that colour is light | the circle in the chosen colour, set inline; the initials `-fx-chat-avatar-on-dark-text-color`, `-fx-chat-avatar-on-light-text-color` while `:light` |
 | `chat-avatar-group` | on a group's avatar | the circle in `-fx-accent-tint-color`, the symbol 16px in `-fx-accent-color`, 14px in the list |
@@ -942,6 +942,18 @@ The messages and the search:
 | `chat-search-status` | the line beside the field, a `Label`: *Searching older messages ...*, why a page failed, or that it searched to the start | 11.5px `-fx-text-secondary-color` |
 | `chat-search-older`, `chat-search-stop` | *Search older messages* and *Stop*, `Button`s, each shown while it has something to do | the theme's button |
 | `chat-search-close` | the close button, a `Button` beside `icon-button`, Bootstrap `X`, not focus traversable | the theme's icon button |
+
+Who is typing in a group, below the list (`ChatRoom.getTyping()`):
+
+| Style class | On | Look |
+|---|---|---|
+| `chat-typing` | the bubble of who is typing, an `HBox` between the list and the input, laid out like an arriving message on the others' side, shown while the group's list holds a writer besides the reader; its accessible text is what it says | padding `4 16 6 16`, spacing 8 |
+| `chat-typing-avatars` | the avatars of the first three writers, an `HBox` | spacing -6: they overlap |
+| `chat-typing-avatar` | a writer's avatar, also `chat-avatar`, 22px | its circle with a 1.5px ring of `-fx-surface-color` inside, the initials 10px |
+| `chat-typing-bubble` | the bubble of the dots, a `StackPane` | a 1px `-fx-control-border` frame on `-fx-raised-color`, radius 12, padding `8 12` |
+| `chat-typing-dots` | the three dots, an `HBox` of `Circle`s of radius 2.6 with 3px between them, which pulse one after the other every 180 ms while they show: one lifted by 2px, it and the next at full opacity, the third at 0.35 (set in code) | no look of its own |
+| `chat-typing-dot` | a dot, a `Circle` | `-fx-text-secondary-color` |
+| `chat-typing-text` | *Anna is typing*, *Anna and Ben are typing*, *Anna, Ben and Carl are typing*, *Several people are typing*, a `Label` | 11.5px italic `-fx-text-secondary-color` |
 
 The cards:
 

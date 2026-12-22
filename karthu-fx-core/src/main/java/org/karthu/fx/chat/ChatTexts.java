@@ -136,6 +136,14 @@ public final class ChatTexts {
             new SimpleStringProperty(this, "onlyYouText", "Only you");
     private final StringProperty moreMembersText =
             new SimpleStringProperty(this, "moreMembersText", "and {0} more");
+    private final StringProperty typingOneText =
+            new SimpleStringProperty(this, "typingOneText", "{0} is typing");
+    private final StringProperty typingTwoText =
+            new SimpleStringProperty(this, "typingTwoText", "{0} and {1} are typing");
+    private final StringProperty typingThreeText =
+            new SimpleStringProperty(this, "typingThreeText", "{0}, {1} and {2} are typing");
+    private final StringProperty typingSeveralText =
+            new SimpleStringProperty(this, "typingSeveralText", "Several people are typing");
     private final StringProperty textModeText =
             new SimpleStringProperty(this, "textModeText", "Text");
     private final StringProperty codeModeText =
@@ -2789,6 +2797,133 @@ public final class ChatTexts {
      */
     public void setMoreMembersText(String text) {
         moreMembersText.set(text);
+    }
+
+    // --- Who is typing -----------------------------------------------------------------------------------------------
+
+    /**
+     * What the bubble at the end of a group's conversation says while one person writes, <i>{0} is typing</i> by
+     * default: {@code {0}} the writer's display name.
+     *
+     * @return the property of the text
+     * @since 1.1.0-RC3
+     */
+    public StringProperty typingOneTextProperty() {
+        return typingOneText;
+    }
+
+    /**
+     * Returns what the bubble says while one person writes.
+     *
+     * @return the text, {@code {0}} the writer's display name
+     * @since 1.1.0-RC3
+     */
+    public String getTypingOneText() {
+        return typingOneText.get();
+    }
+
+    /**
+     * Sets what the bubble says while one person writes.
+     *
+     * @param text the text, {@code {0}} the writer's display name
+     * @since 1.1.0-RC3
+     */
+    public void setTypingOneText(String text) {
+        typingOneText.set(text);
+    }
+
+    /**
+     * What the bubble at the end of a group's conversation says while two people write, <i>{0} and {1} are typing</i>
+     * by default: {@code {0}} and {@code {1}} the writers' display names, in the order of the room's list.
+     *
+     * @return the property of the text
+     * @since 1.1.0-RC3
+     */
+    public StringProperty typingTwoTextProperty() {
+        return typingTwoText;
+    }
+
+    /**
+     * Returns what the bubble says while two people write.
+     *
+     * @return the text, {@code {0}} and {@code {1}} the writers' display names
+     * @since 1.1.0-RC3
+     */
+    public String getTypingTwoText() {
+        return typingTwoText.get();
+    }
+
+    /**
+     * Sets what the bubble says while two people write.
+     *
+     * @param text the text, {@code {0}} and {@code {1}} the writers' display names
+     * @since 1.1.0-RC3
+     */
+    public void setTypingTwoText(String text) {
+        typingTwoText.set(text);
+    }
+
+    /**
+     * What the bubble at the end of a group's conversation says while three people write, <i>{0}, {1} and {2} are
+     * typing</i> by default: {@code {0}}, {@code {1}} and {@code {2}} the writers' display names, in the order of the
+     * room's list.
+     *
+     * @return the property of the text
+     * @since 1.1.0-RC3
+     */
+    public StringProperty typingThreeTextProperty() {
+        return typingThreeText;
+    }
+
+    /**
+     * Returns what the bubble says while three people write.
+     *
+     * @return the text, {@code {0}} to {@code {2}} the writers' display names
+     * @since 1.1.0-RC3
+     */
+    public String getTypingThreeText() {
+        return typingThreeText.get();
+    }
+
+    /**
+     * Sets what the bubble says while three people write.
+     *
+     * @param text the text, {@code {0}} to {@code {2}} the writers' display names
+     * @since 1.1.0-RC3
+     */
+    public void setTypingThreeText(String text) {
+        typingThreeText.set(text);
+    }
+
+    /**
+     * What the bubble at the end of a group's conversation says while four or more people write, <i>Several people are
+     * typing</i> by default, without names: the avatars of the first three show who.
+     *
+     * @return the property of the text
+     * @since 1.1.0-RC3
+     */
+    public StringProperty typingSeveralTextProperty() {
+        return typingSeveralText;
+    }
+
+    /**
+     * Returns what the bubble says while four or more people write.
+     *
+     * @return the text
+     * @since 1.1.0-RC3
+     */
+    public String getTypingSeveralText() {
+        return typingSeveralText.get();
+    }
+
+    /**
+     * Sets what the bubble says while four or more people write.
+     *
+     * @param text the text
+     * @since 1.1.0-RC3
+     */
+    public void setTypingSeveralText(String text) {
+        typingSeveralText.set(text);
     }
 
     // --- The input ---------------------------------------------------------------------------------------------------

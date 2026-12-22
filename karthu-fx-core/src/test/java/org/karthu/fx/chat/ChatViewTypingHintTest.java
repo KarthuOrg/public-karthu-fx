@@ -1,0 +1,352 @@
+package org.karthu.fx.chat;
+
+import javafx.geometry.Bounds;
+import javafx.scene.AccessibleRole;
+import javafx.scene.Node;
+import javafx.scene.Parent;
+import javafx.scene.control.Label;
+import javafx.scene.layout.Region;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+
+import java.time.Duration;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.karthu.fx.chat.ChatTestHost.avatar;
+import static org.karthu.fx.chat.ChatTestHost.avatarFill;
+import static org.karthu.fx.chat.ChatTestHost.card;
+import static org.karthu.fx.chat.ChatTestHost.cardText;
+import static org.karthu.fx.chat.ChatTestHost.cardTexts;
+import static org.karthu.fx.chat.ChatTestHost.cards;
+import static org.karthu.fx.chat.ChatTestHost.laidOut;
+import static org.karthu.fx.chat.ChatTestHost.relayOut;
+import static org.karthu.fx.chat.ChatTestHost.sceneBounds;
+import static org.karthu.fx.chat.ChatTestHost.settle;
+import static org.karthu.fx.chat.ChatTestHost.shown;
+import static org.karthu.fx.chat.ChatTestHost.shownNode;
+import static org.karthu.fx.chat.ChatTestHost.shownText;
+import static org.karthu.fx.chat.ChatTestHost.wheel;
+
+/**
+ * Who is typing in the open room, as the chat view shows it, through its public interface, driven by a small test host
+ * in a themed scene that is never shown, the view's timers on a test clock: in a group a bubble at the end of the
+ * conversation with the writers' avatars, the text and three pulsing dots; nothing in the personal room; never the
+ * reader; each following the room's list of writers at once.
+ */
+class ChatViewTypingHintTest {
+
+    @BeforeAll
+    static void initToolkit() throws InterruptedException {
+        ChatTestHost.startToolkit();
+    }
+
+    @Test
+    @DisplayName("in a group one writer shows as a bubble between the last message and the input: the writer's avatar"
+            + " in the writer's colour, three dots and Anna is typing")
+    void oneWriterInAGroup() {
+        ChatTestHost host = new ChatTestHost();
+        ChatRoom family = host.group("Family", host.anna, host.ben);
+        host.write(family, host.anna, "Who brings the cake?");
+        host.model.setOpenRoom(family);
+        ChatView view = host.view();
+        TestClock.on(view);
+        laidOut(view);
+        assertNull(bubble(view), "a bubble while nobody writes");
+
+        family.getTyping().add(host.anna);
+        relayOut(view);
+
+        Parent bubble = bubble(view);
+        assertEquals("Anna is typing", shownText(bubble, ".chat-typing-text"));
+        assertEquals(List.of("A"), initials(bubble));
+        assertEquals(avatarFill(avatar(card(view, "Who brings the cake?"))), avatarFill(avatar(bubble)),
+                "not Anna's colour");
+        assertEquals(3, bubble.lookupAll(".chat-typing-dot").size());
+        Bounds at = sceneBounds(bubble);
+        assertTrue(at.getMinY() >= sceneBounds(card(view, "Who brings the cake?")).getMaxY() - 0.5,
+                () -> "not below the last message: " + at);
+        assertTrue(at.getMaxY() <= sceneBounds(shownNode(view, ".chat-input")).getMinY() + 0.5,
+                () -> "not above the input: " + at);
+    }
+
+    @Test
+    @DisplayName("two and three writers are named in the list's order, four and more are several people, with the"
+            + " avatars of the first three; a writer who leaves the list leaves the bubble")
+    void severalWriters() {
+        ChatTestHost host = new ChatTestHost();
+        ChatRoom family = host.group("Family", host.anna, host.ben, host.carl, host.dora, host.emil);
+        host.model.setOpenRoom(family);
+        ChatView view = host.view();
+        TestClock.on(view);
+        laidOut(view);
+
+        family.getTyping().addAll(host.ben, host.anna);
+        relayOut(view);
+        assertEquals("Ben and Anna are typing", typingText(view));
+        assertEquals(List.of("B", "A"), initials(bubble(view)));
+
+        family.getTyping().add(host.carl);
+        relayOut(view);
+        assertEquals("Ben, Anna and Carl are typing", typingText(view));
+        assertEquals(List.of("B", "A", "C"), initials(bubble(view)));
+
+        family.getTyping().addAll(host.dora, host.emil);
+        relayOut(view);
+        assertEquals("Several people are typing", typingText(view));
+        assertEquals(List.of("B", "A", "C"), initials(bubble(view)), "not the avatars of the first three");
+
+        family.getTyping().removeAll(host.ben, host.carl, host.emil);
+        relayOut(view);
+        assertEquals("Anna and Dora are typing", typingText(view));
+        assertEquals(List.of("A", "D"), initials(bubble(view)));
+    }
+
+    @Test
+    @DisplayName("a new text or a writer's new name shows at once")
+    void followsTheTextsAndTheNames() {
+        ChatTestHost host = new ChatTestHost();
+        ChatRoom family = host.group("Family", host.anna, host.ben, host.carl, host.dora);
+        host.model.setOpenRoom(family);
+        ChatView view = host.view();
+        TestClock.on(view);
+        laidOut(view);
+        ChatTexts texts = host.model.getTexts();
+
+        family.getTyping().add(host.anna);
+        texts.setTypingOneText("{0} schreibt");
+        relayOut(view);
+        assertEquals("Anna schreibt", typingText(view));
+
+        host.anna.setDisplayName("Anna Maria");
+        relayOut(view);
+        assertEquals("Anna Maria schreibt", typingText(view));
+        assertEquals(List.of("AM"), initials(bubble(view)));
+
+        family.getTyping().add(host.ben);
+        texts.setTypingTwoText("{0} und {1} schreiben");
+        relayOut(view);
+        assertEquals("Anna Maria und Ben schreiben", typingText(view));
+
+        family.getTyping().add(host.carl);
+        texts.setTypingThreeText("{0}, {1} und {2} schreiben");
+        host.carl.setDisplayName("Carlo");
+        relayOut(view);
+        assertEquals("Anna Maria, Ben und Carlo schreiben", typingText(view));
+
+        family.getTyping().add(host.dora);
+        texts.setTypingSeveralText("Mehrere schreiben");
+        relayOut(view);
+        assertEquals("Mehrere schreiben", typingText(view));
+    }
+
+    @Test
+    @DisplayName("the reader is left out of the bubble, and a list that holds only the reader shows none")
+    void theReaderLeftOut() {
+        ChatTestHost host = new ChatTestHost();
+        ChatRoom family = host.group("Family", host.anna, host.ben);
+        host.model.setOpenRoom(family);
+        ChatView view = host.view();
+        TestClock.on(view);
+        laidOut(view);
+
+        family.getTyping().add(new ChatPerson("lena", "Lena on her phone"));
+        relayOut(view);
+        assertNull(bubble(view), "the reader's own typing shown");
+
+        family.getTyping().add(host.anna);
+        relayOut(view);
+        assertEquals("Anna is typing", typingText(view));
+        assertEquals(List.of("A"), initials(bubble(view)));
+    }
+
+    @Test
+    @DisplayName("only the open room's writers show, in the personal room none whatever its list holds, and when the"
+            + " list empties the bubble goes")
+    void onlyTheOpenRoom() {
+        ChatTestHost host = new ChatTestHost();
+        ChatRoom family = host.group("Family", host.anna, host.ben);
+        ChatRoom school = host.group("School", host.carl, host.dora);
+        ChatRoom notes = host.personal();
+        host.model.setOpenRoom(family);
+        ChatView view = host.view();
+        TestClock.on(view);
+        laidOut(view);
+
+        school.getTyping().add(host.carl);
+        relayOut(view);
+        assertNull(bubble(view), "another room's writer shown");
+
+        host.model.setOpenRoom(school);
+        relayOut(view);
+        assertEquals("Carl is typing", typingText(view));
+
+        notes.getTyping().add(host.anna);
+        host.model.setOpenRoom(notes);
+        relayOut(view);
+        assertNull(bubble(view), "a writer in the personal room");
+
+        host.model.setOpenRoom(school);
+        relayOut(view);
+        assertEquals("Carl is typing", typingText(view));
+
+        school.getTyping().clear();
+        relayOut(view);
+        assertNull(bubble(view), "the bubble stays without writers");
+    }
+
+    @Test
+    @DisplayName("the dots pulse while the bubble shows and rest once it goes; a screen reader hears the bubble's"
+            + " text")
+    void dotsPulseWhileTheBubbleShows() {
+        ChatTestHost host = new ChatTestHost();
+        ChatRoom family = host.group("Family", host.anna, host.ben);
+        host.model.setOpenRoom(family);
+        ChatView view = host.view();
+        TestClock clock = TestClock.on(view);
+        laidOut(view);
+
+        family.getTyping().addAll(host.anna, host.ben);
+        relayOut(view);
+        Parent bubble = bubble(view);
+        List<Double> first = opacities(bubble);
+        clock.advance(Duration.ofMillis(180));
+        List<Double> second = opacities(bubble);
+        clock.advance(Duration.ofMillis(180));
+
+        assertNotEquals(first, second, "the dots stand still");
+        assertNotEquals(second, opacities(bubble), "the dots stand still");
+        assertEquals("Anna and Ben are typing", bubble.getAccessibleText());
+        assertEquals(AccessibleRole.TEXT, bubble.getAccessibleRole());
+
+        family.getTyping().clear();
+        relayOut(view);
+
+        assertEquals(0, clock.waiting(), "the dots pulse on without the bubble");
+    }
+
+    @Test
+    @DisplayName("the input does not move when the bubble comes or goes, and a reader at the end of the conversation,"
+            + " also one who scrolled back down to it, keeps the newest message whole in view")
+    void theNewestStaysInView() {
+        ChatTestHost host = new ChatTestHost();
+        ChatRoom family = host.group("Family", host.anna, host.ben);
+        for (int i = 0; i < 40; i++) {
+            host.write(family, i % 2 == 0 ? host.anna : host.me, "Message " + i);
+        }
+        host.model.setOpenRoom(family);
+        ChatView view = host.view();
+        TestClock.on(view);
+        laidOut(view);
+        settle(view);
+        wheel(cards(view).getFirst(), 300);
+        settle(view);
+        wheel(cards(view).getFirst(), -3000);
+        settle(view);
+        double inputTop = top(shownNode(view, ".chat-input"));
+        assertNewestAtTheBottom(view, "Message 39");
+
+        family.getTyping().add(host.anna);
+        settle(view);
+
+        assertEquals(inputTop, top(shownNode(view, ".chat-input")), 0.5, "the input moved");
+        assertNewestAtTheBottom(view, "Message 39");
+        assertEquals(sceneBounds(view.lookup(".chat-messages")).getMaxY(), top(bubble(view)), 0.5,
+                "the bubble not right below the conversation");
+
+        family.getTyping().remove(host.anna);
+        host.write(family, host.anna, "Message 40");
+        settle(view);
+
+        assertEquals(inputTop, top(shownNode(view, ".chat-input")), 0.5, "the input moved");
+        assertNull(bubble(view));
+        assertNewestAtTheBottom(view, "Message 40");
+    }
+
+    @Test
+    @DisplayName("a reader who scrolled up keeps the place when the bubble comes and goes")
+    void aReaderFurtherUpKeepsThePlace() {
+        ChatTestHost host = new ChatTestHost();
+        ChatRoom family = host.group("Family", host.anna, host.ben);
+        for (int i = 0; i < 60; i++) {
+            host.write(family, i % 2 == 0 ? host.anna : host.me, "Message " + i);
+        }
+        host.model.setOpenRoom(family);
+        ChatView view = host.view();
+        TestClock.on(view);
+        laidOut(view);
+        settle(view);
+        for (int step = 0; step < 6; step++) {
+            wheel(cards(view).getFirst(), 300);
+            settle(view);
+        }
+        String seen = cardTexts(view).get(1);
+        double seenTop = top(card(view, seen));
+
+        family.getTyping().add(host.anna);
+        settle(view);
+        assertEquals(seenTop, top(card(view, seen)), 1.0, "the place moved as the bubble came");
+
+        family.getTyping().clear();
+        settle(view);
+        assertEquals(seenTop, top(card(view, seen)), 1.0, "the place moved as the bubble went");
+    }
+
+    // --- Helpers -----------------------------------------------------------------------------------------------------
+
+    /** The opacities of the bubble's dots, from left to right. */
+    private static List<Double> opacities(Parent bubble) {
+        List<Node> dots = new ArrayList<>(bubble.lookupAll(".chat-typing-dot"));
+        dots.sort(Comparator.comparingDouble(dot -> sceneBounds(dot).getMinX()));
+        return dots.stream().map(Node::getOpacity).toList();
+    }
+
+    /** The newest card shows the text, whole at the bottom of the list. */
+    private static void assertNewestAtTheBottom(ChatView view, String newestText) {
+        List<Region> cards = cards(view);
+        Region newest = cards.getLast();
+        assertEquals(newestText, cardText(newest));
+        double listBottom = sceneBounds(view.lookup(".chat-messages")).getMaxY();
+        assertEquals(listBottom, sceneBounds(newest).getMaxY(), 1.0, "the newest not whole at the bottom");
+    }
+
+    /** The node's top in the scene. */
+    private static double top(Node node) {
+        return sceneBounds(node).getMinY();
+    }
+
+    /** What the bubble of who is typing says. */
+    private static String typingText(ChatView view) {
+        Parent bubble = bubble(view);
+        assertNotNull(bubble, "no bubble of who is typing");
+        return shownText(bubble, ".chat-typing-text");
+    }
+
+    /** The bubble of who is typing while the view shows it, else null. */
+    private static Parent bubble(ChatView view) {
+        return (Parent) shownNode(view, ".chat-typing");
+    }
+
+    /** The initials of the avatars the bubble shows, from left to right. */
+    private static List<String> initials(Parent bubble) {
+        List<Node> avatars = new ArrayList<>();
+        for (Node node : bubble.lookupAll(".chat-avatar")) {
+            if (shown(node, bubble)) {
+                avatars.add(node);
+            }
+        }
+        avatars.sort(Comparator.comparingDouble(node -> sceneBounds(node).getMinX()));
+        List<String> initials = new ArrayList<>();
+        for (Node avatar : avatars) {
+            initials.add(((Label) avatar.lookup(".chat-initials")).getText());
+        }
+        return initials;
+    }
+}

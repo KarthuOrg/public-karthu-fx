@@ -657,21 +657,22 @@ dependency.
   (`me`, a `ChatPerson`), the rooms (`ChatRoom`, of a `ChatRoomKind`: `DIRECT`, `GROUP` or
   `PERSONAL`), the open room, the connection (`ChatConnection`), the reader's switch `showMeOnline`,
   the layout of the list's folders (`ChatLayout`), the reader's storage use and limit, and the texts
-  (`ChatTexts`). A room holds its members, the messages the host has loaded (`ChatMessage`, oldest
-  first, and `hasOlder` while there are more), each with its content (`ChatContent`: a `Text` of
-  Markdown or a `Secret`, none while the device cannot read it), the files the reader sends
-  (`uploads`), the files another device uploads (`arrivingFiles`), every file of the room (`files`),
-  the lines of its history (`lines`), its notice (`notice`) and mark (`mark`), its member lines and
-  actions for its settings (`memberLines`, `roomActions`), its actions in the list's context menu
-  (`listActions`), and the unread count, which counts the messages by others that were not deleted
-  and what the host counts besides them, such as an invitation, which it states in
-  `unreadBesidesMessages`. What the components offer of their own reaches the application through
-  their `onX` handlers; what the application offers room by room it puts into the model as
-  `ChatAction`s, in the notice, the member lines and the room's actions. A file (`ChatFile`) carries
-  the state of its transfer (`ChatTransfer`: waiting, moving, waiting for the connection, done,
-  cancelled or failed), where this device saved it (`savedTo`) and the files it was sent with
-  (`group`, a `ChatFileGroup`); an arriving file (`ChatArrivingFile`) its sender, its size, when
-  its upload was announced and the bytes arrived so far (`bytesArrived`), but no name and no type.
+  (`ChatTexts`). A room holds its members, those writing in it right now (`typing`), the messages
+  the host has loaded (`ChatMessage`, oldest first, and `hasOlder` while there are more), each with
+  its content (`ChatContent`: a `Text` of Markdown or a `Secret`, none while the device cannot read
+  it), the files the reader sends (`uploads`), the files another device uploads (`arrivingFiles`),
+  every file of the room (`files`), the lines of its history (`lines`), its notice (`notice`) and
+  mark (`mark`), its member lines and actions for its settings (`memberLines`, `roomActions`), its
+  actions in the list's context menu (`listActions`), and the unread count, which counts the
+  messages by others that were not deleted and what the host counts besides them, such as an
+  invitation, which it states in `unreadBesidesMessages`. What the components offer of their own
+  reaches the application through their `onX` handlers; what the application offers room by room it
+  puts into the model as `ChatAction`s, in the notice, the member lines and the room's actions. A
+  file (`ChatFile`) carries the state of its transfer (`ChatTransfer`: waiting, moving, waiting for
+  the connection, done, cancelled or failed), where this device saved it (`savedTo`) and the files
+  it was sent with (`group`, a `ChatFileGroup`); an arriving file (`ChatArrivingFile`) its sender,
+  its size, when its upload was announced and the bytes arrived so far (`bytesArrived`), but no name
+  and no type.
 - **Who writes what.** The host creates the model objects, one per person, room, message and file,
   and sets their properties from its backend, on the JavaFX Application Thread only. The components
   write three properties of the model and two of a room: the list the open room (`openRoom`), which
@@ -880,6 +881,20 @@ dependency.
   action's) refuses null; one they can do without (a member line's state, an `AskName`'s start, a
   room's mark) takes null or blank for none. The lists of lines, member lines and actions and the
   persons of a new room refuse a null element.
+- **Who is typing** (from 1.1.0-RC3). A room's `typing` is the people writing in it right now, in
+  the host's order: the host fills it from its backend, on the JavaFX Application Thread, and
+  takes a writer out when the backend reports that the writer stopped, and in the same step in
+  which it adds the writer's message, so that the message takes the hint's place without a gap.
+  The library never writes it. The view shows the open room's list only. In a group a bubble stands
+  at the end of the conversation, between the last message and the input, laid out like an
+  arriving message: the avatars of the first three writers in their colours, three dots that pulse
+  while it shows, and *Anna is typing*, *Anna and Ben are typing*, *Anna, Ben and Carl are typing*
+  or, from four on, *Several people are typing*, where the avatars show who (`typingOneText` to
+  `typingSeveralText`, the display names in the list's order). The personal conversation shows
+  nothing, whatever its list holds, and the reader never shows, should the host put the reader in.
+  The input does not move: a reader at the end of the conversation keeps the newest message in
+  view, one further up the place. The bubble's accessible text is what it says; nothing is
+  announced. The list refuses a null person.
 - **The connection.** While the model's `connection` is not `CONNECTED` (reconnecting with the next
   try, not connected, waiting for the admin's confirmation, or stopped), a notice above the input
   says so with the reason, and the input is disabled, keeping what the reader typed. Sending files
@@ -1087,8 +1102,10 @@ dependency.
   and whether the window is in the background, which leaves what others write in the open
   conversation unread until it comes back; buttons send sample files, have others write in the open
   conversation or in another, and have another device send a file into the open conversation, which
-  arrives on the simulated clock. The view's commands are in the window's command registry, which
-  the *Shortcuts* page shares.
+  arrives on the simulated clock. A message in the open conversation comes after its writer typed
+  for 2 seconds of the simulated clock, in the room's `typing`; the files that come every fourth
+  time instead come at once, without typing. The view's commands are in the window's command
+  registry, which the *Shortcuts* page shares.
 
 ## Icons
 

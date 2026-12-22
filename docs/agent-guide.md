@@ -242,6 +242,13 @@ Keep these; most mistakes come from breaking one of them.
     deleting need nothing new: the view calls `onSave`, `onCancel`, `onRetry`, `onDismiss` and
     `onDelete` once per file. `ChatView.groupTileLimit`, 6 unless set, says up to how many files a
     group shows a tile each; a larger one shows its summary.
+32. **A room's `typing` is who writes in it right now, as the backend reports it.** Fill it from
+    the backend on the JavaFX Application Thread: add a person once when the backend reports that
+    the person types in the room, take the person out when it reports that they stopped, and take
+    the writer out in the same step in which you add the writer's message to the room's
+    `messages`, so that the message takes the hint's place without a gap and the hint does not
+    linger. The view shows the open room's list by itself: in a group as a bubble at the end of the
+    conversation, in the personal conversation not at all, and never the reader.
 
 ## 3. Which component for what
 
@@ -277,7 +284,7 @@ Keep these; most mistakes come from breaking one of them.
 | A tree of the application's entries with a search field, to open one, in a side bar or alone | `NavigationTree<T>` |
 | Header buttons, menu items or the focus of a panel's own content | `SideBarContent` |
 | A chat's conversations in the reader's folders, with unread counts, in a side bar tab | `ChatList` on a `ChatModel` |
-| One conversation of a chat: messages as Markdown, the input, files and their transfers, the files of one send as one entry, the search | `ChatView` on the same `ChatModel` |
+| One conversation of a chat: messages as Markdown, the input, files and their transfers, the files of one send as one entry, the search, who is typing | `ChatView` on the same `ChatModel` |
 | Light, dark or the operating system's colour scheme | `ThemeManager.setAppearance(Appearance)` |
 | A colour of the application's own, in both schemes | a token of its own under `.root:light` and `.root:dark`; in code `ThemeManager.colorSchemeProperty()` |
 | Window position and size kept between runs | `ConfigService`, `WindowState` |
@@ -1203,6 +1210,35 @@ model.getRooms().add(climbing);
 - Texts the chat cannot do without, such as a line's or a notice's, refuse null; those it can do
   without, such as a member line's state or a room's mark, take null or blank for none. The rooms'
   lists of lines, member lines and actions and the persons of a new room refuse a null element.
+
+### Who is typing
+
+```java
+backend.setOnPersonTyping((room, person, typing) -> {
+    if (!typing) {
+        room.getTyping().remove(person);
+    } else if (!room.getTyping().contains(person)) {
+        room.getTyping().add(person);
+    }
+});
+backend.setOnMessage((room, message) -> {
+    room.getTyping().remove(message.getAuthor());
+    room.getMessages().add(message);
+});
+```
+
+- From 1.1.0-RC3 on. `backend` reports on the JavaFX Application Thread that a person types in a
+  room, again every few seconds while the person writes, and that the person stopped; when it
+  hears nothing of a writer for a while, such as 6 seconds, it forgets the writer and reports the
+  stop too. Which readers the server tells, and when it forgets a writer, is the application's.
+- A report that comes again while the person is in the list changes nothing: the list holds each
+  writer once, in the order they began.
+- The message takes its writer out in the same step in which it goes into the room's
+  `messages`: the view's hint goes as the message arrives, without a gap and without lingering.
+- The view does the rest. In a group the bubble stands between the last message and the input,
+  with the avatars of the first three writers and *Anna is typing*, up to *Several people are
+  typing*; the input does not move, and the newest message stays in view. The texts are
+  `ChatTexts.typingOneText` to `typingSeveralText`.
 
 ### Controls
 

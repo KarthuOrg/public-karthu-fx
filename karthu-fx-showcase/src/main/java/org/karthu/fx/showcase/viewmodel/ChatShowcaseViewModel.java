@@ -62,6 +62,8 @@ public class ChatShowcaseViewModel {
     private static final Duration SENDING = Duration.ofMillis(600);
     /** How long the backend takes for what the reader does in a room besides writing, such as accepting or leaving. */
     private static final Duration ANSWERING = Duration.ofMillis(500);
+    /** How long another member types before the message arrives in the open room. */
+    private static final Duration TYPING = Duration.ofSeconds(2);
 
     /** How long the backend waits between two tries to connect, and why it lost the connection. */
     private static final Duration RECONNECT_PAUSE = Duration.ofSeconds(30);
@@ -269,10 +271,13 @@ public class ChatShowcaseViewModel {
     }
 
     /**
-     * Someone else writes in the open room, which the reader reads there: its unread count stays, unless the window is
-     * {@linkplain #inBackgroundProperty() in the background}, where nobody reads it. Every fourth time the others drop
-     * four photos instead, a group sent file after file, which counts as one unread message in the background, for its
-     * first file. Nothing happens while no room is open, or the personal one, where nobody else writes.
+     * Someone else writes in the open room, which the reader reads there: the writer types for
+     * {@linkplain #TYPING 2 seconds} first, in the room's list of people typing, and the message arrives and takes the
+     * writer out of the list in one step, as a backend reports both. Its unread count stays, unless the window is
+     * {@linkplain #inBackgroundProperty() in the background}, where nobody reads it, or the reader opened another room
+     * meanwhile. Every fourth time the others drop four photos instead, at once and without typing, a group sent file
+     * after file, which counts as one unread message in the background, for its first file. Nothing happens while no
+     * room is open, or the personal one, where nobody else writes.
      */
     public void messageInOpenRoom() {
         ChatRoom room = model.getOpenRoom();
@@ -284,13 +289,21 @@ public class ChatShowcaseViewModel {
             dropFiles(room, writer);
             return;
         }
-        arrive(room, writer, nextArriving());
-        if (inBackground.get()) {
-            room.setUnreadCount(room.getUnreadCount() + 1);
-            log(writer.getDisplayName() + " wrote in " + room.getTitle() + ", " + room.getUnreadCount() + " unread");
-        } else {
-            log(writer.getDisplayName() + " wrote in " + room.getTitle());
+        String text = nextArriving();
+        if (!room.getTyping().contains(writer)) {
+            room.getTyping().add(writer);
         }
+        later(TYPING, () -> {
+            room.getTyping().remove(writer);
+            arrive(room, writer, text);
+            if (inBackground.get() || room != model.getOpenRoom()) {
+                room.setUnreadCount(room.getUnreadCount() + 1);
+                log(writer.getDisplayName() + " wrote in " + room.getTitle() + ", " + room.getUnreadCount()
+                        + " unread");
+            } else {
+                log(writer.getDisplayName() + " wrote in " + room.getTitle());
+            }
+        });
     }
 
     /**

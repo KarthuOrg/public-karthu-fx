@@ -479,6 +479,18 @@ import java.util.function.Function;
  *         new ChatAction.Confirm("Leave room", "Leave Family?", true, () -> backend.leave(room)));
  * }</pre>
  *
+ * <p><b>Who is typing.</b> The host fills a room's {@linkplain ChatRoom#getTyping() list of the people typing} from its
+ * backend, and the view shows the open room's. In a {@link ChatRoomKind#GROUP group} a bubble stands at the end of the
+ * conversation, between the last message and the input, laid out like an arriving message: the avatars of the first
+ * three writers in their colours, three dots that pulse while it shows, and <i>Anna is typing</i>, <i>Anna and Ben are
+ * typing</i>, <i>Anna, Ben and Carl are typing</i> or, from four writers on, <i>Several people are typing</i>, where
+ * the avatars show who, by the model's {@linkplain ChatTexts#typingOneTextProperty() texts}. In the personal
+ * conversation nothing shows, whatever its list holds, and the reader never shows, should the host put the reader in.
+ * The bubble comes when the list has a writer besides the reader and goes when it has none: a host that takes a
+ * writer out in the same step in which it adds the writer's message has the message take the bubble's place without a
+ * gap. The input does not move; while the reader sees the newest message whole at the bottom it stays there, and a
+ * reader further up keeps the place. The bubble's accessible text is what it says; the view announces nothing.
+ *
  * <p>The view follows the model at once: the open room, the room's title, members and messages, every message's and
  * person's properties, the reader and the {@linkplain ChatModel#getTexts() texts}, through bindings and weak
  * listeners, so the model, which the host keeps, never holds on to a view it let go. The view stores nothing and
@@ -595,6 +607,10 @@ import java.util.function.Function;
  *       colour, {@code chat-avatar-chosen} for a colour the person chose, which fills the circle through its inline
  *       style, with {@code :light} while that colour is light, or {@code chat-avatar-group} for a group, holding
  *       {@code chat-avatar-circle}, {@code chat-initials} and {@code chat-avatar-icon}, the group symbol;</li>
+ *   <li>{@code chat-typing} the bubble of who is typing in a group, below the list, holding
+ *       {@code chat-typing-avatars} with the avatars of the first three writers, each a {@code chat-avatar} that is also
+ *       {@code chat-typing-avatar}, the bubble {@code chat-typing-bubble} of the dots {@code chat-typing-dots}, each a
+ *       {@code chat-typing-dot}, and the label {@code chat-typing-text};</li>
  *   <li>{@code chat-notice} the notice of the connection, a label with the icon {@code chat-notice-icon};</li>
  *   <li>{@code chat-room-notice} the open room's notice in the input's place, holding the label
  *       {@code chat-room-notice-text} and the row {@code chat-room-notice-actions} of the buttons, each a
@@ -693,6 +709,8 @@ public class ChatView extends StackPane {
     /** The tabs <i>Chat</i> and <i>Files</i> in the header. */
     private final ChatTabs tabs;
     private final ChatHeader header;
+    /** Who is typing in the open room: in a group the bubble between the conversation and the input. */
+    private final TypingHint typing;
     private final ListView<ConversationRow> messages = new ListView<>();
     /** The row above the oldest loaded message, which asks the host for older ones. */
     private final OlderMessages older;
@@ -768,6 +786,7 @@ public class ChatView extends StackPane {
         tabs = new ChatTabs(model.getTexts());
         files = new FilesTab(this);
         header = new ChatHeader(this);
+        typing = new TypingHint(this, scroll);
         search = new ConversationSearch(this);
         roomPane.getStyleClass().add("chat-room");
         roomPane.setTop(header);
@@ -1461,11 +1480,13 @@ public class ChatView extends StackPane {
 
     /**
      * The conversation under the header: the search's bar above the list of the messages with, among them, the cards
-     * of the files another device uploads and of those the reader sends.
+     * of the files another device uploads and of those the reader sends, and below the list the bubble of who is
+     * typing in a group.
      */
     private BorderPane conversation() {
         BorderPane conversation = new BorderPane(messages);
         conversation.setTop(search.bar());
+        conversation.setBottom(typing.bubble());
         return conversation;
     }
 
@@ -1822,6 +1843,7 @@ public class ChatView extends StackPane {
         roomPane.setVisible(room != null);
         noRoom.setVisible(room == null);
         header.show(room);
+        typing.show(room);
         secretReveals.hideAll();
         input.show(room);
         noticeWatch.clear();

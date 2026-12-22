@@ -216,6 +216,13 @@ someone who uses the library. The sections follow [Keep a Changelog](https://kee
   off the JavaFX Application Thread, a failure reported through the returned stage. The chat's
   samples use it for *Open* and *Show in folder* in place of `showDocument`, which may open a
   file's path in the browser.
+- `ChatRoom.getTyping()`: the people writing in a room right now, which the application fills from
+  its backend. `ChatView` shows the open room's in a group as a bubble at the end of the
+  conversation, between the last message and the input: the avatars of the first three writers,
+  three pulsing dots and *Anna is typing*, *Anna and Ben are typing*, *Anna, Ben and Carl are
+  typing* or *Several people are typing* (`ChatTexts.typingOneText` to `typingSeveralText`). Never
+  the reader, nothing in the personal conversation; the input does not move, and the newest
+  message stays in view.
 
 ### Fixed
 

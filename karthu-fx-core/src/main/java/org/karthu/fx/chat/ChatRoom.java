@@ -23,10 +23,11 @@ import java.util.Objects;
  * the components show every change at once.
  *
  * <p>A room has a fixed {@linkplain #getId() id} and {@linkplain #getKind() kind}, a {@linkplain #titleProperty()
- * title}, its {@linkplain #getMembers() members}, the {@linkplain #getMessages() messages} the host has loaded, oldest
- * first, whether {@linkplain #hasOlderProperty() older messages} exist that are not loaded, every
- * {@linkplain #getFiles() file} of the room, the files the reader {@linkplain #getUploads() sends} and those another
- * device is {@linkplain #getArrivingFiles() uploading}, and how much the reader has
+ * title}, its {@linkplain #getMembers() members} and those of them {@linkplain #getTyping() typing} right now, the
+ * {@linkplain #getMessages() messages} the host has loaded, oldest first, whether {@linkplain #hasOlderProperty() older
+ * messages} exist that are not loaded, every {@linkplain #getFiles() file} of the room, the files the reader
+ * {@linkplain #getUploads() sends} and those another device is {@linkplain #getArrivingFiles() uploading}, and how much
+ * the reader has
  * {@linkplain #unreadCountProperty() not read}: messages, and what the host counts
  * {@linkplain #unreadBesidesMessagesProperty() besides them}.
  *
@@ -44,6 +45,7 @@ public class ChatRoom {
     private final ChatRoomKind kind;
     private final StringProperty title = new SimpleStringProperty(this, "title");
     private final ObservableList<ChatPerson> members = FXCollections.observableArrayList();
+    private final ObservableList<ChatPerson> typing = new NonNullList<>("people typing");
     private final ObservableList<ChatMessage> messages = FXCollections.observableArrayList();
     private final ObservableList<ChatFile> uploads = FXCollections.observableArrayList();
     private final ObservableList<ChatArrivingFile> arrivingFiles = FXCollections.observableArrayList();
@@ -157,6 +159,23 @@ public class ChatRoom {
      */
     public final ObservableList<ChatPerson> getMembers() {
         return members;
+    }
+
+    /**
+     * Returns the people writing in the room right now, in the order the host gives them: the host fills the list from
+     * its backend and the library never writes it. The chat view shows the list of the open room: in a group a bubble
+     * at the end of the conversation, with the avatars of the first three and <i>Anna is typing</i>, <i>Anna and Ben
+     * are typing</i>, <i>Anna, Ben and Carl are typing</i> or, from four on, <i>Several people are typing</i>; in the
+     * personal conversation nothing. It leaves the reader out, should the host put the reader in. The host takes a
+     * writer out in the same step in which it adds the writer's message to the {@linkplain #getMessages() messages},
+     * so that the message takes the hint's place without a gap, and when its backend reports that the writer stopped.
+     * A change of the list shows at once. The list refuses a null person with a {@link NullPointerException}.
+     *
+     * @return the live list of the people writing in the room
+     * @since 1.1.0-RC3
+     */
+    public final ObservableList<ChatPerson> getTyping() {
+        return typing;
     }
 
     /**

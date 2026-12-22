@@ -282,6 +282,16 @@ final class ConversationScroll {
      */
     private void rowsChange() {
         older.arm();
+        keepPlace();
+    }
+
+    /**
+     * Keeps what the reader sees before the list's rows or its height change, as when the bubble of who is typing
+     * comes or goes below it: unless the view follows the newest row or holds one already, it follows the newest when
+     * the list shows it whole at its bottom, so that it stays in view, or else holds the row the reader sees at the
+     * top in place.
+     */
+    void keepPlace() {
         if (!followNewest && !place.holding() && messages.lookup(".virtual-flow") instanceof VirtualFlow<?> flow) {
             if (MessagePlace.showsNewest(flow)) {
                 followNewest = true;

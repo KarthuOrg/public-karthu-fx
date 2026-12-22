@@ -4978,6 +4978,48 @@ Text {
     -fx-fill: -fx-chat-avatar-on-light-text-color;
 }
 
+/* --- Who is typing ----------------------------------------------------- */
+/* In a group, a row between the list and the input on the surface, laid
+ * out like an arriving message on the others' side: the writers'
+ * avatars, smaller and overlapping, each with a ring of the surface that
+ * keeps it apart from the one before; a bubble of three dots in the
+ * look of others' bubbles; and the text, small, italic and secondary. */
+.chat-view .chat-typing {
+    -fx-padding: 4 16 6 16;
+    -fx-spacing: 8;
+}
+
+.chat-view .chat-typing-avatars {
+    -fx-spacing: -6;
+}
+
+.chat-view .chat-typing-avatar > .chat-avatar-circle {
+    -fx-stroke: -fx-surface-color;
+    -fx-stroke-width: 1.5;
+    -fx-stroke-type: inside;
+}
+
+.chat-view .chat-typing-avatar .chat-initials .text {
+    -fx-font-size: 10px;
+}
+
+.chat-view .chat-typing-bubble {
+    -fx-background-color: -fx-control-border, -fx-raised-color;
+    -fx-background-insets: 0, 1;
+    -fx-background-radius: 12, 11;
+    -fx-padding: 8 12 8 12;
+}
+
+.chat-view .chat-typing-text {
+    -fx-font-size: 11.5px;
+    -fx-font-style: italic;
+    -fx-text-fill: -fx-text-secondary-color;
+}
+
+.chat-view .chat-typing-dot {
+    -fx-fill: -fx-text-secondary-color;
+}
+
 /* --- The input -------------------------------------------------------- */
 /* Under the list on the surface: the strip of the attached files (see
  * chat-attachments below), the text area, or the secret's fields,

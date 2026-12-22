@@ -240,6 +240,7 @@ class ChatShowcaseViewModelTest {
 
         int familyMessages = family.getMessages().size();
         host.messageInOpenRoom();
+        host.advance(Duration.ofSeconds(2));
         assertEquals(familyMessages + 1, family.getMessages().size());
         ChatMessage answer = family.getMessages().get(familyMessages);
         assertNotEquals("lena", answer.getAuthor().getId(), "someone else writes");
@@ -257,6 +258,71 @@ class ChatShowcaseViewModelTest {
     }
 
     @Test
+    @DisplayName("a message in the open room comes after its writer typed for 2 seconds: the writer in the room's list"
+            + " of people typing, then the message there and the writer gone in the same step; the files of every"
+            + " fourth time come at once without a writer; nothing in the personal room")
+    void othersTypeBeforeTheirMessage() {
+        ChatShowcaseViewModel host = new ChatShowcaseViewModel(START);
+        ChatModel model = host.getModel();
+        ChatRoom family = room(host, "family");
+        model.setOpenRoom(family);
+        int messages = family.getMessages().size();
+
+        host.messageInOpenRoom();
+        assertEquals(1, family.getTyping().size(), "nobody typing");
+        ChatPerson writer = family.getTyping().getFirst();
+        assertNotEquals("lena", writer.getId());
+        assertTrue(family.getMembers().contains(writer), "not a member of the room");
+        assertEquals(messages, family.getMessages().size(), "the message before its writer typed");
+        host.advance(Duration.ofMillis(1900));
+        assertEquals(List.of(writer), family.getTyping());
+        assertEquals(messages, family.getMessages().size(), "the message before the 2 seconds");
+
+        host.advance(Duration.ofMillis(100));
+
+        assertEquals(List.of(), family.getTyping(), "the writer stays in the list");
+        assertEquals(messages + 1, family.getMessages().size(), "the message did not arrive");
+        assertSame(writer, family.getMessages().getLast().getAuthor());
+        assertEquals(0, family.getUnreadCount(), "the reader reads it in the open room");
+
+        host.messageInOpenRoom();
+        host.advance(Duration.ofSeconds(2));
+        host.messageInOpenRoom();
+        host.advance(Duration.ofSeconds(2));
+        int arriving = family.getArrivingFiles().size();
+        host.messageInOpenRoom();
+        assertEquals(List.of(), family.getTyping(), "a writer of the files");
+        assertEquals(arriving + 1, family.getArrivingFiles().size(), "the files not at once");
+
+        ChatRoom notes = room(host, "notes");
+        model.setOpenRoom(notes);
+        int notesMessages = notes.getMessages().size();
+        host.messageInOpenRoom();
+        host.advance(Duration.ofSeconds(2));
+        assertEquals(List.of(), notes.getTyping(), "someone typing in the personal room");
+        assertEquals(notesMessages, notes.getMessages().size(), "a message in the personal room");
+    }
+
+    @Test
+    @DisplayName("a message whose writer typed in the open room stays unread when the reader opened another room before"
+            + " it arrived")
+    void typedMessageInARoomLeft() {
+        ChatShowcaseViewModel host = new ChatShowcaseViewModel(START);
+        ChatModel model = host.getModel();
+        ChatRoom family = room(host, "family");
+        model.setOpenRoom(family);
+        int sum = host.unreadSumProperty().get();
+
+        host.messageInOpenRoom();
+        model.setOpenRoom(room(host, "notes"));
+        host.advance(Duration.ofSeconds(2));
+
+        assertEquals(1, family.getUnreadCount(), "the message in the room left not unread");
+        assertEquals(sum + 1, host.unreadSumProperty().get());
+        assertEquals(List.of(), family.getTyping());
+    }
+
+    @Test
     @DisplayName("with the window in the background, what others write in the open room stays unread; when it comes "
             + "back, the host tells the model that the reader returns and then marks the room read")
     void windowInTheBackground() {
@@ -270,6 +336,7 @@ class ChatShowcaseViewModelTest {
         assertTrue(host.getLog().get(0).endsWith("The window went to the background"), host.getLog().get(0));
         host.messageInOpenRoom();
         host.messageInOpenRoom();
+        host.advance(Duration.ofSeconds(2));
         assertEquals(2, family.getUnreadCount(), "nobody reads the open room in the background");
         assertEquals(sum + 2, host.unreadSumProperty().get());
         host.fileFromAnotherDevice();
@@ -286,6 +353,7 @@ class ChatShowcaseViewModelTest {
         host.inBackgroundProperty().set(false);
         assertTrue(host.getLog().get(0).endsWith("returns to Family: 0 new"), host.getLog().get(0));
         host.messageInOpenRoom();
+        host.advance(Duration.ofSeconds(2));
         assertEquals(0, family.getUnreadCount(), "the reader reads the open room again");
 
         model.setOpenRoom(null);
@@ -744,6 +812,7 @@ class ChatShowcaseViewModelTest {
         for (int written = 0; written < 3; written++) {
             host.messageInOpenRoom();
         }
+        host.advance(Duration.ofSeconds(2));
         assertEquals(3, family.getUnreadCount());
 
         host.messageInOpenRoom();

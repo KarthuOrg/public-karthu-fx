@@ -1023,6 +1023,58 @@ class AgentGuideSamplesTest {
     }
 
     @Test
+    @DisplayName("Who is typing: the backend's reports fill a room's list of people typing, the writer's message takes"
+            + " the writer out in the same step, and the view shows the open group's bubble meanwhile")
+    void chatTyping() throws Exception {
+        onFxThread(() -> {
+            ChatModel model = new ChatModel();
+            ChatPerson lena = new ChatPerson("lena", "Lena");
+            ChatPerson anna = new ChatPerson("anna", "Anna");
+            model.setMe(lena);
+            ChatRoom family = new ChatRoom("room-31", ChatRoomKind.GROUP, "Family");
+            family.getMembers().addAll(lena, anna);
+            model.getRooms().add(family);
+            ChatView view = new ChatView(model);
+            BorderPane window = new BorderPane(view);
+            Scene scene = new Scene(window, 1100, 700);
+            ThemeManager.apply(scene);
+            model.setOpenRoom(family);
+
+            backend.setOnPersonTyping((room, person, typing) -> {
+                if (!typing) {
+                    room.getTyping().remove(person);
+                } else if (!room.getTyping().contains(person)) {
+                    room.getTyping().add(person);
+                }
+            });
+            backend.setOnMessage((room, message) -> {
+                room.getTyping().remove(message.getAuthor());
+                room.getMessages().add(message);
+            });
+
+            backend.personTyping(family, anna, true);
+            backend.personTyping(family, anna, true);
+            window.applyCss();
+            window.layout();
+            assertEquals(List.of(anna), family.getTyping(), "a keepalive put the writer in twice");
+            assertTrue(view.lookup(".chat-typing").isVisible(), "no bubble");
+            assertEquals("Anna is typing", ((Label) view.lookup(".chat-typing-text")).getText());
+
+            backend.message(family, new ChatMessage(43, anna, Instant.parse("2026-12-08T09:17:00Z"),
+                    new ChatContent.Text("Cake at five.")));
+            window.applyCss();
+            window.layout();
+            assertEquals(List.of(), family.getTyping(), "the writer of the message still typing");
+            assertEquals(1, family.getMessages().size());
+            assertFalse(view.lookup(".chat-typing").isVisible(), "the bubble stays beside the message");
+
+            backend.personTyping(family, anna, true);
+            backend.personTyping(family, anna, false);
+            assertEquals(List.of(), family.getTyping(), "a writer who stopped still typing");
+        });
+    }
+
+    @Test
     @DisplayName("Files of one send: the uploads of one send of several paths with one group, the message of a sent"
             + " upload with the upload's ChatFile, another member's files with the group their messages carry, a"
             + " group counted once as unread, and the view's tile limit")
@@ -1195,6 +1247,8 @@ class AgentGuideSamplesTest {
         private final List<String> calls = new ArrayList<>();
         private SentHandler onSent;
         private BiConsumer<ChatRoom, FileMessage> onFileMessage;
+        private PersonTyping onPersonTyping;
+        private BiConsumer<ChatRoom, ChatMessage> onMessage;
 
         CompletionStage<Void> send(ChatRoom room, String markdown) {
             calls.add("send " + room.getId() + " " + markdown);
@@ -1247,6 +1301,26 @@ class AgentGuideSamplesTest {
         /** The server delivers a file's message into a room, on the JavaFX Application Thread. */
         void receive(ChatRoom room, FileMessage message) {
             onFileMessage.accept(room, message);
+        }
+
+        /** Takes the application's handler of the server's report that a person types in a room, or stopped. */
+        void setOnPersonTyping(PersonTyping handler) {
+            onPersonTyping = handler;
+        }
+
+        /** Takes the application's handler of a message the server delivers. */
+        void setOnMessage(BiConsumer<ChatRoom, ChatMessage> handler) {
+            onMessage = handler;
+        }
+
+        /** The server reports that a person types in a room, or stopped, on the JavaFX Application Thread. */
+        void personTyping(ChatRoom room, ChatPerson person, boolean typing) {
+            onPersonTyping.typing(room, person, typing);
+        }
+
+        /** The server delivers a message into a room, on the JavaFX Application Thread. */
+        void message(ChatRoom room, ChatMessage message) {
+            onMessage.accept(room, message);
         }
 
         void cancel(ChatFile file) {
@@ -1331,6 +1405,12 @@ class AgentGuideSamplesTest {
     @FunctionalInterface
     private interface SentHandler {
         void sent(ChatRoom room, ChatFile upload, FileMessage message);
+    }
+
+    /** The application's handler of the server's report that a person types in a room, true, or stopped, false. */
+    @FunctionalInterface
+    private interface PersonTyping {
+        void typing(ChatRoom room, ChatPerson person, boolean typing);
     }
 
     /** Runs a sample on the JavaFX application thread, as an application builds its window there, and waits. */
