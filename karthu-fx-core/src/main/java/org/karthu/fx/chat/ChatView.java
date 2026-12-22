@@ -90,17 +90,20 @@ import java.util.function.Function;
  * page of older messages that brings the original fills the quote in. The quote shows a text without its Markdown's
  * marks, as the search reads it, its lines joined; of a code block its first lines; of a secret the lock and its label,
  * never its value; of a file its type's icon and its name; of a deleted original <i>Message deleted</i>, of an
- * unreadable one the card's placeholder, and without any original <i>Reply to an older message</i>, without a name or
- * a stripe colour, or <i>Message not found</i> once the room has nothing older. A reply to a reply quotes only its own
- * original. A screen reader hears <i>Reply to Anna: ...</i>; the search does not count the quote's text.
+ * unreadable one the card's placeholder, and without any original, neither loaded nor from the host, <i>Reply to an
+ * older message</i>, without a name or a stripe colour, or <i>Message not found</i> once the room has nothing older.
+ * The room's state decides which: a room loaded to its start says <i>Message not found</i> at once, and a quote turns
+ * to it when the room's first page arrives, by a jump to the original or by the reader's own scrolling. A reply to a
+ * reply quotes only its own original. A screen reader hears <i>Reply to Anna: ...</i>; the search does not count the
+ * quote's text.
  *
  * <p>A click on the quote jumps to the original: its card comes into the middle of the list unless it is wholly in
  * view, and its bubble flashes for about 1.5 seconds. The list takes the focus with the original's row as the row the
  * keyboard goes on from, without showing it until the reader's next key in the list. An original that is not loaded,
  * while the room has older messages and the view has {@link #onLoadOlderProperty() onLoadOlder}, makes the view load
  * older pages one by one, as the search does, until the original is there, and then jump. Escape, the reader's
- * scrolling, a key or a press in the list, another room or a new jump end the loading, and a page that fails ends it
- * with <i>Could not load older messages</i> and <i>Try again</i> at the top. Without the handler, or with nothing older,
+ * scrolling, any key or mouse press in the list, another room or a new jump end the loading, as they end the search's,
+ * and a page that fails ends it with <i>Could not load older messages</i> and <i>Try again</i> at the top. Without the handler, or with nothing older,
  * a click on the quote of an original that is not there does nothing.
  *
  * <p>The reader replies once the host has set {@link #onReplyProperty() onReply}, to a message that offers it by the
@@ -110,7 +113,8 @@ import java.util.function.Function;
  * line as its quote reads it, never a secret's value, and &times; (<i>Cancel reply</i>), and the text area takes the
  * focus; a screen reader hears <i>Reply to Anna: ...</i>. Escape in the input, or &times;, cancels the reply and
  * keeps the text, and that Escape does nothing else. The reply belongs to the room's draft: another room shows its own
- * reply or none, and back in the room the reply is there again. A text, code or a secret the reader sends while the
+ * reply or none, and back in the room the reply is there again. While the stage of a sent text or secret runs, ↩ and
+ * <i>Reply</i> do nothing: the draft, with its reply, waits for the stage's outcome as it is. A text, code or a secret the reader sends while the
  * reply is open goes to {@code onReply} with the room and the original, in place of {@code onSend} or
  * {@code onSendSecret}, with the same stage: the reply bar stays while it runs, goes with the text when it completes,
  * and stays with the text when it fails. Files attached with the text go to {@code onSendFiles} after the stage,

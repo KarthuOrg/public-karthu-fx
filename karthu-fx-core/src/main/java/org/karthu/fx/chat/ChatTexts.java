@@ -2085,8 +2085,11 @@ public final class ChatTexts {
     }
 
     /**
-     * What the quote at the top of a reply's bubble says when the view has no original and the room has nothing older
-     * to load it from, <i>Message not found</i> by default, without a name. The view decides it, not the model.
+     * What the quote at the top of a reply's bubble says when the view has no original, neither among the room's
+     * loaded messages nor from the host, and the room has nothing older to load it from, <i>Message not found</i> by
+     * default, without a name. The view decides it by the room's state, not the model: a room loaded to its start
+     * says it at once, and a quote turns to it when the room's first page arrives, by a jump to the original or by the
+     * reader's own scrolling.
      *
      * @return the property of the text
      * @since 1.1.0-RC3

@@ -240,9 +240,9 @@ someone who uses the library. The sections follow [Keep a Changelog](https://kee
 - `ChatView`: a click on a reply's quote jumps to the original, into the middle of the list unless
   it is in view, and its bubble flashes (`:flash`); the next key in the list goes on from the
   original. An original that is not loaded makes the view load older pages one by one through
-  `onLoadOlder` until it is there; Escape, scrolling or another room end the loading, and a quote
-  whose original is not there once the room has nothing older says *Message not found*
-  (`ChatTexts.quoteNotFoundText`).
+  `onLoadOlder` until it is there; Escape, scrolling, any key or mouse press in the list, another
+  room or a new jump end the loading, and a quote whose original is not there once the room has
+  nothing older says *Message not found* (`ChatTexts.quoteNotFoundText`).
 - `ChatReaction` and `ChatMessage.getReactions()`: the reaction each person gave a message, a heart,
   a thumbs-up or a thumbs-down with a fixed id (`ChatReaction.byId`), which the application fills
   from its backend. `ChatView` shows them as chips at the bottom of the bubble, one per reaction

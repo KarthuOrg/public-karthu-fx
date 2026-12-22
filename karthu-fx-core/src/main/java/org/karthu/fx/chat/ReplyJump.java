@@ -21,8 +21,8 @@ import java.util.concurrent.CompletionStage;
  *
  * <p>An original that is not loaded, while the room has older messages and the view a handler to load them, makes the
  * jump load older pages one by one, as the search does, until the original is among the room's messages, and then jump.
- * Escape, the reader's scrolling, a key or a press in the list, another room or a new jump end the loading; a page that
- * fails ends it too, and the row about older messages says so. Without the handler, or with nothing older to load, a
+ * Escape, the reader's scrolling, any key or mouse press in the list, another room or a new jump end the loading, as
+ * they end the search's through older pages; a page that fails ends it too, and the row about older messages says so. Without the handler, or with nothing older to load, a
  * click on the quote of an original that is not there does nothing.
  */
 final class ReplyJump {

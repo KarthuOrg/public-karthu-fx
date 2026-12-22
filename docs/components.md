@@ -918,9 +918,11 @@ dependency.
   *Secret* without one, never its value; of a file its type's icon and its name; of a deleted
   original *Message deleted* (`quoteDeletedText`), of an unreadable one the card's placeholder; and
   without any original *Reply to an older message* (`quoteOlderText`), without a name or a stripe
-  colour, or *Message not found* (`quoteNotFoundText`) once the room has nothing older. A reply to a
-  reply quotes only its own original. A screen reader hears *Reply to Anna: ...*
-  (`quoteAccessibleText`); the search does not count the quote's text.
+  colour, or *Message not found* (`quoteNotFoundText`) once the room has nothing older. The room's
+  state decides which: a room loaded to its start says *Message not found* at once, and a quote
+  turns to it when the room's first page arrives, by a jump to the original or by the reader's own
+  scrolling. A reply to a reply quotes only its own original. A screen reader hears *Reply to
+  Anna: ...* (`quoteAccessibleText`); the search does not count the quote's text.
 - **Replying** (from 1.1.0-RC3). The reader replies once the host sets `onReply`, to a message that
   offers it by the rule of reacting (see *Reacting* below): ↩ in the bar beside the bubble, in
   front of the reactions, or *Reply* at the top of the card's context menu and of its text's menu
@@ -930,8 +932,10 @@ dependency.
   takes the focus; a screen reader hears *Reply to Anna: ...* (`quoteAccessibleText`). Escape in
   the input, or ✕, cancels the reply and keeps the text, and that Escape does nothing else. The
   reply belongs to the room's draft: another room shows its own reply or none, and back in the room
-  it is there again. A text, code or a secret sent while it is open goes to `onReply` as a
-  `ChatReply` of the room, the content and the original, in place of `onSend` or `onSendSecret`,
+  it is there again. While the stage of a sent text or secret runs, ↩ and *Reply* do nothing: the
+  draft, with its reply, waits for the stage's outcome. A text, code or a secret sent while it is
+  open goes to `onReply` as a `ChatReply` of the room, the content and the original, in place of
+  `onSend` or `onSendSecret`,
   with the same stage: *Sending ...* while it runs, the text and the reply bar cleared when it
   completes, both kept with the reason when it fails. The host sends the content with the
   original's number and lets the reply arrive as the reader's message with its `replyTo`. Files
@@ -944,8 +948,8 @@ dependency.
   on from, but shows it only at the reader's next key in the list. An original that is not loaded,
   while the room has older messages and the view has `onLoadOlder`, makes the view load older pages
   one by one, as the search does, until it is there, and then jump; Escape, the reader's scrolling,
-  a key or a press in the list, another room or a new jump end the loading, and a page that fails
-  ends it with *Could not load older messages* and *Try again* at the top. Without `onLoadOlder`, or
+  any key or mouse press in the list, another room or a new jump end the loading, and a page that
+  fails ends it with *Could not load older messages* and *Try again* at the top. Without `onLoadOlder`, or
   with nothing older, a click on the quote of an original that is not there does nothing.
 - **Reactions** (from 1.1.0-RC3). A `ChatReaction` is a heart, a thumbs-up or a thumbs-down, in this
   order, each with a fixed id (`heart`, `thumbs-up`, `thumbs-down`) that the host sends and stores;
