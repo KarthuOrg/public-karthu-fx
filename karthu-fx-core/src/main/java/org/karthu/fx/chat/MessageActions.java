@@ -7,6 +7,7 @@ import javafx.event.EventTarget;
 import javafx.geometry.Point2D;
 import javafx.scene.Node;
 import javafx.scene.control.Button;
+import javafx.scene.control.CheckMenuItem;
 import javafx.scene.control.ContextMenu;
 import javafx.scene.control.ListView;
 import javafx.scene.control.MenuItem;
@@ -33,9 +34,10 @@ import java.util.Objects;
 import java.util.function.Consumer;
 
 /**
- * What the reader does with a message of the chat view: copying its text, or a secret through the view's
- * {@link SecretClipboard}, and deleting their own after a confirmation, through the cards' context menu and the trash,
- * or at once by a Shift click on the trash. The view keeps one for its cards.
+ * What the reader does with a message of the chat view: reacting to it ({@link ChatView#react}) through the reactions
+ * at the top of the cards' context menu while the message offers reacting, copying its text, or a secret through the
+ * view's {@link SecretClipboard}, and deleting their own after a confirmation, through the cards' context menu and the
+ * trash, or at once by a Shift click on the trash. The view keeps one for its cards.
  *
  * <p>The cards' context menu ({@code chat-message-menu}) is the context menu of the view's list: a right click on a card
  * fills it for that card's message before the list shows it at the pointer; a request from the keyboard fills it for
@@ -159,7 +161,8 @@ final class MessageActions {
 
     /**
      * Puts a card's entries into the context menu of its text, which the text's Markdown view has filled with its own:
-     * the card's <i>Copy text</i> takes the place of the view's <i>Copy Markdown</i>, which copies the same text, and
+     * the reactions before them while the message offers reacting, set apart by a separator, then the view's entries,
+     * of which the card's <i>Copy text</i> takes the place of <i>Copy Markdown</i>, which copies the same text, and
      * <i>Delete</i> follows.
      */
     void textMenuRequested(MarkdownView text, ChatMessage message, ObservableList<MenuItem> items) {
@@ -168,15 +171,47 @@ final class MessageActions {
         }
         items.removeIf(item -> !(item instanceof SeparatorMenuItem)
                 && Objects.equals(item.getText(), text.getCopyMarkdownText()));
-        items.addAll(entries(message));
+        items.addAll(0, reactions(message));
+        items.addAll(copyAndDelete(message));
     }
 
     /**
-     * The entries for a message, never none: <i>Copy text</i>, for a secret <i>Copy secret</i> in its place, and
-     * <i>Delete</i> while the reader may delete it, set apart by a separator. Made anew for every opening, with the
-     * texts of the moment.
+     * The entries for a message, never none: the reactions while the message offers reacting, set apart by a
+     * separator, then <i>Copy text</i>, for a secret <i>Copy secret</i> in its place, and <i>Delete</i> while the
+     * reader may delete it, set apart by a separator. Made anew for every opening, with the texts of the moment.
      */
     private List<MenuItem> entries(ChatMessage message) {
+        List<MenuItem> entries = new ArrayList<>(reactions(message));
+        entries.addAll(copyAndDelete(message));
+        return entries;
+    }
+
+    /**
+     * The entries of the reactions, while the message offers reacting ({@link ChatView#canReact}), then a separator;
+     * none else. One entry per reaction, named as in the texts, the reader's current one checked: choosing another
+     * gives the reader that one, choosing the checked one takes it back.
+     */
+    private List<MenuItem> reactions(ChatMessage message) {
+        if (!view.canReact(message)) {
+            return List.of();
+        }
+        ChatReaction current = view.readersReaction(message);
+        List<MenuItem> entries = new ArrayList<>();
+        for (ChatReaction reaction : ChatReaction.all()) {
+            CheckMenuItem entry = new CheckMenuItem(ReactionChips.nameProperty(view.texts(), reaction).get());
+            entry.setSelected(reaction == current);
+            entry.setOnAction(event -> view.react(message, reaction));
+            entries.add(entry);
+        }
+        entries.add(new SeparatorMenuItem());
+        return entries;
+    }
+
+    /**
+     * <i>Copy text</i>, for a secret <i>Copy secret</i> in its place, and <i>Delete</i> while the reader may delete the
+     * message, set apart by a separator.
+     */
+    private List<MenuItem> copyAndDelete(ChatMessage message) {
         ChatTexts texts = view.texts();
         List<MenuItem> entries = new ArrayList<>();
         if (!(message.getContent() instanceof ChatContent.Secret)) {

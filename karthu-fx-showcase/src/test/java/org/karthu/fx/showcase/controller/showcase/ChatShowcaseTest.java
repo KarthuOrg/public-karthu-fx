@@ -127,6 +127,7 @@ class ChatShowcaseTest {
         assertNotNull(view.getOnOpenFile(), "onOpenFile");
         assertNotNull(view.getOnShowInFolder(), "onShowInFolder");
         assertNotNull(view.getOnDelete(), "onDelete");
+        assertNotNull(view.getOnReact(), "onReact");
         assertNotNull(view.getOnOpenLink(), "onOpenLink");
         assertEquals(List.of("From my files..."), view.getFileSources().stream().map(ChatFileSource::text).toList(),
                 "the page's own source of files at the paperclip");

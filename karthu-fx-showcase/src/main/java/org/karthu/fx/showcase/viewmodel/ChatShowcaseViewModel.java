@@ -21,6 +21,7 @@ import org.karthu.fx.chat.ChatMessage;
 import org.karthu.fx.chat.ChatModel;
 import org.karthu.fx.chat.ChatNotice;
 import org.karthu.fx.chat.ChatPerson;
+import org.karthu.fx.chat.ChatReaction;
 import org.karthu.fx.chat.ChatRoom;
 import org.karthu.fx.chat.ChatRoomKind;
 import org.karthu.fx.chat.ChatSaveMode;
@@ -64,6 +65,8 @@ public class ChatShowcaseViewModel {
     private static final Duration ANSWERING = Duration.ofMillis(500);
     /** How long another member types before the message arrives in the open room. */
     private static final Duration TYPING = Duration.ofSeconds(2);
+    /** How long after the reader's message arrives in a group another member reacts to it. */
+    private static final Duration REACTING = Duration.ofSeconds(3);
 
     /** How long the backend waits between two tries to connect, and why it lost the connection. */
     private static final Duration RECONNECT_PAUSE = Duration.ofSeconds(30);
@@ -740,7 +743,8 @@ public class ChatShowcaseViewModel {
 
     /**
      * Sends a text, the chat view's {@code onSend}: after a moment it arrives as the reader's message, and the stage
-     * completes; it fails with a reason while {@link #failSendingProperty() failSending} is on.
+     * completes; it fails with a reason while {@link #failSendingProperty() failSending} is on. In a group, another
+     * member gives the message a heart {@linkplain #REACTING a few seconds} after it arrived.
      *
      * @param room     the room
      * @param markdown the text
@@ -755,9 +759,12 @@ public class ChatShowcaseViewModel {
                 log("Could not send a message to " + room.getTitle());
                 return;
             }
-            arrive(room, model.getMe(), markdown);
+            ChatMessage message = arrive(room, model.getMe(), markdown);
             log("Sent a message to " + room.getTitle());
             sent.complete(null);
+            if (room.getKind() == ChatRoomKind.GROUP) {
+                later(REACTING, () -> memberReacts(room, message));
+            }
         });
         return sent;
     }
@@ -983,6 +990,40 @@ public class ChatShowcaseViewModel {
      */
     public void openLink(String address) {
         log("Open the link " + address + " (not run)");
+    }
+
+    /**
+     * Gives the reader's reaction to a message, the chat view's {@code onReact}, as an application does: it writes the
+     * reaction into the message's map at once, or takes the reader out for none, and tells the backend, here the log.
+     *
+     * @param message  the message
+     * @param reaction the reader's new reaction, null when the reader took theirs back
+     */
+    public void react(ChatMessage message, ChatReaction reaction) {
+        ChatPerson reader = model.getMe();
+        if (reaction == null) {
+            message.getReactions().remove(reader);
+        } else {
+            message.getReactions().put(reader, reaction);
+        }
+        for (ChatRoom room : model.getRooms()) {
+            if (room.getMessages().contains(message)) {
+                log(reaction == null ? "Took a reaction back in " + room.getTitle()
+                        : "Reacted with " + reaction.getId() + " in " + room.getTitle());
+            }
+        }
+    }
+
+    /** The first other member of a group gives the reader's message a heart, as the backend reports it. */
+    private void memberReacts(ChatRoom room, ChatMessage message) {
+        ChatPerson member = room.getMembers().stream()
+                .filter(person -> person != model.getMe())
+                .findFirst()
+                .orElse(null);
+        if (member != null) {
+            message.getReactions().put(member, ChatReaction.HEART);
+            log(member.getDisplayName() + " reacted with " + ChatReaction.HEART.getId() + " in " + room.getTitle());
+        }
     }
 
     /**

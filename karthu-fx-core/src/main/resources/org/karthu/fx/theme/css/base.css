@@ -4811,7 +4811,9 @@ Text {
    chat-reaction-thumbs-up or chat-reaction-thumbs-down, the tokens
    -fx-chat-reaction-*-color) and the count in the text colour. The
    reader's own (:mine) lies on the accent's tint inside an accent border,
-   its count bold in the tint's text colour. */
+   its count bold in the tint's text colour. While a click on a chip
+   reacts (:offered), the pointer is the hand and the frame of another's
+   chip darkens to the secondary text colour under it. */
 .chat-view .chat-reactions {
     -fx-spacing: 4;
     -fx-padding: 0 8 7 8;
@@ -4827,6 +4829,18 @@ Text {
 }
 
 .chat-view .chat-reaction:mine {
+    -fx-background-color: -fx-accent-color, -fx-accent-tint-color;
+}
+
+.chat-view .chat-reaction:offered {
+    -fx-cursor: hand;
+}
+
+.chat-view .chat-reaction:offered:hover {
+    -fx-background-color: -fx-text-secondary-color, -fx-surface-color;
+}
+
+.chat-view .chat-reaction:mine:offered:hover {
     -fx-background-color: -fx-accent-color, -fx-accent-tint-color;
 }
 

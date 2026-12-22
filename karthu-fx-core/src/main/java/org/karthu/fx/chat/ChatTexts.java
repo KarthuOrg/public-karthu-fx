@@ -156,6 +156,10 @@ public final class ChatTexts {
     private final StringProperty reactionMoreText = new SimpleStringProperty(this, "reactionMoreText", "and {0} more");
     private final StringProperty reactionAccessibleText =
             new SimpleStringProperty(this, "reactionAccessibleText", "{0}, {1}: {2}");
+    private final StringProperty reactionAddText =
+            new SimpleStringProperty(this, "reactionAddText", "Click to add yours");
+    private final StringProperty reactionTakeBackText =
+            new SimpleStringProperty(this, "reactionTakeBackText", "Click to take yours back");
     private final StringProperty textModeText =
             new SimpleStringProperty(this, "textModeText", "Text");
     private final StringProperty codeModeText =
@@ -3218,6 +3222,70 @@ public final class ChatTexts {
      */
     public void setReactionAccessibleText(String text) {
         reactionAccessibleText.set(text);
+    }
+
+    // --- Reacting ----------------------------------------------------------------------------------------------------
+
+    /**
+     * The second line of the tooltip of a reaction's chip that is not the reader's, <i>Click to add yours</i> by
+     * default, while the message offers reacting: a click gives the reader that reaction, in place of their own.
+     *
+     * @return the property of the text
+     * @since 1.1.0-RC3
+     */
+    public StringProperty reactionAddTextProperty() {
+        return reactionAddText;
+    }
+
+    /**
+     * Returns the second line of the tooltip of a chip of another reaction than the reader's.
+     *
+     * @return the text
+     * @since 1.1.0-RC3
+     */
+    public String getReactionAddText() {
+        return reactionAddText.get();
+    }
+
+    /**
+     * Sets the second line of the tooltip of a chip of another reaction than the reader's.
+     *
+     * @param text the text
+     * @since 1.1.0-RC3
+     */
+    public void setReactionAddText(String text) {
+        reactionAddText.set(text);
+    }
+
+    /**
+     * The second line of the tooltip of the reader's reaction chip, <i>Click to take yours back</i> by default, while
+     * the message offers reacting: a click takes the reader's reaction back.
+     *
+     * @return the property of the text
+     * @since 1.1.0-RC3
+     */
+    public StringProperty reactionTakeBackTextProperty() {
+        return reactionTakeBackText;
+    }
+
+    /**
+     * Returns the second line of the tooltip of the reader's reaction chip.
+     *
+     * @return the text
+     * @since 1.1.0-RC3
+     */
+    public String getReactionTakeBackText() {
+        return reactionTakeBackText.get();
+    }
+
+    /**
+     * Sets the second line of the tooltip of the reader's reaction chip.
+     *
+     * @param text the text
+     * @since 1.1.0-RC3
+     */
+    public void setReactionTakeBackText(String text) {
+        reactionTakeBackText.set(text);
     }
 
     // --- The input ---------------------------------------------------------------------------------------------------

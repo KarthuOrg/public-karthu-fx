@@ -30,6 +30,7 @@ import java.nio.file.Path;
 import java.time.Duration;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.concurrent.CompletionStage;
@@ -91,6 +92,16 @@ import java.util.function.Function;
  * message shows no chips, nor does a group of files or any message of the personal conversation, whatever the map
  * holds. A change of the map shows at once.
  *
+ * <p>The reader reacts once the host has set {@link #onReactProperty() onReact}, while the message offers it: a single
+ * message's card, readable and not deleted, outside the personal conversation, while the reader may send into the
+ * room. A click on another's chip gives the reader that reaction, in place of their own, and a click on the reader's
+ * own chip takes it back; the tooltip says so under the names, <i>Click to add yours</i> or <i>Click to take yours
+ * back</i>. The card's context menu and the menu of its text start with <i>Heart</i>, <i>Thumbs up</i> and <i>Thumbs
+ * down</i>, the reader's current reaction checked, which choosing again takes back, so the keyboard reaches every
+ * reaction through the menu key. The view hands the new reaction, or null, to {@code onReact} and writes no map: the
+ * host writes it. Without the handler, or while the message does not offer it, the chips stay, a click on them does
+ * nothing, and the menus hold no reactions.
+ *
  * <p><b>Secrets.</b> A message whose {@linkplain ChatMessage#contentProperty() content} is a
  * {@link ChatContent.Secret}, such as a password, shows its label as plain text on one line, then <i>Show</i> and the
  * copy button, and under them exactly eight stars, whatever the value's length and lines. <i>Show</i> puts the value
@@ -111,7 +122,8 @@ import java.util.function.Function;
  * secret being written masks again, and the clipboard is cleared while it holds a secret the view copied.
  *
  * <p><b>Deleting and copying.</b> Every card has a context menu, by a right click or, for the card with the keyboard
- * focus in the list, by the menu key or Shift+F10, with <i>Copy text</i>, which copies the message's Markdown text, for
+ * focus in the list, by the menu key or Shift+F10, with the reactions first while the message offers them, then
+ * <i>Copy text</i>, which copies the message's Markdown text, for
  * a secret <i>Copy secret</i> in its place, and <i>Delete</i> where the reader may delete. A right click on a card's
  * text opens the text's own menu, with its <i>Copy</i> for the selection, and the card's entries in place of <i>Copy
  * Markdown</i>. The reader deletes their own messages for everyone once the host has set {@link #onDeleteProperty()
@@ -556,7 +568,8 @@ import java.util.function.Function;
  *       {@code chat-placeholder} with the icon {@code chat-placeholder-icon}, and {@code chat-delete-button} the
  *       trash beside the bubble, an {@code icon-button}, also beside a group's;</li>
  *   <li>{@code chat-reactions} the row of a message's reactions in its bubble below the content, holding a chip
- *       {@code chat-reaction} per reaction given, {@code :mine} for the reader's own, with the icon
+ *       {@code chat-reaction} per reaction given, {@code :mine} for the reader's own, {@code :offered} while a click
+ *       on it reacts, with the icon
  *       {@code chat-reaction-icon}, also {@code chat-reaction-heart}, {@code chat-reaction-thumbs-up} or
  *       {@code chat-reaction-thumbs-down}, and the count {@code chat-reaction-count};</li>
  *   <li>{@code chat-secret} a secret in its bubble, under its label in {@code chat-text}, holding the row
@@ -703,6 +716,8 @@ public class ChatView extends StackPane {
     private final ObjectProperty<Function<ChatRoom, CompletionStage<?>>> onLoadOlder =
             new SimpleObjectProperty<>(this, "onLoadOlder");
     private final ObjectProperty<Consumer<ChatMessage>> onDelete = new SimpleObjectProperty<>(this, "onDelete");
+    private final ObjectProperty<BiConsumer<ChatMessage, ChatReaction>> onReact =
+            new SimpleObjectProperty<>(this, "onReact");
     private final ObjectProperty<BiFunction<ChatRoom, String, CompletionStage<?>>> onSend =
             new SimpleObjectProperty<>(this, "onSend");
     private final ObjectProperty<BiFunction<ChatRoom, ChatContent.Secret, CompletionStage<?>>> onSendSecret =
@@ -1808,6 +1823,50 @@ public class ChatView extends StackPane {
                 && model.isReader(message.getAuthor());
     }
 
+    // --- Reacting ----------------------------------------------------------------------------------------------------
+
+    /**
+     * The handler of the reader's reaction to a message, given the host's message and the reader's new reaction, or
+     * null when the reader took theirs back; called on the JavaFX Application Thread. The view keeps the rule <i>one
+     * per person, a second click takes it back</i>: it reads the reader's current reaction from the message's
+     * {@linkplain ChatMessage#getReactions() reactions}, under the {@linkplain ChatModel#meProperty() reader}, and
+     * hands a click on the reader's own reaction as null. The view never writes the map itself: the host writes the
+     * new reaction into it at once, or takes the reader out for null, and tells its backend, and undoes the change
+     * itself if the backend refuses it. Null, the default, leaves reacting off: the chips show, but a click on them
+     * does nothing, and the context menus hold no reactions.
+     *
+     * <p>A message offers reacting while its card is a single message's, not a group of files', the message is
+     * readable and not deleted, the room is not the personal conversation, and the reader may send into it: the
+     * connection is there and the room has no notice. The reader's own messages and others' alike.
+     *
+     * @return the property of the react handler
+     * @since 1.1.0-RC3
+     */
+    public final ObjectProperty<BiConsumer<ChatMessage, ChatReaction>> onReactProperty() {
+        return onReact;
+    }
+
+    /**
+     * Returns the handler of the reader's reaction to a message.
+     *
+     * @return the handler, null for none
+     * @since 1.1.0-RC3
+     */
+    public final BiConsumer<ChatMessage, ChatReaction> getOnReact() {
+        return onReact.get();
+    }
+
+    /**
+     * Sets the handler of the reader's reaction to a message.
+     *
+     * @param handler the handler, given the host's message and the reader's new reaction, null when the reader took
+     *                theirs back; null for none, which leaves reacting off
+     * @since 1.1.0-RC3
+     */
+    public final void setOnReact(BiConsumer<ChatMessage, ChatReaction> handler) {
+        onReact.set(handler);
+    }
+
     /**
      * Whether a message's card shows the chips of its reactions: not for a deleted or unreadable message, nor in the
      * personal room, whatever the message's map holds.
@@ -1816,6 +1875,35 @@ public class ChatView extends StackPane {
         ChatRoom room = model.getOpenRoom();
         return message != null && message.getDeletedAt() == null && message.isReadable() && room != null
                 && room.getKind() != ChatRoomKind.PERSONAL;
+    }
+
+    /**
+     * Whether a single message's card offers reacting to its message: while it shows its reactions, the reader may send
+     * into the room and the host has set {@link #onReactProperty() onReact}.
+     */
+    boolean canReact(ChatMessage message) {
+        return getOnReact() != null && showsReactions(message) && maySend.get();
+    }
+
+    /** The reader's current reaction to a message, null for none. */
+    ChatReaction readersReaction(ChatMessage message) {
+        for (Map.Entry<ChatPerson, ChatReaction> entry : message.getReactions().entrySet()) {
+            if (model.isReader(entry.getKey())) {
+                return entry.getValue();
+            }
+        }
+        return null;
+    }
+
+    /**
+     * The reader chose a reaction to a message, by its chip or a menu entry, while the message offers reacting: the
+     * reader's current one takes it back, another one replaces it. Hands the new reaction, or null, to the host.
+     */
+    void react(ChatMessage message, ChatReaction reaction) {
+        BiConsumer<ChatMessage, ChatReaction> handler = getOnReact();
+        if (handler != null && canReact(message)) {
+            handler.accept(message, readersReaction(message) == reaction ? null : reaction);
+        }
     }
 
     /** What the reader does with a message: the cards' trash and context menu go through it. */

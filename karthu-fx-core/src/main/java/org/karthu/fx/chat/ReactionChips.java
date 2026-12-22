@@ -24,8 +24,13 @@ import java.util.Map;
  * reader's reaction is {@code :mine}. Its tooltip and its accessible text name the reaction and who gave it: the reader
  * first, as <i>you</i>, then the others in the map's order, at most ten names in all, then <i>and 3 more</i>.
  *
- * <p>The row follows the people's names and the texts through weak listeners until it shows another message; the card
- * gives it the message anew when the message's map changes, which changes the card's height.
+ * <p>While the message offers reacting ({@link ChatView#canReact}), the chips are {@code :offered}: a click on one
+ * gives the reader its reaction, or takes back the reader's own ({@link ChatView#react}), and the tooltip says so in a
+ * second line. Else a click does nothing.
+ *
+ * <p>The row follows the people's names, the texts, the view's handler and whether the reader may send through weak
+ * listeners until it shows another message; the card gives it the message anew when the message's map changes, which
+ * changes the card's height.
  */
 final class ReactionChips extends HBox {
 
@@ -34,7 +39,9 @@ final class ReactionChips extends HBox {
     /** The space between a chip's icon and its count. */
     private static final double ICON_GAP = 4;
     private static final PseudoClass MINE = PseudoClass.getPseudoClass("mine");
+    private static final PseudoClass OFFERED = PseudoClass.getPseudoClass("offered");
 
+    private final ChatView view;
     private final ChatModel model;
     private final ChatTexts texts;
     /** The message whose reactions the row shows, null for none. */
@@ -42,9 +49,10 @@ final class ReactionChips extends HBox {
     /** Watches the people's names and the texts the chips show, and shows the message's reactions anew. */
     private final Watch watch = new Watch(() -> show(message));
 
-    ReactionChips(ChatModel model) {
-        this.model = model;
-        this.texts = model.getTexts();
+    ReactionChips(ChatView view) {
+        this.view = view;
+        this.model = view.getModel();
+        this.texts = view.texts();
         getStyleClass().add("chat-reactions");
     }
 
@@ -54,16 +62,18 @@ final class ReactionChips extends HBox {
         this.message = message;
         List<Node> chips = new ArrayList<>();
         if (message != null) {
+            boolean offered = view.canReact(message);
             for (ChatReaction reaction : ChatReaction.all()) {
                 List<ChatPerson> people = peopleOf(message, reaction);
                 if (!people.isEmpty()) {
-                    chips.add(chip(reaction, people));
+                    chips.add(chip(message, reaction, people, offered));
                 }
             }
             watch.values(texts.heartTextProperty(), texts.thumbsUpTextProperty(), texts.thumbsDownTextProperty(),
                     texts.reactionTooltipTextProperty(), texts.reactionYouTextProperty(),
                     texts.reactionNamesTextProperty(), texts.reactionMoreTextProperty(),
-                    texts.reactionAccessibleTextProperty());
+                    texts.reactionAccessibleTextProperty(), texts.reactionAddTextProperty(),
+                    texts.reactionTakeBackTextProperty(), view.onReactProperty(), view.maySend());
             for (ChatPerson person : message.getReactions().keySet()) {
                 watch.values(person.displayNameProperty());
             }
@@ -91,8 +101,11 @@ final class ReactionChips extends HBox {
         return people;
     }
 
-    /** The chip of a reaction the people gave, the reader first among them. */
-    private Button chip(ChatReaction reaction, List<ChatPerson> people) {
+    /**
+     * The chip of a reaction the people gave, the reader first among them; while the message offers reacting, a click
+     * on it reacts.
+     */
+    private Button chip(ChatMessage message, ChatReaction reaction, List<ChatPerson> people, boolean offered) {
         boolean mine = model.isReader(people.getFirst());
         Label count = new Label(String.valueOf(people.size()));
         count.getStyleClass().add("chat-reaction-count");
@@ -100,11 +113,17 @@ final class ReactionChips extends HBox {
         Button chip = new Button(null, new HBox(ICON_GAP, icon(reaction), count));
         chip.getStyleClass().add("chat-reaction");
         chip.pseudoClassStateChanged(MINE, mine);
+        chip.pseudoClassStateChanged(OFFERED, offered);
         chip.setFocusTraversable(false);
         chip.setMinWidth(USE_PREF_SIZE);
         String name = nameProperty(texts, reaction).get();
         String names = names(people);
-        chip.setTooltip(new Tooltip(ChatFormat.fill(texts.getReactionTooltipText(), name, names)));
+        String tooltip = ChatFormat.fill(texts.getReactionTooltipText(), name, names);
+        if (offered) {
+            tooltip += "\n" + (mine ? texts.getReactionTakeBackText() : texts.getReactionAddText());
+            chip.setOnAction(event -> view.react(message, reaction));
+        }
+        chip.setTooltip(new Tooltip(tooltip));
         chip.setAccessibleText(ChatFormat.fill(texts.getReactionAccessibleText(), name, people.size(), names));
         return chip;
     }

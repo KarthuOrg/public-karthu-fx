@@ -33,6 +33,7 @@ import java.util.Collections;
 import java.util.HashSet;
 import java.util.IdentityHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionStage;
@@ -1004,6 +1005,47 @@ class ChatShowcaseViewModelTest {
         assertTrue(anna.getMessages().contains(priceList), "the placeholder stays");
         assertEquals(storage - file.getSize(), host.getModel().getStorageUsed(), "the reader's file freed its room");
         assertTrue(host.getLog().get(0).endsWith("Deleted a message in Anna"), host.getLog().get(0));
+    }
+
+    @Test
+    @DisplayName("the reader's reaction goes into the message's map at once, replaces the reader's one before, and"
+            + " leaves it for none; the log says each")
+    void reacting() {
+        ChatShowcaseViewModel host = new ChatShowcaseViewModel(START);
+        ChatPerson me = host.getModel().getMe();
+        ChatMessage signed = room(host, "anna").getMessages().stream()
+                .filter(message -> new ChatContent.Text("The signed contract is back :)").equals(message.getContent()))
+                .findFirst().orElseThrow();
+
+        host.react(signed, ChatReaction.THUMBS_UP);
+        assertEquals(ChatReaction.THUMBS_UP, signed.getReactions().get(me));
+        assertTrue(host.getLog().get(0).endsWith("Reacted with thumbs-up in Anna"), host.getLog().get(0));
+
+        host.react(signed, null);
+        assertFalse(signed.getReactions().containsKey(me));
+        assertTrue(host.getLog().get(0).endsWith("Took a reaction back in Anna"), host.getLog().get(0));
+    }
+
+    @Test
+    @DisplayName("a few seconds after the reader's message arrives in a group, another member reacts to it; not in a"
+            + " direct conversation")
+    void aMemberReactsToTheReadersMessage() {
+        ChatShowcaseViewModel host = new ChatShowcaseViewModel(START);
+        ChatRoom family = room(host, "family");
+        ChatRoom dora = room(host, "dora");
+
+        host.send(family, "Bringing dessert.");
+        host.send(dora, "On my way.");
+        host.advance(Duration.ofMillis(600));
+        ChatMessage dessert = family.getMessages().getLast();
+        assertEquals(Map.of(), dessert.getReactions(), "a reaction at once");
+        host.advance(Duration.ofSeconds(2));
+        assertEquals(Map.of(), dessert.getReactions(), "a reaction before a few seconds");
+        host.advance(Duration.ofSeconds(1));
+
+        assertEquals(Map.of(host.getOthers().getFirst(), ChatReaction.HEART), dessert.getReactions());
+        assertTrue(host.getLog().get(0).endsWith("Anna reacted with heart in Family"), host.getLog().get(0));
+        assertEquals(Map.of(), dora.getMessages().getLast().getReactions(), "a reaction in a direct conversation");
     }
 
     @Test

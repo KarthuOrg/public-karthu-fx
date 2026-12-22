@@ -103,7 +103,7 @@ final class MessageCard extends BubbleCard {
         placeholderIcon.getStyleClass().add("chat-placeholder-icon");
         placeholder.getStyleClass().add("chat-placeholder");
         placeholder.setWrapText(true);
-        chips = new ReactionChips(view.getModel());
+        chips = new ReactionChips(view);
         setUpTrash();
     }
 

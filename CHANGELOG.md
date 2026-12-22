@@ -236,6 +236,14 @@ someone who uses the library. The sections follow [Keep a Changelog](https://kee
   a group of files or in the personal conversation. The texts are `ChatTexts.heartText` to
   `thumbsDownText` and the `reaction...Text`s, the icons' colours the theme tokens
   `-fx-chat-reaction-heart-color` and `-fx-chat-reaction-thumbs-color`.
+- `ChatView.onReact`: the reader gives, changes and takes back their reaction to a message, by a
+  click on a chip, on another's to give that reaction and on their own to take it back, or by
+  *Heart*, *Thumbs up* and *Thumbs down* at the top of the card's context menu and of its text's
+  menu, the current one checked. The view hands the application the reader's new reaction, or
+  null, and writes no map. Offered on a single message's card that is readable and not deleted,
+  outside the personal conversation, while the reader may send into the room; the chips are then
+  `:offered`, and their tooltip says *Click to add yours* or *Click to take yours back*
+  (`ChatTexts.reactionAddText`, `reactionTakeBackText`).
 
 ### Fixed
 

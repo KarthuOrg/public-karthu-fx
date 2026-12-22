@@ -924,6 +924,19 @@ dependency.
   of the personal conversation, whatever the map holds. A change of the map shows at once, and a
   reader at the end of the conversation keeps the newest message whole in view as a chip comes or
   goes. The map refuses a null person or reaction.
+- **Reacting** (from 1.1.0-RC3). The reader reacts once the host sets `onReact`, while a message
+  offers it: a single message's card, readable and not deleted, outside the personal conversation,
+  while the reader may send into the room (the connection is there and the room has no notice), the
+  reader's own messages and others' alike. A click on another's chip gives the reader that reaction,
+  in place of their own, a click on the reader's own chip takes it back, and the tooltip says so
+  under the names (*Click to add yours*, *Click to take yours back*: `reactionAddText`,
+  `reactionTakeBackText`). The card's context menu and the menu of its text start with *Heart*,
+  *Thumbs up* and *Thumbs down*, the reader's current one checked, which choosing again takes back,
+  then a separator and the entries of before, so the keyboard reacts through the menu key. The view
+  hands `onReact` the new reaction, or null, and writes no map: the host writes it at once, under
+  the reader, tells its backend, and undoes it if the backend refuses. Without the handler, or while
+  the message does not offer it, the chips stay, a click on them does nothing, and the menus hold no
+  reactions.
 - **The connection.** While the model's `connection` is not `CONNECTED` (reconnecting with the next
   try, not connected, waiting for the admin's confirmation, or stopped), a notice above the input
   says so with the reason, and the input is disabled, keeping what the reader typed. Sending files
@@ -1035,7 +1048,7 @@ dependency.
   with it, while what the reader copied since stays. Nothing else changes, the drafts and the open
   room stay, and a call with nothing revealed or copied does nothing.
 - **Deleting and copying.** Every card has a context menu with *Copy text*, which copies the
-  message's Markdown, but for a secret. With `onDelete` set, the reader's own messages that are not
+  message's Markdown, but for a secret, after the reactions while the message offers them. With `onDelete` set, the reader's own messages that are not
   deleted offer *Delete* there and a trash beside the bubble; both ask *Delete this message for
   everyone?*, with *Cancel* the default so that Enter never deletes, and hand the message to
   `onDelete` once the reader confirms. Shift and a click on the trash hands it to `onDelete` at
@@ -1094,6 +1107,7 @@ dependency.
   | `onDelete` | `Consumer<ChatMessage>` | the reader confirmed the deletion of their own message, or deleted it by Shift and a click on the trash |
   | `onOpenLink` | `Consumer<String>` | the reader clicks a link in a message, given the address as written |
   | `onTyping` | `BiConsumer<ChatRoom, Boolean>` | the reader starts writing in the open room (`true`), every 3 seconds while writing on (`true`), and stops (`false`), given the room; not for a send, in the personal room or while *Show me online* is off |
+  | `onReact` | `BiConsumer<ChatMessage, ChatReaction>` | the reader gives, changes or takes back their reaction by a chip or the context menu, given the message and the new reaction, null when taken back; the host writes the map |
 
 - **Dialogs.** The delete confirmation, the list's dialog for a folder's name and the questions of
   `Confirm` and `AskName` are `CustomDialog`s; the room's settings, the dialog of `AskPersons` and

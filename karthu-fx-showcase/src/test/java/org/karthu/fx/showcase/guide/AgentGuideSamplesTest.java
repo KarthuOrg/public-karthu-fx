@@ -1077,8 +1077,11 @@ class AgentGuideSamplesTest {
 
     @Test
     @DisplayName("Reactions: the backend's reports put a person's reaction into the message's map, replace it, and take"
-            + " it out for none and for an id the library does not know; the chips follow, the unread count does not")
+            + " it out for none and for an id the library does not know; the chips follow, the unread count does not;"
+            + " the reader's reaction shows at once, goes to the backend by its id, and goes again when it refuses")
     void chatReactions() throws Exception {
+        ChatPerson[] reader = new ChatPerson[1];
+        ChatMessage[] reacted = new ChatMessage[1];
         onFxThread(() -> {
             ChatModel model = new ChatModel();
             ChatPerson lena = new ChatPerson("lena", "Lena");
@@ -1096,13 +1099,17 @@ class AgentGuideSamplesTest {
             ThemeManager.apply(scene);
             model.setOpenRoom(direct);
 
-            backend.setOnReaction((message, person, id) -> {
-                ChatReaction reaction = ChatReaction.byId(id);
-                if (reaction == null) {
-                    message.getReactions().remove(person);
-                } else {
-                    message.getReactions().put(person, reaction);
-                }
+            backend.setOnReaction((message, person, id) -> showReaction(message, person, ChatReaction.byId(id)));
+            view.setOnReact((message, reaction) -> {
+                ChatPerson me = model.getMe();
+                ChatReaction before = message.getReactions().get(me);
+                showReaction(message, me, reaction);
+                backend.react(message, reaction == null ? null : reaction.getId())
+                        .whenComplete((done, failure) -> {
+                            if (failure != null) {
+                                Platform.runLater(() -> showReaction(message, me, before));
+                            }
+                        });
             });
 
             backend.reaction(cake, anna, "heart");
@@ -1120,7 +1127,38 @@ class AgentGuideSamplesTest {
             window.layout();
             assertEquals(Map.of(), cake.getReactions(), "a reaction taken back, or one of a newer client, stays");
             assertNull(view.lookup(".chat-reaction"), "a chip stays");
+
+            backend.reaction(cake, anna, "thumbs-up");
+            window.applyCss();
+            window.layout();
+            ((Button) view.lookup(".chat-reaction")).fire();
+            assertEquals(Map.of(anna, ChatReaction.THUMBS_UP, lena, ChatReaction.THUMBS_UP), cake.getReactions(),
+                    "the reader's reaction not shown at once");
+            window.applyCss();
+            window.layout();
+            ((Button) view.lookup(".chat-reaction")).fire();
+            assertEquals(Map.of(anna, ChatReaction.THUMBS_UP), cake.getReactions(), "a second click kept it");
+            backend.refuseReactions = true;
+            window.applyCss();
+            window.layout();
+            ((Button) view.lookup(".chat-reaction")).fire();
+            assertEquals(ChatReaction.THUMBS_UP, cake.getReactions().get(lena), "not shown while the backend answers");
+            reader[0] = lena;
+            reacted[0] = cake;
         });
+        onFxThread(() -> {
+            assertEquals(List.of("react 44 thumbs-up", "react 44 null", "react 44 thumbs-up"),
+                    backend.calls.stream().filter(call -> call.startsWith("react")).toList());
+            assertNull(reacted[0].getReactions().get(reader[0]), "the refused reaction stays");
+        });
+    }
+
+    private static void showReaction(ChatMessage message, ChatPerson person, ChatReaction reaction) {
+        if (reaction == null) {
+            message.getReactions().remove(person);
+        } else {
+            message.getReactions().put(person, reaction);
+        }
     }
 
     @Test
@@ -1299,6 +1337,8 @@ class AgentGuideSamplesTest {
         private PersonTyping onPersonTyping;
         private BiConsumer<ChatRoom, ChatMessage> onMessage;
         private ReactionHandler onReaction;
+        /** Whether the server refuses the reader's reactions. */
+        private boolean refuseReactions;
 
         CompletionStage<Void> send(ChatRoom room, String markdown) {
             calls.add("send " + room.getId() + " " + markdown);
@@ -1371,6 +1411,16 @@ class AgentGuideSamplesTest {
         /** The server delivers a message into a room, on the JavaFX Application Thread. */
         void message(ChatRoom room, ChatMessage message) {
             onMessage.accept(room, message);
+        }
+
+        /**
+         * Sends the reader's reaction to a message by its id, null for none; the stage fails while the server refuses
+         * reactions.
+         */
+        CompletionStage<Void> react(ChatMessage message, String id) {
+            calls.add("react " + message.getNumber() + " " + id);
+            return refuseReactions ? CompletableFuture.failedFuture(new IOException("refused"))
+                    : CompletableFuture.completedFuture(null);
         }
 
         /** Takes the application's handler of the server's report that a person reacted to a message. */
