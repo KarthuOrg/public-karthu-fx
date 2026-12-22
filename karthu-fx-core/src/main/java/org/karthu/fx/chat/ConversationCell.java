@@ -2,6 +2,7 @@ package org.karthu.fx.chat;
 
 import javafx.beans.InvalidationListener;
 import javafx.beans.WeakInvalidationListener;
+import javafx.css.PseudoClass;
 import javafx.scene.Node;
 import javafx.scene.control.ListCell;
 import javafx.scene.layout.Region;
@@ -18,9 +19,12 @@ import java.util.List;
  * as many cards as rows fit into the visible area. A message's or a group's card has the keyboard focus while the cell
  * is the list's focused row and the list has the focus. Above the card, the list's first row holds the row that tells
  * about older messages (loading, failed, or the start of the conversation), and the row of the first unread message,
- * or group of files, the line <i>New messages</i>.
+ * or group of files, the line <i>New messages</i>. The bubble of the card whose message the view flashes after a jump
+ * is {@code :flash}.
  */
 final class ConversationCell extends ListCell<ConversationRow> {
+
+    private static final PseudoClass FLASH = PseudoClass.getPseudoClass("flash");
 
     private final ChatView view;
     private MessageCard messageCard;
@@ -40,6 +44,7 @@ final class ConversationCell extends ListCell<ConversationRow> {
     };
     private final InvalidationListener lineListener = observable -> showParts();
     private final InvalidationListener focusListener = observable -> showKeyboardFocus();
+    private final InvalidationListener flashListener = observable -> showFlash();
     private Node olderRow;
     private Node line;
 
@@ -51,6 +56,7 @@ final class ConversationCell extends ListCell<ConversationRow> {
         focusedProperty().addListener(focusListener);
         // Weakly: the view outlives the cells its list lets go.
         view.listFocused().addListener(new WeakInvalidationListener(focusListener));
+        view.flashingProperty().addListener(new WeakInvalidationListener(flashListener));
     }
 
     /** The message the cell shows, null while it shows a file that is no message yet or no row. */
@@ -140,8 +146,28 @@ final class ConversationCell extends ListCell<ConversationRow> {
             groupCard.show(group);
         }
         showKeyboardFocus();
+        showFlash();
         showParts();
         setGraphic(shown == null ? null : box);
+    }
+
+    /**
+     * Lets the bubble of the row's card flash while the view flashes its message, after a jump to it: a message's
+     * card, or the card of the group its file belongs to.
+     */
+    private void showFlash() {
+        ChatMessage flashing = view.flashingProperty().get();
+        boolean flash = flashing != null && switch (isEmpty() ? null : getItem()) {
+            case ConversationRow.Message(ChatMessage message) -> message == flashing;
+            case ConversationRow.Group group -> group.members().contains(new ConversationRow.Message(flashing));
+            case null, default -> false;
+        };
+        if (messageCard != null) {
+            messageCard.bubble.pseudoClassStateChanged(FLASH, shown == messageCard && flash);
+        }
+        if (groupCard != null) {
+            groupCard.bubble.pseudoClassStateChanged(FLASH, shown == groupCard && flash);
+        }
     }
 
     /**

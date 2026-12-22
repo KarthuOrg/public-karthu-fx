@@ -1173,6 +1173,7 @@ class AgentGuideSamplesTest {
             model.setMe(lena);
             ChatRoom direct = new ChatRoom("room-33", ChatRoomKind.DIRECT, "Anna");
             direct.getMembers().addAll(lena, anna);
+            direct.setHasOlder(true);
             model.getRooms().add(direct);
             ChatView view = new ChatView(model);
             BorderPane window = new BorderPane(view);

@@ -116,6 +116,8 @@ public final class ChatTexts {
             new SimpleStringProperty(this, "quoteDeletedText", "Message deleted");
     private final StringProperty quoteOlderText =
             new SimpleStringProperty(this, "quoteOlderText", "Reply to an older message");
+    private final StringProperty quoteNotFoundText =
+            new SimpleStringProperty(this, "quoteNotFoundText", "Message not found");
     private final StringProperty quoteAccessibleText =
             new SimpleStringProperty(this, "quoteAccessibleText", "Reply to {0}: {1}");
     private final StringProperty notVerifiedText =
@@ -2048,7 +2050,8 @@ public final class ChatTexts {
 
     /**
      * What the quote at the top of a reply's bubble says while the view has no original, neither among the room's
-     * loaded messages nor from the host, <i>Reply to an older message</i> by default, without a name.
+     * loaded messages nor from the host, and the room has older messages, <i>Reply to an older message</i> by default,
+     * without a name.
      *
      * @return the property of the text
      * @since 1.1.0-RC3
@@ -2075,6 +2078,37 @@ public final class ChatTexts {
      */
     public void setQuoteOlderText(String text) {
         quoteOlderText.set(text);
+    }
+
+    /**
+     * What the quote at the top of a reply's bubble says when the view has no original and the room has nothing older
+     * to load it from, <i>Message not found</i> by default, without a name. The view decides it, not the model.
+     *
+     * @return the property of the text
+     * @since 1.1.0-RC3
+     */
+    public StringProperty quoteNotFoundTextProperty() {
+        return quoteNotFoundText;
+    }
+
+    /**
+     * Returns what a reply's quote says when its original is not found.
+     *
+     * @return the text
+     * @since 1.1.0-RC3
+     */
+    public String getQuoteNotFoundText() {
+        return quoteNotFoundText.get();
+    }
+
+    /**
+     * Sets what a reply's quote says when its original is not found.
+     *
+     * @param text the text
+     * @since 1.1.0-RC3
+     */
+    public void setQuoteNotFoundText(String text) {
+        quoteNotFoundText.set(text);
     }
 
     /**

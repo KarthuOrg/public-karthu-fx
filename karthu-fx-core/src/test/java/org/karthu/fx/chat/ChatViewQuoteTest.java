@@ -125,8 +125,9 @@ class ChatViewQuoteTest {
     }
 
     @Test
-    @DisplayName("without an original, neither loaded nor from the host, the quote says Reply to an older message,"
-            + " without a name or a stripe colour; with one its accessible text is Reply to Anna and what it shows")
+    @DisplayName("without an original, neither loaded nor from the host, in a room with older messages, the quote says"
+            + " Reply to an older message, without a name or a stripe colour; with one its accessible text is Reply"
+            + " to Anna and what it shows")
     void noOriginalAndTheAccessibleText() {
         ChatTestHost host = new ChatTestHost();
         ChatRoom room = host.group("School", host.anna, host.ben);
@@ -134,6 +135,7 @@ class ChatViewQuoteTest {
         host.write(room, host.ben, "Yes.").setReplyTo(new ChatReplyTo(question));
         host.write(room, host.me, "Which trip?").setReplyTo(new ChatReplyTo(-40, null));
         host.write(room, host.anna, "Plain.");
+        room.setHasOlder(true);
         host.model.setOpenRoom(room);
         ChatView view = laidOut(host.view());
 

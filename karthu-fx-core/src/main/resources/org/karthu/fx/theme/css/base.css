@@ -4769,6 +4769,20 @@ Text {
     -fx-background-radius: 8;
 }
 
+/* The original's bubble for a moment after the jump from a reply's
+   quote (:flash): a 2px frame in the accent colour inside its edge. */
+.chat-view .chat-bubble:flash {
+    -fx-background-color: -fx-accent-color, -fx-raised-color;
+    -fx-background-insets: 0, 2;
+    -fx-background-radius: 8, 6;
+}
+
+.chat-view .chat-card:own .chat-bubble:flash {
+    -fx-background-color: -fx-accent-color, -fx-accent-tint-color;
+    -fx-background-insets: 0, 2;
+    -fx-background-radius: 8, 6;
+}
+
 /* The Markdown view inside a bubble: no frame of its own, small margins. */
 .chat-view .chat-bubble .markdown-view {
     -fx-background-color: transparent;
@@ -4788,6 +4802,12 @@ Text {
     -fx-border-style: segments(5, 4);
     -fx-border-radius: 8;
     -fx-padding: 6 12 6 12;
+}
+
+/* A placeholder flashes with its dashed frame in the accent colour. */
+.chat-view .chat-bubble:placeholder:flash,
+.chat-view .chat-card:own .chat-bubble:placeholder:flash {
+    -fx-border-color: -fx-accent-color;
 }
 
 .chat-view .chat-bubble .chat-placeholder {

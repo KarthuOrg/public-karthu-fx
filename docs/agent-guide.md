@@ -1327,6 +1327,9 @@ private static ChatMessage chatMessage(TextMessage delivered) {
   colour and name and up to two lines of the original, *Reply to an older message* while it has
   neither, read as *Reply to Anna: ...*. The texts are `ChatTexts.quoteDeletedText`,
   `quoteOlderText` and `quoteAccessibleText`.
+- A click on the quote jumps to the original, and loads older pages through `onLoadOlder` until
+  it is there; once the room has nothing older, a quote whose original is not there says *Message
+  not found* (`ChatTexts.quoteNotFoundText`).
 
 ### Controls
 

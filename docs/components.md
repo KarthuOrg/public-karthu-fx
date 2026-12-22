@@ -918,8 +918,18 @@ dependency.
   *Secret* without one, never its value; of a file its type's icon and its name; of a deleted
   original *Message deleted* (`quoteDeletedText`), of an unreadable one the card's placeholder; and
   without any original *Reply to an older message* (`quoteOlderText`), without a name or a stripe
-  colour. A reply to a reply quotes only its own original. A screen reader hears *Reply to Anna:
-  ...* (`quoteAccessibleText`); the search does not count the quote's text.
+  colour, or *Message not found* (`quoteNotFoundText`) once the room has nothing older. A reply to a
+  reply quotes only its own original. A screen reader hears *Reply to Anna: ...*
+  (`quoteAccessibleText`); the search does not count the quote's text.
+- **The jump to the original** (from 1.1.0-RC3). A click on a quote brings the original's card into
+  the middle of the list, unless it is wholly in view, and makes its bubble flash for about 1.5
+  seconds (`:flash`). The list takes the focus with the original's row as the row the keyboard goes
+  on from, but shows it only at the reader's next key in the list. An original that is not loaded,
+  while the room has older messages and the view has `onLoadOlder`, makes the view load older pages
+  one by one, as the search does, until it is there, and then jump; Escape, the reader's scrolling,
+  a key or a press in the list, another room or a new jump end the loading, and a page that fails
+  ends it with *Could not load older messages* and *Try again* at the top. Without `onLoadOlder`, or
+  with nothing older, a click on the quote of an original that is not there does nothing.
 - **Reactions** (from 1.1.0-RC3). A `ChatReaction` is a heart, a thumbs-up or a thumbs-down, in this
   order, each with a fixed id (`heart`, `thumbs-up`, `thumbs-down`) that the host sends and stores;
   `ChatReaction.byId` gives null for an id the library does not know, such as a newer client's, and

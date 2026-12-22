@@ -91,8 +91,17 @@ import java.util.function.Function;
  * marks, as the search reads it, its lines joined; of a code block its first lines; of a secret the lock and its label,
  * never its value; of a file its type's icon and its name; of a deleted original <i>Message deleted</i>, of an
  * unreadable one the card's placeholder, and without any original <i>Reply to an older message</i>, without a name or
- * a stripe colour. A reply to a reply quotes only its own original. A screen reader hears <i>Reply to Anna: ...</i>;
- * the search does not count the quote's text.
+ * a stripe colour, or <i>Message not found</i> once the room has nothing older. A reply to a reply quotes only its own
+ * original. A screen reader hears <i>Reply to Anna: ...</i>; the search does not count the quote's text.
+ *
+ * <p>A click on the quote jumps to the original: its card comes into the middle of the list unless it is wholly in
+ * view, and its bubble flashes for about 1.5 seconds. The list takes the focus with the original's row as the row the
+ * keyboard goes on from, without showing it until the reader's next key in the list. An original that is not loaded,
+ * while the room has older messages and the view has {@link #onLoadOlderProperty() onLoadOlder}, makes the view load
+ * older pages one by one, as the search does, until the original is there, and then jump. Escape, the reader's
+ * scrolling, a key or a press in the list, another room or a new jump end the loading, and a page that fails ends it
+ * with <i>Could not load older messages</i> and <i>Try again</i> at the top. Without the handler, or with nothing older,
+ * a click on the quote of an original that is not there does nothing.
  *
  * <p><b>Reactions.</b> The {@linkplain ChatMessage#getReactions() reactions} people gave a message show as chips inside
  * its bubble, below the content at the start of a line of their own: a chip per {@link ChatReaction} at least one
@@ -589,7 +598,7 @@ import java.util.function.Function;
  *       {@code chat-quote-stripe}, also {@code chat-quote-stripe-1} to {@code chat-quote-stripe-8} for the original
  *       author's colour, which a chosen colour sets in its inline style, the author's name {@code chat-quote-name} and
  *       the label {@code chat-quote-text} with the icon {@code chat-quote-icon} of a secret, a file or an unreadable
- *       original;</li>
+ *       original; after a click on it, the original's {@code chat-bubble} is {@code :flash} for a moment;</li>
  *   <li>{@code chat-reactions} the row of a message's reactions in its bubble below the content, holding a chip
  *       {@code chat-reaction} per reaction given, {@code :mine} for the reader's own, {@code :offered} while a click
  *       on it reacts, with the icon
@@ -788,6 +797,8 @@ public class ChatView extends StackPane {
     private final MessageActions actions = new MessageActions(this, messages);
     /** The search in the conversation, its bar above the list. */
     private final ConversationSearch search;
+    /** The jump from a reply's quote to the original. */
+    private final ReplyJump jump;
     private final ChatInput input;
     /** The page of the tab <i>Files</i>. */
     private final FilesTab files;
@@ -851,6 +862,7 @@ public class ChatView extends StackPane {
         messages.setCellFactory(list -> new ConversationCell(this));
         messages.setPlaceholder(older.row());
         scroll = new ConversationScroll(this, messages, older);
+        jump = new ReplyJump(this, messages, scroll);
         tabs = new ChatTabs(model.getTexts());
         files = new FilesTab(this);
         typing = new TypingHint(this, scroll);
@@ -1186,6 +1198,19 @@ public class ChatView extends StackPane {
      */
     void reveal(ChatMessage message) {
         scroll.reveal(message);
+    }
+
+    /**
+     * Jumps from a reply's quote to the original: brings its card into view and lets its bubble flash, after loading
+     * the older pages that bring it where needed.
+     */
+    void jumpToOriginal(ChatMessage reply) {
+        jump.jump(reply);
+    }
+
+    /** The message whose bubble flashes after a jump to it, null while none does. */
+    ReadOnlyObjectProperty<ChatMessage> flashingProperty() {
+        return jump.flashingProperty();
     }
 
     /** Gives the input's text the keyboard focus, or the list when the input cannot take it. */
@@ -2023,6 +2048,7 @@ public class ChatView extends StackPane {
         showRoomsFiles(room);
         older.open(room);
         scroll.open(room);
+        jump.open();
         requestLayout();
     }
 

@@ -4,6 +4,7 @@ import javafx.beans.property.ReadOnlyObjectProperty;
 import javafx.beans.property.ReadOnlyObjectWrapper;
 import javafx.collections.FXCollections;
 import javafx.collections.ListChangeListener;
+import javafx.scene.Node;
 import javafx.scene.control.IndexedCell;
 import javafx.scene.control.ListView;
 import javafx.scene.control.skin.VirtualFlow;
@@ -12,6 +13,7 @@ import javafx.scene.input.MouseEvent;
 import javafx.scene.input.ScrollEvent;
 
 import java.util.List;
+import java.util.function.Function;
 
 /**
  * What the chat view's list shows and where it stands. The list's rows are the open room's messages and among them by
@@ -167,14 +169,31 @@ final class ConversationScroll {
      * also while older messages arrive above it.
      */
     void reveal(ChatMessage message) {
+        reveal(message, ConversationCell::searchMark);
+    }
+
+    /**
+     * Brings the card of a message, or of the group its file belongs to, into view, in the middle of the list unless it
+     * is wholly in view already, and holds it there until the reader moves, as the jump from a quote to its original
+     * does.
+     *
+     * @return the row of the card, null while the open room shows none of the message
+     */
+    ConversationRow revealCard(ChatMessage message) {
+        return reveal(message, cell -> null);
+    }
+
+    /** Brings the card of a message into view with a spot of it, and returns its row, null for none. */
+    private ConversationRow reveal(ChatMessage message, Function<ConversationCell, Node> spot) {
+        ConversationRow row = rows == null ? null : rows.rowOf(message);
         if (messages.lookup(".virtual-flow") instanceof VirtualFlow<?> flow) {
             followNewest = false;
             place.release();
-            ConversationRow row = rows == null ? null : rows.rowOf(message);
             if (row != null) {
-                place.reveal(flow, row, ConversationCell::searchMark);
+                place.reveal(flow, row, spot);
             }
         }
+        return row;
     }
 
     /**

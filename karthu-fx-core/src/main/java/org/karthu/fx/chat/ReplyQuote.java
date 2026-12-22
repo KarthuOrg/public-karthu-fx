@@ -3,6 +3,8 @@ package org.karthu.fx.chat;
 import javafx.geometry.Insets;
 import javafx.scene.control.Label;
 import javafx.scene.control.OverrunStyle;
+import javafx.scene.input.MouseButton;
+import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
@@ -30,7 +32,9 @@ import java.util.List;
  * secret, a file or an unreadable original. Its accessible text is <i>Reply to Anna: ...</i>.
  *
  * <p>The original is the message with the reply's number among the open room's loaded messages, else the original the
- * host set on the reply, else none, which the quote says without a name or a stripe colour. The quote follows the
+ * host set on the reply, else none, which the quote says without a name or a stripe colour: that the reply answers an
+ * older message, or, once the room has nothing older, that the message was not found. A click on the quote jumps to the
+ * original. The quote follows the
  * room's messages, the original's content, deletion and readability, its author's name and colour and the texts through
  * weak listeners until it shows another reply; a change of what it shows tells the card, which shows the quote anew.
  */
@@ -80,6 +84,12 @@ final class ReplyQuote extends HBox {
         HBox.setHgrow(lines, Priority.ALWAYS);
         getChildren().addAll(stripe, lines);
         VBox.setMargin(this, new Insets(QUOTE_INSET, QUOTE_INSET, 0, QUOTE_INSET));
+        addEventHandler(MouseEvent.MOUSE_CLICKED, event -> {
+            if (event.getButton() == MouseButton.PRIMARY && reply != null) {
+                event.consume();
+                view.jumpToOriginal(reply);
+            }
+        });
     }
 
     /** Shows the quote of a reply's original, or nothing for null and for a message that answers none. */
@@ -96,8 +106,11 @@ final class ReplyQuote extends HBox {
             roomWatch.list(room.getMessages());
         }
         watch.values(texts.quoteDeletedTextProperty(), texts.quoteOlderTextProperty(),
-                texts.quoteAccessibleTextProperty(), texts.unreadableTextProperty(), texts.secretModeTextProperty());
-        if (original != null) {
+                texts.quoteNotFoundTextProperty(), texts.quoteAccessibleTextProperty(), texts.unreadableTextProperty(),
+                texts.secretModeTextProperty());
+        if (original == null && room != null) {
+            watch.values(room.hasOlderProperty());
+        } else if (original != null) {
             watch.values(original.contentProperty(), original.deletedAtProperty(), original.readableProperty(),
                     original.getAuthor().displayNameProperty(), original.getAuthor().colorProperty());
         }
@@ -142,10 +155,12 @@ final class ReplyQuote extends HBox {
         stripe.setStyle("");
         text.setGraphic(null);
         if (original == null) {
+            ChatRoom room = view.getModel().getOpenRoom();
+            String none = room == null || room.hasOlder() ? texts.getQuoteOlderText() : texts.getQuoteNotFoundText();
             name.setVisible(false);
             name.setText(null);
-            text.setText(texts.getQuoteOlderText());
-            setAccessibleText(texts.getQuoteOlderText());
+            text.setText(none);
+            setAccessibleText(none);
             return;
         }
         ChatPerson author = original.getAuthor();
