@@ -90,7 +90,7 @@ final class TypingHint {
         boolean inBubble = room != null && room.getKind() == ChatRoomKind.GROUP && !writers.isEmpty();
         boolean inHeader = room != null && room.getKind() == ChatRoomKind.DIRECT && !writers.isEmpty();
         if (inBubble != bubble.isVisible()) {
-            scroll.keepPlace();
+            scroll.heightChanges();
         }
         bubble.show(inBubble ? writers : List.of(), said(writers));
         header.showTyping(inHeader ? texts.getTypingText() : null);

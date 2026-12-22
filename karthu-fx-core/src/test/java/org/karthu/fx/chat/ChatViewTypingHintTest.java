@@ -50,6 +50,12 @@ import static org.karthu.fx.chat.ChatTestHost.wheel;
 class ChatViewTypingHintTest {
 
     private static final PseudoClass TYPING = PseudoClass.getPseudoClass("typing");
+    /** A message of several lines and a list. */
+    private static final String LONG = """
+            Two more points:
+
+            - the **progress** line reads well
+            - can *Save* go into the context menu too?""";
 
     @BeforeAll
     static void initToolkit() throws InterruptedException {
@@ -279,6 +285,35 @@ class ChatViewTypingHintTest {
     }
 
     @Test
+    @DisplayName("a reader at the end of a room that opened at its line New messages keeps the newest message whole"
+            + " in view in the very layout in which the writer's message arrives and the bubble goes")
+    void theNewestStaysInViewInTheLayoutOfTheMessage() {
+        ChatTestHost host = new ChatTestHost();
+        ChatRoom family = host.group("Family", host.anna, host.ben);
+        for (int i = 0; i < 40; i++) {
+            host.write(family, i % 2 == 0 ? host.anna : host.me, i % 5 == 0 ? LONG : "Message " + i);
+        }
+        family.setUnreadCount(2);
+        host.model.setOpenRoom(family);
+        ChatView view = host.view();
+        TestClock.on(view);
+        laidOut(view);
+        settle(view);
+        assertNotNull(shownNode(view, ".chat-unread-line"), "the room did not open at its line");
+        assertNewestAtTheBottom(view, "Message 39");
+        family.getTyping().add(host.anna);
+        settle(view);
+        assertNewestAtTheBottom(view, "Message 39");
+
+        family.getTyping().remove(host.anna);
+        host.write(family, host.anna, LONG);
+        pulse(view);
+
+        assertNull(bubble(view));
+        assertNewestAtTheBottom(view, LONG);
+    }
+
+    @Test
     @DisplayName("a reader who scrolled up keeps the place when the bubble comes and goes")
     void aReaderFurtherUpKeepsThePlace() {
         ChatTestHost host = new ChatTestHost();
@@ -431,6 +466,13 @@ class ChatViewTypingHintTest {
         assertEquals(newestText, cardText(newest));
         double listBottom = sceneBounds(view.lookup(".chat-messages")).getMaxY();
         assertEquals(listBottom, sceneBounds(newest).getMaxY(), 1.0, "the newest not whole at the bottom");
+    }
+
+    /** One pass of CSS and layout over the view's scene, as a pulse of the toolkit runs it. */
+    private static void pulse(ChatView view) {
+        Parent root = view.getScene().getRoot();
+        root.applyCss();
+        root.layout();
     }
 
     /** The node's top in the scene. */

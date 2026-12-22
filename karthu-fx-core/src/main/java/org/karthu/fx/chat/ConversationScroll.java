@@ -20,9 +20,10 @@ import java.util.List;
  * off: at the line <i>New messages</i> above the first of its unread messages by others, held at the top of the list,
  * or else at the newest row, the list's last, which every layout then shows at the bottom while the reader follows it,
  * also after their own send, a text's or files'. When the room's rows change, the row the reader sees at the top stays
- * in place ({@link MessagePlace}), or the newest stays at the bottom when the reader saw it there. The search's current
- * hit is brought into view and held. The reader scrolling, pressing a key or a mouse button in the list lets go of all
- * of this.
+ * in place ({@link MessagePlace}), or the newest stays at the bottom when the reader saw it there; when the list's
+ * height changes, as the bubble of who is typing comes or goes, the newest stays at the bottom when the reader saw it
+ * there also over a row held, such as the line <i>New messages</i>. The search's current hit is brought into view
+ * and held. The reader scrolling, pressing a key or a mouse button in the list lets go of all of this.
  */
 final class ConversationScroll {
 
@@ -282,20 +283,28 @@ final class ConversationScroll {
      */
     private void rowsChange() {
         older.arm();
-        keepPlace();
-    }
-
-    /**
-     * Keeps what the reader sees before the list's rows or its height change, as when the bubble of who is typing
-     * comes or goes below it: unless the view follows the newest row or holds one already, it follows the newest when
-     * the list shows it whole at its bottom, so that it stays in view, or else holds the row the reader sees at the
-     * top in place.
-     */
-    void keepPlace() {
         if (!followNewest && !place.holding() && messages.lookup(".virtual-flow") instanceof VirtualFlow<?> flow) {
             if (MessagePlace.showsNewest(flow)) {
                 followNewest = true;
             } else {
+                place.holdTop(flow);
+            }
+        }
+        view.requestLayout();
+    }
+
+    /**
+     * Keeps what the reader sees before the list's height changes, as when the bubble of who is typing comes or goes
+     * below it: a reader who sees the newest row whole at the bottom keeps seeing it there, also while the view holds a
+     * row, such as the line <i>New messages</i> of a room that opened with all of it in view; a reader further up keeps
+     * the row at the top in place, unless the view holds one already.
+     */
+    void heightChanges() {
+        if (!followNewest && messages.lookup(".virtual-flow") instanceof VirtualFlow<?> flow) {
+            if (MessagePlace.showsNewest(flow)) {
+                followNewest = true;
+                place.release();
+            } else if (!place.holding()) {
                 place.holdTop(flow);
             }
         }
