@@ -48,10 +48,11 @@ import static org.karthu.fx.chat.ChatViewFilesTabTest.tab;
 
 /**
  * Who is typing in the open room, as the chat view shows it, through its public interface, driven by a small test host
- * in a themed scene that is never shown, the view's timers on a test clock: in a group a bubble at the end of the
- * conversation with the writers' avatars, the text and three pulsing dots; in a direct conversation <i>typing</i> and
- * the dots in place of the presence in the header; nothing in the personal room; never the reader; each following
- * the room's list of writers at once.
+ * in a themed scene, shown in a window only where the window matters, the view's timers on a test clock: in a group a
+ * bubble at the end of the conversation with the writers' avatars, the text and three pulsing dots; in a direct
+ * conversation <i>typing</i> and the dots in place of the presence in the header; nothing in the personal room; never
+ * the reader; each following the room's list of writers at once. The tests run on the JavaFX thread, as the host
+ * drives the view there.
  */
 @ExtendWith(OnFxThread.class)
 class ChatViewTypingHintTest {

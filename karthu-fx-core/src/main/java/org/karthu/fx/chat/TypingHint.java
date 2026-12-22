@@ -28,7 +28,7 @@ final class TypingHint {
     /** How long a phase of the dots' pulse lasts. */
     private static final Duration PULSE = Duration.ofMillis(180);
     /** What cancels no timer: the dots rest. */
-    private static final Runnable RESTING = () -> { };
+    private static final Runnable NO_TIMER = () -> { };
 
     private final ChatView view;
     private final ChatModel model;
@@ -54,8 +54,8 @@ final class TypingHint {
     private boolean inHeader;
     /** The phase of the dots' pulse. */
     private int phase;
-    /** Cancels the next phase of the pulse; {@link #RESTING} while the dots rest. */
-    private Runnable nextPulse = RESTING;
+    /** Cancels the next phase of the pulse; {@link #NO_TIMER} while the dots rest. */
+    private Runnable nextPulse = NO_TIMER;
 
     TypingHint(ChatView view, ConversationScroll scroll) {
         this.view = view;
@@ -151,11 +151,11 @@ final class TypingHint {
      */
     private void pulse() {
         boolean shows = (inBubble && !view.tabs().filesShown() || inHeader) && inShownScene.getValue();
-        if (shows && nextPulse == RESTING) {
+        if (shows && nextPulse == NO_TIMER) {
             nextPulse = view.clock().after(PULSE, this::nextPhase);
-        } else if (!shows && nextPulse != RESTING) {
+        } else if (!shows && nextPulse != NO_TIMER) {
             nextPulse.run();
-            nextPulse = RESTING;
+            nextPulse = NO_TIMER;
             showPhase(0);
         }
     }

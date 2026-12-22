@@ -31,9 +31,9 @@ final class ReaderTyping {
     /** The room the reader writes in, as the view last told the host; null while the reader does not write. */
     private ChatRoom room;
     /** Whether the reader changed the text since the last call. */
-    private boolean changed;
+    private boolean changedSinceCall;
     /** Whether the keepalive's time has passed without a change, so that the next change calls at once. */
-    private boolean due;
+    private boolean keepaliveDue;
     /** Cancels the keepalive's timer. */
     private Runnable keepalive = NO_TIMER;
     /** Cancels the timer of the stop after a pause. */
@@ -72,10 +72,10 @@ final class ReaderTyping {
         room = shown;
         idle.run();
         idle = view.clock().after(IDLE, this::stop);
-        if (starts || due) {
+        if (starts || keepaliveDue) {
             writes();
         } else {
-            changed = true;
+            changedSinceCall = true;
         }
     }
 
@@ -121,8 +121,8 @@ final class ReaderTyping {
 
     /** Tells the host that the reader writes in the room, and plans the keepalive. */
     private void writes() {
-        changed = false;
-        due = false;
+        changedSinceCall = false;
+        keepaliveDue = false;
         keepalive = view.clock().after(KEEPALIVE, this::keepaliveTime);
         call(room, true);
     }
@@ -130,10 +130,10 @@ final class ReaderTyping {
     /** The keepalive's time: the host hears again that the reader writes if the reader changed the text since. */
     private void keepaliveTime() {
         keepalive = NO_TIMER;
-        if (changed) {
+        if (changedSinceCall) {
             writes();
         } else {
-            due = true;
+            keepaliveDue = true;
         }
     }
 
