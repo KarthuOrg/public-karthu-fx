@@ -833,31 +833,32 @@ while its person is online and a hollow ring while not. Rules in `base.css` unde
 `-fx-chat-avatar-text-color` (the initials), the same in both schemes; a colour the person chose
 fills her circle instead, with the initials in `-fx-chat-avatar-on-light-text-color` or
 `-fx-chat-avatar-on-dark-text-color`. Every other colour is a theme token: `-fx-surface-color` (the
-view, the input, the tab *Files*, the drop frame, the ring of the list's presence dots),
-`-fx-raised-color` (the header, the search bar, others' bubbles, the ring of the header's presence
-dots), `-fx-row-divider-color` (the lines below the header and the search bar and above the reader
-in the list), `-fx-control-border` (a bubble's frame, a placeholder's dashed frame, the frame of the
-switch *Text* / *Code*), `-fx-accent-tint-color` (the reader's bubbles, a group's circle),
-`-fx-accent-color` (the unread badges, a group's symbol, the rules of *New messages*, the shown
-tab's bar, the send button, a file's icon, a group's icon, a tile's icon, the drop frame, where a
-dragged row would go, the frame of the card with the keyboard focus, the settings and paperclip
-icons under the pointer), `-fx-accent-hover-color` (the send button under the pointer),
-`-fx-accent-text-color` (a badge's count, the send icon), `-fx-link-color` (*New messages*),
-`-fx-status-normal` (a presence dot while online, the mark of a tile that is done),
-`-fx-status-paused` (a transfer that waits for the connection), `-fx-status-error` (why a text or a
-file was not sent, or a file not saved, a group's files not sent, a tile of a file that failed or
-was cancelled), `-fx-danger-border` (an upload that was not sent), `-fx-danger-text-hover-color`
-(the trash under the pointer), `-fx-warning-bg` and `-fx-warning-text` (the connection notice; the
-mark *Not verified* in `-fx-warning-text`), `-fx-markdown-search-current-color` and
-`-fx-markdown-search-current-text-color` (a file's name, on a card or a tile, that holds the
-search's current hit), `-fx-canvas-color` (a file's tile in a group's card),
-`-fx-code-background-color` (a revealed secret's box), `-fx-hover-color` (a folder's row a drop
-would go into, a side of the switch under the pointer), `-fx-button-color` (the switch's chosen
-side), `-fx-selection-text-color` (a selected row of the files' table), `-fx-text-color` and
-`-fx-text-secondary-color`. The labels in the list's cells set the fill of their `.text`, since the
-theme's rule for every text of a list cell would win over their text fill. The style classes and
-pseudo-classes are a public contract, also listed in the classes' JavaDoc: renaming one is a
-breaking change.
+view, the input, the tab *Files*, the drop frame, the ring of the list's presence dots, the ring of
+the avatars of who is typing), `-fx-raised-color` (the header, the search bar, others' bubbles, the
+ring of the header's presence dots, the bubble of the dots of who is typing),
+`-fx-row-divider-color` (the lines below the header and the search bar and above the reader in the
+list), `-fx-control-border` (a bubble's frame, also of the dots of who is typing, a placeholder's
+dashed frame, the frame of the switch *Text* / *Code*), `-fx-accent-tint-color` (the reader's
+bubbles, a group's circle), `-fx-accent-color` (the unread badges, a group's symbol, the rules of
+*New messages*, the shown tab's bar, the send button, a file's icon, a group's icon, a tile's icon,
+the drop frame, where a dragged row would go, the frame of the card with the keyboard focus, the
+settings and paperclip icons under the pointer, the header's *typing* and its dots),
+`-fx-accent-hover-color` (the send button under the pointer), `-fx-accent-text-color` (a badge's
+count, the send icon), `-fx-link-color` (*New messages*), `-fx-status-normal` (a presence dot while
+online, the mark of a tile that is done), `-fx-status-paused` (a transfer that waits for the
+connection), `-fx-status-error` (why a text or a file was not sent, or a file not saved, a group's
+files not sent, a tile of a file that failed or was cancelled), `-fx-danger-border` (an upload that
+was not sent), `-fx-danger-text-hover-color` (the trash under the pointer), `-fx-warning-bg` and
+`-fx-warning-text` (the connection notice; the mark *Not verified* in `-fx-warning-text`),
+`-fx-markdown-search-current-color` and `-fx-markdown-search-current-text-color` (a file's name, on
+a card or a tile, that holds the search's current hit), `-fx-canvas-color` (a file's tile in a
+group's card), `-fx-code-background-color` (a revealed secret's box), `-fx-hover-color` (a folder's
+row a drop would go into, a side of the switch under the pointer), `-fx-button-color` (the switch's
+chosen side), `-fx-selection-text-color` (a selected row of the files' table), `-fx-text-color` and
+`-fx-text-secondary-color` (among others, the text and the dots of who is typing in a group). The
+labels in the list's cells set the fill of their `.text`, since the theme's rule for every text of a
+list cell would win over their text fill. The style classes and pseudo-classes are a public
+contract, also listed in the classes' JavaDoc: renaming one is a breaking change.
 
 The list, beside the navigation tree's own classes:
 

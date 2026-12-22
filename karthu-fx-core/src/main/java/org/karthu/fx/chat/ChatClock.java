@@ -7,8 +7,10 @@ import java.time.LocalDateTime;
 
 /**
  * The clock the chat view's timers run on: how long a secret stays revealed, the countdown of a copied secret and the
- * clearing of the clipboard; and the local time a pasted image is named after. Every action runs on the JavaFX
- * application thread. The view has one, which a test replaces with a clock it advances itself, so that no test waits.
+ * clearing of the clipboard, the reader's typing (its keepalive every 3 seconds and its stop after 5 idle seconds) and
+ * the pulse of the dots of who is typing; and the local time a pasted image is named after. Every action runs on the
+ * JavaFX application thread. The view has one, which a test replaces with a clock it advances itself, so that no test
+ * waits.
  */
 interface ChatClock {
 

@@ -745,7 +745,7 @@ public class ChatView extends StackPane {
     private final SecretClipboard secretClipboard = new SecretClipboard(this);
     /** The files of the images pasted into the input. */
     private final PastedImages pastedImages = new PastedImages(this);
-    /** The clock the view's timers run on: the reveal of a secret, and the clearing of the clipboard. */
+    /** The clock the view's timers run on: a secret's reveal, the clipboard's clearing, the typing timers. */
     private ChatClock clock = ChatClock.FX;
     /** The clipboard the view copies to. */
     private ChatClipboard clipboard = ChatClipboard.SYSTEM;
