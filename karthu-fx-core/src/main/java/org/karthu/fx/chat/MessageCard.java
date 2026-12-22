@@ -1,6 +1,7 @@
 package org.karthu.fx.chat;
 
 import javafx.beans.binding.Bindings;
+import javafx.beans.value.ObservableBooleanValue;
 import javafx.css.PseudoClass;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
@@ -33,7 +34,8 @@ import java.util.stream.Stream;
  * go of the old one. It follows every change of its message, its author and the texts, through bindings and weak
  * listeners, so the model never holds on to it. It lays itself out as every card of the conversation does
  * ({@link BubbleCard}): the bubble is as wide as its text, at most a share of the list's width, larger for a code
- * block, and the card as high as its column or its avatar; the trash lies beside the bubble.
+ * block, and the card as high as its column or its avatar; the trash and the bar of what the reader does with the
+ * message ({@link MessageBar}) lie beside the bubble.
  */
 final class MessageCard extends BubbleCard {
 
@@ -68,6 +70,8 @@ final class MessageCard extends BubbleCard {
     private final ReactionChips chips;
     /** The content over the chips, for a message with reactions. */
     private final VBox contentAndChips = new VBox();
+    /** The bar beside the bubble with what the reader does with the message. */
+    private final MessageBar bar;
     private ChatMessage message;
 
     MessageCard(ChatView view) {
@@ -104,6 +108,8 @@ final class MessageCard extends BubbleCard {
         placeholder.getStyleClass().add("chat-placeholder");
         placeholder.setWrapText(true);
         chips = new ReactionChips(view);
+        bar = new MessageBar(view);
+        setBar(bar);
         setUpTrash();
     }
 
@@ -150,6 +156,7 @@ final class MessageCard extends BubbleCard {
                 secretBox.show(null);
             }
             chips.show(null);
+            bar.show(null);
             showTrash();
             showSearch();
             return;
@@ -227,6 +234,7 @@ final class MessageCard extends BubbleCard {
             secretBox.show(null);
         }
         chips.show(view.showsReactions(message) ? message : null);
+        bar.show(message);
         bubble.getChildren().setAll(shown ? withChips(content()) : placeholder);
         bubble.pseudoClassStateChanged(PLACEHOLDER, !shown);
         showTrash();
@@ -338,6 +346,11 @@ final class MessageCard extends BubbleCard {
         text.applyCss();
         text.layout();
         return text.lookup(".markdown-search-current");
+    }
+
+    /** Whether the bar beside the bubble shows. */
+    ObservableBooleanValue barShown() {
+        return bar.visibleProperty();
     }
 
     // --- The trash ---------------------------------------------------------------------------------------------------

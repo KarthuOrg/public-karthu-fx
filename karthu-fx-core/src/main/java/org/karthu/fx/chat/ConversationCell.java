@@ -98,7 +98,7 @@ final class ConversationCell extends ListCell<ConversationRow> {
         switch (empty ? null : row) {
             case ConversationRow.Message(ChatMessage shownMessage) -> {
                 message = shownMessage;
-                messageCard = messageCard != null ? messageCard : new MessageCard(view);
+                messageCard = messageCard != null ? messageCard : messageCard();
                 shown = messageCard;
             }
             case ConversationRow.Line(ChatLine shownLine) -> {
@@ -195,6 +195,16 @@ final class ConversationCell extends ListCell<ConversationRow> {
             return null;
         }
         return line != null && box.getChildren().contains(line) ? line : shown;
+    }
+
+    /**
+     * The card of the messages the cell shows. While the bar beside its bubble shows, the row lies on top of the rows
+     * around it, which the bar may reach into: the list draws a later row over an earlier one otherwise.
+     */
+    private MessageCard messageCard() {
+        MessageCard card = new MessageCard(view);
+        card.barShown().addListener((observable, was, shown) -> setViewOrder(shown ? -1 : 0));
+        return card;
     }
 
     /** Never shows as selected: the list shows a conversation, not rows to choose. */

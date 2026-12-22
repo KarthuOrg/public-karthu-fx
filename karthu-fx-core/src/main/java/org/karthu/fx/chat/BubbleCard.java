@@ -1,11 +1,15 @@
 package org.karthu.fx.chat;
 
 import javafx.beans.binding.Bindings;
+import javafx.collections.ListChangeListener;
 import javafx.css.PseudoClass;
 import javafx.geometry.Orientation;
 import javafx.geometry.Point2D;
+import javafx.scene.Node;
+import javafx.scene.Parent;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
+import javafx.scene.control.ListView;
 import javafx.scene.control.Tooltip;
 import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.HBox;
@@ -22,7 +26,11 @@ import java.time.Instant;
  * share is narrower, and never wider than the room beside the avatar; the card is as high as its column or its avatar.
  * Beside the bubble, towards the middle, a card keeps its trash ({@code chat-delete-button}) while the reader may delete
  * what it shows, a message of their own or a group of files with such messages, and shows it while the pointer is on
- * the card or the card has the keyboard focus; the card gives the trash its tooltip and action. The header line's name
+ * the card or the card has the keyboard focus; the card gives the trash its tooltip and action. A message's card keeps
+ * a bar there too ({@link MessageBar}), shown by the same rule while it holds a button, beyond the trash so that the
+ * trash stays next to the bubble; where there is no room for it beside the bubble, it stands above the bubble's corner
+ * on the middle side, or at its bottom corner where the list cuts the place above off. The bar may reach beyond the
+ * card into the rows around it, and changes neither the card's height nor the bubble's width. The header line's name
  * and time, which each card puts into the line in its order, the card shares too, and shows the person and the time of
  * its row by {@link #showPerson(ChatPerson, Instant)}.
  *
@@ -43,6 +51,10 @@ abstract class BubbleCard extends Region {
     private static final PseudoClass OWN = PseudoClass.getPseudoClass("own");
     /** The space between the trash and the bubble. */
     private static final double TRASH_GAP = 6;
+    /** The space between the bar and the trash; the bar keeps the trash's space from the bubble. */
+    private static final double BAR_GAP = 4;
+    /** How far the bar reaches into the bubble when it stands above or below the bubble's corner. */
+    private static final double CORNER_OVERLAP = 4;
 
     /** The person's avatar. */
     final Avatar avatar = new Avatar(AVATAR_SIZE);
@@ -56,6 +68,8 @@ abstract class BubbleCard extends Region {
     final Label time = new Label();
     /** The trash beside the bubble, which the card gives its tooltip and action. */
     final Button trash = new Button();
+    /** The bar beside the bubble with what the reader does with the card's message, null for a card without. */
+    private MessageBar bar;
     private final Tooltip nameTooltip = new Tooltip();
     private final ChatTexts texts;
     private boolean own;
@@ -76,10 +90,12 @@ abstract class BubbleCard extends Region {
         addEventHandler(MouseEvent.MOUSE_ENTERED, event -> {
             pointerOn = true;
             showTrash();
+            showBar();
         });
         addEventHandler(MouseEvent.MOUSE_EXITED, event -> {
             pointerOn = false;
             showTrash();
+            showBar();
         });
     }
 
@@ -140,6 +156,7 @@ abstract class BubbleCard extends Region {
     final void setKeyboardFocus(boolean focus) {
         keyboardFocus = focus;
         showTrash();
+        showBar();
     }
 
     /**
@@ -157,6 +174,24 @@ abstract class BubbleCard extends Region {
             requestLayout();
         }
         trash.setVisible(pointerOn || keyboardFocus);
+    }
+
+    /**
+     * Gives the card the bar beside its bubble, which shows by the trash's rule while it holds a button: while the
+     * pointer is on the card or the card has the keyboard focus.
+     */
+    final void setBar(MessageBar bar) {
+        this.bar = bar;
+        bar.setVisible(false);
+        bar.getChildren().addListener((ListChangeListener<Node>) change -> showBar());
+        getChildren().add(bar);
+    }
+
+    /** Shows the bar while it holds a button and the pointer is on the card or the card has the keyboard focus. */
+    private void showBar() {
+        if (bar != null) {
+            bar.setVisible((pointerOn || keyboardFocus) && !bar.getChildren().isEmpty());
+        }
     }
 
     private boolean hasTrash() {
@@ -179,6 +214,41 @@ abstract class BubbleCard extends Region {
             double trashY = bubbleY + Math.max(0, (Math.min(bubbleHeight, AVATAR_SIZE) - trashHeight) / 2);
             trash.resizeRelocate(bubbleX - TRASH_GAP - trashWidth, trashY, trashWidth, trashHeight);
         }
+    }
+
+    /**
+     * The bar beside the bubble towards the middle, beyond the trash, centred on the bubble's first line as the trash
+     * is; where there is no room for it there inside the card, above the bubble's corner on the middle side, or at its
+     * bottom corner while the place above lies outside the list's view.
+     */
+    private void layoutBar(double bubbleX, double bubbleY, double bubbleWidth, double bubbleHeight) {
+        if (bar == null || !bar.isVisible()) {
+            return;
+        }
+        double barWidth = snapSizeX(bar.prefWidth(-1));
+        double barHeight = snapSizeY(bar.prefHeight(-1));
+        double barY = bubbleY + Math.max(0, (Math.min(bubbleHeight, AVATAR_SIZE) - barHeight) / 2);
+        double barX = own ? bubbleX - (hasTrash() ? besideRoom() + BAR_GAP : TRASH_GAP) - barWidth
+                : bubbleX + bubbleWidth + TRASH_GAP;
+        boolean room = own ? barX >= snappedLeftInset() : barX + barWidth <= getWidth() - snappedRightInset();
+        if (!room) {
+            barX = own ? bubbleX + TRASH_GAP : bubbleX + bubbleWidth - TRASH_GAP - barWidth;
+            barY = bubbleY - barHeight + CORNER_OVERLAP;
+            if (aboveTheView(barY)) {
+                barY = bubbleY + bubbleHeight - CORNER_OVERLAP;
+            }
+        }
+        bar.resizeRelocate(barX, barY, barWidth, barHeight);
+    }
+
+    /** Whether a height of the card lies above the view of the list the card lies in, where the list cuts it off. */
+    private boolean aboveTheView(double y) {
+        for (Parent parent = getParent(); parent != null; parent = parent.getParent()) {
+            if (parent instanceof ListView<?> list) {
+                return localToScene(0, y).getY() < list.localToScene(0, list.getInsets().getTop()).getY();
+            }
+        }
+        return false;
     }
 
     /**
@@ -225,6 +295,7 @@ abstract class BubbleCard extends Region {
         double bubbleY = top + headerHeight + LINE_GAP;
         bubble.resizeRelocate(bubbleX, bubbleY, bubbleWidth, bubbleHeight);
         layoutTrash(bubbleX, bubbleY, bubbleHeight);
+        layoutBar(bubbleX, bubbleY, bubbleWidth, bubbleHeight);
     }
 
     /** The room beside the avatar at a width of the card. */

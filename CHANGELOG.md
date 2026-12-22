@@ -244,6 +244,13 @@ someone who uses the library. The sections follow [Keep a Changelog](https://kee
   outside the personal conversation, while the reader may send into the room; the chips are then
   `:offered`, and their tooltip says *Click to add yours* or *Click to take yours back*
   (`ChatTexts.reactionAddText`, `reactionTakeBackText`).
+- `ChatView`: a bar beside a message's bubble holds *Heart*, *Thumbs up* and *Thumbs down* while the
+  pointer is on the card or the card has the keyboard focus and the message offers reacting, the
+  reader's current one marked, so that a reaction is one click where the pointer is. It stands
+  towards the middle of the list, beyond the trash of the reader's own message, and above the
+  bubble's corner where there is no room beside it, or at its bottom corner at the list's upper
+  edge, over the rows around it without moving them. Style classes `chat-message-bar` and
+  `chat-message-bar-button`, `:mine` for the reader's reaction.
 
 ### Fixed
 

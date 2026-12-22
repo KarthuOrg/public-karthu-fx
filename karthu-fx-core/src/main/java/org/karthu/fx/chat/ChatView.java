@@ -98,9 +98,15 @@ import java.util.function.Function;
  * own chip takes it back; the tooltip says so under the names, <i>Click to add yours</i> or <i>Click to take yours
  * back</i>. The card's context menu and the menu of its text start with <i>Heart</i>, <i>Thumbs up</i> and <i>Thumbs
  * down</i>, the reader's current reaction checked, which choosing again takes back, so the keyboard reaches every
- * reaction through the menu key. The view hands the new reaction, or null, to {@code onReact} and writes no map: the
- * host writes it. Without the handler, or while the message does not offer it, the chips stay, a click on them does
- * nothing, and the menus hold no reactions.
+ * reaction through the menu key. While the pointer is on the card, or the card has the keyboard focus, a small bar
+ * beside the bubble holds <i>Heart</i>, <i>Thumbs up</i> and <i>Thumbs down</i> as icon buttons out of the tab order,
+ * each named in its tooltip, the reader's current reaction marked, and a click on one reacts as on a chip. The bar
+ * stands beside the bubble towards the middle of the list, on the reader's own card beyond the trash, so that the trash
+ * stays next to the bubble; where there is no room beside the bubble, above the bubble's corner on the middle side, or
+ * at its bottom corner while that place lies outside the list's view. It covers the rows around it rather than moving
+ * them. The view hands the new reaction, or null, to {@code onReact} and writes no map: the host writes it. Without
+ * the handler, or while the message does not offer it, the chips stay, a click on them does nothing, the menus hold no
+ * reactions, and no bar shows.
  *
  * <p><b>Secrets.</b> A message whose {@linkplain ChatMessage#contentProperty() content} is a
  * {@link ChatContent.Secret}, such as a password, shows its label as plain text on one line, then <i>Show</i> and the
@@ -572,6 +578,9 @@ import java.util.function.Function;
  *       on it reacts, with the icon
  *       {@code chat-reaction-icon}, also {@code chat-reaction-heart}, {@code chat-reaction-thumbs-up} or
  *       {@code chat-reaction-thumbs-down}, and the count {@code chat-reaction-count};</li>
+ *   <li>{@code chat-message-bar} the bar beside a message's bubble, holding a button {@code chat-message-bar-button},
+ *       an {@code icon-button}, per action the message offers, a reaction's with its icon {@code chat-reaction-icon}
+ *       and the reaction's class as on the chips, {@code :mine} for the reader's current reaction;</li>
  *   <li>{@code chat-secret} a secret in its bubble, under its label in {@code chat-text}, holding the row
  *       {@code chat-secret-actions} of the button {@code chat-secret-show} and the copy button {@code chat-secret-copy},
  *       an {@code icon-button} in its place {@code chat-secret-copy-place}, and under the row the stars
@@ -1833,7 +1842,7 @@ public class ChatView extends StackPane {
      * hands a click on the reader's own reaction as null. The view never writes the map itself: the host writes the
      * new reaction into it at once, or takes the reader out for null, and tells its backend, and undoes the change
      * itself if the backend refuses it. Null, the default, leaves reacting off: the chips show, but a click on them
-     * does nothing, and the context menus hold no reactions.
+     * does nothing, the context menus hold no reactions, and no bar shows beside the bubble.
      *
      * <p>A message offers reacting while its card is a single message's, not a group of files', the message is
      * readable and not deleted, the room is not the personal conversation, and the reader may send into it: the
@@ -1896,8 +1905,9 @@ public class ChatView extends StackPane {
     }
 
     /**
-     * The reader chose a reaction to a message, by its chip or a menu entry, while the message offers reacting: the
-     * reader's current one takes it back, another one replaces it. Hands the new reaction, or null, to the host.
+     * The reader chose a reaction to a message, by its chip, the bar or a menu entry, while the message offers
+     * reacting: the reader's current one takes it back, another one replaces it. Hands the new reaction, or null, to
+     * the host.
      */
     void react(ChatMessage message, ChatReaction reaction) {
         BiConsumer<ChatMessage, ChatReaction> handler = getOnReact();

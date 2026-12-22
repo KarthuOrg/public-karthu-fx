@@ -157,7 +157,7 @@ final class ReactionChips extends HBox {
     }
 
     /** The theme's icon of a reaction. */
-    private static Ikon ikon(ChatReaction reaction) {
+    static Ikon ikon(ChatReaction reaction) {
         if (reaction == ChatReaction.HEART) {
             return BootstrapIcons.HEART_FILL;
         }

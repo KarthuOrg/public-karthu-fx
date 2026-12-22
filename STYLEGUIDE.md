@@ -242,7 +242,7 @@ that colour, in both schemes, with the initials in a near-black on a light colou
 a dark one, whichever has the higher contrast by the colour's relative luminance. The near-black
 carries the scheme's blue hue rather than being pure black (§1), and is dark enough that both keep
 4.5:1 or more where they turn, at a luminance of about 0.18. The reactions' icons on their chips
-are a red heart and yellow thumbs, the same in both schemes.
+are a red heart and yellow thumbs, the same in both schemes, also in the bar beside the bubble.
 
 | Token | Use | Dark | Light | Design | Contrast in light |
 |---|---|---|---|---|---|
@@ -257,8 +257,8 @@ are a red heart and yellow thumbs, the same in both schemes.
 | `-fx-chat-avatar-text-color` | the initials on an avatar's circle | `#FFFFFF` | `#FFFFFF` | — | 5.0:1 or more on every avatar colour |
 | `-fx-chat-avatar-on-light-text-color` | the initials on a light colour a person chose, a near-black of the blue hue | `#050309` | `#050309` | — | 4.5:1 or more on every light colour |
 | `-fx-chat-avatar-on-dark-text-color` | the initials on a dark colour a person chose | `#FFFFFF` | `#FFFFFF` | — | 4.5:1 or more on every dark colour |
-| `-fx-chat-reaction-heart-color` | the heart's icon on a reaction's chip, a red | `#E5484D` | `#E5484D` | — | 3.1:1 on the chip, 3.0:1 on the reader's own |
-| `-fx-chat-reaction-thumbs-color` | the thumbs' icons on a reaction's chip, a yellow | `#E0A43A` | `#E0A43A` | — | 1.8:1 on the chip, 1.7:1 on the reader's own, below 3:1 (the icon's shape and the count tell the reaction; in dark 6.7:1) |
+| `-fx-chat-reaction-heart-color` | the heart's icon on a reaction's chip and in the bar beside the bubble, a red | `#E5484D` | `#E5484D` | — | 3.1:1 on the chip, 3.0:1 on the reader's own |
+| `-fx-chat-reaction-thumbs-color` | the thumbs' icons on a reaction's chip and in the bar beside the bubble, a yellow | `#E0A43A` | `#E0A43A` | — | 1.8:1 on the chip, 1.7:1 on the reader's own, below 3:1 (the icon's shape and the count tell the reaction; in dark 6.7:1) |
 
 ### JavaFX's own tokens
 Tokens of JavaFX's default stylesheet, which its own rules read where the theme does not style a
@@ -981,6 +981,8 @@ The cards:
 | `chat-reaction-icon` | its icon, Bootstrap `HEART_FILL` (also `chat-reaction-heart`), `HAND_THUMBS_UP_FILL` (`chat-reaction-thumbs-up`) or `HAND_THUMBS_DOWN_FILL` (`chat-reaction-thumbs-down`) | 12px; `-fx-chat-reaction-heart-color`, the thumbs `-fx-chat-reaction-thumbs-color` |
 | `chat-reaction-count` | how many people gave the reaction, a `Label` | 11px `-fx-text-color`; `:mine` bold `-fx-accent-tint-text-color` |
 | `chat-delete-button` | the trash beside the reader's bubble, a `Button` beside `icon-button`, Bootstrap `TRASH`, tooltip *Delete for everyone* over *Shift+click deletes without asking.*, not focus traversable; shown while the pointer is on the card or the card has the keyboard focus, and the view has `onDelete`. Beside a group's card of the reader's with a message not deleted too, tooltip *Delete all*, which always asks | icon 14px `-fx-text-secondary-color`, `-fx-danger-text-hover-color` under the pointer |
+| `chat-message-bar` | the bar beside a message's bubble, an `HBox` of a button per action the message offers, shown while the pointer is on the card or the card has the keyboard focus and it holds a button; beside the bubble towards the middle of the list, on the reader's own card beyond the trash, else above the bubble's corner on the middle side, overlapping the bubble by 4px, or at its bottom corner where the list cuts the place above off; it covers the rows around it, its row drawn over theirs while it shows | a 1px `-fx-control-border` frame on `-fx-raised-color`, radius 8, padding 2, spacing 1, the popups' shadow (`-fx-shadow-color`, gaussian 6, 1px down); 6px from the bubble, 4px from the trash, centred on the bubble's first line (set in code) |
+| `chat-message-bar-button` | a button of the bar, a `Button` beside `icon-button`, not focus traversable, its tooltip and accessible text the action's name: *Heart*, *Thumbs up*, *Thumbs down* with the reaction's icon (`chat-reaction-icon` and its reaction's class, as on the chips); `:mine` for the reader's current reaction | the theme's icon button, radius 6, padding `4 5`; the icon 14px in its colour; `:mine` a 1px `-fx-accent-color` frame on `-fx-accent-tint-color` |
 | `chat-secret` | a secret in its bubble, under its label: the row of *Show* and the copy button, then the stars or the revealed value, a `VBox` | padding `7 10`, spacing 6 |
 | `chat-secret-actions` | the row of *Show* and the copy button, an `HBox`, above the stars and the value, so that neither the value's width nor its height moves the buttons | spacing 8; at the bubble's left, in an `:own` card at its right: the side that stays put while the value widens the bubble |
 | `chat-secret-stars` | exactly eight stars, whatever the value, a `Label` whose accessible text names the label and that the secret is hidden; shown while the secret is hidden | `-fx-text-secondary-color` |

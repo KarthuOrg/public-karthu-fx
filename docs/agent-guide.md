@@ -185,8 +185,8 @@ Keep these; most mistakes come from breaking one of them.
     - `onReact`: write the reader's new reaction into the message's `reactions` at once, under
       `model.getMe()`, or take the reader out for null, pass it on to the backend, and undo it if
       the backend refuses. The view keeps the rule *one per person, a second click takes it back*
-      and calls it from a chip and from *Heart*, *Thumbs up* and *Thumbs down* at the top of the
-      context menus, only while the reader may send into the room.
+      and calls it from a chip, from the bar beside the bubble and from *Heart*, *Thumbs up* and
+      *Thumbs down* at the top of the context menus, only while the reader may send into the room.
 24. **A room's `files` holds every file of the room, the same `ChatFile` objects as its loaded
     messages.** Fill it from the backend, also with the files of messages not loaded, add the file
     of a new message and take out a deleted one's; never put a copy there, so that a transfer and
@@ -1285,10 +1285,10 @@ private static void showReaction(ChatMessage message, ChatPerson person, ChatRea
 - One `put` per report: a new reaction of the same person replaces the old one and keeps the
   person's place. An id `ChatReaction.byId` does not know takes the person out, as null does.
 - The message's unread count stays: a reaction is no message.
-- The reader reacts by a click on a chip or through the context menu; the view hands `onReact`
-  the reader's new reaction, or null when the reader took it back, and writes no map. The
-  handler shows it at once and sends the id; when the backend refuses, it puts the reader's
-  reaction before back, on the JavaFX Application Thread.
+- The reader reacts by a click on a chip or in the bar beside the bubble, or through the context
+  menu; the view hands `onReact` the reader's new reaction, or null when the reader took it back,
+  and writes no map. The handler shows it at once and sends the id; when the backend refuses, it
+  puts the reader's reaction before back, on the JavaFX Application Thread.
 - The view does the rest: a chip per reaction at the bottom of the bubble, heart, thumbs up,
   thumbs down, with the count, the reader's own in the accent colour, and who reacted in its
   tooltip, *you* first. The texts are `ChatTexts.heartText` to `thumbsDownText` and the

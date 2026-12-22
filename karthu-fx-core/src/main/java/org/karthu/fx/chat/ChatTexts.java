@@ -2977,7 +2977,7 @@ public final class ChatTexts {
 
     /**
      * The name of the reaction {@link ChatReaction#HEART}, <i>Heart</i> by default, in the tooltip and the accessible
-     * text of its chip.
+     * text of its chip and of its button in the bar beside the bubble, and as its entry in the context menus.
      *
      * @return the property of the text
      * @since 1.1.0-RC3
@@ -3008,7 +3008,8 @@ public final class ChatTexts {
 
     /**
      * The name of the reaction {@link ChatReaction#THUMBS_UP}, <i>Thumbs up</i> by default, in the tooltip and the
-     * accessible text of its chip.
+     * accessible text of its chip and of its button in the bar beside the bubble, and as its entry in the context
+     * menus.
      *
      * @return the property of the text
      * @since 1.1.0-RC3
@@ -3039,7 +3040,8 @@ public final class ChatTexts {
 
     /**
      * The name of the reaction {@link ChatReaction#THUMBS_DOWN}, <i>Thumbs down</i> by default, in the tooltip and the
-     * accessible text of its chip.
+     * accessible text of its chip and of its button in the bar beside the bubble, and as its entry in the context
+     * menus.
      *
      * @return the property of the text
      * @since 1.1.0-RC3

@@ -932,11 +932,17 @@ dependency.
   under the names (*Click to add yours*, *Click to take yours back*: `reactionAddText`,
   `reactionTakeBackText`). The card's context menu and the menu of its text start with *Heart*,
   *Thumbs up* and *Thumbs down*, the reader's current one checked, which choosing again takes back,
-  then a separator and the entries of before, so the keyboard reacts through the menu key. The view
+  then a separator and the entries of before, so the keyboard reacts through the menu key. While
+  the pointer is on the card, or the card has the keyboard focus, a bar beside the bubble holds the
+  three reactions as icon buttons out of the tab order, named in their tooltips, the reader's
+  current one marked, and a click on one reacts as on a chip. It stands towards the middle of the
+  list, beyond the trash of the reader's own message, so that the trash stays next to the bubble;
+  where there is no room beside the bubble, above its corner on the middle side, or at its bottom
+  corner at the list's upper edge. It covers the rows around it rather than moving them. The view
   hands `onReact` the new reaction, or null, and writes no map: the host writes it at once, under
   the reader, tells its backend, and undoes it if the backend refuses. Without the handler, or while
-  the message does not offer it, the chips stay, a click on them does nothing, and the menus hold no
-  reactions.
+  the message does not offer it, the chips stay, a click on them does nothing, the menus hold no
+  reactions, and no bar shows.
 - **The connection.** While the model's `connection` is not `CONNECTED` (reconnecting with the next
   try, not connected, waiting for the admin's confirmation, or stopped), a notice above the input
   says so with the reason, and the input is disabled, keeping what the reader typed. Sending files
@@ -1107,7 +1113,7 @@ dependency.
   | `onDelete` | `Consumer<ChatMessage>` | the reader confirmed the deletion of their own message, or deleted it by Shift and a click on the trash |
   | `onOpenLink` | `Consumer<String>` | the reader clicks a link in a message, given the address as written |
   | `onTyping` | `BiConsumer<ChatRoom, Boolean>` | the reader starts writing in the open room (`true`), every 3 seconds while writing on (`true`), and stops (`false`), given the room; not for a send, in the personal room or while *Show me online* is off |
-  | `onReact` | `BiConsumer<ChatMessage, ChatReaction>` | the reader gives, changes or takes back their reaction by a chip or the context menu, given the message and the new reaction, null when taken back; the host writes the map |
+  | `onReact` | `BiConsumer<ChatMessage, ChatReaction>` | the reader gives, changes or takes back their reaction by a chip, the bar beside the bubble or the context menu, given the message and the new reaction, null when taken back; the host writes the map |
 
 - **Dialogs.** The delete confirmation, the list's dialog for a folder's name and the questions of
   `Confirm` and `AskName` are `CustomDialog`s; the room's settings, the dialog of `AskPersons` and

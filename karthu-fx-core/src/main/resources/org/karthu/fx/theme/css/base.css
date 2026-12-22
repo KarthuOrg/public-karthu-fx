@@ -4811,7 +4811,8 @@ Text {
    chat-reaction-thumbs-up or chat-reaction-thumbs-down, the tokens
    -fx-chat-reaction-*-color) and the count in the text colour. The
    reader's own (:mine) lies on the accent's tint inside an accent border,
-   its count bold in the tint's text colour. While a click on a chip
+   the tint over the surface, as Dark's tint is translucent, its count
+   bold in the tint's text colour. While a click on a chip
    reacts (:offered), the pointer is the hand and the frame of another's
    chip darkens to the secondary text colour under it. */
 .chat-view .chat-reactions {
@@ -4829,7 +4830,9 @@ Text {
 }
 
 .chat-view .chat-reaction:mine {
-    -fx-background-color: -fx-accent-color, -fx-accent-tint-color;
+    -fx-background-color: -fx-accent-color, -fx-surface-color, -fx-accent-tint-color;
+    -fx-background-insets: 0, 1, 1;
+    -fx-background-radius: 10, 9, 9;
 }
 
 .chat-view .chat-reaction:offered {
@@ -4841,7 +4844,7 @@ Text {
 }
 
 .chat-view .chat-reaction:mine:offered:hover {
-    -fx-background-color: -fx-accent-color, -fx-accent-tint-color;
+    -fx-background-color: -fx-accent-color, -fx-surface-color, -fx-accent-tint-color;
 }
 
 .chat-view .chat-reaction .chat-reaction-count .text {
@@ -4865,6 +4868,38 @@ Text {
 .chat-view .chat-reaction-thumbs-up,
 .chat-view .chat-reaction-thumbs-down {
     -fx-icon-color: -fx-chat-reaction-thumbs-color;
+}
+
+/* The bar beside a message's bubble (chat-message-bar), while the pointer
+   is on the card or the card has the keyboard focus: a small raised pill
+   with the border colour's frame and the popups' shadow, over the rows
+   around it, holding icon buttons (chat-message-bar-button, also
+   icon-button) with the reactions' icons in their colours, a little
+   larger than on the chips. The reader's current reaction (:mine) lies
+   on the accent's tint inside an accent frame, as its chip does, the tint
+   over the bar's own colour. */
+.chat-view .chat-message-bar {
+    -fx-background-color: -fx-control-border, -fx-raised-color;
+    -fx-background-insets: 0, 1;
+    -fx-background-radius: 8, 7;
+    -fx-padding: 2;
+    -fx-spacing: 1;
+    -fx-effect: dropshadow(gaussian, -fx-shadow-color, 6, 0, 0, 1);
+}
+
+.chat-view .chat-message-bar-button {
+    -fx-background-radius: 6;
+    -fx-padding: 4 5 4 5;
+}
+
+.chat-view .chat-message-bar-button:mine {
+    -fx-background-color: -fx-accent-color, -fx-raised-color, -fx-accent-tint-color;
+    -fx-background-insets: 0, 1, 1;
+    -fx-background-radius: 6, 5, 5;
+}
+
+.chat-view .chat-message-bar .chat-reaction-icon {
+    -fx-icon-size: 14;
 }
 
 /* The mark of a message that is not verified, in the warning colour. */
