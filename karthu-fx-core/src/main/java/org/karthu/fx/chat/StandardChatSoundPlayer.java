@@ -10,8 +10,10 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Function;
 
 /**
- * The {@linkplain ChatSoundPlayer#standard() standard player}, on JavaFX's media. It keeps every clip it has loaded,
- * since a notification sound is played again and again.
+ * The {@linkplain ChatSoundPlayer#standard() standard player}, on JavaFX's media. It keeps the clip of each sound it
+ * played under the sound's id, since a notification sound is played again and again. A sound whose source changes
+ * under its id, such as a reader's own sound replaced by another file, is loaded anew and the clip before it let go,
+ * so that the player holds no more clips than the application has sounds.
  *
  * <p>One sound rings at a time, for at most {@link #LONGEST}. A sound that starts stops the one still ringing, so that
  * a long sound and the next one never sound together, nor two sounds the reader tries out one after the other in a
@@ -55,7 +57,8 @@ final class StandardChatSoundPlayer implements ChatSoundPlayer {
     /** The clock that ends a sound after {@link #LONGEST}. */
     private final ChatClock clock;
 
-    private final Map<String, Clip> clips = new ConcurrentHashMap<>();
+    /** The clip of each sound played, under the sound's id. */
+    private final Map<String, Loaded> clips = new ConcurrentHashMap<>();
 
     /** The clip that rings at the moment, null while none. */
     private Clip ringing;
@@ -86,7 +89,8 @@ final class StandardChatSoundPlayer implements ChatSoundPlayer {
             return;
         }
         try {
-            Clip clip = clips.computeIfAbsent(sound.source(), loader);
+            Clip clip = clips.compute(sound.id(), (id, was) -> was != null && was.source().equals(sound.source())
+                    ? was : new Loaded(sound.source(), loader.apply(sound.source()))).clip();
             stopRinging();
             clip.play(Math.clamp(volume, 0.0, 1.0));
             ringing = clip;
@@ -111,6 +115,10 @@ final class StandardChatSoundPlayer implements ChatSoundPlayer {
         if (was != null) {
             was.stop();
         }
+    }
+
+    /** A clip and the source it was loaded from. */
+    private record Loaded(String source, Clip clip) {
     }
 
     /** A clip of JavaFX's media, the only class of the player that touches the media module. */

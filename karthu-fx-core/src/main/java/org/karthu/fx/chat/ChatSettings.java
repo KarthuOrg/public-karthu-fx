@@ -181,6 +181,7 @@ final class ChatSettings {
     /**
      * Puts the setting of the room's sound into the dialog and adds what writes it into the room: the dropdown of the
      * model's sounds with its empty entry for silence, the volume, and the line that says that every sound is off.
+     * The sound is written only for a room that has one or once the reader picked one.
      */
     private void soundSetting(DialogFrame frame, ChatRoom room, List<Runnable> writes) {
         ChatTexts texts = view.texts();
@@ -214,12 +215,20 @@ final class ChatSettings {
         off.visibleProperty().bind(model.soundsOffProperty());
         off.managedProperty().bind(off.visibleProperty());
 
-        sound.valueProperty().addListener((observable, was, now) -> preview(now, volume));
+        // A room whose reader chose no sound keeps none while the dropdown is untouched: it rings with the first of
+        // the model's sounds, also one the application puts first later, rather than with the one shown now.
+        boolean[] picked = {room.getNotificationSound() != null};
+        sound.valueProperty().addListener((observable, was, now) -> {
+            picked[0] = true;
+            preview(now, volume);
+        });
         previewVolume(volume, sound);
         frame.content().getChildren().addAll(setting, sound, row, off);
         writes.add(() -> {
-            ChatSound chosen = sound.getValue();
-            room.setNotificationSound(chosen == null ? ChatSound.NONE : chosen);
+            if (picked[0]) {
+                ChatSound chosen = sound.getValue();
+                room.setNotificationSound(chosen == null ? ChatSound.NONE : chosen);
+            }
             room.setVolume(volume.getValue() / 100);
         });
     }

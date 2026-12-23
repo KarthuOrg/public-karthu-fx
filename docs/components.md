@@ -732,8 +732,9 @@ dependency.
   with the room's own `notificationSound` at its `volume`, which the reader chooses in the room's
   settings behind the gear, hearing the sound chosen and each change of the volume once the slider
   or the key is let go, and the host stores per device as it stores the way of saving files, or
-  with the first of the model's sounds while the reader has chosen none; `ChatSound.NONE` keeps one
-  room silent. The model's `sounds`, empty by default, are the switch of the whole feature: an
+  with the first of the model's sounds while the reader has chosen none, which *OK* in the settings
+  keeps so while the reader leaves the dropdown untouched; `ChatSound.NONE` keeps one room silent.
+  The model's `sounds`, empty by default, are the switch of the whole feature: an
   application fills them with `ChatSound.standard(ChatTexts)`, the library's eight, with sounds of
   its own, or with neither, and while they are empty nothing rings, the settings offer no sound and
   the list shows no switch. The library's eight are *Ping*, *Bell*, *Knock* and *Drop*, each
@@ -742,12 +743,14 @@ dependency.
   one short sound. A room brings whatever it has unread into the model in silence, and a model
   that is not connected, the switch *All sounds off* and two seconds after a sound keep it silent
   too, so a burst of messages rings once.
-  `ChatSoundPlayer.standard()` plays through `javafx.media`, WAV and MP3 among others, which the
-  library requires statically: an application that leaves the module out hears nothing and needs
+  `ChatSoundPlayer.standard()` plays through `javafx.media`, WAV files in PCM and MP3 files among
+  others, MP3 on Linux only where the system has FFmpeg's libavcodec, and a file the system cannot
+  decode stays silent, which JavaFX does not report. The library requires the module statically: an application that leaves the module out hears nothing and needs
   nothing of it, and one that has a sound system of its own puts its own player into the model.
   The standard player rings one sound at a time, for at most five seconds: a sound that starts
   stops the one still ringing, and a longer file, such as a song a reader chose, stops after five
-  seconds.
+  seconds. It keeps one clip per sound id, so a sound whose file changed under its id is loaded
+  anew and the clip before it let go.
 - **In a side bar.** `ChatList` is a `SideBarContent`: its header buttons are the folder button and
   the tree's *Expand all* and *Collapse all*; `focusContent()` puts the focus on the open room's
   row, `focusSearch()` into the search field; it has no menu items. The host puts it in a

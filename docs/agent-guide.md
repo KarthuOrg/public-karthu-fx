@@ -235,8 +235,10 @@ Keep these; most mistakes come from breaking one of them.
     first sound of the list rings for a room whose reader chose none, so a sound put first is the
     default. A room rings with the sound it holds, also one the list no longer offers: when the
     application replaces or removes a sound, it sets the rooms that hold it anew. The standard
-    player plays WAV and MP3 files, one sound at a time and for at most five seconds, so a long
-    file of the reader's own stops after five seconds. The
+    player plays WAV files in PCM and MP3 files, MP3 on Linux only where the system has FFmpeg's
+    libavcodec, and a file the system cannot decode stays silent without a word; it rings one
+    sound at a time and for at most five seconds, so a long file of the reader's own stops after
+    five seconds. The
     chat rings when a room's `unreadCount` rises above what the room brought into the model, so a
     room the reader is looking at, whose count the application keeps at 0, stays silent by itself,
     and so do a model that is not connected and two seconds after a sound. The list's switch *All

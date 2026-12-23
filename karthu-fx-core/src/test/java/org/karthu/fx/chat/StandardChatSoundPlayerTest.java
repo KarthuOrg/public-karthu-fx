@@ -93,6 +93,20 @@ class StandardChatSoundPlayerTest {
     }
 
     @Test
+    @DisplayName("a sound whose source changes under its id is loaded anew, and so is the source before once it returns")
+    void newSourceUnderTheSameIdLoadsAnew() {
+        ChatSound otherSong = new ChatSound(SONG.id(), SONG.name(), "file:/other.wav");
+
+        player.play(SONG, 0.5);
+        player.play(otherSong, 0.5);
+        player.play(otherSong, 0.5);
+        player.play(SONG, 0.5);
+
+        assertEquals(List.of("file:/song.mp3", "file:/other.wav", "file:/song.mp3"), loaded);
+        assertEquals("play song.mp3 at 0.5", events.getLast());
+    }
+
+    @Test
     @DisplayName("the volume stays within 0 and 1, and a sound without a source plays nothing")
     void volumeAndEmptySource() {
         player.play(PING, 1.7);

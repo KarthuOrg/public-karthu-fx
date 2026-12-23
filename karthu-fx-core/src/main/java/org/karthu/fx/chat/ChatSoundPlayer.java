@@ -29,10 +29,12 @@ public interface ChatSoundPlayer {
 
     /**
      * The player the chat uses while the host sets none: it plays a sound's source as a URL through JavaFX's media,
-     * WAV and MP3 among others, and keeps each file it has loaded. One sound rings at a time, for at most five
-     * seconds: a sound that starts stops the one still ringing, and a longer sound, such as a song a reader chose,
-     * stops after five seconds. It goes silent for good once the media module turns out to be missing, and logs a
-     * sound that fails to play once and goes on, both with one line in the log.
+     * WAV in PCM and MP3 among others, and keeps the clip of each sound under the sound's id, loading it anew once its
+     * source changes. MP3 plays on Linux only where the system has FFmpeg's libavcodec, and a sound the system cannot
+     * decode stays silent, which JavaFX does not report. One sound rings at a time, for at most five seconds: a sound
+     * that starts stops the one still ringing, and a longer sound, such as a song a reader chose, stops after five
+     * seconds. It goes silent for good once the media module turns out to be missing, and logs a sound that fails to
+     * load once and goes on, both with one line in the log.
      *
      * @return the standard player, the same one every time
      * @since 1.1.0-RC3

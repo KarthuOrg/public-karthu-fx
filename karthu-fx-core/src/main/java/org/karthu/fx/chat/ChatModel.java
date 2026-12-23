@@ -483,7 +483,7 @@ public class ChatModel {
 
     /**
      * The sounds the reader chooses from, empty by default, which the host fills, in the order the reader sees them:
-     * the library's four ({@link ChatSound#standard(ChatTexts)}), sounds of the host's own, or both. The list is the
+     * the library's eight ({@link ChatSound#standard(ChatTexts)}), sounds of the host's own, or both. The list is the
      * switch of the whole feature: while it is empty nothing rings and the settings of a room offer no sound, so an
      * application that wants none adds none.
      *

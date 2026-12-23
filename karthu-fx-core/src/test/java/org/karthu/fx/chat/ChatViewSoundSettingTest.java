@@ -279,6 +279,38 @@ class ChatViewSoundSettingTest {
     }
 
     @Test
+    @DisplayName("OK leaves a room without a chosen sound without one while the dropdown is untouched")
+    void okKeepsAnUnchosenRoomUnchosen() {
+        ChatTestHost host = new ChatTestHost();
+        ChatView view = ringing(host);
+        ChatRoom room = host.model.getOpenRoom();
+
+        settingsButton(view).fire();
+        Scene dialog = dialog(view);
+        volume(dialog).setValue(25);
+        button(dialog, "OK").fire();
+
+        assertNull(room.getNotificationSound(), "the room rings with whatever sound comes first");
+        assertEquals(0.25, room.getVolume());
+    }
+
+    @Test
+    @DisplayName("OK writes the first sound once the reader picked it, also after picking another one before")
+    void okWritesTheFirstSoundOncePicked() {
+        ChatTestHost host = new ChatTestHost();
+        ChatView view = ringing(host);
+        ChatRoom room = host.model.getOpenRoom();
+
+        settingsButton(view).fire();
+        Scene dialog = dialog(view);
+        sound(dialog).setValue(BELL);
+        sound(dialog).setValue(PING);
+        button(dialog, "OK").fire();
+
+        assertSame(PING, room.getNotificationSound());
+    }
+
+    @Test
     @DisplayName("Cancel writes neither the sound nor the volume")
     void cancelWritesNothing() {
         ChatTestHost host = new ChatTestHost();
