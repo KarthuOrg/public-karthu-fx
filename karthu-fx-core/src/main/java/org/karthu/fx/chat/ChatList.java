@@ -74,9 +74,10 @@ import java.util.function.Function;
  * </ul>
  * A room's {@linkplain ChatRoom#markProperty() mark}, the host's word for its state such as <i>Invitation</i> or
  * <i>Removed</i>, shows after its title. A screen reader names a row by its title, its mark, a direct conversation's
- * presence and the unread count, such as <i>Anna, Online, 3 unread</i>. A long title wraps, and the list never scrolls
- * sideways. The rows follow the model at once: the rooms the host adds, removes and reorders, their titles, marks,
- * members and unread counts, the people's names and presence, the reader, the layout and the texts.
+ * presence and the unread count, such as <i>Anna, Online, 3 unread</i>. A title too long for its row stays on one
+ * line, cut with an ellipsis, and the row's tooltip shows the whole title; the unread count stays whole, and the list
+ * never scrolls sideways. The rows follow the model at once: the rooms the host adds, removes and reorders, their
+ * titles, marks, members and unread counts, the people's names and presence, the reader, the layout and the texts.
  *
  * <p><b>Folders.</b> The reader orders the rooms into folders of their own, folders in folders at any depth, which the
  * model's {@linkplain ChatModel#layoutProperty() layout} holds: the host sets the saved {@link ChatLayout}, at the

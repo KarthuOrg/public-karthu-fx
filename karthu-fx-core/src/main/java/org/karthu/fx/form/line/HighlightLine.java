@@ -1,5 +1,7 @@
 package org.karthu.fx.form.line;
 
+import javafx.beans.property.ReadOnlyBooleanProperty;
+import javafx.beans.property.ReadOnlyBooleanWrapper;
 import javafx.geometry.Point2D;
 import javafx.scene.layout.Region;
 import javafx.scene.shape.MoveTo;
@@ -16,10 +18,11 @@ import java.text.BreakIterator;
  * would wrap into a second line that the row cuts. The highlight node keeps the whole text, so its marks stay those of
  * the whole text and follow the search; the ellipsis is a run of its own in a {@code search-highlight} of its own, with
  * the style class the caller names, so that the theme gives it the look of the line's plain runs, also on a selected
- * row. It asks for no more height than one line, whatever its width, and can be as narrow as its room.
+ * row. It asks for no more height than one line, whatever its width, and can be as narrow as its room. Whether it cuts
+ * its text shows in {@link #cutProperty()}, for a tooltip of the whole text.
  *
- * <p>Internal: the package is not exported. The suggestion input's default row and the chat's table of files show their
- * names through it.
+ * <p>Internal: the package is not exported. The suggestion input's default row, the chat's table of files and the rows
+ * of the chat list show their texts through it.
  */
 public final class HighlightLine extends Region {
 
@@ -31,6 +34,8 @@ public final class HighlightLine extends Region {
     private final Rectangle shown = new Rectangle();
     /** The ellipsis after the cut, shown only while the text does not fit. */
     private final TextFlow ellipsis = new TextFlow();
+    /** Whether the last layout cut the text. */
+    private final ReadOnlyBooleanWrapper cut = new ReadOnlyBooleanWrapper(this, "cut");
 
     /**
      * Creates the line of a highlight node.
@@ -50,6 +55,25 @@ public final class HighlightLine extends Region {
         ellipsis.getStyleClass().addAll("search-highlight", ellipsisStyleClass);
         ellipsis.setVisible(false);
         getChildren().addAll(line, ellipsis);
+    }
+
+    /**
+     * Whether the line cuts its text, as its last layout found: true while its room is narrower than the text and the
+     * ellipsis shows.
+     *
+     * @return the property of whether the text is cut
+     */
+    public ReadOnlyBooleanProperty cutProperty() {
+        return cut.getReadOnlyProperty();
+    }
+
+    /**
+     * Whether the line cuts its text.
+     *
+     * @return true while the ellipsis shows
+     */
+    public boolean isCut() {
+        return cut.get();
     }
 
     @Override
@@ -86,13 +110,15 @@ public final class HighlightLine extends Region {
         if (lineWidth <= room) {
             shown.setWidth(lineWidth);
             ellipsis.setVisible(false);
+            cut.set(false);
             return;
         }
         double ellipsisWidth = ellipsis.prefWidth(-1);
-        double cut = cutBefore(Math.max(0, room - ellipsisWidth), lineHeight);
-        shown.setWidth(cut);
+        double cutAt = cutBefore(Math.max(0, room - ellipsisWidth), lineHeight);
+        shown.setWidth(cutAt);
         ellipsis.setVisible(true);
-        ellipsis.resizeRelocate(left + cut, top, ellipsisWidth, ellipsis.prefHeight(-1));
+        ellipsis.resizeRelocate(left + cutAt, top, ellipsisWidth, ellipsis.prefHeight(-1));
+        cut.set(true);
     }
 
     /**

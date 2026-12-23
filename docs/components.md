@@ -690,11 +690,12 @@ dependency.
 - **The chat list.** `ChatList` shows the rooms as rows of a navigation tree: the avatar (for a
   direct conversation the other person's initials in the person's colour with a presence dot, filled
   while they are online; for a group the group symbol; for the personal conversation the reader's
-  initials), the title, and the unread count as a badge while there is one. A screen reader names a
-  row by its title, the presence and the count (*Anna, Online, 3 unread*). A press on a row, or a
-  key that moves the selection, opens its room: the list sets the model's open room, which the
-  `ChatView` of the same model shows. When the host opens a room, its row is selected and the
-  folders above it unfold.
+  initials), the title, and the unread count as a badge while there is one. A title too long for a
+  narrow side bar stays on one line, cut with an ellipsis, the row's tooltip showing the whole
+  title, and the badge keeps its count. A screen reader names a row by its whole title, the presence
+  and the count (*Anna, Online, 3 unread*). A press on a row, or a key that moves the selection,
+  opens its room: the list sets the model's open room, which the `ChatView` of the same model shows.
+  When the host opens a room, its row is selected and the folders above it unfold.
 - **Folders.** The reader orders the rooms into folders of their own, folders in folders at any
   depth: by the folder button among the header buttons, by dragging a row before another row, into a
   folder or below the last row, and by the rows' context menus (*Move to folder*, *New folder...*,

@@ -4356,7 +4356,6 @@ Text {
     -fx-font-size: 11px;
     -fx-font-weight: bold;
     -fx-padding: 1 6 1 6;
-    -fx-min-width: 18;
     -fx-alignment: center;
 }
 
@@ -4428,7 +4427,8 @@ Text {
     -fx-spacing: 8;
 }
 
-.chat-list .chat-list-folder .chat-list-title .search-text {
+.chat-list .chat-list-folder .chat-list-title .search-text,
+.chat-list .chat-list-folder .chat-list-title-ellipsis .search-text {
     -fx-font-weight: bold;
 }
 

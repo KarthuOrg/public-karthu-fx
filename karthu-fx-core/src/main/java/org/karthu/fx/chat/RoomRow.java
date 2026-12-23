@@ -7,7 +7,6 @@ import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
-import javafx.scene.text.TextFlow;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -43,10 +42,8 @@ final class RoomRow extends HBox {
     /** Watches what the row shows of the room and its people. */
     private final Watch watch = new Watch(this::fill);
     private ChatRoom room;
-    /** The title's highlight node, null while the row shows no room. */
-    private TextFlow title;
-    /** The text the title's highlight node shows. */
-    private String titleText;
+    /** The room's title, after the avatar. */
+    private final RowTitle title;
 
     RoomRow(ChatList list) {
         this.list = list;
@@ -65,6 +62,12 @@ final class RoomRow extends HBox {
         mark.setVisible(false);
         HBox.setHgrow(gap, Priority.ALWAYS);
         getChildren().addAll(picture(avatar, presence), mark, gap, unread);
+        title = new RowTitle(list, this, 1);
+    }
+
+    /** The row's title, whose whole text the cell's tooltip shows while the row cuts it. */
+    RowTitle title() {
+        return title;
     }
 
     /** Shows a room, or nothing for null. */
@@ -102,7 +105,7 @@ final class RoomRow extends HBox {
         unread.setVisible(false);
         mark.setVisible(false);
         if (room == null) {
-            showTitle(null);
+            title.show(null);
             avatar.showPerson(null);
             setAccessibleText(null);
             return;
@@ -119,7 +122,7 @@ final class RoomRow extends HBox {
             case GROUP -> avatar.showGroup();
             case PERSONAL -> avatar.showPerson(model.getMe());
         }
-        showTitle(room.getTitle() == null ? "" : room.getTitle());
+        title.show(room.getTitle() == null ? "" : room.getTitle());
         String marked = room.getMark();
         mark.setText(marked);
         mark.setVisible(marked != null && !marked.isBlank());
@@ -129,23 +132,6 @@ final class RoomRow extends HBox {
         setAccessibleText(spoken());
     }
 
-    /**
-     * Shows a title, or none for null: a new highlight node of the list's search field for a new text, which follows
-     * the search by itself.
-     */
-    private void showTitle(String text) {
-        if (text != null && text.equals(titleText)) {
-            return;
-        }
-        getChildren().remove(title);
-        title = null;
-        titleText = text;
-        if (text != null) {
-            title = list.tree().getSearchInput().highlight(text);
-            title.getStyleClass().addAll("navigation-tree-text", "chat-list-title");
-            getChildren().add(1, title);
-        }
-    }
 
     /**
      * What a screen reader says of the room: its title, its mark while it has one, for a direct conversation whether

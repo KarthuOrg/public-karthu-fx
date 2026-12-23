@@ -6,7 +6,6 @@ import javafx.scene.control.TreeItem;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
-import javafx.scene.text.TextFlow;
 import org.kordamp.ikonli.bootstrapicons.BootstrapIcons;
 import org.kordamp.ikonli.javafx.FontIcon;
 
@@ -36,10 +35,8 @@ final class FolderRow extends HBox {
     private TreeItem<Object> item;
     /** The rooms in the folder, as the row counts them now. */
     private List<ChatRoom> rooms = List.of();
-    /** The name's highlight node, null while the row shows no folder. */
-    private TextFlow title;
-    /** The text the name's highlight node shows. */
-    private String titleText;
+    /** The folder's name, after the icon. */
+    private final RowTitle title;
 
     FolderRow(ChatList list) {
         this.list = list;
@@ -54,6 +51,12 @@ final class FolderRow extends HBox {
         unread.managedProperty().bind(unread.visibleProperty());
         HBox.setHgrow(gap, Priority.ALWAYS);
         getChildren().addAll(icon, gap, unread);
+        title = new RowTitle(list, this, 1);
+    }
+
+    /** The row's title, whose whole text the cell's tooltip shows while the row cuts it. */
+    RowTitle title() {
+        return title;
     }
 
     /** Shows a folder in the row of a tree item, or nothing for null. */
@@ -84,14 +87,14 @@ final class FolderRow extends HBox {
     /** Shows the folder: its icon, its name and the unread sum. */
     private void fill() {
         if (folder == null) {
-            showTitle(null);
+            title.show(null);
             unread.setVisible(false);
             setAccessibleText(null);
             return;
         }
         icon.setIconCode(item != null && item.isExpanded() ? BootstrapIcons.FOLDER2_OPEN : BootstrapIcons.FOLDER);
         String name = folder.getName() == null ? "" : folder.getName();
-        showTitle(name);
+        title.show(name);
         int sum = 0;
         for (ChatRoom room : rooms) {
             sum += room.getUnreadCount();
@@ -103,21 +106,4 @@ final class FolderRow extends HBox {
                 ChatFormat.fill(texts.getUnreadText(), sum)) : name);
     }
 
-    /**
-     * Shows a name, or none for null: a new highlight node of the list's search field for a new text, which follows
-     * the search by itself.
-     */
-    private void showTitle(String text) {
-        if (text != null && text.equals(titleText)) {
-            return;
-        }
-        getChildren().remove(title);
-        title = null;
-        titleText = text;
-        if (text != null) {
-            title = list.tree().getSearchInput().highlight(text);
-            title.getStyleClass().addAll("navigation-tree-text", "chat-list-title");
-            getChildren().add(1, title);
-        }
-    }
 }

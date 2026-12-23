@@ -885,9 +885,10 @@ The list, beside the navigation tree's own classes:
 | `chat-list-tree` | its navigation tree, a `NavigationTree` (keeps the tree's classes), which grows | the navigation tree's; a row (a `tree-cell`) with padding `4 12 4 8` instead of the tree's `6 12 6 8` |
 | `chat-list-row` | what a room's row shows, an `HBox`: the picture, the title, the unread badge at the end | spacing 8 |
 | `chat-list-picture` | the avatar with its presence dot at the bottom right, a `StackPane`, in a room's row (the dot for a direct conversation only) and in `chat-me` | no look of its own |
-| `chat-list-title` | a room's title or a folder's name, a highlight node of the search field, also `navigation-tree-text`; a long title wraps | the navigation tree's text; a folder's name bold |
+| `chat-list-title` | a room's title or a folder's name, a highlight node of the search field on one line, inside a `navigation-tree-text` region that cuts a title too long for the row after its last whole character, the ellipsis after it, and the cell's tooltip then the whole title | the navigation tree's text; a folder's name bold |
+| `chat-list-title-ellipsis` | the ellipsis after a cut title, a `search-highlight` of its own | as the title: the navigation tree's text, a folder's bold |
 | `chat-list-mark` | a room's mark after its title, the host's word for the room's state (*Invitation*, *Removed*), a `Label`, shown while the room has one | 10.5px bold `-fx-text-secondary-color`, 1px `-fx-control-border` frame, radius 9, padding `0 6` |
-| `chat-unread` | the badge of a room's unread count or a folder's unread sum, a `Label`, shown while positive | 11px bold `-fx-accent-text-color` on `-fx-accent-color`, radius 9, padding `1 6`, at least 18 wide, centred |
+| `chat-unread` | the badge of a room's unread count or a folder's unread sum, a `Label`, shown while positive | 11px bold `-fx-accent-text-color` on `-fx-accent-color`, radius 9, padding `1 6`, never narrower than its count, centred |
 | `chat-list-folder` | what a folder's row shows, an `HBox`: the icon, the name, the unread sum | spacing 8 |
 | `chat-list-folder-icon` | a folder's icon, Bootstrap `FOLDER`, `FOLDER2_OPEN` while unfolded, also `navigation-tree-icon` | the navigation tree's icon: 14px `-fx-text-secondary-color`, `-fx-accent-color` on the selected row |
 | `chat-drop-before`, `chat-drop-into` | on the row, the `tree-cell`, a dragged row would go before or into | before: a 2px `-fx-accent-color` line along the row's top; into: a 1px `-fx-accent-color` frame around the row on `-fx-hover-color` |

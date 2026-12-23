@@ -26,7 +26,9 @@ someone who uses the library. The sections follow [Keep a Changelog](https://kee
   and `ChatView`, one conversation, both on a `ChatModel` that the application fills; every text,
   unit and time pattern in `ChatTexts`.
 - `ChatList`: unread counts, presence, a search, the reader's own folders (`ChatLayout`), the
-  switch *Show me online*, and its own key in the window's list of keys (`registerCommands`).
+  switch *Show me online*, and its own key in the window's list of keys (`registerCommands`). A
+  title too long for a narrow side bar stays on one line, cut with an ellipsis, the row's tooltip
+  showing the whole title, and the unread badge keeps its count.
 - `ChatView`: messages as Markdown cards with their line breaks as typed, an input for text and
   code, older messages as the reader scrolls up, and deleting and copying a message.
 - `ChatView`: files sent and saved with their progress, and a tab of the room's files. A file the
