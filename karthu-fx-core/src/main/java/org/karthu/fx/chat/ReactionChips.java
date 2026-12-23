@@ -2,6 +2,7 @@ package org.karthu.fx.chat;
 
 import javafx.beans.property.StringProperty;
 import javafx.css.PseudoClass;
+import javafx.geometry.Pos;
 import javafx.scene.Node;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
@@ -117,7 +118,9 @@ final class ReactionChips extends HBox {
         Label count = new Label(String.valueOf(people.size()));
         count.getStyleClass().add("chat-reaction-count");
         count.setMinWidth(USE_PREF_SIZE);
-        Button chip = new Button(null, new HBox(ICON_GAP, icon(reaction), count));
+        HBox content = new HBox(ICON_GAP, icon(reaction), count);
+        content.setAlignment(Pos.CENTER_LEFT);
+        Button chip = new Button(null, content);
         chip.getStyleClass().add("chat-reaction");
         chip.pseudoClassStateChanged(MINE, mine);
         chip.pseudoClassStateChanged(OFFERED, offered);

@@ -6,6 +6,8 @@ import javafx.scene.Node;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.layout.Region;
+import javafx.scene.text.Text;
+import javafx.scene.text.TextBoundsType;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -211,6 +213,32 @@ class ChatViewReactionsTest {
                 () -> "the chips do not fit the bubble " + bubble);
     }
 
+    @Test
+    @DisplayName("a chip's icon and its count stand in the middle of the chip's height, the icon's drawn shape too, so"
+            + " that a heart neither sits high nor touches the chip's frame")
+    void iconAndCountInTheMiddle() {
+        ChatTestHost host = new ChatTestHost();
+        ChatRoom room = host.group("Family", host.anna, host.ben, host.carl);
+        ChatMessage plan = host.write(room, host.anna, "The plan is ready.");
+        plan.getReactions().put(host.anna, ChatReaction.HEART);
+        plan.getReactions().put(host.me, ChatReaction.THUMBS_UP);
+        plan.getReactions().put(host.ben, ChatReaction.THUMBS_DOWN);
+        host.model.setOpenRoom(room);
+        ChatView view = laidOut(host.view());
+
+        for (Button chip : chips(card(view, "The plan is ready."))) {
+            Bounds bounds = sceneBounds(chip);
+            double middle = (bounds.getMinY() + bounds.getMaxY()) / 2;
+            Bounds icon = drawn((Text) chip.lookup(".chat-reaction-icon"));
+            Bounds count = sceneBounds(chip.lookup(".chat-reaction-count"));
+            String reaction = reactionOf(chip);
+            assertEquals(middle, (icon.getMinY() + icon.getMaxY()) / 2, 1,
+                    () -> reaction + ": the icon " + icon + " not in the middle of " + bounds);
+            assertEquals(middle, (count.getMinY() + count.getMaxY()) / 2, 1,
+                    () -> reaction + ": the count " + count + " not in the middle of " + bounds);
+        }
+    }
+
     // --- Helpers -----------------------------------------------------------------------------------------------------
 
     /** What the chips the view shows show, by their reactions' ids and counts, from top to bottom, left to right. */
@@ -253,6 +281,16 @@ class ChatViewReactionsTest {
     /** The count a chip shows. */
     static String count(Button chip) {
         return ((Label) chip.lookup(".chat-reaction-count")).getText();
+    }
+
+    /** The bounds of what a text draws, its glyphs' shapes, in the scene, as against the line it takes. */
+    static Bounds drawn(Text text) {
+        text.setBoundsType(TextBoundsType.VISUAL);
+        try {
+            return text.localToScene(text.getBoundsInLocal());
+        } finally {
+            text.setBoundsType(TextBoundsType.LOGICAL);
+        }
     }
 
     /** Whether a chip is marked as the reader's own reaction. */
