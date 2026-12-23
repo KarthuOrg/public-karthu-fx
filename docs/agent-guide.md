@@ -623,6 +623,9 @@ view.setContextMenuCallback((items, place) -> {
 - `setMarkdown` shows another document, from the top. `updateMarkdown` sets a new version of the
   shown one, such as a file read again after it changed, and keeps the reader's place and the
   pictures of images whose address stays. It throws while `markdownProperty()` is bound.
+- Both render only the blocks that changed, so a live preview can hand the view the editor's text
+  on every key: with `updateMarkdown`, which keeps the reader's place. `setMarkdown` and a binding
+  show each text from the top.
 - From 1.1.0-RC2 on, `topSourceLine()` and `searchMatchSourceLine()` tell which line of the
   Markdown text the reader is looking at, as an `OptionalInt` counted from 1: the first block whose
   top is in the visible area (a list item, a table row or a code line where the edge cuts a list,

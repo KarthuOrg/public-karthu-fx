@@ -281,6 +281,14 @@ someone who uses the library. The sections follow [Keep a Changelog](https://kee
   and its parts, its first line in `-fx-chat-quote-text-color` as a quote's text, and
   `chat-message-bar-reply-icon` for ↩.
 
+### Changed
+
+- `MarkdownView` renders only what a new text changed: a block, a list item or a quoted block
+  that `setMarkdown`, `updateMarkdown` or the text property bring unchanged keeps its nodes, also
+  below lines that were added or removed, so a character typed into a long document, or a file
+  read again after a small change, no longer builds and styles the whole document again. A table
+  and an image are rendered anew, as before.
+
 ### Fixed
 
 - Chat: Enter in *New room*, *Invite* and a room's settings presses the default button also while a

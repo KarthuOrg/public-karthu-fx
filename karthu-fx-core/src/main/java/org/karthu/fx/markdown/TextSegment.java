@@ -42,9 +42,10 @@ final class TextSegment extends TextFlow implements Searchable {
     private final boolean spaced;
 
     /**
-     * The source line of the heading or the paragraph, its first line.
+     * The source line of the heading or the paragraph, its first line; it moves when a new version of the text keeps
+     * the segment ({@link #moveLines(int)}).
      */
-    private final int sourceLine;
+    private int sourceLine;
 
     /**
      * The selection's layer, {@code null} until the first selection.
@@ -74,6 +75,16 @@ final class TextSegment extends TextFlow implements Searchable {
         this.spaced = spaced;
         this.sourceLine = sourceLine;
         setCursor(Cursor.TEXT);
+    }
+
+    /**
+     * Moves the segment's source line, for a new version of the text that has the same heading or paragraph further
+     * down or up.
+     *
+     * @param by how many lines further down it lies, negative for up
+     */
+    void moveLines(int by) {
+        sourceLine += by;
     }
 
     @Override

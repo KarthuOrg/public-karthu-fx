@@ -133,7 +133,8 @@ final class DocumentSearch {
     }
 
     /**
-     * Runs the search through a new document, the view's segments rendered anew. With the place of the old current
+     * Runs the search through a new document, the view's segments rendered anew or kept from the old one, which lose
+     * their marks. With the place of the old current
      * match, a new version of the same text: the first match at or after that place in the direction becomes current,
      * wrapping, as for a changed search. Without one, the current match is chosen as for a new search. The new
      * segments build their marks after the view's next layout.
@@ -141,8 +142,8 @@ final class DocumentSearch {
      * @param place the old current match's place ({@link #currentPlace()}); {@code null} for another document
      */
     void documentChanged(Place place) {
-        // The old segments are discarded with their marks.
-        marked.clear();
+        // A new document may keep some of the old segments: none of them keeps the old marks.
+        clearMarks();
         laidOut = false;
         // A new text does not scroll to its current match.
         scrollPending = false;

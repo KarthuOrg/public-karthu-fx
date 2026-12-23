@@ -251,7 +251,9 @@ require `javafx.web`, so no browser engine ships with the application.
   edge stays there, also when text above it was added or removed, images keep showing their
   pictures until their files have been read again, so nothing flashes or jumps, and a search goes
   on from its current match. `setMarkdown` and the text property show another document, from the
-  top.
+  top. Either way the view renders only what changed: blocks, list items and quoted blocks that
+  the new text holds unchanged keep their nodes, so an editor's preview can hand the view its text
+  on every key, with `updateMarkdown` to keep the reader's place.
 - **Source lines** (from 1.1.0-RC2). `topSourceLine()` tells the line of the Markdown text the
   reader is looking at, the first block whose top is in the visible area, and
   `searchMatchSourceLine()` the line of the current search match, both as an `OptionalInt`

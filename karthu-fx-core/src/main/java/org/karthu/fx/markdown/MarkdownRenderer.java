@@ -44,9 +44,27 @@ import java.util.EnumSet;
 import java.util.List;
 import java.util.Set;
 import java.util.function.Consumer;
+import java.util.function.IntFunction;
 
 /**
  * Turns a parsed document into JavaFX nodes: one node per block, styled through the view's style classes.
+ *
+ * <p><b>A new version of the text.</b> Rendered for a new version of the text the last render rendered, the document
+ * keeps the nodes of what did not change: a node built and styled again would show the same, and the time it takes
+ * grows with the document, not with the change. The renderer compares the new blocks with those it rendered last,
+ * level by level ({@link MovedBlocks#same}): the document's blocks, a list's items, a quote's and an item's blocks.
+ * <ul>
+ *   <li>A block or an item that is the same, its lines moved alike, keeps its nodes whole. They take the new lines
+ *       and go to the document selection again.</li>
+ *   <li>A list, a quote or an item that changed inside keeps its box, and its container for copied text, and the
+ *       comparison goes on inside: the same parts keep their nodes, the others are rendered anew in their place. An
+ *       item keeps its box only with the same marker, check box and tightness, which its nodes show.</li>
+ *   <li>Everything else is rendered anew: a block that changed, and a table and an image whatever changed, since a
+ *       new text starts a table unsorted and loads an image again.</li>
+ * </ul>
+ * The blocks are compared in order: those at the start and at the end that are the same are paired, and between
+ * them a block with the one at its index. So a change, or blocks added or removed in one place, keep everything
+ * around them.
  */
 final class MarkdownRenderer {
 
@@ -168,48 +186,167 @@ final class MarkdownRenderer {
     }
 
     /**
+     * What the last render made of the document's blocks, for the next render of a new version of the text.
+     */
+    private List<Shown> shown = List.of();
+
+    /**
      * Renders the document's blocks and hands their segments to the document selection, which the view has
-     * reset for them.
+     * reset for them, in document order.
      *
-     * @param document the parsed document
+     * @param document   the parsed document
+     * @param newVersion whether the document is a new version of the text the last render rendered, with the view's
+     *                   settings as they were then: the nodes of what did not change are kept (see <em>A new version
+     *                   of the text</em> above), and their selection and search marks are the view's to clear
      * @return one node per top-level block, in source order
      */
-    List<Node> render(MarkdownDocument document) {
+    List<Node> render(MarkdownDocument document, boolean newVersion) {
         containers.clear();
-        return renderBlocks(document.blocks());
+        List<Shown> rendered = new ArrayList<>();
+        List<Node> nodes = renderBlocks(document.blocks(), newVersion ? shown : List.of(), rendered);
+        shown = rendered;
+        return nodes;
     }
 
     /**
      * Renders blocks, of the document or of a container block, one node per block.
+     *
+     * @param before what the last render made of the blocks of this place, to compare them with; empty for none
+     * @param after  gets what this render makes of each block
      */
-    private List<Node> renderBlocks(List<Block> blocks) {
-        List<Node> nodes = new ArrayList<>();
-        for (Block block : blocks) {
-            nodes.add(renderBlock(block));
+    private List<Node> renderBlocks(List<Block> blocks, List<Shown> before, List<Shown> after) {
+        List<Node> nodes = new ArrayList<>(blocks.size());
+        Counterparts counterparts = new Counterparts(before, blocks);
+        for (int i = 0; i < blocks.size(); i++) {
+            Shown block = renderBlock(blocks.get(i), counterparts.of(i), counterparts.same(i));
+            after.add(block);
+            nodes.add(block.node());
         }
         return nodes;
     }
 
-    private Node renderBlock(Block block) {
-        Node node = switch (block) {
-            case Heading heading -> textSegment(heading.content(), true, heading.line(),
-                    "markdown-heading", "markdown-heading-" + heading.level());
+    /**
+     * Renders a block, or keeps its nodes.
+     *
+     * @param old  what the last render made of the block in its place, {@code null} for nothing
+     * @param same whether that is known to be the same block, its lines moved alike
+     */
+    private Shown renderBlock(Block block, Shown old, boolean same) {
+        if (old != null && old.reusable() && (same || MovedBlocks.same(old.source(), block))) {
+            return reuse(old, block);
+        }
+        Shown rendered = switch (block) {
+            case Heading heading -> new Shown(heading, textSegment(heading.content(), true, heading.line(),
+                    "markdown-heading", "markdown-heading-" + heading.level()), noImage(heading.content()));
             case Paragraph paragraph -> paragraph(paragraph);
-            case BulletList list -> bulletList(list);
-            case OrderedList list -> orderedList(list);
-            case BlockQuote quote -> quote(quote);
-            case ThematicBreak thematicBreak -> separator();
-            case CodeBlock code -> codeBlock(code);
-            case Table table -> tableBlock(table);
-            case SourceBlock source -> sourceBlock(source);
+            case BulletList list -> list(list, old, "markdown-bullet-list", list.tight(), list.items(),
+                    number -> BULLET, number -> "-", true);
+            case OrderedList list -> list(list, old, "markdown-ordered-list", list.tight(), list.items(),
+                    number -> orderedMarker(list, number), number -> orderedMarker(list, number), false);
+            case BlockQuote quote -> quote(quote, old);
+            case ThematicBreak thematicBreak -> new Shown(thematicBreak, separator(), true);
+            case CodeBlock code -> new Shown(code, codeBlock(code), true);
+            case Table table -> new Shown(table, tableBlock(table), false);
+            case SourceBlock source -> new Shown(source, sourceBlock(source), true);
         };
         if (!(block instanceof BulletList || block instanceof OrderedList || block instanceof BlockQuote)) {
             // A leaf block: the first one in a list item takes the item's marker in copied text.
-            for (BlockContainer container : containers) {
-                container.leafRendered(node);
+            leafRendered(rendered.node());
+        }
+        return rendered;
+    }
+
+    /**
+     * Tells the quotes and list items around a leaf block of it, as the block is rendered or kept.
+     */
+    private void leafRendered(Node leaf) {
+        for (BlockContainer container : containers) {
+            container.leafRendered(leaf);
+        }
+    }
+
+    /**
+     * Keeps the nodes of a block or a list item of the last render for the same one of the new text: their source
+     * lines move to the new text's, the segments among them go to the document selection in document order, and the
+     * quotes and items around them are told of their leaf blocks. Their own quotes and items stay as they are.
+     *
+     * @param old what the last render made of the block or the item
+     * @param now the same block or item of the new text
+     * @return what this render makes of it
+     */
+    private Shown reuse(Shown old, Object now) {
+        return reuse(old, now, MovedBlocks.line(now) - MovedBlocks.line(old.source()));
+    }
+
+    private Shown reuse(Shown old, Object now, int by) {
+        switch (old.node()) {
+            case TextSegment segment -> {
+                segment.moveLines(by);
+                documentSelection.add(segment);
+                leafRendered(segment);
+            }
+            case MonospaceBlock block -> {
+                block.moveLines(by);
+                block.scrollToLineStarts();
+                documentSelection.add(block);
+                leafRendered(block);
+            }
+            case Separator separator -> leafRendered(separator);
+            case ListItemBox item -> item.moveLines(by);
+            default -> {
+                // The box of a list or a quote, which holds no line of its own.
             }
         }
-        return node;
+        List<?> nowParts = partsOf(now);
+        List<Shown> parts = by == 0 ? old.parts() : new ArrayList<>(nowParts.size());
+        for (int i = 0; i < nowParts.size(); i++) {
+            Shown part = reuse(old.parts().get(i), nowParts.get(i), by);
+            if (by != 0) {
+                parts.add(part);
+            }
+        }
+        return by == 0 ? old : new Shown(now, old.node(), old.container(), old.marker(), parts, true);
+    }
+
+    /**
+     * The parts of a block or a list item, as {@link Shown#parts()} holds what was made of them.
+     */
+    private static List<?> partsOf(Object source) {
+        return switch (source) {
+            case BulletList list -> list.items();
+            case OrderedList list -> list.items();
+            case BlockQuote quote -> quote.blocks();
+            case ListItem item -> item.blocks();
+            default -> List.of();
+        };
+    }
+
+    /**
+     * Whether inlines hold no image, inside links and emphasis too: an image's node is never kept for a new text.
+     */
+    private static boolean noImage(List<Inline> content) {
+        for (Inline inline : content) {
+            boolean image = switch (inline) {
+                case Image found -> true;
+                case Emphasis emphasis -> !noImage(emphasis.content());
+                case Strong strong -> !noImage(strong.content());
+                case Link link -> !noImage(link.content());
+                default -> false;
+            };
+            if (image) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    private static boolean allReusable(List<Shown> parts) {
+        for (Shown part : parts) {
+            if (!part.reusable()) {
+                return false;
+            }
+        }
+        return true;
     }
 
     /**
@@ -217,7 +354,7 @@ final class MarkdownRenderer {
      * apart from white space around it, the block following the link and a segment of the document selection as the
      * paragraph would be; else a text segment.
      */
-    private Node paragraph(Paragraph paragraph) {
+    private Shown paragraph(Paragraph paragraph) {
         Inline only = onlyInline(paragraph.content());
         Link link = null;
         if (only instanceof Link onlyLink) {
@@ -231,9 +368,10 @@ final class MarkdownRenderer {
                 block.linkTo(link.destination(), linkAction);
             }
             documentSelection.add(block);
-            return block;
+            return new Shown(paragraph, block, false);
         }
-        return textSegment(paragraph.content(), !inTightItem(), paragraph.line(), "markdown-paragraph");
+        return new Shown(paragraph, textSegment(paragraph.content(), !inTightItem(), paragraph.line(),
+                "markdown-paragraph"), noImage(paragraph.content()));
     }
 
     /**
@@ -331,15 +469,30 @@ final class MarkdownRenderer {
     }
 
     /**
-     * A block quote: a box of the quote's blocks, which the theme indents and marks with a bar on its left.
+     * A block quote: a box of the quote's blocks, which the theme indents and marks with a bar on its left. A quote of
+     * the last render in its place keeps its box and its container, and the blocks inside it are compared.
+     *
+     * @param old what the last render made of the block in the quote's place, {@code null} for nothing
      */
-    private Node quote(BlockQuote quote) {
-        VBox box = new VBox();
-        box.getStyleClass().add("markdown-quote");
-        containers.add(new BlockContainer.Quote());
-        box.getChildren().addAll(renderBlocks(quote.blocks()));
+    private Shown quote(BlockQuote quote, Shown old) {
+        boolean kept = old != null && old.source() instanceof BlockQuote;
+        VBox box;
+        BlockContainer container;
+        if (kept) {
+            box = (VBox) old.node();
+            container = old.container();
+            container.renderAgain();
+        } else {
+            box = new VBox();
+            box.getStyleClass().add("markdown-quote");
+            container = new BlockContainer.Quote();
+        }
+        containers.add(container);
+        List<Shown> parts = new ArrayList<>();
+        List<Node> blocks = renderBlocks(quote.blocks(), kept ? old.parts() : List.of(), parts);
         containers.removeLast();
-        return box;
+        ChildNodes.replace(box.getChildren(), 0, blocks);
+        return new Shown(quote, box, container, null, parts, allReusable(parts));
     }
 
     private static Node separator() {
@@ -348,26 +501,42 @@ final class MarkdownRenderer {
         return separator;
     }
 
-    private Node bulletList(BulletList list) {
-        VBox box = listBox("markdown-bullet-list", list.tight(), list.items());
-        for (ListItem item : list.items()) {
-            box.getChildren().add(listItem(BULLET, "-", true, list.tight(), item));
+    /**
+     * A list: a box of item rows. A bullet list's items show the bullet and copy as {@code -}; an ordered list's items
+     * count on from the list's start number, each marker the number and the delimiter. A list of the same kind of
+     * the last render in its place keeps its box, and its items are compared.
+     *
+     * @param old            what the last render made of the block in the list's place, {@code null} for nothing
+     * @param styleClass     the box's style class, which tells the kind of list
+     * @param shownMarker    the marker an item shows, by its number in the list from 0
+     * @param copiedMarker   the marker an item's copied text starts with, by its number in the list from 0
+     * @param boxTakesMarker whether a task's check box takes the marker's place, as it takes a bullet's
+     */
+    private Shown list(Block list, Shown old, String styleClass, boolean tight, List<ListItem> items,
+                       IntFunction<String> shownMarker, IntFunction<String> copiedMarker, boolean boxTakesMarker) {
+        Shown kept = old != null && old.source().getClass() == list.getClass() ? old : null;
+        VBox box = listBox(kept == null ? null : (VBox) kept.node(), styleClass, tight, items);
+        List<Shown> before = kept == null ? List.of() : kept.parts();
+        Counterparts counterparts = new Counterparts(before, items);
+        List<Shown> parts = new ArrayList<>(items.size());
+        List<Node> rows = new ArrayList<>(items.size());
+        for (int i = 0; i < items.size(); i++) {
+            Shown item = listItem(shownMarker.apply(i), copiedMarker.apply(i), boxTakesMarker, tight, items.get(i),
+                    counterparts.of(i), counterparts.same(i));
+            parts.add(item);
+            rows.add(item.node());
         }
-        return box;
+        ChildNodes.replace(box.getChildren(), 0, rows);
+        return new Shown(list, box, null, null, parts, allReusable(parts));
     }
 
     /**
-     * An ordered list: the items count on from the list's start number, each marker the number and the delimiter.
+     * The marker of an ordered list's item: the list's start number counted on, and the delimiter.
+     *
+     * @param number the item's number in the list, from 0
      */
-    private Node orderedList(OrderedList list) {
-        VBox box = listBox("markdown-ordered-list", list.tight(), list.items());
-        long number = list.start();
-        for (ListItem item : list.items()) {
-            String marker = number + String.valueOf(list.delimiter());
-            box.getChildren().add(listItem(marker, marker, false, list.tight(), item));
-            number++;
-        }
-        return box;
+    private static String orderedMarker(OrderedList list, int number) {
+        return ((long) list.start() + number) + String.valueOf(list.delimiter());
     }
 
     /**
@@ -375,16 +544,29 @@ final class MarkdownRenderer {
      * the {@code loose} pseudo-class, so the theme spaces its items and their blocks like paragraphs. A list with a
      * task item gets {@code markdown-task-list}, so the theme can make room for the check boxes.
      *
+     * @param kept  the box of the list of the last render in its place, of the same kind, to keep; {@code null} for a
+     *              new box
      * @param items the items whose tasks show check boxes
      */
-    private static VBox listBox(String styleClass, boolean tight, List<ListItem> items) {
-        VBox box = new VBox();
-        box.getStyleClass().add(styleClass);
+    private static VBox listBox(VBox kept, String styleClass, boolean tight, List<ListItem> items) {
+        VBox box = kept;
+        if (box == null) {
+            box = new VBox();
+            box.getStyleClass().add(styleClass);
+        }
         box.pseudoClassStateChanged(LOOSE, !tight);
+        boolean tasks = false;
         for (ListItem item : items) {
             if (item.isTask()) {
-                box.getStyleClass().add("markdown-task-list");
+                tasks = true;
                 break;
+            }
+        }
+        if (tasks != box.getStyleClass().contains("markdown-task-list")) {
+            if (tasks) {
+                box.getStyleClass().add("markdown-task-list");
+            } else {
+                box.getStyleClass().remove("markdown-task-list");
             }
         }
         return box;
@@ -397,28 +579,55 @@ final class MarkdownRenderer {
      * <p>A task item shows its check box in place of a bullet, or beside its number. Its copied marker carries the
      * task marker as GFM writes it ({@code - [ ]}, {@code 1. [x]}), so the copy keeps the state.
      *
+     * <p>An item of the last render in its place that is the same keeps its nodes; one with the same marker, check box
+     * and tightness keeps its row and its container, and its blocks are compared.
+     *
      * @param markerText      the marker as shown: the bullet, or an ordered item's number and delimiter
      * @param boxTakesMarker  whether a task's check box takes the marker's place, as it takes a bullet's; else the
      *                        marker stays beside the box
+     * @param old             what the last render made of the item in this place, {@code null} for nothing
+     * @param same            whether that is known to be the same item, its lines moved alike
      */
-    private Node listItem(String markerText, String copiedMarker, boolean boxTakesMarker, boolean tight,
-                          ListItem item) {
-        TaskBox taskBox = null;
+    private Shown listItem(String markerText, String copiedMarker, boolean boxTakesMarker, boolean tight,
+                           ListItem item, Shown old, boolean same) {
         String copied = copiedMarker;
+        if (item.isTask()) {
+            copied = copiedMarker + (item.task() == ListItem.Task.DONE ? " [x]" : " [ ]");
+        }
+        // What the row and the container show of the item beside its blocks.
+        String shownMarker = markerText + '\n' + copied + '\n' + boxTakesMarker + '\n' + tight;
+        if (old != null && shownMarker.equals(old.marker())) {
+            if (old.reusable() && (same || MovedBlocks.same(old.source(), item))) {
+                return reuse(old, item);
+            }
+            ListItemBox row = (ListItemBox) old.node();
+            BlockContainer container = old.container();
+            container.renderAgain();
+            containers.add(container);
+            List<Shown> parts = new ArrayList<>();
+            List<Node> blocks = renderBlocks(item.blocks(), old.parts(), parts);
+            containers.removeLast();
+            row.moveLines(item.line() - MovedBlocks.line(old.source()));
+            row.setBlocks(blocks);
+            return new Shown(item, row, container, shownMarker, parts, allReusable(parts));
+        }
+        TaskBox taskBox = null;
         if (item.isTask()) {
             boolean done = item.task() == ListItem.Task.DONE;
             taskBox = new TaskBox(done, done ? taskDoneText : taskOpenText);
-            copied = copiedMarker + (done ? " [x]" : " [ ]");
         }
         Label marker = null;
         if (taskBox == null || !boxTakesMarker) {
             marker = new Label(markerText);
             marker.getStyleClass().add("markdown-list-marker");
         }
-        containers.add(new BlockContainer.Item(copied, tight));
-        List<Node> blocks = renderBlocks(item.blocks());
+        BlockContainer container = new BlockContainer.Item(copied, tight);
+        containers.add(container);
+        List<Shown> parts = new ArrayList<>();
+        List<Node> blocks = renderBlocks(item.blocks(), List.of(), parts);
         containers.removeLast();
-        return new ListItemBox(marker, taskBox, blocks, item.line());
+        return new Shown(item, new ListItemBox(marker, taskBox, blocks, item.line()), container, shownMarker, parts,
+                allReusable(parts));
     }
 
     /**
@@ -738,5 +947,98 @@ final class MarkdownRenderer {
      * @param format the format of the inlines around the image, a link's address among them
      */
     private record ImageRun(Image image, Format format) implements StyledRun {
+    }
+
+    /**
+     * What a render made of a block or a list item, for the next render of a new version of the text.
+     *
+     * @param source    the block or the list item, with the lines its nodes now carry
+     * @param node      its node: a leaf block's, the box of a list or a quote, an item's row
+     * @param container the quote or the list item it is, for copied text; {@code null} for any other block
+     * @param marker    what a list item's row and container show of it beside its blocks: its marker as shown and as
+     *                  copied, and its list's tightness; {@code null} for a block
+     * @param parts     what was made of its parts: a list's items, a quote's or an item's blocks; empty for a leaf
+     *                  block
+     * @param reusable  whether its nodes can show it in a new version of the text: they hold no table and no image
+     */
+    private record Shown(Object source, Node node, BlockContainer container, String marker, List<Shown> parts,
+                         boolean reusable) {
+
+        /**
+         * What a render made of a leaf block.
+         */
+        Shown(Block source, Node node, boolean reusable) {
+            this(source, node, null, null, List.of(), reusable);
+        }
+    }
+
+    /**
+     * The counterparts in the last render of the blocks of one place or the items of one list: the blocks at the
+     * start and at the end that are the same as the last render's there are paired with them, and each block between
+     * them with the last render's at its index, if there is one between them too.
+     */
+    private static final class Counterparts {
+
+        private final List<Shown> before;
+        private final int count;
+
+        /**
+         * How many of the first blocks are the same as the first ones of the last render.
+         */
+        private final int start;
+
+        /**
+         * How many of the last blocks are the same as the last ones of the last render.
+         */
+        private final int end;
+
+        /**
+         * Pairs blocks or items with those of the last render.
+         *
+         * @param before what the last render made of the blocks or items of this place
+         * @param now    the blocks or items of the new text
+         */
+        Counterparts(List<Shown> before, List<?> now) {
+            this.before = before;
+            this.count = now.size();
+            int common = Math.min(before.size(), count);
+            int same = 0;
+            while (same < common && MovedBlocks.same(before.get(same).source(), now.get(same))) {
+                same++;
+            }
+            start = same;
+            same = 0;
+            while (same < common - start && MovedBlocks.same(before.get(before.size() - 1 - same).source(),
+                    now.get(count - 1 - same))) {
+                same++;
+            }
+            end = same;
+        }
+
+        /**
+         * The counterpart of a block or item.
+         *
+         * @param index its index among the new ones
+         * @return what the last render made of its counterpart; {@code null} for none
+         */
+        Shown of(int index) {
+            if (index < start) {
+                return before.get(index);
+            }
+            if (index >= count - end) {
+                return before.get(before.size() - (count - index));
+            }
+            return index < before.size() - end ? before.get(index) : null;
+        }
+
+        /**
+         * Whether a block or item is known to be the same as its counterpart, its lines moved alike.
+         *
+         * @param index its index among the new ones
+         * @return {@code true} for one of the same blocks at the start or the end
+         */
+        boolean same(int index) {
+            return index < start || index >= count - end;
+        }
     }
 }

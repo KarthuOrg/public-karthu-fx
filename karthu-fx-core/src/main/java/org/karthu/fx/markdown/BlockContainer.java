@@ -33,6 +33,13 @@ abstract sealed class BlockContainer permits BlockContainer.Quote, BlockContaine
     }
 
     /**
+     * Told that the blocks inside this container are rendered again, for a new version of the text that keeps the
+     * container: the leaf blocks it is told of from now on are the new version's, the kept ones among them.
+     */
+    void renderAgain() {
+    }
+
+    /**
      * A block quote: every line inside it starts with {@code > }.
      */
     static final class Quote extends BlockContainer {
@@ -97,6 +104,11 @@ abstract sealed class BlockContainer permits BlockContainer.Quote, BlockContaine
             if (firstLeaf == null) {
                 firstLeaf = leaf;
             }
+        }
+
+        @Override
+        void renderAgain() {
+            firstLeaf = null;
         }
     }
 }

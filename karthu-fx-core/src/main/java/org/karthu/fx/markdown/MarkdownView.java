@@ -51,10 +51,9 @@ import java.util.function.Consumer;
  * view.markdownProperty().bind(selectedDocumentation);
  * }</pre>
  *
- * <p>The view scrolls by itself and wraps its text to its width; a new text rebuilds the whole content and scrolls
- * back to the top left, while a new version of the shown text set by {@link #updateMarkdown(String)} keeps the
- * reader's place (see <em>Text updates</em>). {@code null} and the empty text give an empty view. Its inner nodes are
- * not part of the API.
+ * <p>The view scrolls by itself and wraps its text to its width; a new text shows from the top left, while a new
+ * version of the shown text set by {@link #updateMarkdown(String)} keeps the reader's place (see <em>Text
+ * updates</em>). {@code null} and the empty text give an empty view. Its inner nodes are not part of the API.
  * Its preferred size is fixed, 480 by 360 pixels plus its frame and, while it shows, the zoom bar, like a
  * {@code TextArea}'s: the content never sets it,
  * so a long paragraph does not ask the layout around the view for its width on one line. A view fitted to its content
@@ -710,6 +709,11 @@ import java.util.function.Consumer;
  * selection, the tables' sorting, columns and widths, the context menu; the zoom stays. {@link #setMarkdown(String)}
  * and the text property show another document, from the top.
  *
+ * <p>However the text comes, the view renders only what changed: a block, a list item or a quoted block that the new
+ * text holds unchanged keeps its nodes, also when lines above it were added or removed, and shows what a new one would
+ * show. A table and an image are always rendered anew. So an editor's preview can hand the view its text on every
+ * key, with {@code updateMarkdown} where the reader should stay at their place.
+ *
  * <h2>Search</h2>
  *
  * <p>An application searches the document's text from controls of its own: it sets {@link #searchTextProperty() the
@@ -1183,11 +1187,12 @@ public class MarkdownView extends BaseComponent {
         });
         getChildren().addAll(zoomBar, scrollPane);
         this.markdown.set(markdown);
-        rebuild();
-        this.markdown.addListener((observable, oldText, newText) -> rebuild());
-        codeLanguages.addListener((MapChangeListener<String, CodeLexer>) change -> rebuild());
-        codeHighlightLineLimit.addListener((observable, oldLimit, newLimit) -> rebuild());
-        keepLineBreaks.addListener((observable, wereKept, kept) -> rebuild());
+        rebuild(false);
+        // Only a new text keeps the nodes of what did not change: the other settings change how blocks look.
+        this.markdown.addListener((observable, oldText, newText) -> rebuild(true));
+        codeLanguages.addListener((MapChangeListener<String, CodeLexer>) change -> rebuild(false));
+        codeHighlightLineLimit.addListener((observable, oldLimit, newLimit) -> rebuild(false));
+        keepLineBreaks.addListener((observable, wereKept, kept) -> rebuild(false));
         // The visible height at the zoom limits the images' size.
         zoom.addListener(observable -> images.limitsChanged());
         // New margins wrap the text anew, as a new zoom does: the line at the top stays there.
@@ -1214,10 +1219,10 @@ public class MarkdownView extends BaseComponent {
     }
 
     /**
-     * The Markdown text the view shows. Every change rebuilds the rendered content and scrolls the view back to the
-     * top left, except one by {@link #updateMarkdown(String)}, which keeps the reader's place; {@code null} and the
-     * empty text give an empty view. A search keeps running on the new text, see <em>Search</em> in the class
-     * description.
+     * The Markdown text the view shows. Every change renders the new text, the blocks that changed (see <em>Text
+     * updates</em> in the class description), and scrolls the view back to the top left, except one by
+     * {@link #updateMarkdown(String)}, which keeps the reader's place; {@code null} and the empty text give an empty
+     * view. A search keeps running on the new text, see <em>Search</em> in the class description.
      *
      * @return the Markdown text property
      */
@@ -2546,8 +2551,15 @@ public class MarkdownView extends BaseComponent {
      * handed to the new one once it is rendered, its segments found again by {@link NotedSegment}: the reader's place
      * and the search's current match. What the images showed is noted by their address as the old images are
      * forgotten and handed to the new ones as the renderer creates them ({@link DocumentImages#forget(boolean)}).
+     *
+     * <p>For a new text the renderer keeps the nodes of the blocks that did not change ({@link MarkdownRenderer}), and
+     * the document's children change only where they differ, so the nodes kept stay in the scene with their style:
+     * what the view shows is the same as with every node new. Their selection is cleared here and their search marks
+     * by the search, as for the nodes of a new document.
+     *
+     * @param newText whether the text changed, with every setting as before; else everything is rendered anew
      */
-    private void rebuild() {
+    private void rebuild(boolean newText) {
         // An update notes the reader's place in the shown document's layout, before anything of it goes.
         ReadingAnchor place = updating ? documentZoom.noteReadingPosition() : null;
         NotedSegment placeSegment = place == null ? null
@@ -2555,12 +2567,17 @@ public class MarkdownView extends BaseComponent {
         DocumentSearch.Place searchPlace = place == null ? null : documentSearch.currentPlace();
         selectionHolder = null;
         documentZoom.forgetReadingPosition();
+        // A segment the new document keeps must not show the old selection.
+        documentSelection.clearSelection();
         documentSelection.reset();
         // An update's images start with what the old document's images of their address showed, then load again.
         images.forget(updating);
-        document.getChildren().setAll(renderer.render(MarkdownParser.parse(markdown.get())));
+        ChildNodes.replace(document.getChildren(), 0, renderer.render(MarkdownParser.parse(markdown.get()), newText));
         images.rendered();
         documentSearch.documentChanged(searchPlace);
+        // The search marks the new document in the view's next layout. A new text that keeps every block changes no
+        // child, which would ask for none.
+        requestLayout();
         Segment found = placeSegment == null ? null : placeSegment.findIn(documentSelection.segments());
         if (found != null) {
             // The next layout scrolls there; the sideways scroll position stays.

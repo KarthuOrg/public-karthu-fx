@@ -104,9 +104,10 @@ final class MonospaceBlock extends StackPane implements Searchable {
     private final List<BlockContainer> containers;
 
     /**
-     * The source lines of the block and of its text's first line.
+     * The source lines of the block and of its text's first line; they move when a new version of the text keeps the
+     * block ({@link #moveLines(int)}).
      */
-    private final Lines lines;
+    private Lines lines;
 
     /**
      * The node laid over the block's top right corner, a code block's copy button; {@code null} for none.
@@ -152,6 +153,23 @@ final class MonospaceBlock extends StackPane implements Searchable {
         getChildren().add(scrollPane);
         addEventHandler(KeyEvent.KEY_PRESSED, event -> keyPressed(event));
         overlayRoomKept.addListener(observable -> requestLayout());
+    }
+
+    /**
+     * Moves the block's source lines, for a new version of the text that has the same block further down or up.
+     *
+     * @param by how many lines further down it lies, negative for up
+     */
+    void moveLines(int by) {
+        lines = new Lines(lines.blockLine() + by, lines.firstTextLine() + by);
+    }
+
+    /**
+     * Scrolls the text back to the start of its lines, as a new block shows them: a new version of the text that keeps
+     * the block starts it there, as it starts every other block.
+     */
+    void scrollToLineStarts() {
+        scrollPane.setHvalue(scrollPane.getHmin());
     }
 
     /**

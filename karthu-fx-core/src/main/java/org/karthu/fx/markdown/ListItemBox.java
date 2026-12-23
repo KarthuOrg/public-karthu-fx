@@ -48,9 +48,10 @@ final class ListItemBox extends VBox {
     private final TaskBox taskBox;
 
     /**
-     * The source line of the item's marker.
+     * The source line of the item's marker; it moves when a new version of the text keeps the item
+     * ({@link #moveLines(int)}).
      */
-    private final int sourceLine;
+    private int sourceLine;
 
     /**
      * Creates an item row.
@@ -86,6 +87,27 @@ final class ListItemBox extends VBox {
      */
     int sourceLine() {
         return sourceLine;
+    }
+
+    /**
+     * Moves the item's source line, for a new version of the text that has the item further down or up.
+     *
+     * @param by how many lines further down it lies, negative for up
+     */
+    void moveLines(int by) {
+        sourceLine += by;
+    }
+
+    /**
+     * Makes the item's blocks the given nodes, for a new version of the item that keeps its marker and its check box:
+     * the nodes that are already its blocks at their place stay in the scene, the others take the place of those that
+     * differ ({@link ChildNodes}).
+     *
+     * @param blocks the nodes of the item's blocks, some of them perhaps its blocks already
+     */
+    void setBlocks(List<Node> blocks) {
+        int markers = (marker == null ? 0 : 1) + (taskBox == null ? 0 : 1);
+        ChildNodes.replace(getChildren(), markers, blocks);
     }
 
     @Override
