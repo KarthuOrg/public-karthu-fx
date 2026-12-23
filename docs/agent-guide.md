@@ -227,11 +227,16 @@ Keep these; most mistakes come from breaking one of them.
     in the model. Make `Confirm` destructive for what cannot be undone, such as *Delete room* or
     *Leave room*.
 30. **A chat rings only if the application gives it sounds.** Fill `model.getSounds()` with what
-    the reader may choose: `ChatSound.standard(model.getTexts())` gives the library's four, and a
+    the reader may choose: `ChatSound.standard(model.getTexts())` gives the library's eight, and a
     sound of the application's own is a `ChatSound` of an id to store it by, a name to show and the
     URL of its file as text. The list, empty by default, is the switch of the whole feature: while
     it is empty nothing rings, a room's settings offer no sound and the list shows no switch. The
     list takes the names from the texts as they stand, so build it again after changing them. The
+    first sound of the list rings for a room whose reader chose none, so a sound put first is the
+    default. A room rings with the sound it holds, also one the list no longer offers: when the
+    application replaces or removes a sound, it sets the rooms that hold it anew. The standard
+    player plays WAV and MP3 files, one sound at a time and for at most five seconds, so a long
+    file of the reader's own stops after five seconds. The
     chat rings when a room's `unreadCount` rises above what the room brought into the model, so a
     room the reader is looking at, whose count the application keeps at 0, stays silent by itself,
     and so do a model that is not connected and two seconds after a sound. The list's switch *All

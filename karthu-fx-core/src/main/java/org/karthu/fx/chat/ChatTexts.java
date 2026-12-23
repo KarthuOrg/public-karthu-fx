@@ -348,6 +348,14 @@ public final class ChatTexts {
             new SimpleStringProperty(this, "knockSoundText", "Knock");
     private final StringProperty dropSoundText =
             new SimpleStringProperty(this, "dropSoundText", "Drop");
+    private final StringProperty pingLongSoundText =
+            new SimpleStringProperty(this, "pingLongSoundText", "Ping (long)");
+    private final StringProperty bellLongSoundText =
+            new SimpleStringProperty(this, "bellLongSoundText", "Bell (long)");
+    private final StringProperty knockLongSoundText =
+            new SimpleStringProperty(this, "knockLongSoundText", "Knock (long)");
+    private final StringProperty dropLongSoundText =
+            new SimpleStringProperty(this, "dropLongSoundText", "Drop (long)");
     private final StringProperty notificationSoundText =
             new SimpleStringProperty(this, "notificationSoundText", "Notification sound");
     private final StringProperty noSoundText =
@@ -6343,6 +6351,130 @@ public final class ChatTexts {
      */
     public void setDropSoundText(String text) {
         dropSoundText.set(text);
+    }
+
+    /**
+     * The name of the long version of the sound <i>Ping</i>, which rings it twice in a row, three times, and which
+     * the reader chooses in the dialog of a room's settings, <i>Ping (long)</i> by default.
+     *
+     * @return the property of the text
+     * @since 1.1.0-RC3
+     */
+    public StringProperty pingLongSoundTextProperty() {
+        return pingLongSoundText;
+    }
+
+    /**
+     * Returns the name of the long version of the sound <i>Ping</i>.
+     *
+     * @return the text
+     * @since 1.1.0-RC3
+     */
+    public String getPingLongSoundText() {
+        return pingLongSoundText.get();
+    }
+
+    /**
+     * Sets the name of the long version of the sound <i>Ping</i>.
+     *
+     * @param text the text
+     * @since 1.1.0-RC3
+     */
+    public void setPingLongSoundText(String text) {
+        pingLongSoundText.set(text);
+    }
+
+    /**
+     * The name of the long version of the sound <i>Bell</i>, which rings it twice in a row, three times, and which
+     * the reader chooses in the dialog of a room's settings, <i>Bell (long)</i> by default.
+     *
+     * @return the property of the text
+     * @since 1.1.0-RC3
+     */
+    public StringProperty bellLongSoundTextProperty() {
+        return bellLongSoundText;
+    }
+
+    /**
+     * Returns the name of the long version of the sound <i>Bell</i>.
+     *
+     * @return the text
+     * @since 1.1.0-RC3
+     */
+    public String getBellLongSoundText() {
+        return bellLongSoundText.get();
+    }
+
+    /**
+     * Sets the name of the long version of the sound <i>Bell</i>.
+     *
+     * @param text the text
+     * @since 1.1.0-RC3
+     */
+    public void setBellLongSoundText(String text) {
+        bellLongSoundText.set(text);
+    }
+
+    /**
+     * The name of the long version of the sound <i>Knock</i>, which rings it twice in a row, three times, and which
+     * the reader chooses in the dialog of a room's settings, <i>Knock (long)</i> by default.
+     *
+     * @return the property of the text
+     * @since 1.1.0-RC3
+     */
+    public StringProperty knockLongSoundTextProperty() {
+        return knockLongSoundText;
+    }
+
+    /**
+     * Returns the name of the long version of the sound <i>Knock</i>.
+     *
+     * @return the text
+     * @since 1.1.0-RC3
+     */
+    public String getKnockLongSoundText() {
+        return knockLongSoundText.get();
+    }
+
+    /**
+     * Sets the name of the long version of the sound <i>Knock</i>.
+     *
+     * @param text the text
+     * @since 1.1.0-RC3
+     */
+    public void setKnockLongSoundText(String text) {
+        knockLongSoundText.set(text);
+    }
+
+    /**
+     * The name of the long version of the sound <i>Drop</i>, which rings it twice in a row, three times, and which
+     * the reader chooses in the dialog of a room's settings, <i>Drop (long)</i> by default.
+     *
+     * @return the property of the text
+     * @since 1.1.0-RC3
+     */
+    public StringProperty dropLongSoundTextProperty() {
+        return dropLongSoundText;
+    }
+
+    /**
+     * Returns the name of the long version of the sound <i>Drop</i>.
+     *
+     * @return the text
+     * @since 1.1.0-RC3
+     */
+    public String getDropLongSoundText() {
+        return dropLongSoundText.get();
+    }
+
+    /**
+     * Sets the name of the long version of the sound <i>Drop</i>.
+     *
+     * @param text the text
+     * @since 1.1.0-RC3
+     */
+    public void setDropLongSoundText(String text) {
+        dropLongSoundText.set(text);
     }
 
     /**

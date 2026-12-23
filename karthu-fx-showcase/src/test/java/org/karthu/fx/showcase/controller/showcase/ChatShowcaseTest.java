@@ -197,7 +197,7 @@ class ChatShowcaseTest {
     }
 
     @Test
-    @DisplayName("the page offers the library's four sounds, with the switch in the list, and a message in a room"
+    @DisplayName("the page offers the library's eight sounds, with the switch in the list, and a message in a room"
             + " that is not open rings")
     void theSoundsOfThePage() throws IOException {
         Parent root = layOut(load());
@@ -205,7 +205,7 @@ class ChatShowcaseTest {
         List<String> played = new ArrayList<>();
         model.setSoundPlayer((sound, volume) -> played.add(sound.id() + " at " + volume));
 
-        assertEquals(List.of("ping", "bell", "knock", "drop"),
+        assertEquals(List.of("ping", "ping-long", "bell", "bell-long", "knock", "knock-long", "drop", "drop-long"),
                 model.getSounds().stream().map(ChatSound::id).toList());
         assertNotNull(root.lookup(".chat-sounds-switch"), "no switch for the sounds in the list");
 

@@ -158,11 +158,15 @@ someone who uses the library. The sections follow [Keep a Changelog](https://kee
   entries, each of which hands the open room to the application's own dialog; without, the
   paperclip chooses files of the computer at once, as before.
 - The showcase: a page for the chat.
-- `ChatSound` and `ChatSoundPlayer`: the sounds a chat plays when a message arrives, four of them
+- `ChatSound` and `ChatSoundPlayer`: the sounds a chat plays when a message arrives, eight of them
   shipped with the library and named in `ChatTexts` (`ChatSound.standard`), and a player of the
-  application's own in place of the standard one. The library now requires `javafx.media`
-  statically: an application that leaves it off the module path hears nothing and needs nothing
-  of it.
+  application's own in place of the standard one. The eight are *Ping*, *Bell*, *Knock* and
+  *Drop*, each followed by its long version, which rings it twice in a row, three times a second
+  apart, for a reader who would miss one short sound. The standard player plays WAV and MP3 files,
+  one sound at a time, so a sound that starts stops the one still ringing, and for at most five
+  seconds, so a song a reader chose stops after five seconds. The library now requires
+  `javafx.media` statically: an application that leaves it off the module path hears nothing and
+  needs nothing of it.
 - `ChatModel`: a chat rings when something new arrives in it, also while the reader is in another
   tab and no chat view is in a window. `ChatModel.sounds` is the switch of the feature, empty by
   default, so nothing rings until an application fills it; `ChatModel.soundsOff` is the reader's
