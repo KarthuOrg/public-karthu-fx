@@ -21,6 +21,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.concurrent.CompletableFuture;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -269,6 +270,32 @@ class ChatViewReactionBarTest {
     }
 
     @Test
+    @DisplayName("where a narrow view leaves no room beside a short bubble, the bar stands above it clear of the header"
+            + " line's name and time: right of them on another's card, left of them on the reader's own, inside the"
+            + " card")
+    void clearOfTheNameAndTimeInANarrowView() {
+        ChatTestHost host = new ChatTestHost();
+        ChatRoom room = host.group("Family", host.anna, host.ben, host.carl);
+        host.write(room, host.anna, "Who takes the photos?");
+        host.write(room, host.me, "I can take them");
+        host.model.setOpenRoom(room);
+        ChatView view = reactingView(host, new ArrayList<>());
+        view.setOnDelete(message -> { });
+        view.setOnReply(reply -> CompletableFuture.completedFuture(null));
+
+        for (String text : List.of("Who takes the photos?", "I can take them")) {
+            Region card = narrowedUntilAbove(view, text);
+            Bounds bar = sceneBounds(bar(card));
+            Bounds header = sceneBounds(card.lookup(".chat-card-header"));
+            Bounds bounds = sceneBounds(card);
+            assertFalse(bar.intersects(header), () -> text + ": over the name and time " + header + ": " + bar);
+            assertTrue(bar.getMinX() >= bounds.getMinX() && bar.getMaxX() <= bounds.getMaxX(),
+                    () -> text + ": outside the card " + bounds + ": " + bar);
+            pointer(card, MouseEvent.MOUSE_EXITED);
+        }
+    }
+
+    @Test
     @DisplayName("the bar stands at the bubble's place of the moment it shows, also after the bubble changed while it"
             + " was hidden and the pointer comes with nothing else to lay out, as when the page scrolls the card under"
             + " a resting pointer")
@@ -362,6 +389,24 @@ class ChatViewReactionBarTest {
     // --- Helpers -----------------------------------------------------------------------------------------------------
 
     /** A view whose react handler records each call as the message's number and the reaction's id, or null. */
+    /**
+     * The card of a text with its bar shown, in a view narrowed step by step until the bar finds no room beside the
+     * bubble and stands above it.
+     */
+    private static Region narrowedUntilAbove(ChatView view, String text) {
+        for (double width = view.getWidth(); width > 200; width -= 10) {
+            view.setMaxWidth(width);
+            relayOut(view);
+            Region card = card(view, text);
+            pointer(card, MouseEvent.MOUSE_ENTERED);
+            if (sceneBounds(bar(card)).getCenterY() < sceneBounds(bubble(card)).getMinY()) {
+                return card;
+            }
+            pointer(card, MouseEvent.MOUSE_EXITED);
+        }
+        throw new AssertionError("the bar of " + text + " found room beside its bubble down to 200 pixels");
+    }
+
     private static ChatView reactingView(ChatTestHost host, List<String> calls) {
         ChatView view = host.view();
         view.setOnReact((message, reaction) -> calls.add(message.getNumber() + " "

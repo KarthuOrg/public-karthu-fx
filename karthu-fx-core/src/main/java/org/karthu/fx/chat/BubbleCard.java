@@ -29,10 +29,11 @@ import java.time.Instant;
  * the card or the card has the keyboard focus; the card gives the trash its tooltip and action. A message's card keeps
  * a bar there too ({@link MessageBar}), shown by the same rule while it holds a button, beyond the trash so that the
  * trash stays next to the bubble; where there is no room for it beside the bubble, it stands above the bubble's corner
- * on the middle side, or at its bottom corner where the list cuts the place above off. The bar may reach beyond the
- * card into the rows around it, and changes neither the card's height nor the bubble's width. The header line's name
- * and time, which each card puts into the line in its order, the card shares too, and shows the person and the time of
- * its row by {@link #showPerson(ChatPerson, Instant)}.
+ * on the middle side, moved towards the middle where it would cover the header line's name and time, or at the bubble's
+ * bottom corner where the list cuts the place above off or the card has no room beside the name and time. The bar may
+ * reach beyond the card into the rows around it, and changes neither the card's height nor the bubble's width. The
+ * header line's name and time, which each card puts into the line in its order, the card shares too, and shows the
+ * person and the time of its row by {@link #showPerson(ChatPerson, Instant)}.
  *
  * <p>The card is small: it takes the width the list gives it and never makes the list scroll sideways.
  */
@@ -231,8 +232,10 @@ abstract class BubbleCard extends Region {
 
     /**
      * The bar beside the bubble towards the middle, beyond the trash, centred on the bubble's first line as the trash
-     * is; where there is no room for it there inside the card, above the bubble's corner on the middle side, or at its
-     * bottom corner while the place above lies outside the list's view.
+     * is; where there is no room for it there inside the card, above the bubble's corner on the middle side, moved
+     * towards the middle as far as it takes to leave the header line's name and time free, since it reaches up into
+     * that line. At the bubble's bottom corner instead while the place above lies outside the list's view, or the card
+     * has no room for it beside the name and time.
      */
     private void layoutBar(double bubbleX, double bubbleY, double bubbleWidth, double bubbleHeight) {
         if (bar == null || !bar.isVisible()) {
@@ -243,15 +246,22 @@ abstract class BubbleCard extends Region {
         double barY = bubbleY + Math.max(0, (Math.min(bubbleHeight, AVATAR_SIZE) - barHeight) / 2);
         double barX = own ? bubbleX - (hasTrash() ? besideRoom() + BAR_GAP : TRASH_GAP) - barWidth
                 : bubbleX + bubbleWidth + TRASH_GAP;
-        boolean room = own ? barX >= snappedLeftInset() : barX + barWidth <= getWidth() - snappedRightInset();
-        if (!room) {
-            barX = own ? bubbleX + TRASH_GAP : bubbleX + bubbleWidth - TRASH_GAP - barWidth;
+        if (!fits(barX, barWidth)) {
+            double corner = own ? bubbleX + TRASH_GAP : bubbleX + bubbleWidth - TRASH_GAP - barWidth;
+            barX = own ? Math.min(corner, header.getLayoutX() - TRASH_GAP - barWidth)
+                    : Math.max(corner, header.getLayoutX() + header.getWidth() + TRASH_GAP);
             barY = bubbleY - barHeight + CORNER_OVERLAP;
-            if (aboveTheView(barY)) {
+            if (!fits(barX, barWidth) || aboveTheView(barY)) {
+                barX = corner;
                 barY = bubbleY + bubbleHeight - CORNER_OVERLAP;
             }
         }
         bar.resizeRelocate(barX, barY, barWidth, barHeight);
+    }
+
+    /** Whether the bar fits the card at a place across, on the middle side, where it may run out of the card. */
+    private boolean fits(double barX, double barWidth) {
+        return own ? barX >= snappedLeftInset() : barX + barWidth <= getWidth() - snappedRightInset();
     }
 
     /** Whether a height of the card lies above the view of the list the card lies in, where the list cuts it off. */

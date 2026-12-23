@@ -985,12 +985,13 @@ dependency.
   order, after ↩ while the view has `onReply`, named in their tooltips, the reader's current one
   marked, and a click on one reacts as on a chip. It stands towards the middle of the
   list, beyond the trash of the reader's own message, so that the trash stays next to the bubble;
-  where there is no room beside the bubble, above its corner on the middle side, or at its bottom
-  corner at the list's upper edge. It covers the rows around it rather than moving them. The view
-  hands `onReact` the new reaction, or null, and writes no map: the host writes it at once, under
-  the reader, tells its backend, and undoes it if the backend refuses. Without the handler, or while
-  the message does not offer it, the chips stay, a click on them does nothing, and the menus and the
-  bar hold no reactions; a bar with nothing to hold does not show.
+  where there is no room beside the bubble, above its corner on the middle side, clear of the name
+  and time above the bubble, or at its bottom corner at the list's upper edge and where a narrow
+  view leaves no room beside the name and time. It covers the rows around it rather than moving
+  them. The view hands `onReact` the new reaction, or null, and writes no map: the host writes it at
+  once, under the reader, tells its backend, and undoes it if the backend refuses. Without the
+  handler, or while the message does not offer it, the chips stay, a click on them does nothing, and
+  the menus and the bar hold no reactions; a bar with nothing to hold does not show.
 - **The connection.** While the model's `connection` is not `CONNECTED` (reconnecting with the next
   try, not connected, waiting for the admin's confirmation, or stopped), a notice above the input
   says so with the reason, and the input is disabled, keeping what the reader typed. Sending files
