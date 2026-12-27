@@ -320,6 +320,10 @@ someone who uses the library. The sections follow [Keep a Changelog](https://kee
 - `ChatView`: a card that grows or shrinks in place, as when a message's text or note changes,
   keeps the newest message whole at the bottom for a reader who saw it there, instead of cutting
   it off, and never moves what a reader further up reads.
+- A focused `ListView`, `TreeView`, `TableView` or `TreeTableView` in the theme paints its
+  background only inside its bounds: no ring of the field colour outside its border, and no
+  longer over the border of what lies beside it, such as a side panel's divider next to the
+  list of a `ChatView` while one of its messages has the keyboard focus.
 
 ## [1.1.0-RC2] - 2026-12-08
 

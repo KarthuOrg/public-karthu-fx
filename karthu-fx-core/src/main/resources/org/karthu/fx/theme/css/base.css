@@ -648,9 +648,13 @@
     -fx-text-fill: -fx-text-secondary-color;
 }
 
-/* TableView */
+/* TableView: the background exactly inside the control, also while it has
+ * the focus. The theme sets one background layer, so modena's insets for
+ * its focus ring (-1.4) would let the field colour show as a ring
+ * outside the border and cover the border of what lies beside it. */
 .table-view {
     -fx-background-color: -fx-field-color;
+    -fx-background-insets: 0;
     -fx-table-cell-border-color: -fx-row-divider-color;
     -fx-border-color: -fx-control-border;
     -fx-border-width: 1;
@@ -844,9 +848,10 @@
     -fx-text-fill: -fx-text-secondary-color;
 }
 
-/* ListView */
+/* ListView: the background inside the control, also focused (see TableView). */
 .list-view {
     -fx-background-color: -fx-field-color;
+    -fx-background-insets: 0;
     -fx-background-radius: 0;
     -fx-border-color: transparent;
     -fx-border-width: 0;
@@ -884,9 +889,10 @@
     -fx-text-fill: -fx-text-secondary-color;
 }
 
-/* TreeView */
+/* TreeView: the background inside the control, also focused (see TableView). */
 .tree-view {
     -fx-background-color: -fx-field-color;
+    -fx-background-insets: 0;
     -fx-control-inner-background: -fx-field-color;
     -fx-background-radius: 3;
     -fx-border-color: -fx-control-border;
@@ -6203,9 +6209,10 @@ Text {
     -fx-effect: dropshadow(three-pass-box, -fx-tooltip-shadow-color, 10, 0.0, 0, 3);
 }
 
-/* TreeTableView */
+/* TreeTableView: the background inside the control, also focused (see TableView). */
 .tree-table-view {
     -fx-background-color: -fx-field-color;
+    -fx-background-insets: 0;
     -fx-border-color: -fx-control-border;
     -fx-border-width: 1;
     -fx-border-radius: 3;

@@ -371,6 +371,10 @@ the active nav item. In a tree these text colours are the cell's own text only: 
 cell's graphic keeps the `-fx-text-fill` it sets for itself, on every row, and one that sets none
 is `-fx-text-color`, as any label.
 
+A focused list, tree or table (TreeTableView too) draws no ring of its own: its background stays
+inside the control (`-fx-background-insets: 0`), so it never covers the border of what lies
+beside it.
+
 **TableView** — `-fx-field-color` bg and rows, 1px border, radius 3, the lines between rows and
 columns `-fx-row-divider-color`. Column header uses `-fx-button-color`,
 bold `-fx-text-color`, the sort arrow `-fx-text-color`; zebra via `-fx-table-row-odd`. Row hover

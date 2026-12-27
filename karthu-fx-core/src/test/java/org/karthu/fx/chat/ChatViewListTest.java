@@ -3,9 +3,11 @@ package org.karthu.fx.chat;
 import javafx.css.PseudoClass;
 import javafx.event.Event;
 import javafx.geometry.Bounds;
+import javafx.geometry.Insets;
 import javafx.scene.Node;
 import javafx.scene.input.MouseButton;
 import javafx.scene.input.MouseEvent;
+import javafx.scene.layout.BackgroundFill;
 import javafx.scene.layout.Region;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.DisplayName;
@@ -119,6 +121,30 @@ class ChatViewListTest {
     }
 
     @Test
+    @DisplayName("the list paints its background inside its bounds, also while it has the focus: it leaves the border"
+            + " of what lies beside it free")
+    void backgroundStaysInside() {
+        ChatTestHost host = new ChatTestHost();
+        ChatRoom room = host.direct(host.anna);
+        host.write(room, host.anna, "First");
+        host.model.setOpenRoom(room);
+        ChatView view = laidOut(host.view());
+        Region list = (Region) view.lookup(".chat-messages");
+
+        assertBackgroundInside(list, "at rest");
+        list.pseudoClassStateChanged(FOCUSED, true);
+        relayOut(view);
+        assertBackgroundInside(list, "focused");
+    }
+
+    private static void assertBackgroundInside(Region region, String state) {
+        assertFalse(region.getBackground().getFills().isEmpty(), state + ": a background");
+        for (BackgroundFill fill : region.getBackground().getFills()) {
+            assertEquals(Insets.EMPTY, fill.getInsets(), state + ": the fill exactly inside the list's bounds");
+        }
+    }
+
+    @Test
     @DisplayName("messages added to, removed from and replaced in the open room show at once")
     void followsTheRoomsList() {
         ChatTestHost host = new ChatTestHost();
@@ -148,6 +174,7 @@ class ChatViewListTest {
     }
 
     private static final PseudoClass SELECTED = PseudoClass.getPseudoClass("selected");
+    private static final PseudoClass FOCUSED = PseudoClass.getPseudoClass("focused");
 
     /** A press of the primary button on the middle of the node, as JavaFX delivers it. */
     private static void press(Node node) {
