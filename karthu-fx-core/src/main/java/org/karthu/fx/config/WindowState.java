@@ -11,7 +11,8 @@ import javafx.stage.Stage;
  * A window's place and size, kept between runs, and whether it is maximized.
  *
  * <p>The place and size are the window's <em>normal bounds</em>: those it has when it is neither maximized nor
- * minimized, to which <em>Restore</em> returns.
+ * minimized, to which <em>Restore</em> returns. A {@link WindowStateTracker} follows a stage and gives them also while
+ * the stage is maximized, when JavaFX reports the maximized bounds.
  *
  * <p>A kept state need not fit the screens of the next start: a monitor may be gone or smaller, and on Windows a
  * window closed while minimized reports the position -32000, -32000. {@link #applyTo(Stage)} therefore places every
@@ -121,8 +122,10 @@ public record WindowState(
     }
 
     /**
-     * Creates a WindowState from the current state of a Stage. The state of a minimized stage may lie off every
-     * screen; {@link #applyTo(Stage)} places such a window on the primary screen.
+     * Creates a WindowState from the current state of a Stage: the bounds JavaFX reports, which are those of the
+     * maximized window while the stage is maximized; a {@link WindowStateTracker} gives the normal bounds then. The
+     * state of a minimized stage may lie off every screen; {@link #applyTo(Stage)} places such a window on the primary
+     * screen.
      *
      * @param stage the stage to capture state from
      * @return a new WindowState reflecting the stage's current position and size
@@ -156,8 +159,8 @@ public record WindowState(
 
     /**
      * This state as it fits the screens there are now, by the rules of this {@linkplain WindowState class}: the state
-     * {@link #applyTo(Stage)} applies, with the normal bounds of a window it maximizes. A state that fits already stays
-     * as it is.
+     * {@link #applyTo(Stage)} applies, with the normal bounds of a window it maximizes, for the
+     * {@link WindowStateTracker} that follows the stage from there. A state that fits already stays as it is.
      *
      * @return the state to restore
      * @since 1.1.0-RC3

@@ -55,7 +55,7 @@ Only these packages are API. Anything else in the jar is internal and not export
 | `org.karthu.fx.dialog` | `CustomDialog` |
 | `org.karthu.fx.settings` | settings dialog and its model |
 | `org.karthu.fx.components` | `ToggleSwitch`, `TwinColumnSelector`, `KeyValueEditor` |
-| `org.karthu.fx.config` | `ConfigService`, `AppConfig`, `WindowState` |
+| `org.karthu.fx.config` | `ConfigService`, `AppConfig`, `WindowState`, `WindowStateTracker` (from 1.1.0-RC3) |
 | `org.karthu.fx.services` | `BaseService` |
 
 ## 2. Rules
@@ -319,7 +319,7 @@ Keep these; most mistakes come from breaking one of them.
 | One conversation of a chat: messages as Markdown, the input, files and their transfers, the files of one send as one entry, the search, who is typing | `ChatView` on the same `ChatModel` |
 | Light, dark or the operating system's colour scheme | `ThemeManager.setAppearance(Appearance)` |
 | A colour of the application's own, in both schemes | a token of its own under `.root:light` and `.root:dark`; in code `ThemeManager.colorSchemeProperty()` |
-| Window position and size kept between runs | `ConfigService`, `WindowState` |
+| Window position and size kept between runs, wholly on a screen, and the size before maximizing for *Restore* | `WindowState.forContent` for a new window, `fittedToScreens` and `applyTo`, `WindowStateTracker`; `ConfigService` to store it |
 | Opening a local file with its program, showing it in the file manager | `SystemFiles` |
 | The window's icon | `StageIcons.setIcon(stage, image)` |
 
@@ -331,20 +331,31 @@ icons, from Ikonli (`BootstrapIcons`, `FontIcon`).
 ### Start of an application
 
 ```java
-Scene scene = new Scene(new VBox(), 1000, 700);
+Scene scene = new Scene(new VBox());
 ThemeManager.apply(scene);
-config.getConfig().windowState().applyTo(stage);
+WindowState stored = storedWindowState().orElseGet(() -> WindowState.forContent(1000, 700));
+WindowState state = stored.fittedToScreens();
+state.applyTo(stage);
+WindowStateTracker tracker = WindowStateTracker.follow(stage, state, this::storeWindowState);
 stage.setScene(scene);
 stage.setOnCloseRequest(event -> {
-    config.setWindowState(WindowState.fromStage(stage));
-    config.shutdown();
+    tracker.stop();
+    storeWindowState(tracker.getState());
 });
 stage.show();
 ```
 
-`config` is a `ConfigService` the application creates once and starts with `initialize()`. Leave
-it out if the window's place need not be kept. A stored place that no screen shows, as of a window
-closed while minimized, opens centred on the primary screen: the application checks nothing.
+`storedWindowState()` and `storeWindowState` stand for the application's own storage, which holds
+nothing at the first start. Then `WindowState.forContent` gives the window its content's size, a
+frame allowance added, in the middle of the primary screen, or a maximized window where that does
+not fit. A kept state opens wholly on a screen: moved in where it reaches past the edges,
+maximized where it is larger than its screen, centred on the primary screen where its screen is
+gone. `fittedToScreens()` is the state `applyTo` applies, and the tracker follows the stage from
+there: it hands each settled state over half a second after a move, a resize or maximizing, with
+the size before maximizing, so that *Restore* returns to it after the next start too, and gives
+the state at the close. The application checks no screens. With `ConfigService` the stored state
+is `config.getConfig().windowState()`, `WindowState.DEFAULT` before anything was kept, and
+`config.setWindowState` stores it. Leave all this out if the window's place need not be kept.
 
 ### Colour scheme
 

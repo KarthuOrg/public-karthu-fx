@@ -43,6 +43,7 @@ import javafx.scene.layout.VBox;
 import javafx.scene.paint.Color;
 import javafx.stage.Stage;
 import javafx.stage.Window;
+import javafx.stage.WindowEvent;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -79,8 +80,8 @@ import org.karthu.fx.components.KeyValueEditor;
 import org.karthu.fx.components.KeyValueEntry;
 import org.karthu.fx.components.ToggleSwitch;
 import org.karthu.fx.components.TwinColumnSelector;
-import org.karthu.fx.config.ConfigService;
 import org.karthu.fx.config.WindowState;
+import org.karthu.fx.config.WindowStateTracker;
 import org.karthu.fx.dialog.CustomDialog;
 import org.karthu.fx.form.BindingCandidate;
 import org.karthu.fx.form.ComboInput;
@@ -165,6 +166,8 @@ class AgentGuideSamplesTest {
         } catch (IllegalStateException alreadyStarted) {
             // toolkit already running from another test class
         }
+        // The start sample shows a window and closes it: the toolkit stays for the tests after it.
+        Platform.setImplicitExit(false);
         // The first control has the toolkit set its default stylesheet on its own thread: wait for it.
         new Label();
         CountDownLatch started = new CountDownLatch(1);
@@ -1794,17 +1797,49 @@ class AgentGuideSamplesTest {
                 .showAndWait();
     }
 
-    /** Compiled only: the start of an application, with the window's place kept between runs. */
-    @SuppressWarnings("unused")
-    private static void applicationStart(Stage stage, ConfigService config) {
-        Scene scene = new Scene(new VBox(), 1000, 700);
-        ThemeManager.apply(scene);
-        config.getConfig().windowState().applyTo(stage);
-        stage.setScene(scene);
-        stage.setOnCloseRequest(event -> {
-            config.setWindowState(WindowState.fromStage(stage));
-            config.shutdown();
+    @Test
+    @DisplayName("Start of an application: the first start at the content's size, the window followed, its state kept"
+            + " at the close")
+    void applicationStart() throws Exception {
+        onFxThread(() -> {
+            Stage stage = new Stage();
+            try {
+                Scene scene = new Scene(new VBox());
+                ThemeManager.apply(scene);
+                WindowState stored = storedWindowState().orElseGet(() -> WindowState.forContent(1000, 700));
+                WindowState state = stored.fittedToScreens();
+                state.applyTo(stage);
+                WindowStateTracker tracker = WindowStateTracker.follow(stage, state, this::storeWindowState);
+                stage.setScene(scene);
+                stage.setOnCloseRequest(event -> {
+                    tracker.stop();
+                    storeWindowState(tracker.getState());
+                });
+                stage.show();
+
+                // On the tests' screen of 1600 x 1000 the content and the frame allowance fit.
+                assertEquals(1016, stage.getWidth(), "the content's width and the frame's");
+                assertEquals(740, stage.getHeight(), "the content's height and the frame's");
+                assertFalse(stage.isMaximized(), "the window fits and is not maximized");
+
+                stage.fireEvent(new WindowEvent(stage, WindowEvent.WINDOW_CLOSE_REQUEST));
+                assertEquals(WindowState.fromStage(stage), keptWindowState, "the close kept the window's state");
+            } finally {
+                stage.hide();
+            }
         });
-        stage.show();
+    }
+
+    /** Stands for the application's own storage of the window's state, which holds nothing at the first start. */
+    private static Optional<WindowState> storedWindowState() {
+        return Optional.empty();
+    }
+
+    /** What the application kept last, by {@link #storeWindowState(WindowState)}. */
+    private WindowState keptWindowState;
+
+    /** Stands for the application's own storage of the window's state. */
+    private void storeWindowState(WindowState state) {
+        keptWindowState = state;
     }
 }

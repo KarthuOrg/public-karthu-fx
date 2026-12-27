@@ -294,6 +294,12 @@ someone who uses the library. The sections follow [Keep a Changelog](https://kee
   90 % of the usable area in its middle.
 - `WindowState.fittedToScreens`: the state `applyTo` applies, with the normal bounds of a window
   it maximizes.
+- `WindowStateTracker`: follows a stage after `WindowState.applyTo` and keeps its state with the
+  size and place before maximizing or minimizing, so that *Restore* returns to them after a
+  restart too. It hands the state over once the window has rested for half a second after a
+  move, a resize or a change of maximized, not during a drag, gives it at any time for the close
+  (`getState`), and can be stopped. The agent guide's start of an application and the showcase
+  use it.
 
 ### Changed
 
