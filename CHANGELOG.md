@@ -288,6 +288,12 @@ someone who uses the library. The sections follow [Keep a Changelog](https://kee
   `ChatTexts.replyText`, `replyToText` and `cancelReplyText`, the style classes `chat-reply-bar`
   and its parts, its first line in `-fx-chat-quote-text-color` as a quote's text, and
   `chat-message-bar-reply-icon` for ↩.
+- `WindowState.forContent`: the state of a new window from the size of its content, when nothing
+  is kept. Content and a frame allowance of 16 by 40 that fit the primary screen's usable area
+  open at that size in its middle; otherwise the window opens maximized there, *Restore* giving
+  90 % of the usable area in its middle.
+- `WindowState.fittedToScreens`: the state `applyTo` applies, with the normal bounds of a window
+  it maximizes.
 
 ### Changed
 
@@ -296,6 +302,15 @@ someone who uses the library. The sections follow [Keep a Changelog](https://kee
   below lines that were added or removed, so a character typed into a long document, or a file
   read again after a small change, no longer builds and styles the whole document again. A table
   and an image are rendered anew, as before.
+- `WindowState.applyTo` places every window wholly on a screen's usable area, the screen that
+  holds most of it: a window that reaches past its edges moves just far enough in, one larger than
+  the screen opens maximized there with 90 % of it as the size *Restore* returns to, and one on no
+  screen opens as large as it was in the middle of the primary screen, maximized where it is
+  larger. A kept window whose title bar could be grabbed used to stay where it was, past the
+  edges, and `DEFAULT` reached past a screen of 1024 x 768, where it now opens maximized. A window
+  kept as maximized opens maximized with its normal bounds placed by the same rules. The few
+  pixels Windows reports outside the screen around a window at its edge, snapped or maximized
+  move nothing.
 
 ### Fixed
 

@@ -64,10 +64,26 @@ and their long versions `ping-long.wav`, `bell-long.wav`, `knock-long.wav` and `
 
 `ConfigService` persists window state and locale via the Java Preferences API; `AppConfig` and
 `WindowState` are the immutable config records.
-`WindowState.applyTo` restores a place only where the window's title bar can be grabbed on a
-screen and a size of at least 100 in each direction: otherwise the window opens centred on the
-primary screen, with the default size for a size it refuses, as after a monitor was removed or a
-window was closed while minimized on Windows.
+A `WindowState` holds the window's normal bounds, the place and size *Restore* returns to, and
+whether it is maximized. `WindowState.applyTo` opens a kept window wholly on a screen's usable
+area, the screen without the taskbar, as far as it fits the screens there are now:
+
+- the window belongs to the screen that holds most of it, and stays where it is if it fits there;
+  the few pixels Windows reports outside the screen around a window at its edge, snapped or
+  maximized, count as fitting;
+- a window that reaches past the screen's edges moves just far enough in, as large as it was;
+- a window larger than the screen opens maximized there, *Restore* giving 90 % of the usable area
+  in its middle;
+- a window on no screen, as after a monitor was removed or a window was closed while minimized on
+  Windows, opens as large as it was in the middle of the primary screen, or maximized there where
+  it is larger;
+- a width or height below 100 takes the default size, and a window kept as maximized opens
+  maximized with its normal bounds placed by the same rules.
+
+A new window, for which nothing is kept, takes its state from `WindowState.forContent(width,
+height)`, the size of its content: with a frame allowance of 16 by 40 it opens at that size in
+the middle of the primary screen where it fits, else maximized there with 90 % of the usable area
+behind it. `fittedToScreens()` gives the state `applyTo` applies.
 
 ## Files on the desktop
 
