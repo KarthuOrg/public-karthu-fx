@@ -316,7 +316,8 @@ someone who uses the library. The sections follow [Keep a Changelog](https://kee
   edges, and `DEFAULT` reached past a screen of 1024 x 768, where it now opens maximized. A window
   kept as maximized opens maximized with its normal bounds placed by the same rules. The few
   pixels Windows reports outside the screen around a window at its edge, snapped or maximized
-  move nothing.
+  move nothing. On a stage that is showing maximized, `applyTo` un-maximizes it before it sets
+  the bounds, and maximizes it again where the state says so.
 
 ### Fixed
 

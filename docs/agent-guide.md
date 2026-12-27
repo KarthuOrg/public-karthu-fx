@@ -319,7 +319,7 @@ Keep these; most mistakes come from breaking one of them.
 | One conversation of a chat: messages as Markdown, the input, files and their transfers, the files of one send as one entry, the search, who is typing | `ChatView` on the same `ChatModel` |
 | Light, dark or the operating system's colour scheme | `ThemeManager.setAppearance(Appearance)` |
 | A colour of the application's own, in both schemes | a token of its own under `.root:light` and `.root:dark`; in code `ThemeManager.colorSchemeProperty()` |
-| Window position and size kept between runs, wholly on a screen, and the size before maximizing for *Restore* | `WindowState.forContent` for a new window, `fittedToScreens` and `applyTo`, `WindowStateTracker`; `ConfigService` to store it |
+| Window position and size kept between runs, wholly on a screen, and the size before maximizing for *Restore* | `WindowState.forContent` (from 1.1.0-RC3) for a new window, `fittedToScreens` (from 1.1.0-RC3) and `applyTo`, `WindowStateTracker` (from 1.1.0-RC3); `ConfigService` to store it |
 | Opening a local file with its program, showing it in the file manager | `SystemFiles` |
 | The window's icon | `StageIcons.setIcon(stage, image)` |
 

@@ -103,10 +103,15 @@ public record WindowState(
     static WindowState forContent(double contentWidth, double contentHeight, Rectangle2D primary) {
         double w = Math.max(contentWidth + FRAME_WIDTH, MIN_SIZE);
         double h = Math.max(contentHeight + FRAME_HEIGHT, MIN_SIZE);
-        if (w <= primary.getWidth() && h <= primary.getHeight()) {
+        if (fitsWithFrameAllowance(w, h, primary)) {
             return centredOn(primary, w, h, false);
         }
         return maximizedOn(primary);
+    }
+
+    /** Whether a new window fits a screen: no border tolerance, its frame allowance stands for the whole frame. */
+    private static boolean fitsWithFrameAllowance(double w, double h, Rectangle2D screen) {
+        return w <= screen.getWidth() && h <= screen.getHeight();
     }
 
     /** A window of the given size in the middle of a screen, on whole pixels. */
@@ -143,7 +148,12 @@ public record WindowState(
     /**
      * Applies this window state to a Stage, as far as it fits the screens there are now: the window lies wholly on a
      * screen, by the rules of this {@linkplain WindowState class}, and a maximized one has the normal bounds those
-     * rules give, to which <em>Restore</em> returns. {@link #fittedToScreens()} gives the state it applies.
+     * rules give. {@link #fittedToScreens()} gives the state it applies. A stage that is showing maximized is
+     * un-maximized before it takes the bounds, and maximized again where the state says so.
+     *
+     * <p>On Windows <em>Restore</em> returns to these normal bounds. On Linux the window manager decides where a stage
+     * maximized before its first show restores to (xfwm4 places it at the screen's corner, openbox gives it the
+     * screen's size), and the {@link WindowStateTracker} then keeps those bounds.
      *
      * @param stage the stage to apply the state to
      */
@@ -199,7 +209,7 @@ public record WindowState(
         return Double.isFinite(size) && size >= MIN_SIZE;
     }
 
-    /** Whether a window of the given size fits a screen, the frame's invisible border allowed on each side. */
+    /** Whether a kept window of the given size fits a screen, the frame's invisible border allowed on each side. */
     private static boolean fitsInSize(double w, double h, Rectangle2D screen) {
         return w <= screen.getWidth() + 2 * BORDER && h <= screen.getHeight() + 2 * BORDER;
     }

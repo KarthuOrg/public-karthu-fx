@@ -17,6 +17,10 @@ import javafx.util.Duration;
  * minimized JavaFX reports the bounds of the maximized window, or -32000 on Windows, and the tracker keeps the normal
  * bounds of before, so that a window kept as maximized restores to them after the next start too.
  *
+ * <p>On Windows <em>Restore</em> returns to these normal bounds. On Linux the window manager decides where a stage
+ * maximized before its first show restores to (xfwm4 places it at the screen's corner, openbox gives it the screen's
+ * size), and the tracker then keeps those bounds.
+ *
  * <p>The tracker reports the state once the window has rested for half a second after a move, a change of its size or
  * of maximized, not during a drag, and only a state that changed; {@link #getState()} gives it at any time, for the
  * close. {@link #stop()} ends the following.
@@ -42,7 +46,7 @@ public final class WindowStateTracker {
     private final Consumer<WindowState> onSettled;
     private final PauseTransition rest;
     private final List<ObservableValue<?>> followed;
-    private final ChangeListener<Object> changed = (observable, before, now) -> changed();
+    private final ChangeListener<Object> onChange = (observable, before, now) -> changed();
 
     /** The window's normal bounds, as of its last change while it was neither maximized nor minimized. */
     private WindowState normal;
@@ -88,7 +92,7 @@ public final class WindowStateTracker {
         Objects.requireNonNull(onSettled, "onSettled");
         WindowStateTracker tracker = new WindowStateTracker(stage, applied, onSettled, restTime);
         for (ObservableValue<?> property : tracker.followed) {
-            property.addListener(tracker.changed);
+            property.addListener(tracker.onChange);
         }
         return tracker;
     }
@@ -116,7 +120,7 @@ public final class WindowStateTracker {
     public void stop() {
         rest.stop();
         for (ObservableValue<?> property : followed) {
-            property.removeListener(changed);
+            property.removeListener(onChange);
         }
     }
 

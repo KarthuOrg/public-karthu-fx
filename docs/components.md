@@ -81,9 +81,9 @@ area, the screen without the taskbar, as far as it fits the screens there are no
   maximized with its normal bounds placed by the same rules.
 
 A new window, for which nothing is kept, takes its state from `WindowState.forContent(width,
-height)`, the size of its content: with a frame allowance of 16 by 40 it opens at that size in
-the middle of the primary screen where it fits, else maximized there with 90 % of the usable area
-behind it. `fittedToScreens()` gives the state `applyTo` applies.
+height)` (from 1.1.0-RC3), the size of its content: with a frame allowance of 16 by 40 it opens at
+that size in the middle of the primary screen where it fits, else maximized there with 90 % of the
+usable area behind it. `fittedToScreens()` (from 1.1.0-RC3) gives the state `applyTo` applies.
 
 `WindowStateTracker.follow(stage, state, onSettled)` (from 1.1.0-RC3) follows the stage from
 there, started with the state `fittedToScreens()` gave. It keeps the normal bounds while the
@@ -91,8 +91,10 @@ stage is maximized or minimized, when JavaFX reports the maximized bounds or, on
 place -32000, and hands the state to `onSettled` once the window has rested for half a second
 after a move, a resize or a change of maximized: not during a drag, and only a state that changed.
 `getState()` gives the state at any time, for the close, and `stop()` ends the following. So a
-window kept as maximized opens maximized and *Restore* returns to the size it had before, also
-after a restart.
+window kept as maximized opens maximized, and on Windows *Restore* returns to these normal bounds,
+the size it had before, also after a restart. On Linux the window manager decides where a stage
+maximized before its first show restores to (xfwm4 places it at the screen's corner, openbox
+gives it the screen's size), and the tracker then keeps those bounds.
 
 ## Files on the desktop
 
