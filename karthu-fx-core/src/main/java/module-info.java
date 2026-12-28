@@ -44,8 +44,8 @@ module org.karthu.fx {
     requires org.slf4j;
     // Transitive: DirectoryMemory.preferences(Preferences) takes a node of java.prefs in its exported signature.
     requires transitive java.prefs;
-    // Reads the drawings of the Markdown view's emojis, SVG files among the module's resources. java.prefs brings it
-    // into every application already.
+    // Reads the drawings of the emojis in the Markdown view and in the chat, SVG files among the module's resources.
+    // java.prefs brings it into every application already.
     requires java.xml;
     requires org.kordamp.ikonli.javafx;
     requires org.kordamp.ikonli.bootstrapicons;

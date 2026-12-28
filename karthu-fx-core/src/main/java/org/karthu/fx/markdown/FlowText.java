@@ -4,6 +4,7 @@ import javafx.scene.Node;
 import javafx.scene.text.Text;
 import javafx.scene.text.TextFlow;
 import org.karthu.fx.markdown.emoji.EmojiNode;
+import org.karthu.fx.markdown.emoji.SystemEmojis;
 import org.kordamp.ikonli.javafx.FontIcon;
 
 import java.util.ArrayList;
@@ -51,20 +52,25 @@ final class FlowText {
     }
 
     /**
-     * Adds a run's text as written; a variation selector the run does not show takes no position.
+     * Adds a run's text as written; what the run leaves out takes no position.
      */
     private static void addRun(Stretch stretch, Text run, int position) {
         if (!(run instanceof OutlineText)) {
             stretch.text.append(run.getText());
             return;
         }
+        String written = OutlineText.written(run);
         int next = position;
-        for (char character : OutlineText.written(run).toCharArray()) {
-            if (character == OutlineText.SELECTOR) {
-                stretch.add(String.valueOf(character), next, 0);
+        int index = 0;
+        while (index < written.length()) {
+            int leftOut = SystemEmojis.leftOutAt(written, index);
+            if (leftOut > 0) {
+                stretch.add(written.substring(index, index + leftOut), next, 0);
+                index += leftOut;
             } else {
-                stretch.text.append(character);
+                stretch.text.append(written.charAt(index));
                 next++;
+                index++;
             }
         }
     }
@@ -107,7 +113,7 @@ final class FlowText {
 
     /**
      * A part of a stretch that takes another number of positions in the flow than its text has characters: an emoji or
-     * a variation selector.
+     * what a run leaves out after one.
      *
      * @param start    where its text starts in the stretch's text
      * @param end      where its text ends there

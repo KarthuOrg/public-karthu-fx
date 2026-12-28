@@ -38,9 +38,6 @@ public final class EmojiSet {
     /** The zero width joiner, which makes one emoji of those around it. */
     private static final char JOINER = '\u200D';
 
-    private static final int FIRST_SKIN_TONE = 0x1F3FB;
-    private static final int LAST_SKIN_TONE = 0x1F3FF;
-
     private static final Pattern COLUMN_GAP = Pattern.compile(" {2,}");
     private static final Pattern FILE = Pattern.compile("[0-9a-f]{2,6}(?:-[0-9a-f]{2,6})*\\.svg");
 
@@ -238,7 +235,7 @@ public final class EmojiSet {
             if (end < 0) {
                 continue;
             }
-            if (end < text.length() && isSkinTone(text.codePointAt(end))) {
+            if (end < text.length() && Character.isEmojiModifier(text.codePointAt(end))) {
                 end += Character.charCount(text.codePointAt(end));
             }
             if (end == text.length() || text.charAt(end) != JOINER && text.charAt(end) != TEXT_SELECTOR) {
@@ -272,8 +269,12 @@ public final class EmojiSet {
         return end;
     }
 
-    private static boolean isSkinTone(int codePoint) {
-        return codePoint >= FIRST_SKIN_TONE && codePoint <= LAST_SKIN_TONE;
+    /**
+     * Whether a character is a variation selector, which chooses the form of the character before it, as text or in
+     * colour, and never shows by itself.
+     */
+    static boolean isVariationSelector(char character) {
+        return character == TEXT_SELECTOR || character == EMOJI_SELECTOR;
     }
 
     /**

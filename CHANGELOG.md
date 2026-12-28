@@ -328,7 +328,8 @@ someone who uses the library. The sections follow [Keep a Changelog](https://kee
 
 ### Fixed
 
-- `MarkdownView`: no empty box behind an emoji without a drawing, such as ✏️.
+- `MarkdownView`: no empty box behind an emoji without a drawing, such as ✏️, 👋🏽 or 1️⃣, and a
+  double click takes one whole.
 - Chat: Enter in *New room*, *Invite* and a room's settings presses the default button also while a
   person's check box or a save choice has the focus, instead of ticking or picking it.
 - `SettingsDialog` shows the given title when no resource bundle holds it, not "Settings".

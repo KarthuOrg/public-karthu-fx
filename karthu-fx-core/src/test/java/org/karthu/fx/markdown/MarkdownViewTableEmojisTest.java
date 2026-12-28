@@ -211,20 +211,22 @@ class MarkdownViewTableEmojisTest {
     }
 
     @Test
-    @DisplayName("an emoji without a drawing shows in a cell without its variation selector too, and sorts, copies and"
-            + " is found as written")
+    @DisplayName("an emoji without a drawing shows in a cell without its variation selector, keycap and skin tone too,"
+            + " and sorts, copies and is found as written")
     void outsideTheSet() {
         String sun = "\u2600\uFE0F";
         MarkdownView view = new MarkdownView("");
         // As on every system but macOS, whatever system runs the test.
         view.setSystemEmojisInColour(false);
-        view.setMarkdown("| A " + sun + " b |\n|---|\n| " + sun + " c d |");
+        String hand = "\uD83D\uDC4B\uD83C\uDFFD";
+        String one = "1\uFE0F\u20E3";
+        view.setMarkdown("| A " + sun + " b |\n|---|\n| " + sun + " c d " + hand + one + " `" + one + "` e |");
         List<String> copied = recordCopies(view);
         layOut(view);
         TableView<?> table = table(view);
 
         assertEquals(List.of("A \u2600 b"), parts(headerFlow(table, 0)));
-        assertEquals(List.of("\u2600 c d"), parts(cellFlow(table, 0, 0)));
+        assertEquals(List.of("\u2600 c d \uD83D\uDC4B1 ", "1", " e"), parts(cellFlow(table, 0, 0)));
 
         view.setSearchText(sun + " b");
         relayOut(view);
@@ -233,10 +235,16 @@ class MarkdownViewTableEmojisTest {
         view.setSearchText("c");
         relayOut(view);
         assertMark(cellFlow(table, 0, 0), 2, 3, "what stands after a sun");
+        view.setSearchText(hand + one);
+        relayOut(view);
+        assertMark(cellFlow(table, 0, 0), 6, 9, "a hand and a keycap");
+        view.setSearchText("1 e");
+        relayOut(view);
+        assertMark(cellFlow(table, 0, 0), 10, 13, "a keycap in code and what stands after it");
 
         selectCell(table, 0, 0);
         Event.fireEvent(table, new KeyEvent(KeyEvent.KEY_PRESSED, "", "", KeyCode.C, false, !MAC, false, MAC));
-        assertEquals(List.of(sun + " c d"), copied);
+        assertEquals(List.of(sun + " c d " + hand + one + " " + one + " e"), copied);
     }
 
     // --- The table's parts ------------------------------------------------------------------------------------------

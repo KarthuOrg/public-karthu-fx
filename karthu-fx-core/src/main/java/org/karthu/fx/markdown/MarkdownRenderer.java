@@ -156,7 +156,7 @@ final class MarkdownRenderer {
     private EmojiDrawings emojiDrawings = EmojiDrawings.standard();
 
     /**
-     * Whether the system draws the emojis of a text in colour: macOS does, and needs the variation selectors for it.
+     * Whether the system draws the emojis of a text in colour, for which it needs the text as written: macOS does.
      */
     private boolean systemEmojisInColour = SystemEmojis.inColour();
 
@@ -848,12 +848,11 @@ final class MarkdownRenderer {
 
     /**
      * A {@link Text} of one format: the classes of its styles, the monospace font for code, a link's behaviour. An
-     * emoji without a drawing is a part of it, drawn without its variation selector ({@link OutlineText}) but where the
-     * system draws it in colour.
+     * emoji without a drawing is a part of it, drawn as an outline ({@link OutlineText}) but where the system draws it
+     * in colour.
      */
     private Text textRun(String content, Format format) {
-        Text text = systemEmojisInColour || content.indexOf(OutlineText.SELECTOR) < 0 ? new Text(content)
-                : new OutlineText(content);
+        Text text = systemEmojisInColour ? new Text(content) : OutlineText.of(content);
         text.getStyleClass().add("markdown-text");
         for (RunStyle style : format.styles()) {
             text.getStyleClass().add(style.styleClass());

@@ -405,15 +405,80 @@ class MarkdownViewEmojisTest {
     }
 
     @Test
-    @DisplayName("where the system draws emojis in colour, on macOS, a text keeps its variation selectors")
+    @DisplayName("the skin tone, the keycap's frame and the selector for the text form after an emoji without a drawing"
+            + " are not drawn either, in a sentence and in code; copied, selected and found it is as written")
+    void marksOutsideTheSet() {
+        String hand = "\uD83D\uDC4B\uD83C\uDFFD";
+        String one = "1\uFE0F\u20E3";
+        String heart = "\u2764\uFE0E";
+        MarkdownView view = viewWithOutlines(one + " Hi " + hand + hand + " or " + heart + ", `" + hand + one + "` ok");
+        List<String> copied = recordCopies(view);
+        layOut(view);
+        TextFlow paragraph = paragraphs(view).getFirst();
+
+        assertNull(view.lookup("." + EMOJI), "no drawing");
+        assertEquals("1 Hi \uD83D\uDC4B\uD83D\uDC4B or \u2764, \uD83D\uDC4B1 ok", String.join("", texts(paragraph)));
+
+        // Drawn: the one 0, " Hi " 1 to 4, the hands 5 and 7, " or " 9 to 12, the heart 13, ", " 14 and 15, in code the
+        // hand 16 and the one 18, " ok" from 19.
+        int[][] selections = {{0, 1}, {1, 5}, {5, 7}, {7, 9}, {0, 9}, {9, 14}, {16, 18}, {18, 19}, {7, 19}};
+        for (int[] selection : selections) {
+            drag(paragraph, textPoint(paragraph, selection[0]), textPoint(paragraph, selection[1]));
+            shortcut(view, KeyCode.C);
+        }
+        assertEquals(List.of(one, " Hi ", hand, hand, one + " Hi " + hand + hand, " or " + heart, hand, one,
+                hand + " or " + heart + ", " + hand + one), copied);
+        copied.clear();
+        for (int[] character : new int[][]{{0, 1}, {5, 7}, {7, 9}, {13, 14}, {16, 18}, {18, 19}, {2, 3}}) {
+            clicks(paragraph, within(paragraph, character[0], character[1], 0.5), 2);
+            shortcut(view, KeyCode.C);
+        }
+        clicks(paragraph, textPoint(paragraph, 5), 3);
+        shortcut(view, KeyCode.C);
+        assertEquals(List.of(one, hand, hand, heart, hand, one, "Hi",
+                one + " Hi " + hand + hand + " or " + heart + ", " + hand + one + " ok"), copied);
+
+        assertMark(view, "1 hi " + hand, 0, 7);
+        assertMark(view, hand + " or \u2764,", 7, 15);
+        assertMark(view, "or " + heart, 10, 14);
+        assertMark(view, one + " ok", 18, 22);
+    }
+
+    @Test
+    @DisplayName("a skin tone and a keycap's frame that belong to no character before them show as written")
+    void marksOnTheirOwn() {
+        String tones = "\uD83C\uDFFB \uD83C\uDFFC\uD83C\uDFFD, (\uD83C\uDFFE) a\uD83C\uDFFF, \u20E3 or \uFE0F\u20E3";
+        MarkdownView view = layOut(viewWithOutlines(tones));
+
+        assertEquals(List.of(tones.replace("\uFE0F", "")), texts(paragraphs(view).getFirst()));
+    }
+
+    @Test
+    @DisplayName("where the system draws emojis in colour, on macOS, a text keeps all that belongs to its emojis, and a"
+            + " double click takes it whole")
     void outsideTheSetInColour() {
+        String hand = "\uD83D\uDC4B\uD83C\uDFFD";
+        String one = "1\uFE0F\u20E3";
+        String burning = "\u2764\uFE0F\u200D\uD83D\uDD25";
+        String flag = "\uD83C\uDDE8\uD83C\uDDED";
+        String written = "The \u2600\uFE0F " + hand + " " + one + " " + burning + " " + flag + flag + " \u2764\uFE0E ";
         MarkdownView view = new MarkdownView("");
         view.setSystemEmojisInColour(true);
-        view.setMarkdown("The \u2600\uFE0F here " + ROCKET);
+        view.setMarkdown(written + ROCKET);
+        List<String> copied = recordCopies(view);
         layOut(view);
+        TextFlow paragraph = paragraphs(view).getFirst();
 
-        assertEquals(List.of("The \u2600\uFE0F here "), texts(paragraphs(view).getFirst()));
-        assertTrue(emoji(paragraphs(view).getFirst()).isVisible(), "the drawings of the set are the same everywhere");
+        assertEquals(List.of(written), texts(paragraph));
+        assertTrue(emoji(paragraph).isVisible(), "the drawings of the set are the same everywhere");
+        for (String character : List.of(hand, one, burning, flag)) {
+            int start = written.indexOf(character);
+            for (double share : List.of(0.2, 0.8)) {
+                clicks(paragraph, within(paragraph, start, start + character.length(), share), 2);
+                shortcut(view, KeyCode.C);
+                assertEquals(character, copied.getLast(), "a double click at " + share);
+            }
+        }
     }
 
     @Test
@@ -431,6 +496,38 @@ class MarkdownViewEmojisTest {
         clicks(paragraph, textPoint(paragraph, 0), 3);
         shortcut(view, KeyCode.C);
         assertEquals(List.of("A " + joined + " and " + joined), copied);
+
+        // Drawn: "A " 0 and 1, the heart 2, the joiner 3, the fire 4 and 5.
+        for (double share : List.of(0.2, 0.8)) {
+            clicks(paragraph, within(paragraph, 2, 6, share), 2);
+            shortcut(view, KeyCode.C);
+            assertEquals(joined, copied.getLast(), "a double click at " + share);
+        }
+    }
+
+    @Test
+    @DisplayName("a mark right after an emoji stays in its line at every width: no line begins with it")
+    void noLineBeginsWithAMark() {
+        for (String mark : List.of(".", ",", "!", ")", "]", "\"", "\u201D", "\u00BB")) {
+            String words = "Some words and one " + ROCKET;
+            MarkdownView view = layOut(new MarkdownView(words + mark + " Then more of them."));
+            TextFlow paragraph = paragraphs(view).getFirst();
+            int emoji = words.length() - ROCKET.length();
+            int wrapped = 0;
+            for (double width = 60; width <= MarkdownTestSupport.SCENE_WIDTH; width += 3) {
+                view.setMaxWidth(width);
+                relayOut(view);
+                Bounds drawing = sceneCharacterBounds(paragraph, emoji);
+                Bounds after = sceneCharacterBounds(paragraph, emoji + 1);
+                String at = mark + " at " + width;
+                assertTrue(after.getMinX() >= drawing.getMaxX() - 0.5 && after.getMinY() < drawing.getMaxY(),
+                        () -> at + " in the next line");
+                if (sceneCharacterBounds(paragraph, emoji - 2).getMaxY() <= drawing.getMinY() + 0.5) {
+                    wrapped++;
+                }
+            }
+            assertTrue(wrapped > 0, () -> "the emoji never began a line before " + mark);
+        }
     }
 
     @Test
@@ -501,6 +598,33 @@ class MarkdownViewEmojisTest {
         view.setSystemEmojisInColour(false);
         view.setMarkdown(markdown);
         return view;
+    }
+
+    /**
+     * Searches for a text and asserts that it is found once, marked from one position of the first paragraph to another.
+     */
+    private static void assertMark(MarkdownView view, String search, int start, int end) {
+        view.setSearchText(search);
+        relayOut(view);
+        assertEquals(1, view.getSearchMatchCount(), () -> "matches of " + search);
+        TextFlow paragraph = paragraphs(view).getFirst();
+        Bounds mark = sceneBounds(paragraph.lookup(".markdown-search-current"));
+        assertEquals(sceneCharacterBounds(paragraph, start).getMinX(), mark.getMinX(), 0.5,
+                () -> "the mark's start for " + search);
+        assertEquals(sceneCharacterBounds(paragraph, end - 1).getMaxX(), mark.getMaxX(), 0.5,
+                () -> "the mark's end for " + search);
+    }
+
+    /**
+     * A point in what a flow shows from one of its positions to another: the fonts of one system draw an emoji joined
+     * from several as one, those of another side by side.
+     *
+     * @param share how far from its left edge, 1 for the right one
+     */
+    private static Point2D within(TextFlow flow, int start, int end, double share) {
+        double left = sceneCharacterBounds(flow, start).getMinX();
+        Bounds last = sceneCharacterBounds(flow, end - 1);
+        return new Point2D(left + share * (last.getMaxX() - left), last.getCenterY());
     }
 
     /**

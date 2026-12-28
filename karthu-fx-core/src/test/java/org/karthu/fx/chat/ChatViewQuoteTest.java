@@ -116,21 +116,22 @@ class ChatViewQuoteTest {
     }
 
     @Test
-    @DisplayName("an emoji without a drawing shows in a quote as the font has it, without the variation selector that"
-            + " would draw an empty box, but on macOS, which draws it in colour; the accessible text keeps it")
+    @DisplayName("an emoji without a drawing shows in a quote as the font has it, without the variation selector, the"
+            + " skin tone and the keycap's frame that would draw boxes, but on macOS, which draws it in colour; the"
+            + " accessible text keeps them")
     void quoteOfAnEmojiWithoutADrawing() {
         ChatTestHost host = new ChatTestHost();
         ChatRoom room = host.direct(host.anna);
-        ChatMessage original = host.write(room, host.anna, "Cut \u2702\uFE0F here \u2764\uFE0F");
+        String written = "1\uFE0F\u20E3 Cut \u2702\uFE0F here \u2764\uFE0F \uD83D\uDC4B\uD83C\uDFFD";
+        ChatMessage original = host.write(room, host.anna, written);
         host.write(room, host.me, "Done.").setReplyTo(new ChatReplyTo(original));
         host.model.setOpenRoom(room);
         ChatView view = laidOut(host.view());
 
         Region quote = quote(card(view, "Done."));
         boolean mac = System.getProperty("os.name", "").startsWith("Mac");
-        assertEquals(mac ? "Cut \u2702\uFE0F here \u2764\uFE0F" : "Cut \u2702 here \u2764\uFE0F",
-                shown(quoteText(quote)));
-        assertEquals("Reply to Anna: Cut \u2702\uFE0F here \u2764\uFE0F", quote.getAccessibleText());
+        assertEquals(mac ? written : "1 Cut \u2702 here \u2764\uFE0F \uD83D\uDC4B", shown(quoteText(quote)));
+        assertEquals("Reply to Anna: " + written, quote.getAccessibleText());
     }
 
     @Test

@@ -263,12 +263,13 @@ require `javafx.web`, so no browser engine ships with the application.
   letters, in headings larger with them, and sharp at every zoom. The reader selects, copies and
   finds them as characters: `done 🚀 now` finds text that runs across the drawing. Tables and code
   within a sentence show them too, code blocks keep their text. An emoji without a drawing shows as
-  the system's fonts have it, outside macOS as an outline. A typed smiley such as `:-)`, `;-)` or
-  `<3`, standing on its own, and an emoji's name such as `:rocket:` or `:+1:` show as the emoji too
-  and are copied and searched as its character; `convertSmileysProperty()` and
-  `convertEmojiNamesProperty()`, both on by default, leave them as typed. So does a backslash before
-  one (`\:-)`), and code, addresses, titles and alt texts always keep them. The emojis with their
-  names and smileys, and how to change or add a drawing: [`emojis.md`](emojis.md).
+  the system's fonts have it, outside macOS as an outline without its skin tone, a keycap as its
+  digit. A typed smiley such as `:-)`, `;-)` or `<3`, standing on its own, and an emoji's name such
+  as `:rocket:` or `:+1:` show as the emoji too and are copied and searched as its character;
+  `convertSmileysProperty()` and `convertEmojiNamesProperty()`, both on by default, leave them as
+  typed. So does a backslash before one (`\:-)`), and code, addresses, titles and alt texts always
+  keep them. The emojis with their names and smileys, and how to change or add a drawing:
+  [`emojis.md`](emojis.md).
 - **Search** (from 1.1.0-RC2). The view searches its text for controls of the application's own:
   it takes a search text (`searchTextProperty()`), tells the number of matches and the current
   one, counted from 0 from the top of the document (`searchMatchCountProperty()`,

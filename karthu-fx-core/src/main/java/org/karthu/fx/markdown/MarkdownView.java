@@ -324,9 +324,10 @@ import java.util.function.Consumer;
  * as typed; an emoji's own character always shows as its drawing.
  *
  * <p><b>Without a drawing.</b> Any other emoji shows as the system's fonts have it: on macOS in colour, elsewhere as an
- * outline in the text's colour. Elsewhere the view also leaves out the variation selector U+FE0F, which JavaFX would
- * draw as an empty box behind the outline. The text keeps it: the emoji is selected, copied and found as it was
- * written. A code or source block shows its text unchanged.
+ * outline in the text's colour. Elsewhere the view also leaves out what JavaFX would draw as an empty box behind the
+ * outline: a variation selector (U+FE0E, U+FE0F), the frame of a keycap (U+20E3), so that the digit shows alone, and a
+ * skin tone. The text keeps them: the emoji is selected, copied and found as it was written. On their own a frame and a
+ * skin tone show. A code or source block shows its text unchanged.
  *
  * <p><b>In tables.</b> A header and a cell show emojis as a paragraph does. The column's width counts an emoji as a
  * part of the word it touches, so a column at its narrowest keeps both together. A column sorts by the characters as

@@ -107,7 +107,8 @@ final class TextSegment extends TextFlow implements Searchable {
     /**
      * The word under a point as the platform's word iterator finds it in prose: a run of letters and digits (with
      * the apostrophes and dots inside it, as in {@code don't} and {@code java.util}), else a run of spaces, else one
-     * character.
+     * character. The iterator ends a word within an emoji of several code points, such as a flag or one with a skin
+     * tone, so the word is widened to whole characters as a reader sees them.
      */
     @Override
     public Range wordAt(double sceneX, double sceneY) {
@@ -120,7 +121,10 @@ final class TextSegment extends TextFlow implements Searchable {
         words.setText(text);
         int end = words.following(index);
         int start = words.isBoundary(index) ? index : words.preceding(index);
-        return new Range(start, end == BreakIterator.DONE ? text.length() : end);
+        BreakIterator characters = BreakIterator.getCharacterInstance();
+        characters.setText(text);
+        return new Range(characters.isBoundary(start) ? start : characters.preceding(start),
+                characters.isBoundary(end) ? end : characters.following(end));
     }
 
     /**
