@@ -1,10 +1,10 @@
 # The emojis of karthu-fx
 
 `MarkdownView` shows the emojis of this list as drawings of its own, the same on every system, and so
-do the messages of a `ChatView`. How they behave in a text is described in
-[`components.md`](components.md), *Markdown*. This page lists them and says how to change a drawing or
-add an emoji. No programming is needed for either: a drawing is an SVG file, and a text file lists
-them.
+do the messages of a `ChatView`, the quotes of its replies and its reply bar. How they behave in a
+text is described in [`components.md`](components.md), *Markdown*. This page lists them and says how
+to change a drawing or add an emoji. No programming is needed for either: a drawing is an SVG file,
+and a text file lists them.
 
 ## The set
 

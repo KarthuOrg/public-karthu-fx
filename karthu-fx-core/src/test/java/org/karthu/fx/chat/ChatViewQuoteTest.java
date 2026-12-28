@@ -1,10 +1,12 @@
 package org.karthu.fx.chat;
 
+import javafx.event.EventHandler;
 import javafx.geometry.Bounds;
 import javafx.scene.Node;
 import javafx.scene.control.Label;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
+import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.Region;
 import javafx.scene.paint.Paint;
 import javafx.scene.text.Text;
@@ -14,11 +16,13 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.karthu.fx.command.CommandRegistry;
 import org.karthu.fx.form.SearchInput;
+import org.karthu.fx.markdown.emoji.EmojiNode;
 import org.kordamp.ikonli.Ikon;
 import org.kordamp.ikonli.bootstrapicons.BootstrapIcons;
 import org.kordamp.ikonli.javafx.FontIcon;
 
 import java.util.List;
+import java.util.concurrent.atomic.AtomicInteger;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -31,6 +35,7 @@ import static org.karthu.fx.chat.ChatTestHost.avatarFill;
 import static org.karthu.fx.chat.ChatTestHost.card;
 import static org.karthu.fx.chat.ChatTestHost.laidOut;
 import static org.karthu.fx.chat.ChatTestHost.markdown;
+import static org.karthu.fx.chat.ChatTestHost.relayOut;
 import static org.karthu.fx.chat.ChatTestHost.sceneBounds;
 import static org.karthu.fx.chat.ChatTestHost.settle;
 import static org.karthu.fx.chat.ChatTestHost.shownNode;
@@ -78,37 +83,206 @@ class ChatViewQuoteTest {
         assertTrue(quoteBounds.getMaxY() <= sceneBounds(markdown(card)).getMinY() + 0.5, "the quote not above the text");
 
         Label cut = quoteText(quote(card(view, "Too long to read.")));
-        Text shown = (Text) cut.lookup(".text");
-        assertTrue(shown.getText().endsWith(cut.getEllipsisString()), () -> "not cut off: " + shown.getText());
-        assertEquals(2, Math.round(shown.getLayoutBounds().getHeight() / lineHeight(cut)), "not two lines shown");
+        assertTrue(shown(cut).endsWith(cut.getEllipsisString()), () -> "not cut off: " + shown(cut));
+        assertEquals(2, Math.round(cut.lookup(".text").getLayoutBounds().getHeight() / lineHeight(cut)),
+                "not two lines shown");
     }
 
     @Test
-    @DisplayName("a quote shows an emoji of the original as the character it was written as")
-    void quoteOfAnEmoji() {
+    @DisplayName("a quote shows the emojis of a text as the message does, as drawings between the words: an emoji's"
+            + " character, a typed smiley and a name; of code only the characters, never a typed one; its accessible"
+            + " text holds their characters")
+    void quoteOfEmojis() {
         ChatTestHost host = new ChatTestHost();
         ChatRoom room = host.direct(host.anna);
-        ChatMessage original = host.write(room, host.anna, "We **start** \uD83D\uDE80 at 8, \u2764\uFE0F");
+        ChatMessage original = host.write(room, host.anna,
+                "We **start** \uD83D\uDE80 at 8 :-) with :+1:, \u2764\uFE0F");
+        ChatMessage code = host.write(room, host.anna, "```\nsay(\uD83D\uDE80 :-))\n```");
         host.write(room, host.me, "Great.").setReplyTo(new ChatReplyTo(original.getNumber(), null));
+        host.write(room, host.me, "Say what?").setReplyTo(new ChatReplyTo(code.getNumber(), null));
         host.model.setOpenRoom(room);
         ChatView view = laidOut(host.view(), 800, 900);
 
-        assertQuote(view, "Great.", "We start \uD83D\uDE80 at 8, \u2764\uFE0F", null);
+        Region quote = quote(card(view, "Great."));
+        assertEquals("We start \uD83D\uDE80 at 8 \uD83D\uDE42 with \uD83D\uDC4D, \u2764\uFE0F",
+                shown(quoteText(quote)));
+        assertEquals(List.of("\uD83D\uDE80", "\uD83D\uDE42", "\uD83D\uDC4D", "\u2764\uFE0F"), emojis(quoteText(quote)));
+        assertEquals("Reply to Anna: We start \uD83D\uDE80 at 8 \uD83D\uDE42 with \uD83D\uDC4D, \u2764\uFE0F",
+                quote.getAccessibleText());
+
+        Label ofCode = quoteText(quote(card(view, "Say what?")));
+        assertEquals("say(\uD83D\uDE80 :-))", shown(ofCode), "a smiley in code");
+        assertEquals(List.of("\uD83D\uDE80"), emojis(ofCode), "an emoji's character in code");
+    }
+
+    @Test
+    @DisplayName("an emoji without a drawing shows in a quote as the font has it, without the variation selector that"
+            + " would draw an empty box, but on macOS, which draws it in colour; the accessible text keeps it")
+    void quoteOfAnEmojiWithoutADrawing() {
+        ChatTestHost host = new ChatTestHost();
+        ChatRoom room = host.direct(host.anna);
+        ChatMessage original = host.write(room, host.anna, "Cut \u2702\uFE0F here \u2764\uFE0F");
+        host.write(room, host.me, "Done.").setReplyTo(new ChatReplyTo(original));
+        host.model.setOpenRoom(room);
+        ChatView view = laidOut(host.view());
+
+        Region quote = quote(card(view, "Done."));
+        boolean mac = System.getProperty("os.name", "").startsWith("Mac");
+        assertEquals(mac ? "Cut \u2702\uFE0F here \u2764\uFE0F" : "Cut \u2702 here \u2764\uFE0F",
+                shown(quoteText(quote)));
+        assertEquals("Reply to Anna: Cut \u2702\uFE0F here \u2764\uFE0F", quote.getAccessibleText());
+    }
+
+    @Test
+    @DisplayName("a quote too narrow for a text with emojis is cut off with an ellipsis after its second line, never"
+            + " within an emoji and at the last place that fits; it shows more in a wider view, and all of it without an"
+            + " ellipsis once it fits")
+    void cutBesideEmojis() {
+        ChatTestHost host = new ChatTestHost();
+        ChatRoom room = host.direct(host.anna);
+        String rockets = "Off we go \uD83D\uDE80\uD83D\uDE80 now \u2764\uFE0F ".repeat(9).strip();
+        ChatMessage original = host.write(room, host.anna, rockets);
+        // The reply's own text widens its bubble, and the quote with it.
+        String reply = "Words of a reply that is as long as it takes to fill a wide view. ".repeat(6).strip();
+        host.write(room, host.me, reply).setReplyTo(new ChatReplyTo(original));
+        host.model.setOpenRoom(room);
+        ChatView view = laidOut(host.view(), 300, 900);
+
+        int before = 0;
+        int cuts = 0;
+        for (double width = 300; width <= 1600; width += 9) {
+            // The layout alone, as in the pulse of a window that is dragged wider: no style is applied after it.
+            Region root = (Region) view.getScene().getRoot();
+            root.resize(width, 900);
+            root.layout();
+            Region quote = quote(card(view, reply));
+            Label text = quoteText(quote);
+            String shown = shown(text);
+            String at = " at " + width + ": " + shown;
+            assertEquals(rockets, text.getText());
+            if (!shown.equals(rockets)) {
+                cuts++;
+                assertTrue(shown.endsWith(text.getEllipsisString()), () -> "no ellipsis" + at);
+                shown = shown.substring(0, shown.length() - text.getEllipsisString().length());
+                assertTrue(rockets.startsWith(shown), () -> "not the start of the text" + at);
+                String rest = rockets.substring(shown.length());
+                assertFalse(Character.isLowSurrogate(rest.charAt(0)) || rest.charAt(0) == '\uFE0F',
+                        () -> "cut within an emoji" + at);
+                assertEquals(2 * lineHeight(text), text.getHeight(), 0.5, () -> "not two lines" + at);
+            }
+            assertTrue(shown.length() >= before, () -> "less in a wider view" + at);
+            before = shown.length();
+            assertEquals(shown.codePoints().filter(c -> c == 0x1F680 || c == 0x2764).count(), emojis(text).size(),
+                    () -> "not every emoji a drawing" + at);
+            text.lookupAll(".text").forEach(run -> assertEquals(text.getTextFill(), ((Text) run).getFill(),
+                    () -> run + " without its colour" + at));
+            for (Node part : text.lookupAll("*")) {
+                if (part instanceof Text run && run.getText().endsWith(" ")) {
+                    // The space at the end of a line may hang over its edge.
+                    continue;
+                }
+                assertTrue(sceneBounds(part).getMaxX() <= sceneBounds(text).getMaxX() + 0.5
+                        && sceneBounds(part).getMaxY() <= sceneBounds(text).getMaxY() + 0.5,
+                        () -> part + " outside the quote's text" + at);
+            }
+        }
+        assertTrue(cuts > 10, "hardly ever cut: " + cuts);
+        assertEquals(rockets.length(), before, "still cut in the widest view");
+
+        ((Region) view.getScene().getRoot()).resize(300, 900);
+        relayOut(view);
+        assertTrue(shown(quoteText(quote(card(view, reply)))).endsWith("..."), "not cut again in a narrow view");
+    }
+
+    @Test
+    @DisplayName("a quote of emojis alone is as high as one of words, and so is one of words with emojis")
+    void asHighAsWords() {
+        ChatTestHost host = new ChatTestHost();
+        ChatRoom room = host.direct(host.anna);
+        List<String> texts = List.of("Words", "\uD83D\uDE80", ":rocket: and words",
+                ":rocket:".repeat(40), "Words ".repeat(40));
+        for (int i = 0; i < texts.size(); i++) {
+            ChatMessage original = host.write(room, host.anna, texts.get(i));
+            host.write(room, host.me, "Re " + i).setReplyTo(new ChatReplyTo(original));
+        }
+        host.model.setOpenRoom(room);
+        ChatView view = laidOut(host.view(), 800, 1800);
+
+        double one = quote(card(view, "Re 0")).getHeight();
+        double two = quote(card(view, "Re 4")).getHeight();
+        assertTrue(two > one, "two lines no higher than one");
+        assertEquals(one, quote(card(view, "Re 1")).getHeight(), "an emoji alone");
+        assertEquals(one, quote(card(view, "Re 2")).getHeight(), "words with an emoji");
+        assertEquals(two, quote(card(view, "Re 3")).getHeight(), "two lines of emojis");
+    }
+
+    @Test
+    @DisplayName("a quote follows convertSmileys and convertEmojiNames while it shows; an emoji's own character shows as"
+            + " a drawing either way")
+    void followsTheSwitches() {
+        ChatTestHost host = new ChatTestHost();
+        ChatRoom room = host.direct(host.anna);
+        ChatMessage original = host.write(room, host.anna, "\u2764\uFE0F :-) :rocket:");
+        host.write(room, host.me, "Yes.").setReplyTo(new ChatReplyTo(original));
+        host.model.setOpenRoom(room);
+        ChatView view = laidOut(host.view());
+        assertEquals("\u2764\uFE0F \uD83D\uDE42 \uD83D\uDE80", shown(quoteText(quote(card(view, "Yes.")))));
+
+        view.setConvertSmileys(false);
+        relayOut(view);
+        Region quote = quote(card(view, "Yes."));
+        assertEquals("\u2764\uFE0F :-) \uD83D\uDE80", shown(quoteText(quote)));
+        assertEquals("Reply to Anna: \u2764\uFE0F :-) \uD83D\uDE80", quote.getAccessibleText());
+
+        view.setConvertEmojiNames(false);
+        relayOut(view);
+        assertEquals("\u2764\uFE0F :-) :rocket:", shown(quoteText(quote(card(view, "Yes.")))));
+        assertEquals(List.of("\u2764\uFE0F"), emojis(quoteText(quote(card(view, "Yes.")))));
+
+        view.setConvertSmileys(true);
+        view.setConvertEmojiNames(true);
+        relayOut(view);
+        assertEquals("\u2764\uFE0F \uD83D\uDE42 \uD83D\uDE80", shown(quoteText(quote(card(view, "Yes.")))));
+    }
+
+    @Test
+    @DisplayName("a click on an emoji or a word of a quote's text is a click on the quote")
+    void clickOnTheText() {
+        ChatTestHost host = new ChatTestHost();
+        ChatRoom room = host.direct(host.anna);
+        ChatMessage original = host.write(room, host.anna, "Lift off :rocket:");
+        host.write(room, host.me, "Yes.").setReplyTo(new ChatReplyTo(original));
+        host.model.setOpenRoom(room);
+        ChatView view = laidOut(host.view());
+
+        Label text = quoteText(quote(card(view, "Yes.")));
+        for (Node part : List.of(text.lookup(".markdown-emoji"), text.lookup(".text"))) {
+            AtomicInteger clicks = new AtomicInteger();
+            EventHandler<MouseEvent> count = event -> clicks.incrementAndGet();
+            text.getParent().addEventHandler(MouseEvent.MOUSE_CLICKED, count);
+            ChatTestHost.click(part);
+            text.getParent().removeEventHandler(MouseEvent.MOUSE_CLICKED, count);
+            assertEquals(1, clicks.get(), () -> "the click on " + part + " did not reach the quote");
+        }
     }
 
     @Test
     @DisplayName("a quote shows of a code block its first lines, of a secret the lock and its label, Secret without one,"
-            + " never its value, of a file its type's icon and its name, of a deleted original Message deleted and of"
-            + " an unreadable one the card's placeholder with the lock; a reply to a reply quotes only its original")
+            + " never its value, of a file its type's icon and its name, all exactly as typed, of a"
+            + " deleted original Message deleted and of an unreadable one the card's placeholder with the lock; a reply"
+            + " to a reply quotes only its original")
     void quoteOfEachKind() {
         ChatTestHost host = new ChatTestHost();
         ChatRoom room = host.direct(host.anna);
-        ChatMessage code = host.write(room, host.anna, "```java\nint a = 1;\nint b = 2;\nint c = 3;\n```");
-        ChatMessage wlan = host.secret(room, host.anna, "WLAN Zuhause", "correct horse battery staple");
+        ChatMessage code = host.write(room, host.anna,
+                "```java\nint a = 1; // :-)\nint b = 2; // :rocket:\nint c = 3;\n```");
+        ChatMessage wlan = host.secret(room, host.anna, "WLAN Zuhause :-) :rocket: \uD83D\uDE80",
+                "correct horse battery staple");
         // Sent along by the host's server, not loaded: a card of a secret without a label shows no text to find it by.
         ChatMessage token = new ChatMessage(-7, host.anna, ChatTestHost.today(8, 0),
                 new ChatContent.Secret("", "eyJhbGciOiJIUzI1NiJ9"));
-        ChatMessage plan = host.share(room, ChatTestHost.file("Plan.pdf", 18_000, "application/pdf", host.anna));
+        ChatMessage plan = host.share(room, ChatTestHost.file("Plan :-) \uD83D\uDE80.pdf", 18_000,
+                "application/pdf", host.anna));
         ChatMessage gone = host.write(room, host.anna, "Gone soon");
         gone.setDeletedAt(ChatTestHost.today(10, 15));
         ChatMessage locked = host.write(room, host.anna, null);
@@ -121,10 +295,10 @@ class ChatViewQuoteTest {
         host.model.setOpenRoom(room);
         ChatView view = laidOut(host.view(), 800, 2400);
 
-        assertQuote(view, "Re 0", "int a = 1;\nint b = 2;", null);
-        assertQuote(view, "Re 1", "WLAN Zuhause", BootstrapIcons.LOCK);
+        assertQuote(view, "Re 0", "int a = 1; // :-)\nint b = 2; // :rocket:", null);
+        assertQuote(view, "Re 1", "WLAN Zuhause :-) :rocket: \uD83D\uDE80", BootstrapIcons.LOCK);
         assertQuote(view, "Re 2", "Secret", BootstrapIcons.LOCK);
-        assertQuote(view, "Re 3", "Plan.pdf", BootstrapIcons.FILE_EARMARK_RICHTEXT);
+        assertQuote(view, "Re 3", "Plan :-) \uD83D\uDE80.pdf", BootstrapIcons.FILE_EARMARK_RICHTEXT);
         assertQuote(view, "Re 4", "Message deleted", null);
         assertQuote(view, "Re 5", "This device cannot read this message yet.", BootstrapIcons.LOCK);
         assertQuote(view, "Re 6", "A reply myself", null);
@@ -132,6 +306,7 @@ class ChatViewQuoteTest {
         for (int i = 0; i < originals.size(); i++) {
             Region quote = quote(card(view, "Re " + i));
             assertEquals("Anna", quoteName(quote));
+            assertEquals(List.of(), emojis(quoteText(quote)), "a drawing in what shows as typed");
             assertFalse(quote.getAccessibleText().contains("correct horse")
                     || quote.getAccessibleText().contains("eyJhbG"), "a secret's value in a quote");
         }
@@ -260,6 +435,7 @@ class ChatViewQuoteTest {
     private static void assertQuote(ChatView view, String reply, String text, Ikon icon) {
         Label label = quoteText(quote(card(view, reply)));
         assertEquals(text, label.getText(), () -> "the quote of " + reply);
+        assertEquals(text, shown(label), () -> "what shows in the quote of " + reply);
         Node graphic = label.getGraphic();
         if (icon == null) {
             assertNull(graphic, () -> "an icon in the quote of " + reply);
@@ -289,6 +465,24 @@ class ChatViewQuoteTest {
     /** The label of what a quote shows of the original. */
     static Label quoteText(Region quote) {
         return (Label) shownNode(quote, ".chat-quote-text");
+    }
+
+    /** What a label of the chat shows of a text with emojis, each emoji as the text it counts as. */
+    static String shown(Label label) {
+        StringBuilder shown = new StringBuilder();
+        for (Node part : label.lookupAll("*")) {
+            if (part instanceof EmojiNode emoji) {
+                shown.append(emoji.text());
+            } else if (part instanceof Text run && !(part instanceof FontIcon)) {
+                shown.append(run.getText());
+            }
+        }
+        return shown.toString();
+    }
+
+    /** The emojis a label shows as drawings, as the texts they count as. */
+    static List<String> emojis(Label label) {
+        return label.lookupAll(".markdown-emoji").stream().map(emoji -> ((EmojiNode) emoji).text()).toList();
     }
 
     /** The colour of a quote's stripe. */

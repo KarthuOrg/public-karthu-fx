@@ -144,10 +144,20 @@ public final class EmojiNode extends Region {
     }
 
     /**
+     * How wide an emoji is in a text, for a flow that is measured without its nodes.
+     *
+     * @param font the font of the text
+     * @return the width in pixels, which a flow rounds up to whole ones
+     */
+    public static double width(Font font) {
+        return font.getSize() * SIZE;
+    }
+
+    /**
      * Gives the node its size and the drawing its place in it for a font.
      */
     private void fontChanged(Font placeFont) {
-        size = placeFont.getSize() * SIZE;
+        size = width(placeFont);
         Text letter = new Text("H");
         letter.setFont(placeFont);
         ascent = -letter.getLayoutBounds().getMinY();

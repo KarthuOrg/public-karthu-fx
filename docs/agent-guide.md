@@ -680,7 +680,7 @@ grammar.setConvertSmileys(false);
   backslash before it. The emojis' own characters always show as drawings.
 - Which emojis have a drawing, with all their names and smileys: [`emojis.md`](emojis.md). Any other
   shows as the system's fonts have it, and its name in colons stays text.
-- A `ChatView` has the same two switches for its messages.
+- A `ChatView` has the same two switches for its messages, their quotes and the reply bar.
 
 From 1.1.0-RC3 on, a Markdown text among others in a list, such as a chat message, is sized to its
 text instead of scrolling:

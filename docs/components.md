@@ -966,23 +966,24 @@ dependency.
   `ChatReplyTo`, so that a deletion shows at once and a page of older messages that brings the
   original fills the quote in; a reader at the end of the conversation keeps the newest message
   whole in view meanwhile. The quote shows a text without its Markdown's marks, as the search reads
-  it, its lines joined; of a code block its first lines; of a secret the lock and its label, or
-  *Secret* without one, never its value; of a file its type's icon and its name; of a deleted
-  original *Message deleted* (`quoteDeletedText`), of an unreadable one the card's placeholder; and
-  without any original *Reply to an older message* (`quoteOlderText`), without a name or a stripe
-  colour, or *Message not found* (`quoteNotFoundText`) once the room has nothing older. The room's
-  state decides which: a room loaded to its start says *Message not found* at once, and a quote
-  turns to it when the room's first page arrives, by a jump to the original or by the reader's own
-  scrolling. A reply to a reply quotes only its own original. A screen reader hears *Reply to
+  it, its lines joined, and its emojis as the card shows them, typed ones included unless
+  `convertSmileys` and `convertEmojiNames` are off, an emoji never cut in two; of a code block its
+  first lines as typed; of a secret the lock and its label, or *Secret* without one, never its
+  value; of a file its type's icon and its name; of a deleted original *Message deleted*
+  (`quoteDeletedText`), of an unreadable one the card's placeholder; and without any original
+  *Reply to an older message* (`quoteOlderText`), without a name or a stripe colour, or *Message
+  not found* (`quoteNotFoundText`) once the room has nothing older. The room's state decides which:
+  a room loaded to its start says *Message not found* at once, and a quote turns to it when the
+  room's first page arrives, by a jump to the original or by the reader's own scrolling. A reply to a reply quotes only its own original. A screen reader hears *Reply to
   Anna: ...* (`quoteAccessibleText`); the search does not count the quote's text.
 - **Replying** (from 1.1.0-RC3). The reader replies once the host sets `onReply`, to a message that
   offers it by the rule of reacting (see *Reacting* below): ↩ in the bar beside the bubble, in
   front of the reactions, or *Reply* at the top of the card's context menu and of its text's menu
   (`replyText`) opens a reply in the open room, in place of one open already. A bar above the input
   shows the reply icon, *Reply to Anna* (`replyToText`), the original's first line as its quote
-  reads it, never a secret's value, and ✕ (*Cancel reply*, `cancelReplyText`), and the text area
-  takes the focus; a screen reader hears *Reply to Anna: ...* (`quoteAccessibleText`). Escape in
-  the input, or ✕, cancels the reply and keeps the text, and that Escape does nothing else. The
+  shows it, emojis included, never a secret's value, and ✕ (*Cancel reply*, `cancelReplyText`),
+  and the text area takes the focus; a screen reader hears *Reply to Anna: ...*
+  (`quoteAccessibleText`). Escape in the input, or ✕, cancels the reply and keeps the text, and that Escape does nothing else. The
   reply belongs to the room's draft: another room shows its own reply or none, and back in the room
   it is there again. While the stage of a sent text or secret runs, ↩ and *Reply* do nothing: the
   draft, with its reply, waits for the stage's outcome. A text, code or a secret sent while it is

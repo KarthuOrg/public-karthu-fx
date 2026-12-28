@@ -19,6 +19,7 @@ import org.karthu.fx.markdown.emoji.EmojiDrawings;
 import org.karthu.fx.markdown.emoji.EmojiNode;
 import org.karthu.fx.markdown.emoji.EmojiSet;
 import org.karthu.fx.markdown.emoji.SvgDrawing;
+import org.karthu.fx.markdown.emoji.SystemEmojis;
 import org.karthu.fx.markdown.parser.Block;
 import org.karthu.fx.markdown.parser.BlockQuote;
 import org.karthu.fx.markdown.parser.BulletList;
@@ -47,7 +48,6 @@ import org.kordamp.ikonli.javafx.FontIcon;
 import java.util.ArrayList;
 import java.util.EnumSet;
 import java.util.List;
-import java.util.Locale;
 import java.util.Set;
 import java.util.function.Consumer;
 import java.util.function.IntFunction;
@@ -158,8 +158,7 @@ final class MarkdownRenderer {
     /**
      * Whether the system draws the emojis of a text in colour: macOS does, and needs the variation selectors for it.
      */
-    private boolean systemEmojisInColour =
-            System.getProperty("os.name").toLowerCase(Locale.ROOT).startsWith("mac");
+    private boolean systemEmojisInColour = SystemEmojis.inColour();
 
     /**
      * The quotes and list items around the block being rendered, the outermost first.

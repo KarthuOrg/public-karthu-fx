@@ -91,14 +91,14 @@ import java.util.function.Function;
  * The original is the message of the {@linkplain ChatReplyTo#number() number} among the room's loaded messages, else
  * the {@linkplain ChatReplyTo#original() original} the host's server sent along, so that a deletion shows at once and a
  * page of older messages that brings the original fills the quote in. The quote shows a text without its Markdown's
- * marks, as the search reads it, its lines joined; of a code block its first lines; of a secret the lock and its label,
- * never its value; of a file its type's icon and its name; of a deleted original <i>Message deleted</i>, of an
- * unreadable one the card's placeholder, and without any original, neither loaded nor from the host, <i>Reply to an
- * older message</i>, without a name or a stripe colour, or <i>Message not found</i> once the room has nothing older.
- * The room's state decides which: a room loaded to its start says <i>Message not found</i> at once, and a quote turns
- * to it when the room's first page arrives, by a jump to the original or by the reader's own scrolling. A reply to a
- * reply quotes only its own original. A screen reader hears <i>Reply to Anna: ...</i>; the search does not count the
- * quote's text.
+ * marks, as the search reads it, its lines joined and its emojis as the card shows them, never cut in two; of a code
+ * block its first lines as typed; of a secret the lock and its label, never its value; of a file its type's icon and
+ * its name; of a deleted original <i>Message deleted</i>, of an unreadable one the card's placeholder, and without any
+ * original, neither loaded nor from the host, <i>Reply to an older message</i>, without a name or a stripe colour, or
+ * <i>Message not found</i> once the room has nothing older. The room's state decides which: a room loaded to its start
+ * says <i>Message not found</i> at once, and a quote turns to it when the room's first page arrives, by a jump to the
+ * original or by the reader's own scrolling. A reply to a reply quotes only its own original. A screen reader hears
+ * <i>Reply to Anna: ...</i>; the search does not count the quote's text.
  *
  * <p>A click on the quote jumps to the original: its card comes into the middle of the list unless it is wholly in
  * view, and its bubble flashes for about 1.5 seconds. The list takes the focus with the original's row as the row the
@@ -113,7 +113,7 @@ import java.util.function.Function;
  * rule of reacting (see <i>Reactions</i> below): ↩ in the bar beside the bubble, in front of the reactions, or
  * <i>Reply</i> at the top of the card's context menu and of the menu of its text opens a reply in the open room, in
  * place of one open already. A bar above the input shows the reply icon, <i>Reply to Anna</i>, the original's first
- * line as its quote reads it, never a secret's value, and &times; (<i>Cancel reply</i>), and the text area takes the
+ * line as its quote shows it, never a secret's value, and &times; (<i>Cancel reply</i>), and the text area takes the
  * focus; a screen reader hears <i>Reply to Anna: ...</i>. Escape in the input, or &times;, cancels the reply and
  * keeps the text, and that Escape does nothing else. The reply belongs to the room's draft: another room shows its own
  * reply or none, and back in the room the reply is there again. While the stage of a sent text or secret runs, ↩ and
@@ -617,8 +617,9 @@ import java.util.function.Function;
  *   <li>{@code chat-quote} the quote of the message a reply answers, at the top of its bubble, holding the stripe
  *       {@code chat-quote-stripe}, also {@code chat-quote-stripe-1} to {@code chat-quote-stripe-8} for the original
  *       author's colour, which a chosen colour sets in its inline style, the author's name {@code chat-quote-name} and
- *       the label {@code chat-quote-text} with the icon {@code chat-quote-icon} of a secret, a file or an unreadable
- *       original; after a click on it, the original's {@code chat-bubble} is {@code :flash} for a moment;</li>
+ *       the label {@code chat-quote-text}, whose emojis are {@code markdown-emoji} as in a Markdown view, with the
+ *       icon {@code chat-quote-icon} of a secret, a file or an unreadable original; after a click on it, the original's
+ *       {@code chat-bubble} is {@code :flash} for a moment;</li>
  *   <li>{@code chat-reactions} the row of a message's reactions in its bubble below the content, holding a chip
  *       {@code chat-reaction} per reaction given, {@code :mine} for the reader's own, {@code :offered} while a click
  *       on it reacts, with the icon
@@ -710,8 +711,9 @@ import java.util.function.Function;
  *   <li>{@code chat-notice} the notice of the connection, a label with the icon {@code chat-notice-icon};</li>
  *   <li>{@code chat-reply-bar} the bar above the input while a reply is open, holding the icon
  *       {@code chat-reply-bar-icon}, the label {@code chat-reply-bar-title}, <i>Reply to Anna</i>, the label
- *       {@code chat-reply-bar-text} of the original's first line with the icon {@code chat-reply-bar-text-icon} of a
- *       secret or a file, and &times; {@code chat-reply-bar-cancel}, an {@code icon-button};</li>
+ *       {@code chat-reply-bar-text} of the original's first line, its emojis {@code markdown-emoji}, with the icon
+ *       {@code chat-reply-bar-text-icon} of a secret or a file, and &times; {@code chat-reply-bar-cancel}, an
+ *       {@code icon-button};</li>
  *   <li>{@code chat-room-notice} the open room's notice in the input's place, holding the label
  *       {@code chat-room-notice-text} and the row {@code chat-room-notice-actions} of the buttons, each a
  *       {@code chat-room-notice-action};</li>
@@ -1716,9 +1718,9 @@ public class ChatView extends StackPane {
 
     /**
      * Whether a typed smiley such as {@code :-)} or {@code <3} shows as its emoji, true by default: in the messages'
-     * texts and in what the search in the conversation finds, each as in a
-     * {@linkplain org.karthu.fx.markdown.MarkdownView#convertSmileysProperty() Markdown view}. While false it stays as
-     * typed. An emoji's own character shows as an emoji either way. A change shows at once.
+     * texts, in the quote of a reply and the reply bar above the input, and in what the search in the conversation
+     * finds, each as in a {@linkplain org.karthu.fx.markdown.MarkdownView#convertSmileysProperty() Markdown view}. While
+     * false it stays as typed. An emoji's own character shows as an emoji either way. A change shows at once.
      *
      * @return the property of the converted smileys
      * @since 1.1.0-RC3
@@ -1749,9 +1751,9 @@ public class ChatView extends StackPane {
 
     /**
      * Whether an emoji's name in colons such as {@code :rocket:} shows as the emoji, true by default: in the messages'
-     * texts and in what the search in the conversation finds, each as in a
-     * {@linkplain org.karthu.fx.markdown.MarkdownView#convertEmojiNamesProperty() Markdown view}. While false it stays
-     * as typed. An emoji's own character shows as an emoji either way. A change shows at once.
+     * texts, in the quote of a reply and the reply bar above the input, and in what the search in the conversation
+     * finds, each as in a {@linkplain org.karthu.fx.markdown.MarkdownView#convertEmojiNamesProperty() Markdown view}.
+     * While false it stays as typed. An emoji's own character shows as an emoji either way. A change shows at once.
      *
      * @return the property of the converted names
      * @since 1.1.0-RC3

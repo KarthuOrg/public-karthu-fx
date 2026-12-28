@@ -4855,9 +4855,10 @@ Text {
    (chat-quote-stripe-1 to chat-quote-stripe-8, a chosen colour inline),
    in the border colour while the view has no original; then the author's
    name (chat-quote-name), bold, over up to two lines of the original
-   (chat-quote-text), small in the quote's text colour, a step darker than
-   the secondary text in light, with the icon of a secret, a file or an
-   unreadable original (chat-quote-icon) in the secondary text colour. */
+   (chat-quote-text), runs with emojis between them, small in the quote's
+   text colour, a step darker than the secondary text in light, with the
+   icon of a secret, a file or an unreadable original (chat-quote-icon) in
+   the secondary text colour. */
 .chat-view .chat-quote {
     -fx-background-color: -fx-canvas-color;
     -fx-background-radius: 5;

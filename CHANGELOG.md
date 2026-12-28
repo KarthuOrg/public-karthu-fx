@@ -304,6 +304,7 @@ someone who uses the library. The sections follow [Keep a Changelog](https://kee
   same on every system, and are selected, copied and searched as characters. So do a typed smiley
   such as `:-)` (`convertSmileys`) and a name such as `:rocket:` (`convertEmojiNames`), both on by
   default. The set and how to add to it: `docs/emojis.md`.
+- `ChatView`: a reply's quote and the reply bar show the emojis as the messages do, never cut in two.
 
 ### Changed
 
