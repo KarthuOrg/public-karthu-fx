@@ -263,7 +263,11 @@ require `javafx.web`, so no browser engine ships with the application.
   letters, in headings larger with them, and sharp at every zoom. The reader selects, copies and
   finds them as characters: `done 🚀 now` finds text that runs across the drawing. Tables and code
   within a sentence show them too, code blocks keep their text. An emoji without a drawing shows as
-  the system's fonts have it, outside macOS as an outline.
+  the system's fonts have it, outside macOS as an outline. A typed smiley such as `:-)`, `;-)` or
+  `<3`, standing on its own, and an emoji's name such as `:rocket:` or `:+1:` show as the emoji too
+  and are copied and searched as its character; `convertSmileysProperty()` and
+  `convertEmojiNamesProperty()`, both on by default, leave them as typed. So does a backslash before
+  one (`\:-)`), and code, addresses, titles and alt texts always keep them.
 - **Search** (from 1.1.0-RC2). The view searches its text for controls of the application's own:
   it takes a search text (`searchTextProperty()`), tells the number of matches and the current
   one, counted from 0 from the top of the document (`searchMatchCountProperty()`,
@@ -801,7 +805,9 @@ dependency.
   are cards in a virtual list, so a room of thousands of messages opens and scrolls as fast as a
   short one. A card shows the author's avatar, the display name (with the id below it in its
   tooltip), the time and the text, rendered as Markdown with its line breaks
-  as typed (a single line break breaks the line) and never collapsed; a deleted or unreadable
+  as typed (a single line break breaks the line) and never collapsed, typed smileys and emojis'
+  names shown as emojis unless `convertSmileys` and `convertEmojiNames` say otherwise, which the
+  search follows; a deleted or unreadable
   message shows a placeholder, one that is not verified the mark *Not verified*, with the host's
   `verificationNote` in its tooltip. A message's `note`, the host's words on it, verified or not,
   such as a hint about its time, shows as a small icon beside its time with the note in its

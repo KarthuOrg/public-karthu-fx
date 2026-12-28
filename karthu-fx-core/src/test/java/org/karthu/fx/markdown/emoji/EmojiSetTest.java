@@ -72,6 +72,7 @@ class EmojiSetTest {
             smile.svg  smile                | smile.svg
             110000.svg  smile               | 110000.svg
             1f642.svg  Smile                | Smile
+            1f642.svg  smile_               | smile_
             1f642.svg  smile  :)  :-)       | columns
             1f680.svg  smile                | 1f680.svg stands
             1f642.svg  rocket               | rocket stands

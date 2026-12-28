@@ -114,7 +114,8 @@ class EmojiParserTest {
     @DisplayName("addresses, titles and an image's alt text keep their characters")
     void addressesAndAltTextLeftAlone() {
         List<Inline> inlines = InlineParser.parseInlines("[a](/" + ROCKET + " \"" + ROCKET + "\") https://a.ch/"
-                + ROCKET + " <https://b.ch/" + ROCKET + "> ![an " + ROCKET + "](/" + ROCKET + " \"" + ROCKET + "\")");
+                + ROCKET + " <https://b.ch/" + ROCKET + "> ![an " + ROCKET + "](/" + ROCKET + " \"" + ROCKET + "\")",
+                TypedEmojis.ALL);
 
         assertEquals(List.of(
                 new Link("/" + ROCKET, ROCKET, List.of(new PlainText("a"))),

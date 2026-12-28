@@ -304,6 +304,8 @@ someone who uses the library. The sections follow [Keep a Changelog](https://kee
   system, slightly larger than the letters and sharp at every zoom, in tables and in code within a
   sentence too; selecting, copying and searching take them as characters. `ChatView` shows them in
   its messages.
+- `MarkdownView.convertSmileys` and `convertEmojiNames`, and the same two of `ChatView`: whether a
+  typed `:-)` and a name such as `:rocket:` show as emojis, both on by default.
 
 ### Changed
 
@@ -322,6 +324,8 @@ someone who uses the library. The sections follow [Keep a Changelog](https://kee
   pixels Windows reports outside the screen around a window at its edge, snapped or maximized
   move nothing. On a stage that is showing maximized, `applyTo` un-maximizes it before it sets
   the bounds, and maximizes it again where the state says so.
+- `MarkdownView`: `:-)`, `<3`, `:rocket:` and the like in an existing text show as emojis now. Code
+  keeps them as typed, and `setConvertSmileys(false)` and `setConvertEmojiNames(false)` turn it off.
 
 ### Fixed
 

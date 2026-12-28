@@ -9,6 +9,7 @@ import javafx.scene.AccessibleRole;
 import javafx.scene.Cursor;
 import javafx.scene.Node;
 import javafx.scene.Scene;
+import javafx.scene.control.MenuItem;
 import javafx.scene.control.Tooltip;
 import javafx.scene.image.ImageView;
 import javafx.scene.input.KeyCode;
@@ -49,6 +50,7 @@ import static org.karthu.fx.markdown.MarkdownTestSupport.recordCopies;
 import static org.karthu.fx.markdown.MarkdownTestSupport.relayOut;
 import static org.karthu.fx.markdown.MarkdownTestSupport.sceneBounds;
 import static org.karthu.fx.markdown.MarkdownTestSupport.sceneCharacterBounds;
+import static org.karthu.fx.markdown.MarkdownTestSupport.scrollPane;
 import static org.karthu.fx.markdown.MarkdownTestSupport.shortcut;
 import static org.karthu.fx.markdown.MarkdownTestSupport.textFlows;
 import static org.karthu.fx.markdown.MarkdownTestSupport.textPoint;
@@ -431,6 +433,56 @@ class MarkdownViewEmojisTest {
         assertEquals(List.of("A " + joined + " and " + joined), copied);
     }
 
+    @Test
+    @DisplayName("a typed smiley and a name show as their emojis and count as the character, copied and searched")
+    void typed() {
+        MarkdownView view = new MarkdownView("Hello :-)\n\nGo :rocket: now");
+        List<String> copied = recordCopies(view);
+        layOut(view);
+
+        assertEquals("slightly smiling face", emoji(paragraphs(view).get(0)).getAccessibleText());
+        assertEquals("rocket", emoji(paragraphs(view).get(1)).getAccessibleText());
+        TextFlow first = paragraphs(view).getFirst();
+        drag(first, textPoint(first, 0), textPoint(first, 1));
+        shortcut(view, KeyCode.A);
+        shortcut(view, KeyCode.C);
+        // The menu shows in a window only, so its entries are built for the paragraph and the one is fired.
+        view.prepareContextMenu(paragraphs(view).getFirst());
+        scrollPane(view).getContextMenu().getItems().stream()
+                .filter(entry -> view.getCopyMarkdownText().equals(entry.getText())).forEach(MenuItem::fire);
+        assertEquals(List.of("Hello " + SMILE + "\n\nGo " + ROCKET + " now", "Hello :-)\n\nGo :rocket: now"), copied);
+        view.setSearchText(ROCKET + " now");
+        relayOut(view);
+        assertEquals(1, view.getSearchMatchCount());
+        view.setSearchText(":-)");
+        relayOut(view);
+        assertEquals(0, view.getSearchMatchCount());
+    }
+
+    @Test
+    @DisplayName("each kind of typed emoji can be switched off and on while the text shows; a character always shows")
+    void switches() {
+        MarkdownView view = layOut(new MarkdownView(":-) :rocket: " + ROCKET));
+        assertTrue(view.isConvertSmileys(), "smileys by default");
+        assertTrue(view.isConvertEmojiNames(), "names by default");
+        assertEquals(List.of("slightly smiling face", "rocket", "rocket"), emojiNames(view));
+
+        view.setConvertSmileys(false);
+        relayOut(view);
+        assertEquals(List.of("rocket", "rocket"), emojiNames(view));
+        view.setConvertEmojiNames(false);
+        relayOut(view);
+        assertEquals(List.of("rocket"), emojiNames(view));
+        view.setSearchText(":-) :rocket:");
+        relayOut(view);
+        assertEquals(1, view.getSearchMatchCount(), "found as typed");
+        view.convertSmileysProperty().set(true);
+        view.convertEmojiNamesProperty().set(true);
+        relayOut(view);
+        assertEquals(List.of("slightly smiling face", "rocket", "rocket"), emojiNames(view));
+        assertEquals(0, view.getSearchMatchCount(), "the search follows");
+    }
+
     // --- Helpers ---------------------------------------------------------------------------------------------------
 
     /**
@@ -476,6 +528,14 @@ class MarkdownViewEmojisTest {
             }
         }
         return texts;
+    }
+
+    /**
+     * The names of the emojis a view shows, from left to right, as a screen reader hears them.
+     */
+    private static List<String> emojiNames(MarkdownView view) {
+        return managedChildren(paragraphs(view).getFirst()).stream()
+                .filter(node -> node.getStyleClass().contains(EMOJI)).map(Node::getAccessibleText).toList();
     }
 
     /**

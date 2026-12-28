@@ -664,6 +664,22 @@ view.setContextMenuCallback((items, place) -> {
   view never changes its text and has no event for a click on them. Their tooltip, also the
   screen reader's text, is `setTaskOpenText` and `setTaskDoneText`.
 
+From 1.1.0-RC3 on, common emojis show as small drawings, the same on every system, and so do a typed
+smiley (`:-)`, `;-)`, `<3`) and an emoji's name as on GitHub (`:rocket:`, `:+1:`):
+
+```java
+MarkdownView grammar = new MarkdownView("Released :rocket:\n\nA list ends with :) and a map with :|");
+grammar.setConvertSmileys(false);
+```
+
+- Convert nothing yourself before you set the text: the view finds smileys and names, leaves code,
+  addresses and what only looks like one (`x<3`, `**Attention :**`) alone, and copies and searches
+  each as the emoji's character.
+- `setConvertSmileys(false)` leaves smileys as typed, for texts that mean the marks themselves, and
+  `setConvertEmojiNames(false)` the names; both are on by default. For a single one the user puts a
+  backslash before it. The emojis' own characters always show as drawings.
+- A `ChatView` has the same two switches for its messages.
+
 From 1.1.0-RC3 on, a Markdown text among others in a list, such as a chat message, is sized to its
 text instead of scrolling:
 

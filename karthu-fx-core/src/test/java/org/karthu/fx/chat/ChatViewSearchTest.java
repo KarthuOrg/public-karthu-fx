@@ -244,6 +244,41 @@ class ChatViewSearchTest {
     // --- Hits, order and counter -------------------------------------------------------------------------------------
 
     @Test
+    @DisplayName("the search finds a typed smiley and an emoji's name as the emoji the card shows, and as typed once the"
+            + " view leaves them so; the count follows the switches while the search is open")
+    void typedEmojis() {
+        ChatTestHost host = new ChatTestHost();
+        ChatRoom room = host.direct(host.anna);
+        host.write(room, host.anna, "Go :rocket: now :-)");
+        host.write(room, host.me, "\uD83D\uDE80 and `:rocket:`");
+        host.model.setOpenRoom(room);
+        ChatView view = opened(host);
+
+        search(view, "\uD83D\uDE80");
+        assertEquals("1 of 2", counter(view));
+        assertMarked(view, "\uD83D\uDE80 and `:rocket:`", 0);
+
+        view.setConvertEmojiNames(false);
+        settle(view);
+        assertEquals("1 of 1", counter(view));
+        assertMarked(view, "\uD83D\uDE80 and `:rocket:`", 0);
+        search(view, ":rocket:");
+        assertEquals("1 of 2", counter(view));
+
+        view.setConvertEmojiNames(true);
+        settle(view);
+        assertEquals("1 of 1", counter(view));
+        search(view, ":-)");
+        assertEquals("No matches", counter(view));
+
+        view.setConvertSmileys(false);
+        settle(view);
+        assertEquals("1 of 1", counter(view));
+        search(view, "now :-)");
+        assertMarked(view, "Go :rocket: now :-)", 0);
+    }
+
+    @Test
     @DisplayName("a search finds the loaded messages' texts with the Markdown marks left out and the file names,"
             + " newest first with the counter 1 of 5; Enter goes to the next older hit, Shift+Enter to the next newer,"
             + " both wrapping, and the hit is marked in its card")

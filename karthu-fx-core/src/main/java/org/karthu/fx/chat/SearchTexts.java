@@ -22,6 +22,7 @@ import org.karthu.fx.markdown.parser.SourceBlock;
 import org.karthu.fx.markdown.parser.Strong;
 import org.karthu.fx.markdown.parser.Table;
 import org.karthu.fx.markdown.parser.ThematicBreak;
+import org.karthu.fx.markdown.parser.TypedEmojis;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -43,13 +44,14 @@ final class SearchTexts {
      * Returns the texts of a Markdown text that its view searches, a match never running from one into the next.
      *
      * @param markdown the Markdown text; null for none
+     * @param typed    which typed emojis the text has, as its view converts them
      * @return the texts in the order of the document, none for no text
      */
-    static List<String> of(String markdown) {
+    static List<String> of(String markdown, TypedEmojis typed) {
         if (markdown == null || markdown.isBlank()) {
             return new ArrayList<>();
         }
-        return of(MarkdownParser.parse(markdown).blocks());
+        return of(MarkdownParser.parse(markdown, typed).blocks());
     }
 
     /**

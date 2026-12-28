@@ -32,8 +32,19 @@ final class HtmlFixture {
      * @return the HTML, one block tag per line, without a line ending after the last one
      */
     static String html(String markdown) {
+        return html(markdown, TypedEmojis.ALL);
+    }
+
+    /**
+     * Parses a Markdown text and writes the result as HTML.
+     *
+     * @param markdown the Markdown text
+     * @param typed    which typed emojis the parser converts
+     * @return the HTML, one block tag per line, without a line ending after the last one
+     */
+    static String html(String markdown, TypedEmojis typed) {
         HtmlFixture fixture = new HtmlFixture();
-        fixture.blocks(MarkdownParser.parse(markdown).blocks(), false);
+        fixture.blocks(MarkdownParser.parse(markdown, typed).blocks(), false);
         String html = fixture.html.toString();
         return html.endsWith("\n") ? html.substring(0, html.length() - 1) : html;
     }

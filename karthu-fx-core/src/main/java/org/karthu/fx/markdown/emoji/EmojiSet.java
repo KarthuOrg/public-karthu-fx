@@ -17,6 +17,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
@@ -44,7 +45,11 @@ public final class EmojiSet {
 
     private static final Pattern COLUMN_GAP = Pattern.compile(" {2,}");
     private static final Pattern FILE = Pattern.compile("[0-9a-f]{2,6}(?:-[0-9a-f]{2,6})*\\.svg");
-    private static final Pattern NAME = Pattern.compile("[a-z0-9_+-]+");
+
+    /** The form of a name. No underscore at its ends, where the text may mean emphasis: {@code :_so_:}. */
+    private static final String NAME_FORM = "[a-z0-9+-](?:[a-z0-9_+-]*[a-z0-9+-])?";
+    private static final Pattern NAME = Pattern.compile(NAME_FORM);
+    private static final Pattern NAME_IN_COLONS = Pattern.compile(":(?:" + NAME_FORM + "):");
 
     private static final Logger LOG = LoggerFactory.getLogger(EmojiSet.class);
 
@@ -60,12 +65,32 @@ public final class EmojiSet {
      */
     private final Map<Integer, List<Emoji>> byFirstCodePoint = new HashMap<>();
 
+    private final Map<String, Emoji> byName = new HashMap<>();
+
+    /**
+     * The first {@code char} of every typed form.
+     */
+    private final BitSet firstTypedChars = new BitSet();
+
+    /**
+     * The typed forms with their emojis, the longer ones first.
+     */
+    private final List<TypedForm> typedForms = new ArrayList<>();
+
     private EmojiSet(List<Emoji> emojis) {
         this.emojis = List.copyOf(emojis);
         for (Emoji emoji : emojis) {
             firstChars.set(emoji.character().charAt(0));
             byFirstCodePoint.computeIfAbsent(emoji.character().codePointAt(0), first -> new ArrayList<>()).add(emoji);
+            for (String name : emoji.names()) {
+                byName.put(name, emoji);
+            }
+            for (String form : emoji.typedForms()) {
+                firstTypedChars.set(form.charAt(0));
+                typedForms.add(new TypedForm(form, emoji));
+            }
         }
+        typedForms.sort(Comparator.comparingInt((TypedForm typed) -> typed.form().length()).reversed());
         for (List<Emoji> sameStart : byFirstCodePoint.values()) {
             sameStart.sort(Comparator.comparingInt((Emoji emoji) -> emoji.character().length()).reversed());
         }
@@ -149,7 +174,7 @@ public final class EmojiSet {
         }
         for (String name : columns[1].split(" ")) {
             if (!NAME.matcher(name).matches()) {
-                return name + " is no name: a name has small letters, digits, _, + and - only";
+                return name + " is no name: a name has small letters, digits, _, + and - only, and no _ at its ends";
             }
             if (!known.add(":" + name + ":")) {
                 return name + " stands there already";
@@ -242,6 +267,57 @@ public final class EmojiSet {
 
     private static boolean isSkinTone(int codePoint) {
         return codePoint >= FIRST_SKIN_TONE && codePoint <= LAST_SKIN_TONE;
+    }
+
+    /**
+     * Where a text of the form of a name in colons ends that starts at a place of a text, whether or not an emoji of the
+     * set has the name.
+     *
+     * @param text  the text
+     * @param start the place, a position in the text
+     * @return the position after the second colon, -1 if no such text starts there
+     */
+    public static int nameEnd(String text, int start) {
+        if (text.charAt(start) != ':') {
+            return -1;
+        }
+        Matcher name = NAME_IN_COLONS.matcher(text).region(start, text.length());
+        return name.lookingAt() ? name.end() : -1;
+    }
+
+    /**
+     * The emoji of a name.
+     *
+     * @param name the name, without the colons around it
+     * @return the emoji, {@code null} if none of the set has the name
+     */
+    public Emoji named(String name) {
+        return byName.get(name);
+    }
+
+    /**
+     * The longest typed form of the set at a place of a text, whatever stands around it.
+     *
+     * @param text  the text
+     * @param start the place, a position in the text
+     * @return the emoji, which counts as its character; {@code null} if no typed form starts there
+     */
+    public Found typedAt(String text, int start) {
+        if (!firstTypedChars.get(text.charAt(start))) {
+            return null;
+        }
+        for (TypedForm typed : typedForms) {
+            if (text.startsWith(typed.form(), start)) {
+                return new Found(typed.emoji(), typed.emoji().character(), start + typed.form().length());
+            }
+        }
+        return null;
+    }
+
+    /**
+     * A smiley typed in place of an emoji.
+     */
+    private record TypedForm(String form, Emoji emoji) {
     }
 
     /**

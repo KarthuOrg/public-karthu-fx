@@ -31,7 +31,9 @@ import javafx.scene.input.KeyEvent;
 import org.karthu.fx.components.BaseComponent;
 import org.karthu.fx.markdown.emoji.EmojiDrawings;
 import org.karthu.fx.markdown.lexer.BuiltInLanguages;
+import org.karthu.fx.markdown.parser.MarkdownDocument;
 import org.karthu.fx.markdown.parser.MarkdownParser;
+import org.karthu.fx.markdown.parser.TypedEmojis;
 import org.slf4j.Logger;
 
 import java.util.ArrayList;
@@ -306,6 +308,21 @@ import java.util.function.Consumer;
  * joined from several by U+200D, it stays text, as it does in code and source blocks, in addresses and titles and in an
  * image's alt text.
  *
+ * <p><b>Typed emojis.</b> An emoji can be typed with letters and marks too, and shows as the drawing then:
+ * <ul>
+ *   <li>a smiley such as {@code :-)}, {@code :D}, {@code ;-)} or {@code <3}, where it stands on its own: with white
+ *       space, punctuation or an end of the text on both sides. So {@code Great :-).} has one, and {@code x<3} and
+ *       {@code C:D} have none; a code span, a link and an image directly before it count as a word. An asterisk that
+ *       closes an emphasis is that mark and no part of a smiley: {@code **Attention :**} is bold text;</li>
+ *   <li>a name between colons such as {@code :rocket:} or {@code :+1:}, in lower case as on GitHub, with anything
+ *       around it. A name the view does not know, such as {@code :fox_face:}, stays as typed.</li>
+ * </ul>
+ * <p>A backslash keeps either as typed ({@code \:-)}, {@code \:rocket:}), and both stay as typed in code, in
+ * addresses and titles and in an image's alt text. In a table's cell a smiley with a {@code |} needs it escaped, as any
+ * {@code |} there. {@link #convertSmileysProperty() convertSmileys} and
+ * {@link #convertEmojiNamesProperty() convertEmojiNames}, both on by default, leave all smileys or all names of a view
+ * as typed; an emoji's own character always shows as its drawing.
+ *
  * <p><b>Without a drawing.</b> Any other emoji shows as the system's fonts have it: on macOS in colour, elsewhere as an
  * outline in the text's colour. Elsewhere the view also leaves out the variation selector U+FE0F, which JavaFX would
  * draw as an empty box behind the outline. The text keeps it: the emoji is selected, copied and found as it was
@@ -317,9 +334,10 @@ import java.util.function.Consumer;
  *
  * <p><b>Selecting, copying and searching.</b> An emoji is one character of its line: a selection takes it whole and
  * shows its highlight behind it and, see-through, over it, and a double click on it selects it alone. Copied text holds
- * it exactly as it was written. The search reads it as that character too, so a match may start at an emoji, end at one
- * or run across it, and its mark lies behind the drawing. The plain character finds an emoji also where the variation
- * selector or a skin tone follows it.
+ * it exactly as it was written, a typed one as the emoji's character; the context menu's entry that copies the Markdown
+ * gives what was typed. The search reads it as that character too, so a match may start at an emoji, end at one or run
+ * across it, and its mark lies behind the drawing. The plain character finds an emoji also where the variation selector
+ * or a skin tone follows it.
  *
  * <h2>Code colours</h2>
  *
@@ -1060,6 +1078,8 @@ public class MarkdownView extends BaseComponent {
             DEFAULT_RESET_ZOOM_TEXT);
     private final BooleanProperty fitToContent = new SimpleBooleanProperty(this, "fitToContent", false);
     private final BooleanProperty keepLineBreaks = new SimpleBooleanProperty(this, "keepLineBreaks", false);
+    private final BooleanProperty convertSmileys = new SimpleBooleanProperty(this, "convertSmileys", true);
+    private final BooleanProperty convertEmojiNames = new SimpleBooleanProperty(this, "convertEmojiNames", true);
     private final DoubleProperty leftMargin = new SimpleDoubleProperty(this, "leftMargin", Double.NaN);
     private final DoubleProperty rightMargin = new SimpleDoubleProperty(this, "rightMargin", Double.NaN);
     private final DocumentBox document = new DocumentBox(leftMargin, rightMargin);
@@ -1232,6 +1252,8 @@ public class MarkdownView extends BaseComponent {
         codeLanguages.addListener((MapChangeListener<String, CodeLexer>) change -> rebuild(false));
         codeHighlightLineLimit.addListener((observable, oldLimit, newLimit) -> rebuild(false));
         keepLineBreaks.addListener((observable, wereKept, kept) -> rebuild(false));
+        convertSmileys.addListener((observable, wereConverted, converted) -> rebuild(false));
+        convertEmojiNames.addListener((observable, wereConverted, converted) -> rebuild(false));
         // The visible height at the zoom limits the images' size.
         zoom.addListener(observable -> images.limitsChanged());
         // New margins wrap the text anew, as a new zoom does: the line at the top stays there.
@@ -1544,6 +1566,69 @@ public class MarkdownView extends BaseComponent {
      */
     public final void setKeepLineBreaks(boolean keep) {
         keepLineBreaks.set(keep);
+    }
+
+    /**
+     * Whether a typed smiley such as {@code :-)} or {@code <3} shows as its emoji, true by default. While false it
+     * stays as typed, for a text that means the marks themselves. An emoji's own character shows as an emoji either
+     * way. A change renders the text anew.
+     *
+     * @return the property of the converted smileys
+     * @since 1.1.0-RC3
+     */
+    public final BooleanProperty convertSmileysProperty() {
+        return convertSmileys;
+    }
+
+    /**
+     * Returns whether a typed smiley shows as its emoji.
+     *
+     * @return true, the default, while it does; false while it stays as typed
+     * @since 1.1.0-RC3
+     */
+    public final boolean isConvertSmileys() {
+        return convertSmileys.get();
+    }
+
+    /**
+     * Shows typed smileys as their emojis or leaves them as typed, see {@link #convertSmileysProperty()}.
+     *
+     * @param convert true to show a typed smiley as its emoji
+     * @since 1.1.0-RC3
+     */
+    public final void setConvertSmileys(boolean convert) {
+        convertSmileys.set(convert);
+    }
+
+    /**
+     * Whether an emoji's name in colons such as {@code :rocket:} shows as the emoji, true by default. While false it
+     * stays as typed. An emoji's own character shows as an emoji either way. A change renders the text anew.
+     *
+     * @return the property of the converted names
+     * @since 1.1.0-RC3
+     */
+    public final BooleanProperty convertEmojiNamesProperty() {
+        return convertEmojiNames;
+    }
+
+    /**
+     * Returns whether an emoji's name in colons shows as the emoji.
+     *
+     * @return true, the default, while it does; false while it stays as typed
+     * @since 1.1.0-RC3
+     */
+    public final boolean isConvertEmojiNames() {
+        return convertEmojiNames.get();
+    }
+
+    /**
+     * Shows emojis' names in colons as the emojis or leaves them as typed, see {@link #convertEmojiNamesProperty()}.
+     *
+     * @param convert true to show a name in colons as its emoji
+     * @since 1.1.0-RC3
+     */
+    public final void setConvertEmojiNames(boolean convert) {
+        convertEmojiNames.set(convert);
     }
 
     /**
@@ -2611,7 +2696,9 @@ public class MarkdownView extends BaseComponent {
         documentSelection.reset();
         // An update's images start with what the old document's images of their address showed, then load again.
         images.forget(updating);
-        ChildNodes.replace(document.getChildren(), 0, renderer.render(MarkdownParser.parse(markdown.get()), newText));
+        MarkdownDocument parsed = MarkdownParser.parse(markdown.get(),
+                new TypedEmojis(convertSmileys.get(), convertEmojiNames.get()));
+        ChildNodes.replace(document.getChildren(), 0, renderer.render(parsed, newText));
         images.rendered();
         documentSearch.documentChanged(searchPlace);
         // The search marks the new document in the view's next layout. A new text that keeps every block changes no

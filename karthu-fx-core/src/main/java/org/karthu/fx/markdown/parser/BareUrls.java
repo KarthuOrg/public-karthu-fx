@@ -41,6 +41,19 @@ final class BareUrls {
     }
 
     /**
+     * The end of an address starting at an index that need not be a bare URL, as in link text or in quotation marks.
+     *
+     * @param text  the inline text
+     * @param start the index where the address would start
+     * @param limit the index the address ends at the latest
+     * @return the index after the address, or -1 if no address starts at {@code start}
+     */
+    static int endInText(String text, int start, int limit) {
+        int schemeEnd = schemeEnd(text, start);
+        return schemeEnd < 0 || schemeEnd > limit ? -1 : addressEnd(text, schemeEnd, limit);
+    }
+
+    /**
      * The index after {@code http://} or {@code https://} at {@code index}, or -1 if neither starts there.
      */
     private static int schemeEnd(String text, int index) {

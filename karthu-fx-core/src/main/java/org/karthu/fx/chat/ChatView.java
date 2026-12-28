@@ -25,6 +25,7 @@ import javafx.stage.Stage;
 import org.karthu.fx.command.CommandGroup;
 import org.karthu.fx.command.CommandRegistry;
 import org.karthu.fx.dialog.CustomDialog;
+import org.karthu.fx.markdown.parser.TypedEmojis;
 
 import java.nio.file.Path;
 import java.time.Duration;
@@ -72,7 +73,9 @@ import java.util.function.Function;
  * id; the display name, with the display name and below it the person name (the id) in its tooltip, so that two people
  * of the same display name stay apart; the time, with the date for a message of another day; and the text, rendered as
  * Markdown and as high as the whole text, never collapsed, a single line break shown as a line break, as the reader
- * typed it. Its bubble is as wide as the text needs, at most 72&nbsp;% of the view's width, and 94&nbsp;% for a message
+ * typed it. Its emojis show as drawings, also a smiley such as {@code :-)} and an emoji's name such as {@code :rocket:},
+ * unless the host leaves them as typed ({@link #convertSmileysProperty() convertSmileys},
+ * {@link #convertEmojiNamesProperty() convertEmojiNames}). Its bubble is as wide as the text needs, at most 72&nbsp;% of the view's width, and 94&nbsp;% for a message
  * that holds a code block, whose lines do not wrap. A {@linkplain ChatMessage#deletedAtProperty() deleted} message
  * shows a placeholder with the time of the deletion, an {@linkplain ChatMessage#readableProperty() unreadable} one a
  * placeholder that says so, and a message that is not {@linkplain ChatMessage#verifiedProperty() verified} the mark
@@ -797,6 +800,8 @@ public class ChatView extends StackPane {
     private final IntegerProperty groupTileLimit =
             new SimpleIntegerProperty(this, "groupTileLimit", GROUP_TILE_LIMIT);
     private final ObservableList<String> codeLanguages = FXCollections.observableArrayList(CODE_LANGUAGES);
+    private final BooleanProperty convertSmileys = new SimpleBooleanProperty(this, "convertSmileys", true);
+    private final BooleanProperty convertEmojiNames = new SimpleBooleanProperty(this, "convertEmojiNames", true);
     // How long Show keeps a secret revealed and after how long a copied secret leaves the clipboard: set refuses a time
     // that is not above zero. Line comments, as the properties' documentation is their methods'.
     private final ObjectProperty<Duration> secretShowTime = new SecretTime("secretShowTime", SECRET_SHOW_TIME);
@@ -1705,6 +1710,79 @@ public class ChatView extends StackPane {
     /** Puts the focus into the search field of the tab <i>Files</i> and selects its text. */
     void focusFilesSearch() {
         files.focusSearch();
+    }
+
+    // --- Emojis ------------------------------------------------------------------------------------------------------
+
+    /**
+     * Whether a typed smiley such as {@code :-)} or {@code <3} shows as its emoji, true by default: in the messages'
+     * texts and in what the search in the conversation finds, each as in a
+     * {@linkplain org.karthu.fx.markdown.MarkdownView#convertSmileysProperty() Markdown view}. While false it stays as
+     * typed. An emoji's own character shows as an emoji either way. A change shows at once.
+     *
+     * @return the property of the converted smileys
+     * @since 1.1.0-RC3
+     */
+    public final BooleanProperty convertSmileysProperty() {
+        return convertSmileys;
+    }
+
+    /**
+     * Returns whether a typed smiley shows as its emoji.
+     *
+     * @return true, the default, while it does; false while it stays as typed
+     * @since 1.1.0-RC3
+     */
+    public final boolean isConvertSmileys() {
+        return convertSmileys.get();
+    }
+
+    /**
+     * Shows typed smileys as their emojis or leaves them as typed, see {@link #convertSmileysProperty()}.
+     *
+     * @param convert true to show a typed smiley as its emoji
+     * @since 1.1.0-RC3
+     */
+    public final void setConvertSmileys(boolean convert) {
+        convertSmileys.set(convert);
+    }
+
+    /**
+     * Whether an emoji's name in colons such as {@code :rocket:} shows as the emoji, true by default: in the messages'
+     * texts and in what the search in the conversation finds, each as in a
+     * {@linkplain org.karthu.fx.markdown.MarkdownView#convertEmojiNamesProperty() Markdown view}. While false it stays
+     * as typed. An emoji's own character shows as an emoji either way. A change shows at once.
+     *
+     * @return the property of the converted names
+     * @since 1.1.0-RC3
+     */
+    public final BooleanProperty convertEmojiNamesProperty() {
+        return convertEmojiNames;
+    }
+
+    /**
+     * Returns whether an emoji's name in colons shows as the emoji.
+     *
+     * @return true, the default, while it does; false while it stays as typed
+     * @since 1.1.0-RC3
+     */
+    public final boolean isConvertEmojiNames() {
+        return convertEmojiNames.get();
+    }
+
+    /**
+     * Shows emojis' names in colons as the emojis or leaves them as typed, see {@link #convertEmojiNamesProperty()}.
+     *
+     * @param convert true to show a name in colons as its emoji
+     * @since 1.1.0-RC3
+     */
+    public final void setConvertEmojiNames(boolean convert) {
+        convertEmojiNames.set(convert);
+    }
+
+    /** Which typed emojis the messages' texts have now, for the parts of the view that read a text by themselves. */
+    TypedEmojis typedEmojis() {
+        return new TypedEmojis(isConvertSmileys(), isConvertEmojiNames());
     }
 
     // --- Secrets -----------------------------------------------------------------------------------------------------
