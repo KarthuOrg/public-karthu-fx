@@ -965,6 +965,8 @@ import java.util.function.Consumer;
  *       corner, shown while the pointer is over the image</td></tr>
  *   <tr><td>{@code markdown-emoji}</td><td>an emoji shown as a drawing, a {@code Region} that is one node of its
  *       line's {@code TextFlow}</td></tr>
+ *   <tr><td>{@code markdown-emoji-copy}</td><td>the emoji shown again above the highlight of the selection or of a
+ *       match of the search that covers it</td></tr>
  *   <tr><td>{@code markdown-image-inline}</td><td>an inline image, a {@code Region} that is one node of its line's
  *       {@code TextFlow}, its bottom on the baseline</td></tr>
  *   <tr><td>{@code markdown-image-placeholder}</td><td>what an image shows until it is decoded: in a block a

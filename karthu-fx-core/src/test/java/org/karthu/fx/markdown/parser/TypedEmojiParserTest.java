@@ -6,6 +6,7 @@ import org.karthu.fx.markdown.emoji.Emoji;
 import org.karthu.fx.markdown.emoji.EmojiSet;
 
 import java.time.Duration;
+import java.util.ArrayList;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -149,6 +150,21 @@ class TypedEmojiParserTest {
     }
 
     @Test
+    @DisplayName("a backslash keeps a smiley that starts with a digit or a letter as typed too, and only that: before"
+            + " any other digit or letter it stays, as in CommonMark")
+    void escapedSmileyWithoutPunctuation() {
+        assertHtml("<p>8-) and (8-)), 8-)" + SMILE + "</p>", "\\8-) and (\\8-)), \\8-):-)");
+        assertHtml("<p>\\" + emoji("sunglasses") + " <code>a</code>8-)</p>", "\\\\8-) `a`\\8-)");
+        assertHtml("<p><strong>8-)</strong> <a href=\"/a\">8-)</a></p>", "**\\8-)** [\\8-)](/a)");
+        assertHtml("<p><img src=\"/a\" alt=\"8-) :-)\" /></p>", "![\\8-) \\:-)](/a)");
+
+        assertHtml("<p>\\8-)x \\8) \\8 \\so C:\\8-)x</p>", "\\8-)x \\8) \\8 \\so C:\\8-)x");
+        assertHtml("<p><code>\\8-)</code> <a href=\"/a\" title=\"\\8-)\">a</a></p>", "`\\8-)` [a](/a \"\\8-)\")");
+        assertHtml("<p>[https://a.ch/\\8-)/b]</p>", "[https://a.ch/\\8-)/b]");
+        assertEquals("<p>\\8-)</p>", HtmlFixture.html("\\8-)", new TypedEmojis(false, true)));
+    }
+
+    @Test
     @DisplayName("an asterisk that closes an emphasis opened before is that mark, not the end of a smiley")
     void asteriskCloses() {
         assertHtml("<p><strong>Attention :</strong> hot</p>", "**Attention :** hot");
@@ -200,13 +216,61 @@ class TypedEmojiParserTest {
     }
 
     @Test
+    @DisplayName("the asterisks after a colon at the end of a text are marks if all of them close an emphasis and none"
+            + " halves the two of a strong one, else the first is the smiley's: as the parser reads every short text"
+            + " without smileys")
+    void asterisksAsTheParserReadsThem() {
+        for (String before : texts(List.of("*", "_", "a", " ", ":* "), 6)) {
+            if (before.endsWith("a")) {
+                // After a word no smiley starts.
+                continue;
+            }
+            for (int asterisks = 1; asterisks <= 3; asterisks++) {
+                String text = "a " + before + ":" + "*".repeat(asterisks);
+                List<Boolean> kisses = new ArrayList<>();
+                addKisses(inlines(text, TypedEmojis.ALL), kisses);
+                boolean kiss = kisses.removeLast();
+                // The kisses before, which the parser would read as marks without smileys, get another mark's shape.
+                StringBuilder plain = new StringBuilder(text);
+                int colon = -1;
+                for (boolean kissBefore : kisses) {
+                    colon = plain.indexOf(":", colon + 1);
+                    if (kissBefore) {
+                        plain.setCharAt(colon + 1, ';');
+                    }
+                }
+
+                List<Inline> marks = inlines(plain.toString(), new TypedEmojis(false, false));
+                boolean allClose = asterisksAtEnd(marks.getLast()) == 0;
+                boolean halved = allClose && marks.getLast() instanceof Emphasis && marks.size() > 1
+                        && asterisksAtEnd(marks.get(marks.size() - 2)) == 1;
+                assertEquals(!allClose || halved, kiss, text);
+            }
+        }
+    }
+
+    @Test
     @DisplayName("long texts full of smileys, colons, brackets and open emphasis parse in a moment")
     void longTexts() {
         List<String> texts = List.of("_a __a ___a :* ".repeat(10_000), "*a :*, [".repeat(10_000) + "](",
                 "**a :* ".repeat(10_000), ":a".repeat(50_000), ":" + "_".repeat(100_000), ":" + "a".repeat(100_000),
-                ":*".repeat(50_000));
+                ":*".repeat(50_000), "\\8-) ".repeat(50_000));
 
         assertTimeoutPreemptively(Duration.ofSeconds(5), () -> texts.forEach(MarkdownParser::parse));
+    }
+
+    @Test
+    @DisplayName("long texts of addresses and what starts like one after a bracket that never closes, or closes at the"
+            + " end only, parse in a moment")
+    void longTextsAfterABracket() {
+        List<String> texts = List.of("[" + "h".repeat(3_000_000), "[" + "http ".repeat(1_000_000),
+                "[http://".repeat(500_000), "[http:// ".repeat(500_000), "[http://a ".repeat(500_000),
+                "[" + "http://a ".repeat(500_000) + "]");
+
+        for (String text : texts) {
+            assertTimeoutPreemptively(Duration.ofSeconds(5), () -> MarkdownParser.parse(text),
+                    () -> text.substring(0, 20) + "...");
+        }
     }
 
     // --- What stays as typed ---------------------------------------------------------------------------------------
@@ -327,6 +391,53 @@ class TypedEmojiParserTest {
             }
         }
         throw new AssertionError("no emoji " + name);
+    }
+
+    /**
+     * Every text made of up to a number of the parts, the empty one too.
+     */
+    private static List<String> texts(List<String> parts, int most) {
+        List<String> texts = new ArrayList<>(List.of(""));
+        int shorter = 0;
+        for (int length = 1; length <= most; length++) {
+            int end = texts.size();
+            for (; shorter < end; shorter++) {
+                for (String part : parts) {
+                    texts.add(texts.get(shorter) + part);
+                }
+            }
+        }
+        return texts;
+    }
+
+    /**
+     * The inlines of a text of one paragraph.
+     */
+    private static List<Inline> inlines(String text, TypedEmojis typed) {
+        return ((Paragraph) MarkdownParser.parse(text, typed).blocks().getFirst()).content();
+    }
+
+    /**
+     * Adds for each colon of a text whether it became a smiley or stayed a colon, in the order of the text.
+     */
+    private static void addKisses(List<Inline> inlines, List<Boolean> kisses) {
+        for (Inline inline : inlines) {
+            switch (inline) {
+                case PlainText plain -> plain.text().chars().filter(c -> c == ':').forEach(colon -> kisses.add(false));
+                case EmojiText emoji -> kisses.add(true);
+                case Emphasis emphasis -> addKisses(emphasis.content(), kisses);
+                case Strong strong -> addKisses(strong.content(), kisses);
+                default -> throw new AssertionError(inline);
+            }
+        }
+    }
+
+    /**
+     * How many asterisks an inline ends with as text.
+     */
+    private static int asterisksAtEnd(Inline inline) {
+        String text = inline instanceof PlainText plain ? plain.text() : "";
+        return text.length() - text.replaceFirst("\\*+$", "").length();
     }
 
     private static void assertHtml(String expected, String markdown) {

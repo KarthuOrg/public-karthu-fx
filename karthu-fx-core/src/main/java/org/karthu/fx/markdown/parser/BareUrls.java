@@ -6,7 +6,7 @@ package org.karthu.fx.markdown.parser;
  * <p>The inline parser asks at each {@code h} of its scan whether an address starts there, before it reads the
  * emphasis and escapes after it. So an address is taken from the source as written: {@code https://x.y/__init__.py}
  * stays whole, and {@code https://a.b/c\_d} keeps its backslash. The constructs the scan reads first, a code span and
- * an autolink, are never searched; the parser asks no question while a bracket is open, as GFM does, so an address
+ * an autolink, are never searched; the parser links no address while a bracket is open, as GFM does, so an address
  * neither ends up in link text nor runs across a link's {@code ](}.
  *
  * <p>An address starts at the start of the text or after whitespace, {@code *}, {@code _}, {@code ~} or {@code (}
@@ -56,7 +56,7 @@ final class BareUrls {
     /**
      * The index after {@code http://} or {@code https://} at {@code index}, or -1 if neither starts there.
      */
-    private static int schemeEnd(String text, int index) {
+    static int schemeEnd(String text, int index) {
         if (text.startsWith("http://", index)) {
             return index + "http://".length();
         }
