@@ -551,11 +551,13 @@ class ChatViewReplyingTest {
 
     @Test
     @DisplayName("the reply bar's texts come from the model's texts and follow them, and the original's first line"
-            + " reads like its quote: a secret's label and never its value, a file's name, the first line of code")
+            + " reads like its quote: a secret's label with its emojis and never its value, a file's name, the first"
+            + " line of code")
     void textsAndFirstLines() {
         ChatTestHost host = new ChatTestHost();
         ChatRoom room = host.direct(host.anna);
-        host.secret(room, host.anna, "WLAN Zuhause", "correct horse battery staple");
+        String label = "WLAN :-) \uD83D\uDE80";
+        host.secret(room, host.anna, label, "correct horse battery staple");
         host.share(room, ChatTestHost.file("Prices.pdf", 2048, "application/pdf", host.anna));
         host.write(room, host.anna, "```java\nint a;\nint b;\n```");
         host.write(room, host.anna, "Off \uD83D\uDE80 now\n\nBye");
@@ -563,9 +565,11 @@ class ChatViewReplyingTest {
         ChatView view = replyingView(host, new ArrayList<>());
         ChatTexts texts = host.model.getTexts();
 
-        replyButton(view, "WLAN Zuhause").fire();
+        replyButton(view, ChatFormat.plainMarkdown(label)).fire();
         relayOut(view);
-        assertEquals("WLAN Zuhause", replyText(view));
+        assertEquals(label, replyText(view));
+        assertEquals(label, ChatViewQuoteTest.shown(replyLabel(view)));
+        assertEquals(List.of("\uD83D\uDE80"), ChatViewQuoteTest.emojis(replyLabel(view)), "the label's emoji");
         assertFalse(replyBar(view).getAccessibleText().contains("correct horse"), "the value in the bar");
         replyButton(view, "Prices.pdf").fire();
         relayOut(view);

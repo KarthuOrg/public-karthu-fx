@@ -968,14 +968,15 @@ dependency.
   whole in view meanwhile. The quote shows a text without its Markdown's marks, as the search reads
   it, its lines joined, and its emojis as the card shows them, typed ones included unless
   `convertSmileys` and `convertEmojiNames` are off, an emoji never cut in two; of a code block its
-  first lines as typed; of a secret the lock and its label, or *Secret* without one, never its
-  value; of a file its type's icon and its name; of a deleted original *Message deleted*
-  (`quoteDeletedText`), of an unreadable one the card's placeholder; and without any original
-  *Reply to an older message* (`quoteOlderText`), without a name or a stripe colour, or *Message
-  not found* (`quoteNotFoundText`) once the room has nothing older. The room's state decides which:
-  a room loaded to its start says *Message not found* at once, and a quote turns to it when the
-  room's first page arrives, by a jump to the original or by the reader's own scrolling. A reply to a reply quotes only its own original. A screen reader hears *Reply to
-  Anna: ...* (`quoteAccessibleText`); the search does not count the quote's text.
+  first lines as typed; of a secret the lock and its label as the card shows it, or *Secret* without
+  one, never its value; of a file its type's icon and its name; of a deleted original
+  *Message deleted* (`quoteDeletedText`), of an unreadable one the card's placeholder; and without
+  any original *Reply to an older message* (`quoteOlderText`), without a name or a stripe colour, or
+  *Message not found* (`quoteNotFoundText`) once the room has nothing older. The room's state
+  decides which: a room loaded to its start says *Message not found* at once, and a quote turns to
+  it when the room's first page arrives, by a jump to the original or by the reader's own scrolling.
+  A reply to a reply quotes only its own original. A screen reader hears *Reply to Anna: ...*
+  (`quoteAccessibleText`); the search does not count the quote's text.
 - **Replying** (from 1.1.0-RC3). The reader replies once the host sets `onReply`, to a message that
   offers it by the rule of reacting (see *Reacting* below): ↩ in the bar beside the bubble, in
   front of the reactions, or *Reply* at the top of the card's context menu and of its text's menu
@@ -983,18 +984,17 @@ dependency.
   shows the reply icon, *Reply to Anna* (`replyToText`), the original's first line as its quote
   shows it, emojis included, never a secret's value, and ✕ (*Cancel reply*, `cancelReplyText`),
   and the text area takes the focus; a screen reader hears *Reply to Anna: ...*
-  (`quoteAccessibleText`). Escape in the input, or ✕, cancels the reply and keeps the text, and that Escape does nothing else. The
-  reply belongs to the room's draft: another room shows its own reply or none, and back in the room
-  it is there again. While the stage of a sent text or secret runs, ↩ and *Reply* do nothing: the
-  draft, with its reply, waits for the stage's outcome. A text, code or a secret sent while it is
-  open goes to `onReply` as a `ChatReply` of the room, the content and the original, in place of
-  `onSend` or `onSendSecret`,
-  with the same stage: *Sending ...* while it runs, the text and the reply bar cleared when it
-  completes, both kept with the reason when it fails. The host sends the content with the
-  original's number and lets the reply arrive as the reader's message with its `replyTo`. Files
-  attached with the text go to `onSendFiles` after the stage, without the reply; files sent alone go
-  at once, and the reply stays open. When the original is deleted, or the host takes `onReply`
-  away, the reply goes and the text stays.
+  (`quoteAccessibleText`). Escape in the input, or ✕, cancels the reply and keeps the text, and that
+  Escape does nothing else. The reply belongs to the room's draft: another room shows its own reply
+  or none, and back in the room it is there again. While the stage of a sent text or secret runs, ↩
+  and *Reply* do nothing: the draft, with its reply, waits for the stage's outcome. A text, code or
+  a secret sent while it is open goes to `onReply` as a `ChatReply` of the room, the content and the
+  original, in place of `onSend` or `onSendSecret`, with the same stage: *Sending ...* while it
+  runs, the text and the reply bar cleared when it completes, both kept with the reason when it
+  fails. The host sends the content with the original's number and lets the reply arrive as the
+  reader's message with its `replyTo`. Files attached with the text go to `onSendFiles` after the
+  stage, without the reply; files sent alone go at once, and the reply stays open. When the original
+  is deleted, or the host takes `onReply` away, the reply goes and the text stays.
 - **The jump to the original** (from 1.1.0-RC3). A click on a quote brings the original's card into
   the middle of the list, unless it is wholly in view, and makes its bubble flash for about 1.5
   seconds (`:flash`). The list takes the focus with the original's row as the row the keyboard goes

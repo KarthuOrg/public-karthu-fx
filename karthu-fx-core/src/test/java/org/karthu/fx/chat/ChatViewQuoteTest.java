@@ -246,6 +246,26 @@ class ChatViewQuoteTest {
     }
 
     @Test
+    @DisplayName("a quote shows the emojis in a secret's label as the secret's card does: their characters as drawings,"
+            + " a typed smiley and a name as typed")
+    void quoteOfASecretWithEmojis() {
+        ChatTestHost host = new ChatTestHost();
+        ChatRoom room = host.direct(host.anna);
+        String label = "WLAN \uD83D\uDE80 :-) :rocket: 8-) \u26A0\uFE0F";
+        ChatMessage secret = host.secret(room, host.anna, label, "correct horse battery staple");
+        host.write(room, host.me, "Thanks.").setReplyTo(new ChatReplyTo(secret));
+        host.model.setOpenRoom(room);
+        ChatView view = laidOut(host.view());
+
+        List<String> drawn = List.of("\uD83D\uDE80", "\u26A0\uFE0F");
+        assertEquals(drawn, emojis(markdown(ChatTestHost.cards(view).getFirst())), "on the card");
+        Region quote = quote(card(view, "Thanks."));
+        assertEquals(drawn, emojis(quoteText(quote)), "in the quote");
+        assertEquals(label, shown(quoteText(quote)));
+        assertEquals("Reply to Anna: " + label, quote.getAccessibleText());
+    }
+
+    @Test
     @DisplayName("a click on an emoji or a word of a quote's text is a click on the quote")
     void clickOnTheText() {
         ChatTestHost host = new ChatTestHost();
@@ -268,9 +288,9 @@ class ChatViewQuoteTest {
 
     @Test
     @DisplayName("a quote shows of a code block its first lines, of a secret the lock and its label, Secret without one,"
-            + " never its value, of a file its type's icon and its name, all exactly as typed, of a"
-            + " deleted original Message deleted and of an unreadable one the card's placeholder with the lock; a reply"
-            + " to a reply quotes only its original")
+            + " never its value, of a file its type's icon and its name, all exactly as typed but for an emoji's"
+            + " character in a label, of a deleted original Message deleted and of an unreadable one the card's"
+            + " placeholder with the lock; a reply to a reply quotes only its original")
     void quoteOfEachKind() {
         ChatTestHost host = new ChatTestHost();
         ChatRoom room = host.direct(host.anna);
@@ -306,7 +326,8 @@ class ChatViewQuoteTest {
         for (int i = 0; i < originals.size(); i++) {
             Region quote = quote(card(view, "Re " + i));
             assertEquals("Anna", quoteName(quote));
-            assertEquals(List.of(), emojis(quoteText(quote)), "a drawing in what shows as typed");
+            assertEquals(originals.get(i) == wlan ? List.of("\uD83D\uDE80") : List.of(), emojis(quoteText(quote)),
+                    "the drawings in the quote of Re " + i);
             assertFalse(quote.getAccessibleText().contains("correct horse")
                     || quote.getAccessibleText().contains("eyJhbG"), "a secret's value in a quote");
         }
@@ -480,9 +501,9 @@ class ChatViewQuoteTest {
         return shown.toString();
     }
 
-    /** The emojis a label shows as drawings, as the texts they count as. */
-    static List<String> emojis(Label label) {
-        return label.lookupAll(".markdown-emoji").stream().map(emoji -> ((EmojiNode) emoji).text()).toList();
+    /** The emojis a label or a card's text shows as drawings, as the texts they count as. */
+    static List<String> emojis(Node text) {
+        return text.lookupAll(".markdown-emoji").stream().map(emoji -> ((EmojiNode) emoji).text()).toList();
     }
 
     /** The colour of a quote's stripe. */

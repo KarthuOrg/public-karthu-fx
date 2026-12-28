@@ -73,17 +73,18 @@ import java.util.function.Function;
  * id; the display name, with the display name and below it the person name (the id) in its tooltip, so that two people
  * of the same display name stay apart; the time, with the date for a message of another day; and the text, rendered as
  * Markdown and as high as the whole text, never collapsed, a single line break shown as a line break, as the reader
- * typed it. Its emojis show as drawings, also a smiley such as {@code :-)} and an emoji's name such as {@code :rocket:},
- * unless the host leaves them as typed ({@link #convertSmileysProperty() convertSmileys},
- * {@link #convertEmojiNamesProperty() convertEmojiNames}). Its bubble is as wide as the text needs, at most 72&nbsp;% of the view's width, and 94&nbsp;% for a message
- * that holds a code block, whose lines do not wrap. A {@linkplain ChatMessage#deletedAtProperty() deleted} message
- * shows a placeholder with the time of the deletion, an {@linkplain ChatMessage#readableProperty() unreadable} one a
- * placeholder that says so, and a message that is not {@linkplain ChatMessage#verifiedProperty() verified} the mark
- * <i>Not verified</i> beside the name, with the {@linkplain ChatMessage#verificationNoteProperty() note} in its
- * tooltip. The host's {@linkplain ChatMessage#noteProperty() note} on a message, verified or not, shows as a small icon
- * beside its time with the note in its tooltip, and on a message that is not verified also in the mark's tooltip, a
- * blank line after the verification note. A link the reader clicks goes to {@link #onOpenLinkProperty() onOpenLink};
- * the view opens nothing by itself.
+ * typed it. Its emojis show as drawings, also a smiley such as {@code :-)} and an emoji's name such as
+ * {@code :rocket:}, unless the host leaves them as typed ({@link #convertSmileysProperty() convertSmileys},
+ * {@link #convertEmojiNamesProperty() convertEmojiNames}). Its bubble is as wide as the text needs, at most 72&nbsp;%
+ * of the view's width, and 94&nbsp;% for a message that holds a code block, whose lines do not wrap. A
+ * {@linkplain ChatMessage#deletedAtProperty() deleted} message shows a placeholder with the time of the deletion, an
+ * {@linkplain ChatMessage#readableProperty() unreadable} one a placeholder that says so, and a message that is not
+ * {@linkplain ChatMessage#verifiedProperty() verified} the mark <i>Not verified</i> beside the name, with the
+ * {@linkplain ChatMessage#verificationNoteProperty() note} in its tooltip. The host's
+ * {@linkplain ChatMessage#noteProperty() note} on a message, verified or not, shows as a small icon beside its time
+ * with the note in its tooltip, and on a message that is not verified also in the mark's tooltip, a blank line after
+ * the verification note. A link the reader clicks goes to {@link #onOpenLinkProperty() onOpenLink}; the view opens
+ * nothing by itself.
  *
  * <p><b>Replies.</b> A message that answers another, whose {@linkplain ChatMessage#replyToProperty() replyTo} the host
  * set, shows a quote of the original at the top of its bubble, above the content: a stripe in the colour of the
@@ -92,13 +93,13 @@ import java.util.function.Function;
  * the {@linkplain ChatReplyTo#original() original} the host's server sent along, so that a deletion shows at once and a
  * page of older messages that brings the original fills the quote in. The quote shows a text without its Markdown's
  * marks, as the search reads it, its lines joined and its emojis as the card shows them, never cut in two; of a code
- * block its first lines as typed; of a secret the lock and its label, never its value; of a file its type's icon and
- * its name; of a deleted original <i>Message deleted</i>, of an unreadable one the card's placeholder, and without any
- * original, neither loaded nor from the host, <i>Reply to an older message</i>, without a name or a stripe colour, or
- * <i>Message not found</i> once the room has nothing older. The room's state decides which: a room loaded to its start
- * says <i>Message not found</i> at once, and a quote turns to it when the room's first page arrives, by a jump to the
- * original or by the reader's own scrolling. A reply to a reply quotes only its own original. A screen reader hears
- * <i>Reply to Anna: ...</i>; the search does not count the quote's text.
+ * block its first lines as typed; of a secret the lock and its label as the card shows it, never its value; of a file
+ * its type's icon and its name; of a deleted original <i>Message deleted</i>, of an unreadable one the card's
+ * placeholder, and without any original, neither loaded nor from the host, <i>Reply to an older message</i>, without a
+ * name or a stripe colour, or <i>Message not found</i> once the room has nothing older. The room's state decides which:
+ * a room loaded to its start says <i>Message not found</i> at once, and a quote turns to it when the room's first page
+ * arrives, by a jump to the original or by the reader's own scrolling. A reply to a reply quotes only its own original.
+ * A screen reader hears <i>Reply to Anna: ...</i>; the search does not count the quote's text.
  *
  * <p>A click on the quote jumps to the original: its card comes into the middle of the list unless it is wholly in
  * view, and its bubble flashes for about 1.5 seconds. The list takes the focus with the original's row as the row the

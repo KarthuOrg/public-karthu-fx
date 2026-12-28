@@ -179,8 +179,8 @@ final class ReplyQuote extends HBox {
      * What a quote shows of an original, and the reply bar above the input too: <i>Message deleted</i> for a deleted
      * one, the card's placeholder with the lock for an unreadable one, a file's name with its type's icon, a secret's
      * label, or the secret's default text, with the lock, never its value, and a text as the search reads it, without
-     * its marks, the emojis typed in it converted as in the view's messages. Only a text's emojis are drawn: everything
-     * else shows exactly as typed.
+     * its marks. Emojis are drawn as the card draws them: in a text those typed with letters and marks too, as the view
+     * converts them, in a label their own characters only. Everything else shows exactly as typed.
      */
     static Shown shown(ChatView view, ChatMessage original) {
         ChatTexts texts = view.texts();
@@ -195,8 +195,9 @@ final class ReplyQuote extends HBox {
             return Shown.line(file.getName(), FileCard.icon(file));
         }
         return switch (original.getContent()) {
-            case ChatContent.Secret secret -> Shown.line(secret.label().isBlank() ? texts.getSecretModeText()
-                    : ChatFormat.replaceLineBreaks(secret.label(), " ").strip(), BootstrapIcons.LOCK);
+            case ChatContent.Secret secret -> secret.label().isBlank()
+                    ? Shown.line(texts.getSecretModeText(), BootstrapIcons.LOCK)
+                    : Shown.label(ChatFormat.replaceLineBreaks(secret.label(), " ").strip());
             case ChatContent.Text shownText -> plain(shownText.markdown(), view.typedEmojis());
             case null -> Shown.line("", null);
         };
@@ -224,9 +225,14 @@ final class ReplyQuote extends HBox {
      */
     record Shown(String text, String firstLine, boolean drawsEmojis, Ikon icon) {
 
-        /** What shows of an original in one line, the same in the quote and the reply bar. */
+        /** What shows of an original in one line exactly as it is, the same in the quote and the reply bar. */
         static Shown line(String text, Ikon icon) {
             return new Shown(text, text, false, icon);
+        }
+
+        /** A secret's label, with the lock and its emojis drawn. */
+        static Shown label(String label) {
+            return new Shown(label, label, true, BootstrapIcons.LOCK);
         }
 
         /** A node that shows the icon, set to it, null for no icon. */
