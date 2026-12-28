@@ -300,6 +300,29 @@ class ChatViewSearchTest {
     }
 
     @Test
+    @DisplayName("a message shows its emojis as drawings, and a search counts the matches its card holds, before,"
+            + " across and after an emoji")
+    void besideEmojis() {
+        ChatTestHost host = new ChatTestHost();
+        ChatRoom room = host.direct(host.anna);
+        String text = "done \uD83D\uDE80 now, all done \uD83D\uDE80\n\n- done \uD83D\uDE80 now";
+        host.write(room, host.anna, text);
+        host.model.setOpenRoom(room);
+        ChatView view = opened(host);
+        MarkdownView markdown = ChatTestHost.markdown(card(view, text));
+        assertEquals(3, markdown.lookupAll(".markdown-emoji").size(), "drawings in the card");
+
+        for (String searched : List.of("done", "now", "done \uD83D\uDE80", "done \uD83D\uDE80 now", "\uD83D\uDE80 now",
+                "\uD83D\uDE80")) {
+            search(view, searched);
+            int marked = markdown.getSearchMatchCount();
+            assertTrue(marked > 1, () -> searched + " not found in the card");
+            assertEquals("1 of " + marked, counter(view), searched);
+            assertMarked(view, text, marked - 1);
+        }
+    }
+
+    @Test
     @DisplayName("a search finds a secret by its label, marked in its card, and never by its value")
     void secretsByTheirLabel() {
         ChatTestHost host = new ChatTestHost();

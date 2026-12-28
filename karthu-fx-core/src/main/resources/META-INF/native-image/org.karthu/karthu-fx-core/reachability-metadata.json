@@ -11,5 +11,21 @@
         }
       ]
     }
+  ],
+  "resources": [
+    {
+      "module": "org.karthu.fx",
+      "glob": "org/karthu/fx/markdown/emoji/*.svg"
+    },
+    {
+      "module": "org.karthu.fx",
+      "glob": "org/karthu/fx/markdown/emoji/emojis.txt"
+    },
+    {
+      "glob": "org/karthu/fx/markdown/emoji/*.svg"
+    },
+    {
+      "glob": "org/karthu/fx/markdown/emoji/emojis.txt"
+    }
   ]
 }

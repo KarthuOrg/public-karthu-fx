@@ -11,6 +11,9 @@ import java.util.List;
  * output already ends in one, and leaves out the {@code <p>} tags of a paragraph directly inside an item of a tight
  * list.
  *
+ * <p>An emoji of the set, which no specification has, is written as {@code <emoji name="rocket">} around the text it
+ * counts as.
+ *
  * <p>A table is written as cmark-gfm, GFM's reference renderer, writes it, so GFM's table examples paste verbatim.
  *
  * <p>Test fixture only. Later block and inline kinds get their case here as they join the model.
@@ -182,6 +185,8 @@ final class HtmlFixture {
         for (Inline inline : inlines) {
             switch (inline) {
                 case PlainText plainText -> html.append(escape(plainText.text()));
+                case EmojiText emoji -> html.append("<emoji name=\"").append(emoji.emoji().names().getFirst())
+                        .append("\">").append(emoji.text()).append("</emoji>");
                 case CodeSpan codeSpan -> html.append("<code>").append(escape(codeSpan.code())).append("</code>");
                 case Emphasis emphasis -> html.append("<em>").append(inlines(emphasis.content())).append("</em>");
                 case Strong strong -> html.append("<strong>").append(inlines(strong.content())).append("</strong>");

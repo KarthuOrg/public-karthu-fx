@@ -29,6 +29,7 @@ import javafx.scene.input.KeyCodeCombination;
 import javafx.scene.input.KeyCombination;
 import javafx.scene.input.KeyEvent;
 import org.karthu.fx.components.BaseComponent;
+import org.karthu.fx.markdown.emoji.EmojiDrawings;
 import org.karthu.fx.markdown.lexer.BuiltInLanguages;
 import org.karthu.fx.markdown.parser.MarkdownParser;
 import org.slf4j.Logger;
@@ -88,6 +89,8 @@ import java.util.function.Consumer;
  * in a link alone in its paragraph ({@code [![alt](src)](address)}), as a block of its own, else inside its line, in a
  * heading too, and in a table cell as an image icon and its alt text. Its address is no link. An image inside a
  * link follows the link.
+ *
+ * <p>A common emoji in the text shows as a small coloured drawing, see <em>Emojis</em>.
  *
  * <p>A block it does not render is shown unchanged as its source lines in a monospace <em>source block</em>, so
  * nothing disappears: an HTML block (a line starting with a tag, a closing tag or {@code <!}, up to a blank line) and
@@ -285,6 +288,25 @@ import java.util.function.Consumer;
  *   <tr><td>{@link #imageTooLargeTextProperty() imageTooLargeText}</td><td>{@code Image too large}</td><td>the note
  *       of the box of an image above the limit and of the window</td></tr>
  * </table>
+ *
+ * <h2>Emojis</h2>
+ *
+ * <p>JavaFX shows emojis as pale outlines or empty boxes on some systems. So the view brings drawings of the common ones,
+ * such as faces, a heart, a rocket or a check mark, and shows them in headings, paragraphs, lists, quotes and links in
+ * colour, the same on every system and in both schemes. An emoji without a drawing shows as the system's fonts have it.
+ *
+ * <p><b>In its line.</b> An emoji ({@code markdown-emoji}) is one node of its line's {@code TextFlow} between the runs.
+ * It is slightly larger than the letters, 17/13 of their font size, so it follows a heading and the theme, and its
+ * middle is the middle of the capital letters; the line keeps its height. It looks the same in bold and italic text, and
+ * it is made of shapes, sharp at every zoom. For a screen reader it is an image with the emoji's name. It takes no
+ * focus. Inside a link it is part of the link, with the hand cursor, the address as its tooltip and the click.
+ *
+ * <p><b>Which characters.</b> An emoji counts with or without the variation selector U+FE0F after it, and with a skin
+ * tone after it, which the drawing does not show. With the text selector U+FE0E after it, and as a part of an emoji
+ * joined from several by U+200D, it stays text, as it does in code, in addresses and titles and in an image's alt text.
+ *
+ * <p><b>Selecting, copying and searching.</b> An emoji is one character of its line for the selection. Copied text holds
+ * it exactly as it was written, and so does the text the search runs through.
  *
  * <h2>Code colours</h2>
  *
@@ -908,6 +930,8 @@ import java.util.function.Consumer;
  *   <tr><td>{@code markdown-image-open}</td><td>a block image's open button, a {@code Button} with the theme's
  *       {@code icon-button} class and the Bootstrap fullscreen icon, 4 pixels inside the picture's top right
  *       corner, shown while the pointer is over the image</td></tr>
+ *   <tr><td>{@code markdown-emoji}</td><td>an emoji shown as a drawing, a {@code Region} that is one node of its
+ *       line's {@code TextFlow}</td></tr>
  *   <tr><td>{@code markdown-image-inline}</td><td>an inline image, a {@code Region} that is one node of its line's
  *       {@code TextFlow}, its bottom on the baseline</td></tr>
  *   <tr><td>{@code markdown-image-placeholder}</td><td>what an image shows until it is decoded: in a block a
@@ -2609,6 +2633,16 @@ public class MarkdownView extends BaseComponent {
     void setLogger(Logger logger) {
         codeColoring.setLogger(logger);
         images.setLogger(logger);
+    }
+
+    /**
+     * Replaces the drawings of the emojis, for the texts shown from now on, by default those of the library. The view's
+     * tests put drawings here that cannot be read; the seam is no part of the API.
+     *
+     * @param drawings the drawings
+     */
+    void setEmojiDrawings(EmojiDrawings drawings) {
+        renderer.setEmojiDrawings(drawings);
     }
 
     /**

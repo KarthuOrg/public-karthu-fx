@@ -1,5 +1,7 @@
 package org.karthu.fx.markdown.parser;
 
+import org.karthu.fx.markdown.emoji.EmojiSet;
+
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -64,7 +66,9 @@ final class InlineParser {
     private List<Inline> parse() {
         while (position < text.length()) {
             char c = text.charAt(position);
-            if (c == '\n') {
+            if (emoji()) {
+                // Read whole: an emoji goes before every other construct that may start at its first character.
+            } else if (c == '\n') {
                 lineBreak();
             } else if (c == '\\') {
                 backslash();
@@ -90,6 +94,23 @@ final class InlineParser {
         flushPending();
         processEmphasis(null, MAX_DEPTH);
         return toInlines(first, null).inlines();
+    }
+
+    /**
+     * An emoji of the set at the current position, if one starts there: an inline of its own, which counts as the text
+     * it was written as. What a construct reads as a whole, such as code, an address, a title or a bare URL, never
+     * gets here.
+     *
+     * @return {@code true} if an emoji was read
+     */
+    private boolean emoji() {
+        EmojiSet.Found found = EmojiSet.standard().at(text, position);
+        if (found == null) {
+            return false;
+        }
+        append(new InlineNode(new EmojiText(found.emoji(), found.text())));
+        position = found.end();
+        return true;
     }
 
     /**
@@ -378,6 +399,7 @@ final class InlineParser {
         for (Inline inline : description) {
             switch (inline) {
                 case PlainText plainText -> alt.append(plainText.text());
+                case EmojiText emoji -> alt.append(emoji.text());
                 case CodeSpan codeSpan -> alt.append(codeSpan.code());
                 case Emphasis emphasis -> alt.append(altText(emphasis.content()));
                 case Strong strong -> alt.append(altText(strong.content()));

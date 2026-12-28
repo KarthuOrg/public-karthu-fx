@@ -1,0 +1,273 @@
+package org.karthu.fx.markdown.emoji;
+
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+import java.io.BufferedReader;
+import java.io.FileNotFoundException;
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.InputStreamReader;
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.BitSet;
+import java.util.Comparator;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.regex.Pattern;
+
+/**
+ * The set of emojis the Markdown view shows as drawings, read from its list, a text resource with a line per emoji: the
+ * only place that says which emojis there are, how they are named and how they are typed.
+ */
+public final class EmojiSet {
+
+    /**
+     * The list, beside the drawings.
+     */
+    static final String LIST = "emojis.txt";
+
+    /** The variation selector after a character that asks for its form as text. */
+    private static final char TEXT_SELECTOR = '\uFE0E';
+
+    /** The variation selector after a character that asks for its coloured form. */
+    private static final char EMOJI_SELECTOR = '\uFE0F';
+
+    /** The zero width joiner, which makes one emoji of those around it. */
+    private static final char JOINER = '\u200D';
+
+    private static final int FIRST_SKIN_TONE = 0x1F3FB;
+    private static final int LAST_SKIN_TONE = 0x1F3FF;
+
+    private static final Pattern COLUMN_GAP = Pattern.compile(" {2,}");
+    private static final Pattern FILE = Pattern.compile("[0-9a-f]{2,6}(?:-[0-9a-f]{2,6})*\\.svg");
+    private static final Pattern NAME = Pattern.compile("[a-z0-9_+-]+");
+
+    private static final Logger LOG = LoggerFactory.getLogger(EmojiSet.class);
+
+    private final List<Emoji> emojis;
+
+    /**
+     * The first {@code char} of every emoji, so that a text's other characters cost one look each.
+     */
+    private final BitSet firstChars = new BitSet();
+
+    /**
+     * The emojis by their first code point, those of more code points first.
+     */
+    private final Map<Integer, List<Emoji>> byFirstCodePoint = new HashMap<>();
+
+    private EmojiSet(List<Emoji> emojis) {
+        this.emojis = List.copyOf(emojis);
+        for (Emoji emoji : emojis) {
+            firstChars.set(emoji.character().charAt(0));
+            byFirstCodePoint.computeIfAbsent(emoji.character().codePointAt(0), first -> new ArrayList<>()).add(emoji);
+        }
+        for (List<Emoji> sameStart : byFirstCodePoint.values()) {
+            sameStart.sort(Comparator.comparingInt((Emoji emoji) -> emoji.character().length()).reversed());
+        }
+    }
+
+    /**
+     * The set that ships with the module, read once. If its list cannot be read, a warning is logged and the set is
+     * empty: every emoji then shows as one outside the set does.
+     *
+     * @return the set
+     */
+    public static EmojiSet standard() {
+        return Standard.SET;
+    }
+
+    /**
+     * Reads the list that ships with the module.
+     *
+     * @return the set
+     * @throws IOException if the list is missing or holds a mistake, which the message names with its line
+     */
+    static EmojiSet readList() throws IOException {
+        try (InputStream list = EmojiSet.class.getResourceAsStream(LIST)) {
+            if (list == null) {
+                throw new FileNotFoundException(LIST + " is missing");
+            }
+            return read(list);
+        }
+    }
+
+    /**
+     * Reads a list: a line per emoji with the columns file, names and typed forms, separated by two or more spaces, the
+     * names and the typed forms among themselves by one. Blank lines and lines that start with {@code #} say nothing.
+     *
+     * @param list the list in UTF-8
+     * @return the set, in the order of the list
+     * @throws IOException if the list cannot be read or holds a mistake, which the message names with its line: a file
+     *                     name that is not made of code points, an emoji without a name, a name that is none, a file, a
+     *                     name or a typed form that stands there twice
+     */
+    static EmojiSet read(InputStream list) throws IOException {
+        List<Emoji> emojis = new ArrayList<>();
+        Set<String> known = new HashSet<>();
+        BufferedReader reader = new BufferedReader(new InputStreamReader(list, StandardCharsets.UTF_8));
+        int number = 0;
+        for (String line = reader.readLine(); line != null; line = reader.readLine()) {
+            number++;
+            if (line.isBlank() || line.startsWith("#")) {
+                continue;
+            }
+            String[] columns = COLUMN_GAP.split(line.strip());
+            String mistake = mistake(columns, known);
+            if (mistake != null) {
+                throw new IOException(LIST + ", line " + number + ": " + mistake);
+            }
+            emojis.add(new Emoji(columns[0], List.of(columns[1].split(" ")), typedForms(columns)));
+        }
+        return new EmojiSet(emojis);
+    }
+
+    /**
+     * What is wrong with a line, {@code null} if nothing is.
+     *
+     * @param columns the line's columns
+     * @param known   the files, names and typed forms of the lines before, to which the line's are added
+     */
+    private static String mistake(String[] columns, Set<String> known) {
+        String file = columns[0];
+        if (!isFileName(file)) {
+            return file + " is no file name made of code points, such as 1f680.svg";
+        }
+        if (columns.length < 2) {
+            return file + " has no name";
+        }
+        if (columns.length > 3) {
+            return "more than the three columns file, names and typed forms";
+        }
+        // The same emoji with and without the variation selector is one emoji.
+        if (!known.add(file.replace("-fe0f", ""))) {
+            return file + " stands there already";
+        }
+        for (String name : columns[1].split(" ")) {
+            if (!NAME.matcher(name).matches()) {
+                return name + " is no name: a name has small letters, digits, _, + and - only";
+            }
+            if (!known.add(":" + name + ":")) {
+                return name + " stands there already";
+            }
+        }
+        for (String typedForm : typedForms(columns)) {
+            if (!known.add(typedForm)) {
+                return typedForm + " stands there already";
+            }
+        }
+        return null;
+    }
+
+    private static List<String> typedForms(String[] columns) {
+        return columns.length > 2 ? List.of(columns[2].split(" ")) : List.of();
+    }
+
+    private static boolean isFileName(String file) {
+        if (!FILE.matcher(file).matches()) {
+            return false;
+        }
+        for (String codePoint : file.substring(0, file.length() - Emoji.SUFFIX.length()).split("-")) {
+            if (!Character.isValidCodePoint(Integer.parseInt(codePoint, 16))) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /**
+     * The emojis of the set.
+     *
+     * @return the emojis, in the order of the list
+     */
+    public List<Emoji> emojis() {
+        return emojis;
+    }
+
+    /**
+     * The emoji of the set whose character starts at a place of a text, with or without the variation selector that asks
+     * for the coloured form, and with the skin tone after it. None if the text asks for its form as text, or if a joiner
+     * stands before or after it, which makes it a part of another emoji: no sequence ever shows in halves.
+     *
+     * @param text  the text
+     * @param start the place, a position in the text
+     * @return the emoji, which counts as what stands in the text; {@code null} if none of the set starts there
+     */
+    public Found at(String text, int start) {
+        if (!firstChars.get(text.charAt(start)) || start > 0 && text.charAt(start - 1) == JOINER) {
+            return null;
+        }
+        for (Emoji emoji : byFirstCodePoint.getOrDefault(text.codePointAt(start), List.of())) {
+            int end = end(emoji.character(), text, start);
+            if (end < 0) {
+                continue;
+            }
+            if (end < text.length() && isSkinTone(text.codePointAt(end))) {
+                end += Character.charCount(text.codePointAt(end));
+            }
+            if (end == text.length() || text.charAt(end) != JOINER && text.charAt(end) != TEXT_SELECTOR) {
+                return new Found(emoji, text.substring(start, end), end);
+            }
+        }
+        return null;
+    }
+
+    /**
+     * Where a character ends that starts at a place of a text, the variation selector for the coloured form optional
+     * after each of its code points.
+     *
+     * @return the position after it, -1 if it does not start there
+     */
+    private static int end(String character, String text, int start) {
+        int end = start;
+        for (int i = 0; i < character.length(); i++) {
+            char c = character.charAt(i);
+            if (c == EMOJI_SELECTOR) {
+                continue;
+            }
+            if (end == text.length() || text.charAt(end) != c) {
+                return -1;
+            }
+            end++;
+            if (end < text.length() && text.charAt(end) == EMOJI_SELECTOR) {
+                end++;
+            }
+        }
+        return end;
+    }
+
+    private static boolean isSkinTone(int codePoint) {
+        return codePoint >= FIRST_SKIN_TONE && codePoint <= LAST_SKIN_TONE;
+    }
+
+    /**
+     * An emoji found in a text.
+     *
+     * @param emoji the emoji
+     * @param text  the text it counts as
+     * @param end   the position after it in the text it was found in
+     */
+    public record Found(Emoji emoji, String text, int end) {
+    }
+
+    /**
+     * Holds the module's set, read when it is first asked for.
+     */
+    private static final class Standard {
+
+        private static final EmojiSet SET = readOrEmpty();
+
+        private static EmojiSet readOrEmpty() {
+            try {
+                return readList();
+            } catch (IOException failure) {
+                LOG.warn("The list of emojis cannot be read, so the Markdown view draws none", failure);
+                return new EmojiSet(List.of());
+            }
+        }
+    }
+}

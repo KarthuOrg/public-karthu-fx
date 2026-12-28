@@ -504,6 +504,7 @@ class ChatViewReplyingTest {
         host.secret(room, host.anna, "WLAN Zuhause", "correct horse battery staple");
         host.share(room, ChatTestHost.file("Prices.pdf", 2048, "application/pdf", host.anna));
         host.write(room, host.anna, "```java\nint a;\nint b;\n```");
+        host.write(room, host.anna, "Off \uD83D\uDE80 now\n\nBye");
         host.model.setOpenRoom(room);
         ChatView view = replyingView(host, new ArrayList<>());
         ChatTexts texts = host.model.getTexts();
@@ -515,6 +516,9 @@ class ChatViewReplyingTest {
         replyButton(view, "Prices.pdf").fire();
         relayOut(view);
         assertEquals("Prices.pdf", replyText(view));
+        replyButton(view, "Off \uD83D\uDE80 now\n\nBye").fire();
+        relayOut(view);
+        assertEquals("Off \uD83D\uDE80 now", replyText(view), "an emoji as its character");
         replyButton(view, "```java\nint a;\nint b;\n```").fire();
         relayOut(view);
         assertEquals("int a;", replyText(view));

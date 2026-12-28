@@ -300,6 +300,9 @@ someone who uses the library. The sections follow [Keep a Changelog](https://kee
   move, a resize or a change of maximized, not during a drag, gives it at any time for the close
   (`getState`), and can be stopped. The agent guide's start of an application and the showcase
   use it.
+- `MarkdownView`: common emojis in the text show as small coloured drawings, the same on every
+  system, slightly larger than the letters and sharp at every zoom; a copied text holds the
+  character. `ChatView` shows them in its messages.
 
 ### Changed
 

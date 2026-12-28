@@ -15,11 +15,15 @@ import javafx.scene.layout.VBox;
 import javafx.scene.text.Text;
 import javafx.scene.text.TextFlow;
 import org.karthu.fx.font.MonospaceFont;
+import org.karthu.fx.markdown.emoji.EmojiDrawings;
+import org.karthu.fx.markdown.emoji.EmojiNode;
+import org.karthu.fx.markdown.emoji.SvgDrawing;
 import org.karthu.fx.markdown.parser.Block;
 import org.karthu.fx.markdown.parser.BlockQuote;
 import org.karthu.fx.markdown.parser.BulletList;
 import org.karthu.fx.markdown.parser.CodeBlock;
 import org.karthu.fx.markdown.parser.CodeSpan;
+import org.karthu.fx.markdown.parser.EmojiText;
 import org.karthu.fx.markdown.parser.Emphasis;
 import org.karthu.fx.markdown.parser.HardBreak;
 import org.karthu.fx.markdown.parser.Heading;
@@ -145,6 +149,11 @@ final class MarkdownRenderer {
     private final ObservableValue<Boolean> keepLineBreaks;
 
     /**
+     * The drawings of the emojis.
+     */
+    private EmojiDrawings emojiDrawings = EmojiDrawings.standard();
+
+    /**
      * The quotes and list items around the block being rendered, the outermost first.
      */
     private final List<BlockContainer> containers = new ArrayList<>();
@@ -183,6 +192,15 @@ final class MarkdownRenderer {
         this.taskDoneText = taskDoneText;
         this.fitted = fitted;
         this.keepLineBreaks = keepLineBreaks;
+    }
+
+    /**
+     * Replaces the drawings of the emojis, for the documents rendered from now on.
+     *
+     * @param drawings the drawings
+     */
+    void setEmojiDrawings(EmojiDrawings drawings) {
+        emojiDrawings = drawings;
     }
 
     /**
@@ -648,7 +666,8 @@ final class MarkdownRenderer {
     /**
      * Adds the inlines of a heading or a paragraph to its text flow, one {@link Text} per style run: the inline tree
      * is flattened into runs of equal format (styles and link address), each run carrying a style class per style it
-     * has. An image is a node of its own between the runs, an {@link InlineImage}, which follows the link around it.
+     * has. An emoji ({@link EmojiNode}) and an image ({@link InlineImage}) are each a node of their own between the
+     * runs, which follows the link around it.
      * A soft line break is a space, or a line feed while the view keeps line breaks.
      */
     private void addRuns(TextFlow flow, List<Inline> content) {
@@ -656,6 +675,7 @@ final class MarkdownRenderer {
         for (StyledRun run : styledRuns(content, softBreak)) {
             switch (run) {
                 case TextRun text -> flow.getChildren().add(textRun(text.text().toString(), text.format()));
+                case EmojiRun emoji -> flow.getChildren().add(emojiNode(emoji.emoji(), emoji.format()));
                 case ImageRun imageRun -> {
                     Image image = imageRun.image();
                     InlineImage inline = images.inline(image.destination(), image.title(), image.alt());
@@ -666,6 +686,22 @@ final class MarkdownRenderer {
                 }
             }
         }
+    }
+
+    /**
+     * An emoji between the runs of a text flow: its drawing, which follows the link around it as the link's text does
+     * and looks the same whatever the styles around it. An emoji whose drawing cannot be read stays a run of text.
+     */
+    private Node emojiNode(EmojiText emoji, Format format) {
+        SvgDrawing drawing = emojiDrawings.of(emoji.emoji());
+        if (drawing == null) {
+            return textRun(emoji.text(), format);
+        }
+        EmojiNode node = new EmojiNode(emoji.emoji(), emoji.text(), drawing);
+        if (format.address() != null) {
+            makeLink(node, format.address());
+        }
+        return node;
     }
 
     /**
@@ -680,6 +716,7 @@ final class MarkdownRenderer {
         for (StyledRun run : styledRuns(content)) {
             switch (run) {
                 case TextRun text -> flow.getChildren().add(textRun(text.text().toString(), text.format()));
+                case EmojiRun emoji -> flow.getChildren().add(textRun(emoji.emoji().text(), emoji.format()));
                 case ImageRun image -> addCellImage(flow, image.image(), image.format());
             }
         }
@@ -746,6 +783,7 @@ final class MarkdownRenderer {
         for (StyledRun run : styledRuns(content)) {
             switch (run) {
                 case TextRun textRun -> text.append(textRun.text());
+                case EmojiRun emojiRun -> text.append(emojiRun.emoji().text());
                 case ImageRun imageRun -> {
                     texts.add(text.toString());
                     text.setLength(0);
@@ -822,6 +860,7 @@ final class MarkdownRenderer {
         for (StyledRun run : styledRuns(content)) {
             switch (run) {
                 case TextRun text -> visible.append(text.text());
+                case EmojiRun emoji -> visible.append(emoji.emoji().text());
                 case ImageRun image -> visible.append(image.image().alt());
             }
         }
@@ -829,16 +868,16 @@ final class MarkdownRenderer {
     }
 
     /**
-     * Makes a run a link: a hand cursor, the address as its tooltip, and a single click with the primary button that
+     * Makes a run, or an emoji between the runs, a link: a hand cursor, the address as its tooltip, and a single click with the primary button that
      * hands the address to the link action. Being a run of the paragraph's text flow, a long link wraps with it.
      * The second click of a double click is ignored, so a double click follows a link once. A click after the
      * pointer moved since the press (JavaFX sends one when the release is on the pressed node) ends a drag that
      * selects text, so it follows nothing.
      */
-    private void makeLink(Text text, String address) {
-        text.setCursor(Cursor.HAND);
-        Tooltip.install(text, new Tooltip(address));
-        text.setOnMouseClicked(event -> {
+    private void makeLink(Node part, String address) {
+        part.setCursor(Cursor.HAND);
+        Tooltip.install(part, new Tooltip(address));
+        part.setOnMouseClicked(event -> {
             if (StillClick.matches(event)) {
                 event.consume();
                 linkAction.accept(address);
@@ -856,6 +895,7 @@ final class MarkdownRenderer {
         for (Inline inline : content) {
             switch (inline) {
                 case PlainText plainText -> appendRun(plainText.text(), format, runs);
+                case EmojiText emoji -> runs.add(new EmojiRun(emoji, format));
                 case CodeSpan codeSpan -> appendRun(codeSpan.code(), format.with(RunStyle.CODE), runs);
                 case Emphasis emphasis ->
                         collectRuns(emphasis.content(), format.with(RunStyle.EMPHASIS), softBreak, runs);
@@ -926,9 +966,9 @@ final class MarkdownRenderer {
     }
 
     /**
-     * A run of inlines: text of one format, or an image, a run of its own.
+     * A run of inlines: text of one format, or an emoji or an image, each a run of its own.
      */
-    private sealed interface StyledRun permits TextRun, ImageRun {
+    private sealed interface StyledRun permits TextRun, EmojiRun, ImageRun {
     }
 
     /**
@@ -938,6 +978,15 @@ final class MarkdownRenderer {
      * @param format the format of the text
      */
     private record TextRun(StringBuilder text, Format format) implements StyledRun {
+    }
+
+    /**
+     * An emoji of the set, a run of its own.
+     *
+     * @param emoji  the emoji and the text it counts as
+     * @param format the format of the inlines around the emoji, a link's address among them
+     */
+    private record EmojiRun(EmojiText emoji, Format format) implements StyledRun {
     }
 
     /**

@@ -44,6 +44,9 @@ module org.karthu.fx {
     requires org.slf4j;
     // Transitive: DirectoryMemory.preferences(Preferences) takes a node of java.prefs in its exported signature.
     requires transitive java.prefs;
+    // Reads the drawings of the Markdown view's emojis, SVG files among the module's resources. java.prefs brings it
+    // into every application already.
+    requires java.xml;
     requires org.kordamp.ikonli.javafx;
     requires org.kordamp.ikonli.bootstrapicons;
     // Transitive: NavigationTree's icon function returns an Ikon of ikonli's core in its exported signature.
@@ -61,7 +64,8 @@ module org.karthu.fx {
     exports org.karthu.fx.command;
     // The Markdown view. Its parser and document model (org.karthu.fx.markdown.parser) stay internal, so the parser
     // can be replaced without an API change, and so do the built-in lexers of its coloured code blocks
-    // (org.karthu.fx.markdown.lexer): an application reaches them only through the view.
+    // (org.karthu.fx.markdown.lexer) and the set of its emojis (org.karthu.fx.markdown.emoji): an application reaches
+    // them only through the view.
     exports org.karthu.fx.markdown;
     // Not exported: the monospace font choice (org.karthu.fx.font), shared by the Markdown view's code and the cron
     // input's expression, so that both pick the same font the same way and the choice can change without an API

@@ -84,6 +84,19 @@ class ChatViewQuoteTest {
     }
 
     @Test
+    @DisplayName("a quote shows an emoji of the original as the character it was written as")
+    void quoteOfAnEmoji() {
+        ChatTestHost host = new ChatTestHost();
+        ChatRoom room = host.direct(host.anna);
+        ChatMessage original = host.write(room, host.anna, "We **start** \uD83D\uDE80 at 8, \u2764\uFE0F");
+        host.write(room, host.me, "Great.").setReplyTo(new ChatReplyTo(original.getNumber(), null));
+        host.model.setOpenRoom(room);
+        ChatView view = laidOut(host.view(), 800, 900);
+
+        assertQuote(view, "Great.", "We start \uD83D\uDE80 at 8, \u2764\uFE0F", null);
+    }
+
+    @Test
     @DisplayName("a quote shows of a code block its first lines, of a secret the lock and its label, Secret without one,"
             + " never its value, of a file its type's icon and its name, of a deleted original Message deleted and of"
             + " an unreadable one the card's placeholder with the lock; a reply to a reply quotes only its original")

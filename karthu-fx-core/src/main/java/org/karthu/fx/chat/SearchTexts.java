@@ -5,6 +5,7 @@ import org.karthu.fx.markdown.parser.BlockQuote;
 import org.karthu.fx.markdown.parser.BulletList;
 import org.karthu.fx.markdown.parser.CodeBlock;
 import org.karthu.fx.markdown.parser.CodeSpan;
+import org.karthu.fx.markdown.parser.EmojiText;
 import org.karthu.fx.markdown.parser.Emphasis;
 import org.karthu.fx.markdown.parser.HardBreak;
 import org.karthu.fx.markdown.parser.Heading;
@@ -150,6 +151,7 @@ final class SearchTexts {
         for (Inline inline : content) {
             switch (inline) {
                 case PlainText plainText -> stretches.getLast().append(plainText.text());
+                case EmojiText emoji -> stretches.getLast().append(emoji.text());
                 case CodeSpan codeSpan -> stretches.getLast().append(codeSpan.code());
                 case Emphasis emphasis -> addInlines(emphasis.content(), stretches, inCell);
                 case Strong strong -> addInlines(strong.content(), stretches, inCell);
