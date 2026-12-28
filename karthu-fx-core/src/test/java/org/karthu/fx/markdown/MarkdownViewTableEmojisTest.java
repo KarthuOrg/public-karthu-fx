@@ -89,7 +89,6 @@ class MarkdownViewTableEmojisTest {
         String table = "| K | Meaning |\n|---|---|\n| %s | " + "unbreakable".repeat(12) + " |";
         TableView<?> plain = table(layOut(new MarkdownView(table.formatted("abcdef")), 420));
         double line = cellFlow(plain, 0, 0).prefHeight(-1);
-        double plainWidth = plain.getColumns().get(0).getWidth();
 
         for (String word : List.of("abc" + ROCKET + "def", "**abc**" + ROCKET + "def", ROCKET + "abcdef",
                 "abcdef" + ROCKET, "x abc" + ROCKET + "def y")) {
@@ -99,7 +98,10 @@ class MarkdownViewTableEmojisTest {
             assertTrue(emoji > 0, word);
             double lines = word.startsWith("x") ? 3 : 1;
             assertEquals(lines * line, flow.prefHeight(-1), lines, () -> "lines of " + word);
-            assertEquals(plainWidth + emoji, narrow.getColumns().get(0).getWidth(), 1.5, () -> "the column of " + word);
+            // Its width without the emoji, in the same bold letters, which are wider than others in many fonts.
+            TableView<?> without = table(layOut(new MarkdownView(table.formatted(word.replace(ROCKET, ""))), 420));
+            assertEquals(without.getColumns().get(0).getWidth() + emoji, narrow.getColumns().get(0).getWidth(), 1.5,
+                    () -> "the column of " + word);
         }
     }
 
