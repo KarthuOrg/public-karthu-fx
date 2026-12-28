@@ -16,10 +16,10 @@ import java.util.function.Predicate;
  * {@link Character#isSpaceChar} calls so, the no-break spaces included. Words and texts are compared folded: lower case
  * in {@link java.util.Locale#ROOT}, then the canonical decomposition (NFD) with every combining mark removed (the Unicode
  * categories Mn, Mc and Me), so {@code zurich} finds {@code Zürich} and {@code zürich} finds {@code Zurich}, whether the
- * text holds the letter precomposed or decomposed. Nothing else folds: neither the sharp s and {@code ss}, nor a
- * ligature and its letters, nor a letter without a canonical decomposition ({@code ø} and {@code o}). A word that folds
- * to nothing (a combining mark alone) is dropped; a search without words is empty, matches every entry and marks
- * nothing.
+ * text holds the letter precomposed or decomposed. An emoji's skin tone is removed too, so an emoji is found in every
+ * tone. Nothing else folds: neither the sharp s and {@code ss}, nor a ligature and its letters, nor a letter without a
+ * canonical decomposition ({@code ø} and {@code o}). A word that folds to nothing (a combining mark or a skin tone
+ * alone) is dropped; a search without words is empty, matches every entry and marks nothing.
  *
  * <p>An entry matches when every word occurs, as a contiguous part, in at least one of its texts; a word never spans
  * two texts. The marks of one text are every occurrence of every word in it, given in the positions of the original

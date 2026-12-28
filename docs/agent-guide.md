@@ -591,7 +591,7 @@ city.setChevronText("Show all cities");
 ```
 
 - `SearchInput.filter` sets the list's predicate from then on: do not set a predicate of your own
-  on the same `FilteredList`. Matching ignores case and accents.
+  on the same `FilteredList`. Matching ignores case, accents and the skin tone of an emoji.
 - `SearchInput` and `SuggestionInput` are no form inputs: they have a text, not a value, and do
   not go into a `FormField`.
 - `SuggestionInput<T>`: `setItemText` is what goes into the field, `setSearchTexts` what is
@@ -729,9 +729,10 @@ upwards.selectedProperty().addListener((observable, wasOn, isOn) ->
   the view marks every match and scrolls to the current one, and the field counts them (*zurich*
   typed, it shows *1 of 2*), goes to the next and the previous match with Enter and Shift+Enter
   and has arrows for the mouse. `search(null)` disconnects; the view keeps its search.
-- The search ignores case and accents and takes the text as one piece: *the office* finds the two
-  words together, not every *the*. It finds the text of headings, paragraphs, lists, quotes, code
-  blocks and tables, never link addresses, list markers or the alt text of pictures.
+- The search ignores case, accents and the skin tone of an emoji, and takes the text as one piece:
+  *the office* finds the two words together, not every *the*. It finds the text of headings,
+  paragraphs, lists, quotes, code blocks and tables, never link addresses, list markers or the alt
+  text of pictures.
 - For the application's own controls the view has `getSearchMatchCount()`,
   `getSearchMatchIndex()` (from 0, -1 without a match), `nextSearchMatch()`,
   `previousSearchMatch()`, `clearSearch()` and the direction, `FORWARD` by default. The field

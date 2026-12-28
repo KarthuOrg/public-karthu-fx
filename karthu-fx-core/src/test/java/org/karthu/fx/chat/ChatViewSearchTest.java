@@ -358,6 +358,33 @@ class ChatViewSearchTest {
     }
 
     @Test
+    @DisplayName("a search counts and marks a thumb of any skin tone as the plain one, alone and between words, whatever"
+            + " tone it has itself; a tone alone finds nothing")
+    void skinTones() {
+        ChatTestHost host = new ChatTestHost();
+        ChatRoom room = host.direct(host.anna);
+        String text = "done \uD83D\uDC4D\uD83C\uDFFD now\n\ndone \uD83D\uDC4D now, \uD83D\uDC4B\uD83C\uDFFB now";
+        host.write(room, host.anna, text);
+        host.model.setOpenRoom(room);
+        ChatView view = opened(host);
+
+        for (String thumb : List.of("\uD83D\uDC4D", "\uD83D\uDC4D\uD83C\uDFFD", "\uD83D\uDC4D\uD83C\uDFFF")) {
+            for (String searched : List.of(thumb, "done " + thumb, thumb + " now", "done " + thumb + " now")) {
+                search(view, searched);
+                assertEquals("1 of 2", counter(view), searched);
+                assertMarked(view, text, 1);
+            }
+        }
+        search(view, "\uD83D\uDC4B now");
+        assertEquals("1 of 1", counter(view));
+        assertMarked(view, text, 0);
+        search(view, "\uD83C\uDFFD");
+        relayOut(view);
+        assertNull(ChatTestHost.shownNode(view, ".chat-search-count"), "a count for a tone alone");
+        assertNoMarks(view);
+    }
+
+    @Test
     @DisplayName("a search finds a secret by its label, marked in its card, and never by its value")
     void secretsByTheirLabel() {
         ChatTestHost host = new ChatTestHost();

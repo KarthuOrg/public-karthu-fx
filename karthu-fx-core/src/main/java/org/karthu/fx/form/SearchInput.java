@@ -63,9 +63,10 @@ import java.util.function.Function;
  *
  * <p><b>Matching.</b> The text is a search: split at any run of whitespace into words. An entry matches when every word
  * occurs, as a contiguous part, in its text, ignoring case and accents ({@code zurich} finds {@code Zürich}, and
- * {@code zürich} finds {@code Zurich}). An empty search, or one of whitespace only, matches every entry and marks
- * nothing. The sharp s and {@code ss}, ligatures and scripts beyond their accents are not folded. A connected
- * {@link MarkdownView} folds alike but takes the text as one piece, not as words: see its <i>Search</i>.
+ * {@code zürich} finds {@code Zurich}) and the skin tone of an emoji. An empty search, or one of whitespace only,
+ * matches every entry and marks nothing. The sharp s and {@code ss}, ligatures and scripts beyond their accents are not
+ * folded. A connected {@link MarkdownView} folds alike but takes the text as one piece, not as words: see its
+ * <i>Search</i>.
  *
  * <p><b>One connection at a time.</b> The field filters a list or searches a view, or neither: connecting one ends the
  * other.

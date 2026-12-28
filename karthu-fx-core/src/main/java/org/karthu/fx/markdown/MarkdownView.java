@@ -337,8 +337,8 @@ import java.util.function.Consumer;
  * shows its highlight behind it and, see-through, over it, and a double click on it selects it alone. Copied text holds
  * it exactly as it was written, a typed one as the emoji's character; the context menu's entry that copies the Markdown
  * gives what was typed. The search reads it as that character too, so a match may start at an emoji, end at one or run
- * across it, and its mark lies behind the drawing. The plain character finds an emoji also where the variation selector
- * or a skin tone follows it.
+ * across it, and its mark lies behind the drawing. Variation selectors and skin tones make no difference, in the text
+ * and in the search alike: an emoji is found in every skin tone.
  *
  * <h2>Code colours</h2>
  *
@@ -796,10 +796,10 @@ import java.util.function.Consumer;
  * space included, so a phrase that wraps in the source or in a code block is still found. Case and accents are
  * ignored as the search inputs ignore them when they filter a list: {@code bericht} finds {@code Bericht},
  * {@code zurich} finds {@code Zürich} and {@code zürich} finds {@code Zurich}. Both sides are compared in lower case
- * ({@link java.util.Locale#ROOT}) and canonically decomposed without their combining marks, nothing more: the sharp s
- * and {@code ss}, a ligature and its letters, and a letter without a decomposition such as {@code ø} and {@code o}
- * stay apart. {@code null}, the empty text and whitespace only are no search. Matches do not overlap: after a match the
- * next one starts after its end, so {@code aa} finds two matches in {@code aaaa}.
+ * ({@link java.util.Locale#ROOT}) and canonically decomposed without their combining marks and without the skin tones
+ * of emojis, nothing more: the sharp s and {@code ss}, a ligature and its letters, and a letter without a decomposition
+ * such as {@code ø} and {@code o} stay apart. {@code null}, the empty text and whitespace only are no search. Matches do
+ * not overlap: after a match the next one starts after its end, so {@code aa} finds two matches in {@code aaaa}.
  *
  * <p><b>Order and direction.</b> The matches are numbered from 0 from the top of the document, whatever the
  * direction; in a table its header first, then its rows in the order it shows them, each row's cells in the order of

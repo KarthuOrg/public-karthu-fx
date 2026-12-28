@@ -64,7 +64,8 @@ final class FoldedText {
                 }
                 lastGroup = before;
             } else if (lastGroup >= 0) {
-                // A combining mark: it belongs to the letter before it, whose chars now end after it.
+                // A combining mark or a skin tone: it belongs to the letter or the emoji before it, whose chars now end
+                // after it.
                 for (int position = lastGroup; position < after; position++) {
                     ends[position] = next;
                 }

@@ -175,8 +175,8 @@ class MarkdownViewEmojiSelectionTest {
     }
 
     @Test
-    @DisplayName("the plain character finds an emoji with its variation selector and its skin tone too, and the mark"
-            + " covers it whole; the selector in the search changes nothing")
+    @DisplayName("the plain character finds an emoji with its variation selector and its skin tone too, also in the"
+            + " middle of a search, and the mark covers it whole; neither of them in the search changes anything")
     void plainCharacter() {
         MarkdownView view = layOut(new MarkdownView("a \u2764 b \u2764\uFE0F c \uD83D\uDC4D d "
                 + "\uD83D\uDC4D\uD83C\uDFFD e"));
@@ -185,9 +185,13 @@ class MarkdownViewEmojiSelectionTest {
         for (String heart : List.of("\u2764", "\u2764\uFE0F")) {
             assertMarks(view, paragraph, heart, 2, 3, 6, 7);
         }
-        assertMarks(view, paragraph, "\uD83D\uDC4D", 10, 11, 14, 15);
+        for (String thumb : List.of("\uD83D\uDC4D", "\uD83D\uDC4D\uD83C\uDFFD", "\uD83D\uDC4D\uD83C\uDFFB")) {
+            assertMarks(view, paragraph, thumb, 10, 11, 14, 15);
+            assertMarks(view, paragraph, "d " + thumb + " e", 12, 17);
+            assertMarks(view, paragraph, thumb + " e", 14, 17);
+        }
         assertMarks(view, paragraph, "b \u2764 c", 4, 9);
-        assertMarks(view, paragraph, "\uD83D\uDC4D\uD83C\uDFFD", 14, 15);
+        assertMarks(view, paragraph, "\uD83C\uDFFD");
     }
 
     @Test
@@ -236,6 +240,8 @@ class MarkdownViewEmojiSelectionTest {
      * by the place of the marks.
      */
     private static void assertMarks(MarkdownView view, TextFlow flow, String search, int... positions) {
+        // A new search goes on from the place of the one before.
+        view.setSearchText(null);
         view.setSearchText(search);
         relayOut(view);
         assertEquals(positions.length / 2, view.getSearchMatchCount(), () -> "matches of " + search);
