@@ -107,7 +107,7 @@ space, a punctuation mark or nothing beside it.
 |---|---|
 | `#FFCB3D` | faces and hands |
 | `#5A3A1C` | eyes, mouths and brows |
-| `#FFFFFF` | teeth, the tick |
+| `#FFFFFF` | teeth, the tick, a window |
 | `#E5484D` | red: hearts, the cross, anger |
 | `#4AA8F0` | blue: tears, sleeves |
 | `#3FB265` | green |
