@@ -3785,9 +3785,12 @@ Text {
 /* A selected image, block or inline: the selection's highlight
  * (markdown-selection) lies over its picture, placeholder or error
  * box, half see-through, so what the image shows stays visible
- * under the selection colour. */
+ * under the selection colour. A selected emoji lies on the highlight
+ * of the text around it and has a second one over its drawing
+ * (markdown-selection-over), see-through alike. */
 .markdown-view .markdown-image-block .markdown-selection,
-.markdown-view .markdown-image-inline .markdown-selection {
+.markdown-view .markdown-image-inline .markdown-selection,
+.markdown-view .markdown-selection-over {
     -fx-opacity: 0.5;
 }
 

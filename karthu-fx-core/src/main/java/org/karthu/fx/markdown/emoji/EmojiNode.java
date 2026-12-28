@@ -100,17 +100,33 @@ public final class EmojiNode extends Region {
      * @param drawing its drawing
      */
     public EmojiNode(Emoji emoji, String text, SvgDrawing drawing) {
-        this.text = text;
-        this.drawing = drawing;
+        this(text, drawing);
         getStyleClass().add(STYLE_CLASS);
         setAccessibleRole(AccessibleRole.IMAGE_VIEW);
         setAccessibleText(emoji.accessibleText());
+    }
+
+    private EmojiNode(String text, SvgDrawing drawing) {
+        this.text = text;
+        this.drawing = drawing;
         shapes.getChildren().setAll(drawing.newShapes());
         shapes.getTransforms().add(scale);
         shapes.setManaged(false);
         shapes.setMouseTransparent(true);
         getChildren().add(shapes);
         fontChanged(font.get());
+    }
+
+    /**
+     * Makes a second node with the same drawing, always as large as this one, to show it again over a highlight. It is
+     * a picture of this node only: without the style class, and nothing to a screen reader.
+     *
+     * @return the copy
+     */
+    public EmojiNode copy() {
+        EmojiNode copy = new EmojiNode(text, drawing);
+        copy.font.bind(font);
+        return copy;
     }
 
     private static List<CssMetaData<? extends Styleable, ?>> cssMetaData() {

@@ -305,8 +305,11 @@ import java.util.function.Consumer;
  * tone after it, which the drawing does not show. With the text selector U+FE0E after it, and as a part of an emoji
  * joined from several by U+200D, it stays text, as it does in code, in addresses and titles and in an image's alt text.
  *
- * <p><b>Selecting, copying and searching.</b> An emoji is one character of its line for the selection. Copied text holds
- * it exactly as it was written, and so does the text the search runs through.
+ * <p><b>Selecting, copying and searching.</b> An emoji is one character of its line: a selection takes it whole and
+ * shows its highlight behind it and, see-through, over it, and a double click on it selects it alone. Copied text holds
+ * it exactly as it was written. The search reads it as that character too, so a match may start at an emoji, end at one
+ * or run across it, and its mark lies behind the drawing. The plain character finds an emoji also where the variation
+ * selector or a skin tone follows it.
  *
  * <h2>Code colours</h2>
  *
@@ -909,7 +912,9 @@ import java.util.function.Consumer;
  *       child of the flow, clipped to the selection) that shows the selected characters again on the highlight. Its
  *       {@code -fx-fill} is the selection's colour, its own CSS property {@code -fx-highlight-text-fill} the colour of
  *       the selected characters. A selected image, block or inline, has one of its own, a {@code Path} over its
- *       picture, placeholder or error box, which the theme makes half see-through ({@code -fx-opacity})</td></tr>
+ *       picture, placeholder or error box, which the theme makes half see-through ({@code -fx-opacity}), and so have
+ *       the selected emojis of a flow, above their drawings, with the class {@code markdown-selection-over} beside
+ *       it</td></tr>
  *   <tr><td>{@code markdown-search-match}</td><td>the highlight behind every match of the search but the current
  *       one, a {@code Path}, in a layer over the runs of a heading's, a paragraph's, a code or source block's or a
  *       table's header or body cell's flow (an unmanaged {@code TextFlow} child of the flow, clipped to the matches)

@@ -305,15 +305,15 @@ class ChatViewSearchTest {
     void besideEmojis() {
         ChatTestHost host = new ChatTestHost();
         ChatRoom room = host.direct(host.anna);
-        String text = "done \uD83D\uDE80 now, all done \uD83D\uDE80\n\n- done \uD83D\uDE80 now";
+        String text = "done \uD83D\uDE80 now, all done \uD83D\uDE80\n\n- done \uD83D\uDE80 now, \u2764\uFE0F or \u2764";
         host.write(room, host.anna, text);
         host.model.setOpenRoom(room);
         ChatView view = opened(host);
         MarkdownView markdown = ChatTestHost.markdown(card(view, text));
-        assertEquals(3, markdown.lookupAll(".markdown-emoji").size(), "drawings in the card");
+        assertEquals(5, markdown.lookupAll(".markdown-emoji").size(), "drawings in the card");
 
         for (String searched : List.of("done", "now", "done \uD83D\uDE80", "done \uD83D\uDE80 now", "\uD83D\uDE80 now",
-                "\uD83D\uDE80")) {
+                "\uD83D\uDE80", "\u2764")) {
             search(view, searched);
             int marked = markdown.getSearchMatchCount();
             assertTrue(marked > 1, () -> searched + " not found in the card");

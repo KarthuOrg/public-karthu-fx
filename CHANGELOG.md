@@ -301,8 +301,8 @@ someone who uses the library. The sections follow [Keep a Changelog](https://kee
   (`getState`), and can be stopped. The agent guide's start of an application and the showcase
   use it.
 - `MarkdownView`: common emojis in the text show as small coloured drawings, the same on every
-  system, slightly larger than the letters and sharp at every zoom; a copied text holds the
-  character. `ChatView` shows them in its messages.
+  system, slightly larger than the letters and sharp at every zoom; selecting, copying and
+  searching take them as characters. `ChatView` shows them in its messages.
 
 ### Changed
 
