@@ -13,10 +13,8 @@ import java.util.ArrayList;
 import java.util.BitSet;
 import java.util.Comparator;
 import java.util.HashMap;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -133,7 +131,7 @@ public final class EmojiSet {
      */
     static EmojiSet read(InputStream list) throws IOException {
         List<Emoji> emojis = new ArrayList<>();
-        Set<String> known = new HashSet<>();
+        Map<String, Integer> known = new HashMap<>();
         BufferedReader reader = new BufferedReader(new InputStreamReader(list, StandardCharsets.UTF_8));
         int number = 0;
         for (String line = reader.readLine(); line != null; line = reader.readLine()) {
@@ -142,7 +140,7 @@ public final class EmojiSet {
                 continue;
             }
             String[] columns = COLUMN_GAP.split(line.strip());
-            String mistake = mistake(columns, known);
+            String mistake = mistake(columns, number, known);
             if (mistake != null) {
                 throw new IOException(LIST + ", line " + number + ": " + mistake);
             }
@@ -155,34 +153,43 @@ public final class EmojiSet {
      * What is wrong with a line, {@code null} if nothing is.
      *
      * @param columns the line's columns
-     * @param known   the files, names and typed forms of the lines before, to which the line's are added
+     * @param number  the line's number
+     * @param known   the files, names and typed forms of the lines before with their lines, to which the line's are
+     *                added
      */
-    private static String mistake(String[] columns, Set<String> known) {
+    private static String mistake(String[] columns, int number, Map<String, Integer> known) {
         String file = columns[0];
         if (!isFileName(file)) {
-            return file + " is no file name made of code points, such as 1f680.svg";
+            return file + " is no file name made of code points in small letters, such as 1f680.svg, with two or more"
+                    + " spaces after it";
         }
         if (columns.length < 2) {
             return file + " has no name";
         }
         if (columns.length > 3) {
-            return "more than the three columns file, names and typed forms";
+            return "more than the three columns file, names and typed forms: only one space stands between two names"
+                    + " or two typed forms";
         }
         // The same emoji with and without the variation selector is one emoji.
-        if (!known.add(file.replace("-fe0f", ""))) {
-            return file + " stands there already";
+        Integer before = known.putIfAbsent(file.replace("-fe0f", ""), number);
+        if (before != null) {
+            return file + " stands in line " + before + " already";
         }
         for (String name : columns[1].split(" ")) {
             if (!NAME.matcher(name).matches()) {
-                return name + " is no name: a name has small letters, digits, _, + and - only, and no _ at its ends";
+                return name + " is no name: a name has small letters, digits, _, + and - only, and no _ at its ends;"
+                        + " typed forms follow after two or more spaces";
             }
-            if (!known.add(":" + name + ":")) {
-                return name + " stands there already";
+            before = known.putIfAbsent(":" + name + ":", number);
+            if (before != null) {
+                return "the name " + name + " stands in line " + before + " already, and a name belongs to one emoji";
             }
         }
         for (String typedForm : typedForms(columns)) {
-            if (!known.add(typedForm)) {
-                return typedForm + " stands there already";
+            before = known.putIfAbsent(typedForm, number);
+            if (before != null) {
+                return "the typed form " + typedForm + " stands in line " + before
+                        + " already, and a typed form belongs to one emoji";
             }
         }
         return null;

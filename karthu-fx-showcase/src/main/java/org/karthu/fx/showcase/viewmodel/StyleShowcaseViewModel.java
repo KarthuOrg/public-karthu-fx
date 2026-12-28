@@ -89,6 +89,7 @@ public class StyleShowcaseViewModel {
                 page(KARTHU_FX, "Dialogs", "Dialog / Alert", "dialog-showcase.fxml", BootstrapIcons.CHAT_SQUARE_TEXT),
                 page(KARTHU_FX, "Dialogs", "Settings Dialog", "settings-dialog-showcase.fxml", BootstrapIcons.GEAR),
                 page(KARTHU_FX, NO_GROUP, "Markdown", "markdown-showcase.fxml", BootstrapIcons.MARKDOWN),
+                page(KARTHU_FX, NO_GROUP, "Emojis", "emojis-showcase.fxml", BootstrapIcons.EMOJI_SUNGLASSES),
                 page(KARTHU_FX, NO_GROUP, "Shortcuts", "shortcuts-showcase.fxml", BootstrapIcons.KEYBOARD),
                 page(KARTHU_FX, NO_GROUP, "Icons", "icons-showcase.fxml", BootstrapIcons.EMOJI_SMILE),
                 page(EXAMPLES, NO_GROUP, "Job Scheduler", "job-scheduler-showcase.fxml", BootstrapIcons.ALARM)

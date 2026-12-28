@@ -126,7 +126,7 @@ class SvgReaderTest {
     }
 
     @Test
-    @DisplayName("what an editor leaves in a file is skipped: comments, metadata, definitions, its own elements")
+    @DisplayName("what an editor leaves in a file is skipped: comments, metadata, definitions, its own elements and properties")
     void skipped() throws IOException {
         SvgDrawing drawing = SvgReader.read("1f680.svg", stream("""
                 <?xml version="1.0" encoding="UTF-8"?>
@@ -141,12 +141,13 @@ class SvgReaderTest {
                   <g id="layer1" editor:label="Layer 1" style="display:inline;fill-opacity:1">
                     <path id="path1" d="M1 1" editor:nodetypes="cc"
                         style="opacity:1;fill-rule:nonzero;stroke-dasharray:none;stroke-opacity:1"><desc>Hull</desc></path>
+                    <path id="path2" d="M2 2" style="color:#000000;-editor-stroke:none;fill:#e5484d"/>
                   </g>
                 </svg>
                 """));
 
-        assertEquals(1, drawing.newShapes().size());
-        assertEquals("M1 1", ((SVGPath) drawing.newShapes().getFirst()).getContent());
+        assertEquals(List.of("M1 1", "M2 2"),
+                drawing.newShapes().stream().map(shape -> ((SVGPath) shape).getContent()).toList());
     }
 
     @ParameterizedTest(name = "{0}")
@@ -158,7 +159,8 @@ class SvgReaderTest {
             <defs><style>path{fill:red}</style></defs>                | <style>    | does not know
             <g transform="scale(2)"/>                                 | <g>        | transform
             <path d="M0 0" transform="scale(2)"/>                     | <path>     | transform
-            <path d="M0 0" fill="url(#g)"/>                           | <path>     | url(#g)
+            <path d="M0 0" fill="url(#g)"/>                           | <path>     | fill "url(#g)" is a gradient
+            <path d="M0 0" style="stroke:url(#g)"/>                   | <path>     | stroke "url(#g)" is a gradient
             <path d="M0 0" fill="currentColor"/>                      | <path>     | currentColor
             <path d="M0 0" fill-rule="evenodd"/>                      | <path>     | evenodd
             <path d="M0 0" opacity="0.5"/>                            | <path>     | opacity

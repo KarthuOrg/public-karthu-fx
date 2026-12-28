@@ -678,6 +678,8 @@ grammar.setConvertSmileys(false);
 - `setConvertSmileys(false)` leaves smileys as typed, for texts that mean the marks themselves, and
   `setConvertEmojiNames(false)` the names; both are on by default. For a single one the user puts a
   backslash before it. The emojis' own characters always show as drawings.
+- Which emojis have a drawing, with all their names and smileys: [`emojis.md`](emojis.md). Any other
+  shows as the system's fonts have it, and its name in colons stays text.
 - A `ChatView` has the same two switches for its messages.
 
 From 1.1.0-RC3 on, a Markdown text among others in a list, such as a chat message, is sized to its

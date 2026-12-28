@@ -267,7 +267,8 @@ require `javafx.web`, so no browser engine ships with the application.
   `<3`, standing on its own, and an emoji's name such as `:rocket:` or `:+1:` show as the emoji too
   and are copied and searched as its character; `convertSmileysProperty()` and
   `convertEmojiNamesProperty()`, both on by default, leave them as typed. So does a backslash before
-  one (`\:-)`), and code, addresses, titles and alt texts always keep them.
+  one (`\:-)`), and code, addresses, titles and alt texts always keep them. The emojis with their
+  names and smileys, and how to change or add a drawing: [`emojis.md`](emojis.md).
 - **Search** (from 1.1.0-RC2). The view searches its text for controls of the application's own:
   it takes a search text (`searchTextProperty()`), tells the number of matches and the current
   one, counted from 0 from the top of the document (`searchMatchCountProperty()`,

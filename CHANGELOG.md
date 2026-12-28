@@ -300,12 +300,10 @@ someone who uses the library. The sections follow [Keep a Changelog](https://kee
   move, a resize or a change of maximized, not during a drag, gives it at any time for the close
   (`getState`), and can be stopped. The agent guide's start of an application and the showcase
   use it.
-- `MarkdownView`: common emojis in the text show as small coloured drawings, the same on every
-  system, slightly larger than the letters and sharp at every zoom, in tables and in code within a
-  sentence too; selecting, copying and searching take them as characters. `ChatView` shows them in
-  its messages.
-- `MarkdownView.convertSmileys` and `convertEmojiNames`, and the same two of `ChatView`: whether a
-  typed `:-)` and a name such as `:rocket:` show as emojis, both on by default.
+- `MarkdownView` and the messages of `ChatView`: common emojis show as small coloured drawings, the
+  same on every system, and are selected, copied and searched as characters. So do a typed smiley
+  such as `:-)` (`convertSmileys`) and a name such as `:rocket:` (`convertEmojiNames`), both on by
+  default. The set and how to add to it: `docs/emojis.md`.
 
 ### Changed
 
@@ -324,13 +322,12 @@ someone who uses the library. The sections follow [Keep a Changelog](https://kee
   pixels Windows reports outside the screen around a window at its edge, snapped or maximized
   move nothing. On a stage that is showing maximized, `applyTo` un-maximizes it before it sets
   the bounds, and maximizes it again where the state says so.
-- `MarkdownView`: `:-)`, `<3`, `:rocket:` and the like in an existing text show as emojis now. Code
-  keeps them as typed, and `setConvertSmileys(false)` and `setConvertEmojiNames(false)` turn it off.
+- `MarkdownView` and `ChatView`: `:-)`, `<3` and `:rocket:` in an existing text show as emojis now,
+  except in code; `setConvertSmileys(false)` and `setConvertEmojiNames(false)` turn it off.
 
 ### Fixed
 
-- `MarkdownView`: no empty box behind an emoji such as ⚠️ or ❤️; one the view has no drawing of
-  shows its outline alone and still copies and is found as written.
+- `MarkdownView`: no empty box behind an emoji without a drawing, such as ✏️.
 - Chat: Enter in *New room*, *Invite* and a room's settings presses the default button also while a
   person's check box or a save choice has the focus, instead of ticking or picking it.
 - `SettingsDialog` shows the given title when no resource bundle holds it, not "Settings".

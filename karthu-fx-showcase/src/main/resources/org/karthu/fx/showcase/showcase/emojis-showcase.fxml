@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.layout.VBox?>
+<?import org.karthu.fx.markdown.MarkdownView?>
+
+<!-- The page of the Markdown view's emojis: the view takes the height the window leaves and scrolls by itself. Below
+     its minimum height the page scrolls instead. -->
+
+<VBox xmlns="http://javafx.com/javafx"
+      xmlns:fx="http://javafx.com/fxml"
+      fx:controller="org.karthu.fx.showcase.controller.showcase.EmojisShowcaseController"
+      styleClass="showcase-page" spacing="16">
+
+    <Label text="Emojis" styleClass="showcase-page-title"/>
+    <Label text="The emojis MarkdownView has a drawing of, the same on every system: the tables hold the whole set, each emoji with its names and with the smileys that can be typed for it, and below them the emojis show at work. The names and smileys of the tables stand in code, which keeps them as typed. The zoom bar, or Ctrl and the mouse wheel, shows the drawings larger."
+           styleClass="showcase-page-description" wrapText="true" minHeight="-Infinity"/>
+
+    <VBox styleClass="showcase-card" VBox.vgrow="ALWAYS">
+        <MarkdownView fx:id="view" prefHeight="400" minHeight="400" VBox.vgrow="ALWAYS"/>
+    </VBox>
+
+</VBox>

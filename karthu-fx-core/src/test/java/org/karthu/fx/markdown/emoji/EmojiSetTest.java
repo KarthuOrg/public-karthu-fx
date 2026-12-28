@@ -21,9 +21,9 @@ import java.util.regex.Pattern;
 import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.fail;
 
 /**
  * The set of emojis as it ships: the list and the drawings beside it. A mistake in a line or a file fails here with the
@@ -34,14 +34,30 @@ class EmojiSetTest {
     @Test
     @DisplayName("every line of the list has a drawing that reads, and every drawing a line")
     void linesAndFilesMatch() throws Exception {
-        TreeSet<String> listed = new TreeSet<>();
+        List<String> mistakes = new ArrayList<>();
+        TreeSet<String> withoutLine = new TreeSet<>(drawings());
         for (Emoji emoji : EmojiSet.readList().emojis()) {
-            listed.add(emoji.file());
-            assertFalse(SvgReader.read(emoji.file(), EmojiSet.class.getResourceAsStream(emoji.file())).newShapes()
-                    .isEmpty(), emoji.file() + " draws nothing");
+            String file = emoji.file();
+            if (!withoutLine.remove(file)) {
+                mistakes.add("emojis.txt names " + file + ", but no such file lies beside the list: add the drawing or"
+                        + " take the line out");
+                continue;
+            }
+            try (InputStream svg = EmojiSet.class.getResourceAsStream(file)) {
+                if (SvgReader.read(file, svg).newShapes().isEmpty()) {
+                    mistakes.add(file + " draws nothing");
+                }
+            } catch (SvgException refusal) {
+                mistakes.add(refusal.getMessage());
+            }
+        }
+        for (String file : withoutLine) {
+            mistakes.add(file + " has no line in emojis.txt: add one with the file and its names, or delete the file");
         }
 
-        assertEquals(new TreeSet<>(drawings()), listed);
+        if (!mistakes.isEmpty()) {
+            fail("the set of emojis has mistakes:\n" + String.join("\n", mistakes));
+        }
     }
 
     @Test
@@ -74,10 +90,11 @@ class EmojiSetTest {
             1f642.svg  Smile                | Smile
             1f642.svg  smile_               | smile_
             1f642.svg  smile  :)  :-)       | columns
-            1f680.svg  smile                | 1f680.svg stands
-            1f642.svg  rocket               | rocket stands
-            1f642.svg  smile  8-) :) 8-)    | 8-) stands
-            1f642.svg  smile  (^)           | (^) stands
+            1f680.svg  smile                | 1f680.svg stands in line 1 already
+            1f680-fe0f.svg  smile           | 1f680-fe0f.svg stands in line 1 already
+            1f642.svg  rocket               | the name rocket stands in line 1 already
+            1f642.svg  smile  8-) :) 8-)    | the typed form 8-) stands in line 2 already
+            1f642.svg  smile  (^)           | the typed form (^) stands in line 1 already
             """)
     void mistakes(String line, String reason) {
         IOException refusal = assertThrows(IOException.class, () -> read("1f680.svg  rocket  (^)\n" + line));

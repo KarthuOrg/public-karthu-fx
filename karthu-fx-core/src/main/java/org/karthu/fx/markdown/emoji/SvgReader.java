@@ -33,8 +33,8 @@ import java.util.regex.Pattern;
  * its children.
  *
  * <p><b>What it skips.</b> What does not show: comments, titles and descriptions, metadata, definitions, names, an
- * editor's own elements and attributes in their own namespaces, and a property at the value it has anyway, such as
- * {@code fill-opacity: 1}, which editors write out.
+ * editor's own elements and attributes in their own namespaces, its own properties, which start with a {@code -}, and a
+ * property at the value it has anyway, such as {@code fill-opacity: 1}, which editors write out.
  *
  * <p><b>What it refuses.</b> Everything else, such as a transform, a gradient, a text or a broken path, with an
  * {@link SvgException} that names the file, the line and the element: a drawing never shows as something else than its
@@ -329,8 +329,11 @@ final class SvgReader {
                     oneOf(CAPS, property, value), style.join());
             case "stroke-linejoin" -> new Style(style.fill(), style.stroke(), style.width(), style.cap(),
                     oneOf(JOINS, property, value));
+            // Only currentColor refers to it, and that is refused.
+            case "color" -> style;
             default -> {
-                if (!value.equals(HARMLESS.get(property))) {
+                // A property that starts with a - is an editor's own.
+                if (!property.startsWith("-") && !value.equals(HARMLESS.get(property))) {
                     throw refusal("the reader does not follow its " + property + " \"" + value + "\"");
                 }
                 yield style;
@@ -344,6 +347,10 @@ final class SvgReader {
     private Color color(String property, String value) throws SvgException {
         if (value.equals("none")) {
             return null;
+        }
+        if (value.startsWith("url(")) {
+            throw refusal("its " + property + " \"" + value + "\" is a gradient or a pattern, and the reader paints a"
+                    + " shape in one plain colour only");
         }
         try {
             // Color.web takes a hex number without its # too, so a word of those letters would pass as a colour.

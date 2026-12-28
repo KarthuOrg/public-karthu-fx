@@ -104,6 +104,7 @@ mvn javafx:run -pl karthu-fx-showcase  # start the showcase
 - [Getting, building and running it](docs/getting-started.md): modules, Maven coordinates, the
   Windows executable
 - [The theme](STYLEGUIDE.md): colours, sizes, style classes
+- [The emojis](docs/emojis.md): the set, and how to change or add a drawing
 - [What changed](CHANGELOG.md), version by version
 - [How a version is released](docs/releasing.md)
 
