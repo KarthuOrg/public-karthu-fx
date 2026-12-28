@@ -1,6 +1,7 @@
 package org.karthu.fx.markdown;
 
 import javafx.event.Event;
+import javafx.event.EventType;
 import javafx.geometry.BoundingBox;
 import javafx.geometry.Bounds;
 import javafx.geometry.Point2D;
@@ -15,6 +16,7 @@ import javafx.scene.input.MouseButton;
 import javafx.scene.input.MouseEvent;
 import javafx.scene.paint.Paint;
 import javafx.scene.shape.Shape;
+import javafx.scene.text.FontSmoothingType;
 import javafx.scene.text.Text;
 import javafx.scene.text.TextBoundsType;
 import javafx.scene.text.TextFlow;
@@ -123,11 +125,27 @@ class MarkdownViewEmojisTest {
     }
 
     @Test
+    @DisplayName("an emoji alone in its line stands as high in it as one beside text")
+    void aloneInItsLine() {
+        MarkdownView view = layOut(new MarkdownView("Text " + SMILE + "\n\n" + SMILE + "\n\n# Text " + SMILE + "\n\n# "
+                + SMILE));
+        List<TextFlow> flows = new ArrayList<>(paragraphs(view));
+        flows.addAll(textFlows(view, ".markdown-heading"));
+
+        for (int i = 0; i < flows.size(); i += 2) {
+            TextFlow beside = flows.get(i);
+            TextFlow alone = flows.get(i + 1);
+            assertEquals(drawn(emoji(beside)).getMinY() - sceneBounds(beside).getMinY(),
+                    drawn(emoji(alone)).getMinY() - sceneBounds(alone).getMinY(), 0.01);
+        }
+    }
+
+    @Test
     @DisplayName("a line with an emoji is at most a pixel higher than one without, a wrapped one too")
     void lineKeepsItsHeight() {
         String words = "some words that wrap ".repeat(8);
-        MarkdownView view = layOut(new MarkdownView("Plain\n\nWith " + ROCKET + "\n\n" + ROCKET + "\n\n" + words + "\n\n"
-                + words + ROCKET));
+        MarkdownView view = layOut(new MarkdownView("Plain\n\nWith " + ROCKET + "\n\n" + ROCKET + "\n\n" + words
+                + "\n\n" + words + ROCKET));
 
         List<TextFlow> flows = paragraphs(view);
         double plain = flows.get(0).getHeight();
@@ -286,6 +304,133 @@ class MarkdownViewEmojisTest {
         assertEquals(List.of("Go " + ROCKET + " "), copied);
     }
 
+    @Test
+    @DisplayName("an emoji in code within a sentence is drawn at its place's size, right between the code around it,"
+            + " and copies and is found as part of the code; a cell's code draws it too")
+    void inlineCode() {
+        MarkdownView view = new MarkdownView("Run `go " + ROCKET + "now` here\n\n| `a" + SMILE + "` |\n|---|");
+        List<String> copied = recordCopies(view);
+        layOut(view);
+        TextFlow paragraph = paragraphs(view).getFirst();
+
+        List<Node> children = managedChildren(paragraph);
+        assertEquals(List.of("Run ", "go ", "now", " here"), texts(paragraph));
+        Node emoji = children.get(2);
+        assertTrue(emoji.getStyleClass().contains(EMOJI), () -> "the emoji: " + children);
+        assertTrue(children.get(1).getStyleClass().contains("markdown-code"), "code before it");
+        assertTrue(children.get(3).getStyleClass().contains("markdown-code"), "code after it");
+        double size = ((Text) children.get(1)).getFont().getSize() * 17 / 13;
+        assertEquals(size, sceneBounds(emoji).getWidth(), 1, "its size");
+        assertEquals(sceneBounds(children.get(1)).getMaxX(), sceneBounds(emoji).getMinX(), 0.5, "no gap before it");
+        assertEquals(sceneBounds(emoji).getMaxX(), sceneBounds(children.get(3)).getMinX(), 0.5, "no gap after it");
+        assertEquals(1, view.lookup(".markdown-table").lookupAll("." + EMOJI).size(), "the cell's code");
+
+        drag(paragraph, textPoint(paragraph, 4), textPoint(paragraph, 11));
+        shortcut(view, KeyCode.C);
+        assertEquals(List.of("go " + ROCKET + "now"), copied);
+        view.setSearchText("go " + ROCKET + "now here");
+        assertEquals(1, view.getSearchMatchCount());
+    }
+
+    @Test
+    @DisplayName("a typed smiley or a name in code stays text, and so does a joined emoji and one that asks for its"
+            + " text form")
+    void inlineCodeKeepsText() {
+        String code = ":-) :rocket: \u2764\uFE0F\u200D\uD83D\uDD25 \u2764\uFE0E";
+        MarkdownView view = layOut(new MarkdownView("`" + code + "`"));
+
+        assertNull(view.lookup("." + EMOJI));
+    }
+
+    @Test
+    @DisplayName("a code block draws no emoji: its code stays one text, coloured or not, and so does a source block's")
+    void codeBlocks() {
+        String code = "go " + ROCKET + " \u26A0\uFE0F";
+        MarkdownView view = layOut(new MarkdownView("```\n" + code + "\n```\n\n```java\n// " + code + "\n```\n\n<p>"
+                + code + "</p>"));
+
+        assertNull(view.lookup("." + EMOJI));
+        List<String> texts = new ArrayList<>();
+        for (TextFlow flow : textFlows(view, ".markdown-block-content")) {
+            texts.add(String.join("", texts(flow)));
+        }
+        assertEquals(List.of(code, "// " + code, "<p>" + code + "</p>"), texts);
+    }
+
+    @Test
+    @DisplayName("an emoji without a drawing shows as the font has it, without the variation selector, which fonts draw"
+            + " as a box; copied, selected and found it is the character as written")
+    void outsideTheSet() {
+        String sun = "\u2600\uFE0F";
+        String fox = "\uD83E\uDD8A";
+        MarkdownView view = viewWithOutlines("The " + sun + " and " + sun + sun + " and a " + fox + ", `" + sun
+                + "` too");
+        List<String> copied = recordCopies(view);
+        layOut(view);
+        TextFlow paragraph = paragraphs(view).getFirst();
+
+        assertNull(view.lookup("." + EMOJI), "no drawing");
+        Text run = (Text) managedChildren(paragraph).getFirst();
+        assertEquals(FontSmoothingType.LCD, run.getFontSmoothingType(), "as smooth as any run");
+        assertEquals("The \u2600 and \u2600\u2600 and a " + fox + ", \u2600 too", String.join("", texts(paragraph)));
+
+        // Drawn: "The " 0 to 3, the sun 4, " and " 5 to 9, the suns 10 and 11, " and a " 12 to 18, the fox 19 and 20.
+        int[][] selections = {{0, 4}, {0, 5}, {4, 5}, {5, 10}, {10, 11}, {4, 12}, {10, 21}};
+        for (int[] selection : selections) {
+            drag(paragraph, textPoint(paragraph, selection[0]), textPoint(paragraph, selection[1]));
+            shortcut(view, KeyCode.C);
+        }
+        assertEquals(List.of("The ", "The " + sun, sun, " and ", sun, sun + " and " + sun + sun,
+                sun + sun + " and a " + fox), copied);
+        clicks(paragraph, textPoint(paragraph, 4), 2);
+        shortcut(view, KeyCode.C);
+        assertEquals(sun, copied.getLast(), "a double click");
+
+        for (String search : List.of(sun, "\u2600")) {
+            view.setSearchText(search);
+            assertEquals(4, view.getSearchMatchCount(), "the suns");
+        }
+        view.setSearchText("the " + sun + " and " + sun);
+        relayOut(view);
+        assertEquals(1, view.getSearchMatchCount());
+        Bounds mark = sceneBounds(paragraph.lookup(".markdown-search-current"));
+        assertEquals(sceneCharacterBounds(paragraph, 0).getMinX(), mark.getMinX(), 0.5);
+        assertEquals(sceneCharacterBounds(paragraph, 10).getMaxX(), mark.getMaxX(), 0.5);
+        view.setSearchText("and a " + fox);
+        relayOut(view);
+        assertEquals(sceneCharacterBounds(paragraph, 13).getMinX(),
+                sceneBounds(paragraph.lookup(".markdown-search-current")).getMinX(), 0.5, "after the selectors");
+    }
+
+    @Test
+    @DisplayName("where the system draws emojis in colour, on macOS, a text keeps its variation selectors")
+    void outsideTheSetInColour() {
+        MarkdownView view = new MarkdownView("");
+        view.setSystemEmojisInColour(true);
+        view.setMarkdown("The \u2600\uFE0F here " + ROCKET);
+        layOut(view);
+
+        assertEquals(List.of("The \u2600\uFE0F here "), texts(paragraphs(view).getFirst()));
+        assertTrue(emoji(paragraphs(view).getFirst()).isVisible(), "the drawings of the set are the same everywhere");
+    }
+
+    @Test
+    @DisplayName("an emoji joined from several never shows in halves: it stays one text without a drawing, in a"
+            + " sentence, in code and in a cell")
+    void joined() {
+        String joined = "\u2764\uFE0F\u200D\uD83D\uDD25";
+        MarkdownView view = viewWithOutlines("A " + joined + " and `" + joined + "`\n\n| " + joined + " |\n|---|");
+        List<String> copied = recordCopies(view);
+        layOut(view);
+
+        assertNull(view.lookup("." + EMOJI));
+        TextFlow paragraph = paragraphs(view).getFirst();
+        assertEquals("A \u2764\u200D\uD83D\uDD25 and \u2764\u200D\uD83D\uDD25", String.join("", texts(paragraph)));
+        clicks(paragraph, textPoint(paragraph, 0), 3);
+        shortcut(view, KeyCode.C);
+        assertEquals(List.of("A " + joined + " and " + joined), copied);
+    }
+
     // --- Helpers ---------------------------------------------------------------------------------------------------
 
     /**
@@ -294,6 +439,43 @@ class MarkdownViewEmojisTest {
      */
     private static List<Node> managedChildren(TextFlow flow) {
         return flow.getChildren().stream().filter(Node::isManaged).toList();
+    }
+
+    /**
+     * A view that treats the emojis without a drawing as on every system but macOS, whatever system runs the test.
+     */
+    private static MarkdownView viewWithOutlines(String markdown) {
+        MarkdownView view = new MarkdownView("");
+        view.setSystemEmojisInColour(false);
+        view.setMarkdown(markdown);
+        return view;
+    }
+
+    /**
+     * Presses and releases the mouse at a scene point as often as a double or a triple click does.
+     */
+    private static void clicks(Node node, Point2D at, int count) {
+        for (int click = 1; click <= count; click++) {
+            for (EventType<MouseEvent> type : List.of(MouseEvent.MOUSE_PRESSED, MouseEvent.MOUSE_RELEASED,
+                    MouseEvent.MOUSE_CLICKED)) {
+                Event.fireEvent(node, new MouseEvent(type, at.getX(), at.getY(), at.getX(), at.getY(),
+                        MouseButton.PRIMARY, click, false, false, false, false, true, false, false, false, false, true,
+                        null));
+            }
+        }
+    }
+
+    /**
+     * The texts of a flow's runs, as they are drawn.
+     */
+    private static List<String> texts(TextFlow flow) {
+        List<String> texts = new ArrayList<>();
+        for (Node child : managedChildren(flow)) {
+            if (child instanceof Text run) {
+                texts.add(run.getText());
+            }
+        }
+        return texts;
     }
 
     /**

@@ -4,14 +4,17 @@ import javafx.scene.Node;
 import javafx.scene.text.Text;
 import javafx.scene.text.TextFlow;
 import org.karthu.fx.markdown.emoji.EmojiNode;
+import org.kordamp.ikonli.javafx.FontIcon;
 
 import java.util.ArrayList;
 import java.util.List;
 
 /**
- * The text of a text flow as the search reads it, beside the positions the flow counts. The two differ where the flow
- * holds a node: an emoji ({@link EmojiNode}) is one position of the flow and as many characters of the text as the text
- * it counts as has; an image is a position no match takes, so the text ends before it and a new one starts after it.
+ * The text of a text flow as the search reads it, beside the positions the flow counts. The two differ where a run
+ * shows less than was written ({@link OutlineText}) and where the flow holds a node: an emoji ({@link EmojiNode}) is
+ * one position of the flow and as many characters of the text as the text it counts as has; an image is a position no
+ * match takes, so the text ends before it and a new one starts after it. An image in a table's cell is a run of its
+ * own, its icon ({@link FontIcon}), and ends the text the same way.
  *
  * <p>It is a picture of the flow at one moment, made anew for each question.
  */
@@ -33,17 +36,35 @@ final class FlowText {
             if (!child.isManaged()) {
                 continue;
             }
-            if (child instanceof Text run) {
-                String text = run.getText();
-                stretch.text.append(text);
-                position += text.length();
+            if (child instanceof Text run && !(run instanceof FontIcon)) {
+                addRun(stretch, run, position);
+                position += run.getText().length();
             } else if (child instanceof EmojiNode emoji) {
-                stretch.addEmoji(emoji.text(), position);
+                stretch.add(emoji.text(), position, 1);
                 position++;
             } else {
-                position++;
+                position += child instanceof Text icon ? icon.getText().length() : 1;
                 stretch = new Stretch(position);
                 stretches.add(stretch);
+            }
+        }
+    }
+
+    /**
+     * Adds a run's text as written; a variation selector the run does not show takes no position.
+     */
+    private static void addRun(Stretch stretch, Text run, int position) {
+        if (!(run instanceof OutlineText)) {
+            stretch.text.append(run.getText());
+            return;
+        }
+        int next = position;
+        for (char character : OutlineText.written(run).toCharArray()) {
+            if (character == OutlineText.SELECTOR) {
+                stretch.add(String.valueOf(character), next, 0);
+            } else {
+                stretch.text.append(character);
+                next++;
             }
         }
     }
@@ -62,6 +83,15 @@ final class FlowText {
     }
 
     /**
+     * How many {@link #searchTexts()} the flow has.
+     *
+     * @return the number, at least one
+     */
+    int textCount() {
+        return stretches.size();
+    }
+
+    /**
      * A range of one of the {@link #searchTexts()} among the flow's positions. A range that starts or ends within an
      * emoji's text takes the emoji whole.
      *
@@ -76,13 +106,15 @@ final class FlowText {
     }
 
     /**
-     * An emoji of a stretch.
+     * A part of a stretch that takes another number of positions in the flow than its text has characters: an emoji or
+     * a variation selector.
      *
      * @param start    where its text starts in the stretch's text
      * @param end      where its text ends there
-     * @param position its position in the flow
+     * @param position its first position in the flow
+     * @param length   how many positions it takes there
      */
-    private record Emoji(int start, int end, int position) {
+    private record Part(int start, int end, int position, int length) {
     }
 
     /**
@@ -92,7 +124,7 @@ final class FlowText {
 
         private final int start;
         private final StringBuilder text = new StringBuilder();
-        private final List<Emoji> emojis = new ArrayList<>();
+        private final List<Part> parts = new ArrayList<>();
 
         /**
          * Starts an empty stretch.
@@ -103,8 +135,8 @@ final class FlowText {
             this.start = start;
         }
 
-        void addEmoji(String written, int position) {
-            emojis.add(new Emoji(text.length(), text.length() + written.length(), position));
+        void add(String written, int position, int length) {
+            parts.add(new Part(text.length(), text.length() + written.length(), position, length));
             text.append(written);
         }
 
@@ -112,21 +144,21 @@ final class FlowText {
          * The flow's position of a place between two characters of the text.
          *
          * @param index the place in the text
-         * @param after whether a place within an emoji's text stands for the position after the emoji, else for the
-         *              one before it
+         * @param after whether a place within a part's text stands for the position after the part, else for the one
+         *              before it
          */
         int position(int index, boolean after) {
             int textBefore = 0;
             int positionBefore = start;
-            for (Emoji emoji : emojis) {
-                if (index <= emoji.start()) {
+            for (Part part : parts) {
+                if (index <= part.start()) {
                     break;
                 }
-                if (index < emoji.end()) {
-                    return after ? emoji.position() + 1 : emoji.position();
+                if (index < part.end()) {
+                    return after ? part.position() + part.length() : part.position();
                 }
-                textBefore = emoji.end();
-                positionBefore = emoji.position() + 1;
+                textBefore = part.end();
+                positionBefore = part.position() + part.length();
             }
             return positionBefore + index - textBefore;
         }

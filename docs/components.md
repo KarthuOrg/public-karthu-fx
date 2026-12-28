@@ -261,8 +261,9 @@ require `javafx.web`, so no browser engine ships with the application.
 - **Emojis** (from 1.1.0-RC3). Common emojis in the text show as small coloured drawings, the same
   on every system, where JavaFX alone shows outlines or empty boxes: slightly larger than the
   letters, in headings larger with them, and sharp at every zoom. The reader selects, copies and
-  finds them as characters: `done 🚀 now` finds text that runs across the drawing. An emoji without a
-  drawing shows as the system's fonts have it.
+  finds them as characters: `done 🚀 now` finds text that runs across the drawing. Tables and code
+  within a sentence show them too, code blocks keep their text. An emoji without a drawing shows as
+  the system's fonts have it, outside macOS as an outline.
 - **Search** (from 1.1.0-RC2). The view searches its text for controls of the application's own:
   it takes a search text (`searchTextProperty()`), tells the number of matches and the current
   one, counted from 0 from the top of the document (`searchMatchCountProperty()`,

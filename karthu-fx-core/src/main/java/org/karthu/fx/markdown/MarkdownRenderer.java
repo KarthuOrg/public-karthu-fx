@@ -17,6 +17,7 @@ import javafx.scene.text.TextFlow;
 import org.karthu.fx.font.MonospaceFont;
 import org.karthu.fx.markdown.emoji.EmojiDrawings;
 import org.karthu.fx.markdown.emoji.EmojiNode;
+import org.karthu.fx.markdown.emoji.EmojiSet;
 import org.karthu.fx.markdown.emoji.SvgDrawing;
 import org.karthu.fx.markdown.parser.Block;
 import org.karthu.fx.markdown.parser.BlockQuote;
@@ -46,6 +47,7 @@ import org.kordamp.ikonli.javafx.FontIcon;
 import java.util.ArrayList;
 import java.util.EnumSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Set;
 import java.util.function.Consumer;
 import java.util.function.IntFunction;
@@ -154,6 +156,12 @@ final class MarkdownRenderer {
     private EmojiDrawings emojiDrawings = EmojiDrawings.standard();
 
     /**
+     * Whether the system draws the emojis of a text in colour: macOS does, and needs the variation selectors for it.
+     */
+    private boolean systemEmojisInColour =
+            System.getProperty("os.name").toLowerCase(Locale.ROOT).startsWith("mac");
+
+    /**
      * The quotes and list items around the block being rendered, the outermost first.
      */
     private final List<BlockContainer> containers = new ArrayList<>();
@@ -201,6 +209,15 @@ final class MarkdownRenderer {
      */
     void setEmojiDrawings(EmojiDrawings drawings) {
         emojiDrawings = drawings;
+    }
+
+    /**
+     * Replaces whether the system draws emojis in colour, for every render from now on.
+     *
+     * @param inColour whether it does
+     */
+    void setSystemEmojisInColour(boolean inColour) {
+        systemEmojisInColour = inColour;
     }
 
     /**
@@ -716,7 +733,7 @@ final class MarkdownRenderer {
         for (StyledRun run : styledRuns(content)) {
             switch (run) {
                 case TextRun text -> flow.getChildren().add(textRun(text.text().toString(), text.format()));
-                case EmojiRun emoji -> flow.getChildren().add(textRun(emoji.emoji().text(), emoji.format()));
+                case EmojiRun emoji -> flow.getChildren().add(emojiNode(emoji.emoji(), emoji.format()));
                 case ImageRun image -> addCellImage(flow, image.image(), image.format());
             }
         }
@@ -771,8 +788,8 @@ final class MarkdownRenderer {
      * derived from its inlines as {@link #addCellRuns} builds the flow's runs, without building them, so a cell never
      * drawn is searched too. An image's icon is a part of the flow no match takes, so the cell's text is split there:
      * a cell without images is one text, and each image starts a new one with the text the flow shows after the icon,
-     * the no-break space and the alt text first. A position in a text counts the flow's characters from the cell's
-     * start, or from just after the icon before the text.
+     * the no-break space and the alt text first. An emoji is in them as the text it counts as, though it is one
+     * position of the flow, see {@link FlowText}.
      *
      * @param content the cell's inlines
      * @return the texts, one more than the cell has images, empty ones included
@@ -831,10 +848,13 @@ final class MarkdownRenderer {
     }
 
     /**
-     * A {@link Text} of one format: the classes of its styles, the monospace font for code, a link's behaviour.
+     * A {@link Text} of one format: the classes of its styles, the monospace font for code, a link's behaviour. An
+     * emoji without a drawing is a part of it, drawn without its variation selector ({@link OutlineText}) but where the
+     * system draws it in colour.
      */
     private Text textRun(String content, Format format) {
-        Text text = new Text(content);
+        Text text = systemEmojisInColour || content.indexOf(OutlineText.SELECTOR) < 0 ? new Text(content)
+                : new OutlineText(content);
         text.getStyleClass().add("markdown-text");
         for (RunStyle style : format.styles()) {
             text.getStyleClass().add(style.styleClass());
@@ -868,11 +888,11 @@ final class MarkdownRenderer {
     }
 
     /**
-     * Makes a run, or an emoji between the runs, a link: a hand cursor, the address as its tooltip, and a single click with the primary button that
-     * hands the address to the link action. Being a run of the paragraph's text flow, a long link wraps with it.
-     * The second click of a double click is ignored, so a double click follows a link once. A click after the
-     * pointer moved since the press (JavaFX sends one when the release is on the pressed node) ends a drag that
-     * selects text, so it follows nothing.
+     * Makes a run, or an emoji between the runs, a link: a hand cursor, the address as its tooltip, and a single click
+     * with the primary button that hands the address to the link action. Being a run of the paragraph's text flow, a
+     * long link wraps with it. The second click of a double click is ignored, so a double click follows a link once. A
+     * click after the pointer moved since the press (JavaFX sends one when the release is on the pressed node) ends a
+     * drag that selects text, so it follows nothing.
      */
     private void makeLink(Node part, String address) {
         part.setCursor(Cursor.HAND);
@@ -896,7 +916,7 @@ final class MarkdownRenderer {
             switch (inline) {
                 case PlainText plainText -> appendRun(plainText.text(), format, runs);
                 case EmojiText emoji -> runs.add(new EmojiRun(emoji, format));
-                case CodeSpan codeSpan -> appendRun(codeSpan.code(), format.with(RunStyle.CODE), runs);
+                case CodeSpan codeSpan -> appendCode(codeSpan.code(), format.with(RunStyle.CODE), runs);
                 case Emphasis emphasis ->
                         collectRuns(emphasis.content(), format.with(RunStyle.EMPHASIS), softBreak, runs);
                 case Strong strong -> collectRuns(strong.content(), format.with(RunStyle.STRONG), softBreak, runs);
@@ -905,6 +925,32 @@ final class MarkdownRenderer {
                 case SoftBreak lineBreak -> appendRun(softBreak, format, runs);
                 case HardBreak hardBreak -> appendRun("\n", format, runs);
             }
+        }
+    }
+
+    /**
+     * Appends the code of a code span, cut at its emojis: the document has them as characters of the code, since code
+     * is literal, and only here do they become runs of their own.
+     */
+    private static void appendCode(String code, Format format, List<StyledRun> runs) {
+        EmojiSet emojis = EmojiSet.standard();
+        int from = 0;
+        int position = 0;
+        while (position < code.length()) {
+            EmojiSet.Found found = emojis.at(code, position);
+            if (found == null) {
+                position++;
+                continue;
+            }
+            if (from < position) {
+                appendRun(code.substring(from, position), format, runs);
+            }
+            runs.add(new EmojiRun(new EmojiText(found.emoji(), found.text()), format));
+            position = found.end();
+            from = position;
+        }
+        if (from < code.length()) {
+            appendRun(code.substring(from), format, runs);
         }
     }
 

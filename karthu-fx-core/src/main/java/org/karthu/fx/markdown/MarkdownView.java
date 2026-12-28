@@ -291,19 +291,29 @@ import java.util.function.Consumer;
  *
  * <h2>Emojis</h2>
  *
- * <p>JavaFX shows emojis as pale outlines or empty boxes on some systems. So the view brings drawings of the common ones,
- * such as faces, a heart, a rocket or a check mark, and shows them in headings, paragraphs, lists, quotes and links in
- * colour, the same on every system and in both schemes. An emoji without a drawing shows as the system's fonts have it.
+ * <p>JavaFX shows emojis as pale outlines or empty boxes on some systems. So the view brings drawings of the common
+ * ones, such as faces, a heart, a rocket or a check mark, and shows them in headings, paragraphs, lists, quotes,
+ * tables, links and code within a sentence in colour, the same on every system and in both schemes.
  *
  * <p><b>In its line.</b> An emoji ({@code markdown-emoji}) is one node of its line's {@code TextFlow} between the runs.
  * It is slightly larger than the letters, 17/13 of their font size, so it follows a heading and the theme, and its
- * middle is the middle of the capital letters; the line keeps its height. It looks the same in bold and italic text, and
- * it is made of shapes, sharp at every zoom. For a screen reader it is an image with the emoji's name. It takes no
+ * middle is the middle of the capital letters; the line keeps its height. It looks the same in bold and italic text,
+ * and it is made of shapes, sharp at every zoom. For a screen reader it is an image with the emoji's name. It takes no
  * focus. Inside a link it is part of the link, with the hand cursor, the address as its tooltip and the click.
  *
  * <p><b>Which characters.</b> An emoji counts with or without the variation selector U+FE0F after it, and with a skin
  * tone after it, which the drawing does not show. With the text selector U+FE0E after it, and as a part of an emoji
- * joined from several by U+200D, it stays text, as it does in code, in addresses and titles and in an image's alt text.
+ * joined from several by U+200D, it stays text, as it does in code and source blocks, in addresses and titles and in an
+ * image's alt text.
+ *
+ * <p><b>Without a drawing.</b> Any other emoji shows as the system's fonts have it: on macOS in colour, elsewhere as an
+ * outline in the text's colour. Elsewhere the view also leaves out the variation selector U+FE0F, which JavaFX would
+ * draw as an empty box behind the outline. The text keeps it: the emoji is selected, copied and found as it was
+ * written. A code or source block shows its text unchanged.
+ *
+ * <p><b>In tables.</b> A header and a cell show emojis as a paragraph does. The column's width counts an emoji as a
+ * part of the word it touches, so a column at its narrowest keeps both together. A column sorts by the characters as
+ * written, and a copied cell holds them. In a selected cell an emoji looks as a selected one in a paragraph does.
  *
  * <p><b>Selecting, copying and searching.</b> An emoji is one character of its line: a selection takes it whole and
  * shows its highlight behind it and, see-through, over it, and a double click on it selects it alone. Copied text holds
@@ -2648,6 +2658,16 @@ public class MarkdownView extends BaseComponent {
      */
     void setEmojiDrawings(EmojiDrawings drawings) {
         renderer.setEmojiDrawings(drawings);
+    }
+
+    /**
+     * Replaces whether the system draws emojis in colour, as macOS alone does. The view's tests see both ways on every
+     * system with it; the seam is no part of the API.
+     *
+     * @param inColour whether it does, for every text from now on
+     */
+    void setSystemEmojisInColour(boolean inColour) {
+        renderer.setSystemEmojisInColour(inColour);
     }
 
     /**

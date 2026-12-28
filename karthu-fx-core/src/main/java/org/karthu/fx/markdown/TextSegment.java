@@ -159,8 +159,9 @@ final class TextSegment extends TextFlow implements Searchable {
     }
 
     /**
-     * The runs' characters of the range, and where an emoji or an inline image is in it, the text the emoji counts as
-     * and the image's alt text: copied text gives an image as its alt text, as a link gives its text.
+     * The runs' characters of the range as they were written, and where an emoji or an inline image is in it, the text
+     * the emoji counts as and the image's alt text: copied text gives an image as its alt text, as a link gives its
+     * text.
      */
     @Override
     public String text(int start, int end) {
@@ -171,13 +172,13 @@ final class TextSegment extends TextFlow implements Searchable {
                 continue;
             }
             if (child instanceof Text run) {
-                String runText = run.getText();
+                int length = run.getText().length();
                 int from = Math.max(start, position);
-                int to = Math.min(end, position + runText.length());
+                int to = Math.min(end, position + length);
                 if (from < to) {
-                    text.append(runText, from - position, to - position);
+                    text.append(OutlineText.written(run, from - position, to - position));
                 }
-                position += runText.length();
+                position += length;
             } else {
                 if (position >= start && position < end) {
                     text.append(textOf(child));

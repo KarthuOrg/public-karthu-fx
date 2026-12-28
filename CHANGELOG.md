@@ -301,8 +301,9 @@ someone who uses the library. The sections follow [Keep a Changelog](https://kee
   (`getState`), and can be stopped. The agent guide's start of an application and the showcase
   use it.
 - `MarkdownView`: common emojis in the text show as small coloured drawings, the same on every
-  system, slightly larger than the letters and sharp at every zoom; selecting, copying and
-  searching take them as characters. `ChatView` shows them in its messages.
+  system, slightly larger than the letters and sharp at every zoom, in tables and in code within a
+  sentence too; selecting, copying and searching take them as characters. `ChatView` shows them in
+  its messages.
 
 ### Changed
 
@@ -324,6 +325,8 @@ someone who uses the library. The sections follow [Keep a Changelog](https://kee
 
 ### Fixed
 
+- `MarkdownView`: no empty box behind an emoji such as ⚠️ or ❤️; one the view has no drawing of
+  shows its outline alone and still copies and is found as written.
 - Chat: Enter in *New room*, *Invite* and a room's settings presses the default button also while a
   person's check box or a save choice has the focus, instead of ticking or picking it.
 - `SettingsDialog` shows the given title when no resource bundle holds it, not "Settings".

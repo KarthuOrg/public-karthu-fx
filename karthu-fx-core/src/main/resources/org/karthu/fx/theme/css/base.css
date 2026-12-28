@@ -3939,6 +3939,21 @@ Text {
     -fx-fill: -fx-selection-text-color;
 }
 
+/* An emoji in a selected cell or a table selected whole shows half
+ * see-through on the selection colour, which looks as a selected emoji
+ * in a paragraph does under its see-through highlight. The search's
+ * marks show an emoji again on them (markdown-emoji-copy): not here,
+ * where the selection shows above the marks. */
+.markdown-view .markdown-table .table-cell:selected .markdown-emoji,
+.markdown-view .markdown-table:selected-whole .markdown-emoji {
+    -fx-opacity: 0.5;
+}
+
+.markdown-view .markdown-table .table-cell:selected .markdown-emoji-copy,
+.markdown-view .markdown-table:selected-whole .markdown-emoji-copy {
+    -fx-opacity: 0;
+}
+
 /* The search's marks in a selected cell or a table selected whole: the
  * selection shows above them, as it lies above the marks in a
  * paragraph. The highlights let the cell's selection colour through,

@@ -30,8 +30,8 @@ import java.util.List;
  * layout: an unmanaged child is no part of a text flow's text.
  *
  * <p>A selected emoji looks selected as an image does: the selection's layer shows a second highlight over the emojis
- * of its ranges, which the theme makes see-through ({@link HighlightPath#OVER_EMOJIS}). The search's marks lie behind an
- * emoji alone.
+ * of its ranges, which the theme makes see-through ({@link HighlightPath#OVER_EMOJIS}). The search's marks lie behind
+ * an emoji alone.
  *
  * <p>The copies are made when the layer first shows a range, from the flow's runs then, so a layer never shown has
  * none. The copies and the highlight take their colours and fonts by binding, so no style class of the view's reaches

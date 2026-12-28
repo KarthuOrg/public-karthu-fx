@@ -23,12 +23,13 @@ import java.util.List;
  * the line as one character.
  *
  * <p><b>Size.</b> The drawing is slightly larger than the letters, 17 pixels in text of 13: it follows the font size of
- * its place, which reaches it as a text's font does, inherited through {@code -fx-font}. Its middle is the middle of the
- * line's capital letters.
+ * its place, which reaches it as a text's font does, inherited through {@code -fx-font}. Its middle is the middle of
+ * the line's capital letters.
  *
- * <p><b>The line keeps its height.</b> For the flow the node is as wide as its drawing but no higher than a letter of
- * its place, above and below the baseline: what the drawing is larger than that, a pixel or so and mostly the empty
- * edge of its grid, reaches into the space between the lines.
+ * <p><b>The line keeps its height.</b> For the flow the node is as wide as its drawing but as high as a line of letters
+ * at its place, with their baseline, so an emoji stands equally high beside text and alone in its line. What the
+ * drawing is larger than that, a pixel or so and mostly the empty edge of its grid, reaches into the space between the
+ * lines.
  *
  * <p>The drawing is made of shapes, so it is sharp at every zoom. It is an image for a screen reader, named after the
  * emoji. The pointer meets the node as a whole, never a shape of it.
@@ -39,6 +40,11 @@ public final class EmojiNode extends Region {
      * The style class of every emoji.
      */
     public static final String STYLE_CLASS = "markdown-emoji";
+
+    /**
+     * The style class of a copy over a highlight, see {@link #copy()}.
+     */
+    private static final String COPY_STYLE_CLASS = "markdown-emoji-copy";
 
     /**
      * How much larger than the font's size a drawing is.
@@ -119,12 +125,14 @@ public final class EmojiNode extends Region {
 
     /**
      * Makes a second node with the same drawing, always as large as this one, to show it again over a highlight. It is
-     * a picture of this node only: without the style class, and nothing to a screen reader.
+     * a picture of this node only: with a style class of its own ({@code markdown-emoji-copy}), so whoever looks for
+     * the emojis of a text finds each once, and nothing to a screen reader.
      *
      * @return the copy
      */
     public EmojiNode copy() {
         EmojiNode copy = new EmojiNode(text, drawing);
+        copy.getStyleClass().add(COPY_STYLE_CLASS);
         copy.font.bind(font);
         return copy;
     }
@@ -142,20 +150,19 @@ public final class EmojiNode extends Region {
         size = placeFont.getSize() * SIZE;
         Text letter = new Text("H");
         letter.setFont(placeFont);
-        double lineAscent = -letter.getLayoutBounds().getMinY();
-        double lineDescent = letter.getLayoutBounds().getMaxY();
+        ascent = -letter.getLayoutBounds().getMinY();
+        // The flow rounds an embedded node's height up to whole pixels, which must not make the line higher.
+        double height = Math.floor(letter.getLayoutBounds().getHeight());
         letter.setBoundsType(TextBoundsType.VISUAL);
         double middle = -letter.getLayoutBounds().getMinY() / 2;
 
-        ascent = Math.min(lineAscent, middle + size / 2);
-        double descent = Math.min(lineDescent, size / 2 - middle);
         double factor = size / drawing.size();
         scale.setX(factor);
         scale.setY(factor);
         left = -drawing.x() * factor;
         shapes.setLayoutY(ascent - middle - size / 2 - drawing.y() * factor);
         setMinSize(USE_PREF_SIZE, USE_PREF_SIZE);
-        setPrefSize(size, ascent + descent);
+        setPrefSize(size, height);
         setMaxSize(USE_PREF_SIZE, USE_PREF_SIZE);
     }
 
@@ -174,6 +181,15 @@ public final class EmojiNode extends Region {
      */
     public String text() {
         return text;
+    }
+
+    /**
+     * The font of the text around the emoji, whose size decides the emoji's.
+     *
+     * @return the font
+     */
+    public Font font() {
+        return font.get();
     }
 
     /**

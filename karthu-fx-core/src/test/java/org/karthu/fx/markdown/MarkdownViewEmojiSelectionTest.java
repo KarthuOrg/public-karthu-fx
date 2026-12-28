@@ -39,8 +39,8 @@ import static org.karthu.fx.markdown.MarkdownTestSupport.shortcut;
 import static org.karthu.fx.markdown.MarkdownTestSupport.textPoint;
 
 /**
- * Selecting and searching over emojis, seen from outside: an emoji is one character of its line, which a selection takes
- * whole and highlights, and which the search reads as the character it was written as.
+ * Selecting and searching over emojis, seen from outside: an emoji is one character of its line, which a selection
+ * takes whole and highlights, and which the search reads as the character it was written as.
  *
  * <p>The view sits in a themed scene that is never shown, and its copies go to a recorder. What lies over what is read
  * from a picture of the scene.
@@ -125,8 +125,8 @@ class MarkdownViewEmojiSelectionTest {
         clicks(paragraph, textPoint(paragraph, 2), 3);
         shortcut(view, KeyCode.C);
 
-        assertEquals(List.of(ROCKET, SMILE, ROCKET, "Go", "now", "ok", "Go" + ROCKET + SMILE + "now " + ROCKET + " (ok)."),
-                copied);
+        assertEquals(List.of(ROCKET, SMILE, ROCKET, "Go", "now", "ok",
+                "Go" + ROCKET + SMILE + "now " + ROCKET + " (ok)."), copied);
     }
 
     @ParameterizedTest(name = "{0}")
@@ -178,7 +178,8 @@ class MarkdownViewEmojiSelectionTest {
     @DisplayName("the plain character finds an emoji with its variation selector and its skin tone too, and the mark"
             + " covers it whole; the selector in the search changes nothing")
     void plainCharacter() {
-        MarkdownView view = layOut(new MarkdownView("a \u2764 b \u2764\uFE0F c \uD83D\uDC4D d \uD83D\uDC4D\uD83C\uDFFD e"));
+        MarkdownView view = layOut(new MarkdownView("a \u2764 b \u2764\uFE0F c \uD83D\uDC4D d "
+                + "\uD83D\uDC4D\uD83C\uDFFD e"));
         TextFlow paragraph = paragraphs(view).getFirst();
 
         for (String heart : List.of("\u2764", "\u2764\uFE0F")) {
@@ -190,8 +191,8 @@ class MarkdownViewEmojiSelectionTest {
     }
 
     @Test
-    @DisplayName("the highlight of a selection and the marks stay on their emojis when the text wraps anew and at another"
-            + " zoom, with the layout alone")
+    @DisplayName("the highlight of a selection and the marks stay on their emojis when the text wraps anew and at"
+            + " another zoom, with the layout alone")
     void followWrapAndZoom() throws Exception {
         String words = "some words before it ".repeat(4);
         MarkdownView view = layOut(new MarkdownView(words + SMILE + " and after " + SMILE + "."), 700);
@@ -249,7 +250,7 @@ class MarkdownViewEmojiSelectionTest {
         }
     }
 
-    // --- Pictures and events ---------------------------------------------------------------------------------------------------
+    // --- Pictures and events -----------------------------------------------------------------------------------------
 
     /**
      * The shown highlights of a style class in a flow.

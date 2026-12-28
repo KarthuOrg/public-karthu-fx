@@ -41,9 +41,9 @@ import javafx.scene.text.TextAlignment;
 import javafx.scene.text.TextFlow;
 import javafx.stage.Window;
 import javafx.util.Callback;
+import org.karthu.fx.markdown.emoji.EmojiNode;
 import org.karthu.fx.markdown.parser.Inline;
 import org.karthu.fx.markdown.parser.Table;
-import org.kordamp.ikonli.javafx.FontIcon;
 
 import java.util.ArrayList;
 import java.util.BitSet;
@@ -1511,25 +1511,30 @@ final class MarkdownTable extends TableView<MarkdownTable.Row> implements Select
                 return;
             }
             shownMatches = matches;
-            List<Integer> starts = stretchStarts();
+            if (matches.isEmpty()) {
+                searchMarks.show(List.of(), -1, null);
+                return;
+            }
+            FlowText text = new FlowText(this);
             List<Segment.Range> ranges = new ArrayList<>(matches.size());
             int current = -1;
             for (CellMatch match : matches) {
-                if (match.stretch() >= starts.size()) {
+                if (match.stretch() >= text.textCount()) {
                     // A cell that shows another cell's text until the next layout fills it, see BodyCell.
                     continue;
                 }
                 if (match.current()) {
                     current = ranges.size();
                 }
-                int start = starts.get(match.stretch());
-                ranges.add(new Segment.Range(start + match.start(), start + match.end()));
+                ranges.add(text.rangeOf(match.stretch(), match.start(), match.end()));
             }
             searchMarks.show(ranges, current, null);
         }
 
         /**
-         * A range of a stretch of the flow's text between its images' icons, among the flow's positions.
+         * A range of a stretch of the flow's text between its images' icons, among the flow's positions: the renderer
+         * shows an image in a cell as an icon and the alt text after it, and the search's texts of a cell are those
+         * stretches ({@link MarkdownRenderer#cellSearchTexts(List)}).
          *
          * @param stretch the stretch, from 0
          * @param start   the range's start in the stretch
@@ -1537,29 +1542,8 @@ final class MarkdownTable extends TableView<MarkdownTable.Row> implements Select
          * @return the range in the flow; at the flow's start for a stretch the flow does not have
          */
         final Segment.Range rangeOf(int stretch, int start, int end) {
-            List<Integer> starts = stretchStarts();
-            int offset = stretch < starts.size() ? starts.get(stretch) : 0;
-            return new Segment.Range(offset + start, offset + end);
-        }
-
-        /**
-         * Where the stretches of the flow's text between its images' icons start among its positions: the renderer
-         * shows an image in a cell as an icon, a {@link FontIcon} run, and the alt text after it, and the search's
-         * texts of a cell are those stretches ({@link MarkdownRenderer#cellSearchTexts(List)}).
-         */
-        private List<Integer> stretchStarts() {
-            List<Integer> starts = new ArrayList<>();
-            starts.add(0);
-            int position = 0;
-            for (Node child : getChildren()) {
-                if (child instanceof Text run) {
-                    position += run.getText().length();
-                    if (run instanceof FontIcon) {
-                        starts.add(position);
-                    }
-                }
-            }
-            return starts;
+            FlowText text = new FlowText(this);
+            return stretch < text.textCount() ? text.rangeOf(stretch, start, end) : new Segment.Range(start, end);
         }
 
         /**
@@ -1666,13 +1650,15 @@ final class MarkdownTable extends TableView<MarkdownTable.Row> implements Select
         }
 
         /**
-         * The fonts of the runs, in their order.
+         * The fonts of the runs and of the emojis, whose sizes follow theirs, in their order.
          */
         private List<Font> fonts() {
             List<Font> fonts = new ArrayList<>();
             for (Node child : getChildren()) {
                 if (child instanceof Text run) {
                     fonts.add(run.getFont());
+                } else if (child instanceof EmojiNode emoji) {
+                    fonts.add(emoji.font());
                 }
             }
             return fonts;
@@ -1689,12 +1675,17 @@ final class MarkdownTable extends TableView<MarkdownTable.Row> implements Select
         }
 
         /**
-         * The width of the widest run of characters between whitespace; a word may span runs of different styles.
+         * The width of the widest run of characters between whitespace; a word may span runs of different styles, and
+         * an emoji is a part of the word it touches, as wide as the flow lays it out.
          */
         private double longestWordWidth() {
             double longest = 0;
             double word = 0;
             for (Node child : getChildren()) {
+                if (child instanceof EmojiNode emoji) {
+                    word += snapSizeX(emoji.prefWidth(-1));
+                    continue;
+                }
                 if (!(child instanceof Text run)) {
                     continue;
                 }
