@@ -224,7 +224,7 @@ final class ChatInput extends VBox {
                 textMode.setSelected(true);
             }
         });
-        replyBar = new ReplyBar(texts, this::cancelReply);
+        replyBar = new ReplyBar(view, this::cancelReply);
         replyBar.visibleProperty().bind(reply.isNotNull().and(visibleProperty()));
         replyBar.disableProperty().bind(off);
         reply.addListener((observable, before, now) -> {

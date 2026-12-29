@@ -52,20 +52,20 @@ final class Characters {
     /**
      * Unicode whitespace: the space separators, tab, line feed, form feed, carriage return.
      *
-     * @param c the character
+     * @param c the character, a code point
      * @return true if the character is Unicode whitespace
      */
-    static boolean isWhitespace(char c) {
+    static boolean isWhitespace(int c) {
         return c == '\t' || c == '\n' || c == '\f' || c == '\r' || Character.getType(c) == Character.SPACE_SEPARATOR;
     }
 
     /**
      * Unicode punctuation: the general categories P (punctuation) and S (symbols).
      *
-     * @param c the character
+     * @param c the character, a code point
      * @return true if the character is Unicode punctuation
      */
-    static boolean isPunctuation(char c) {
+    static boolean isPunctuation(int c) {
         int type = Character.getType(c);
         return type == Character.CONNECTOR_PUNCTUATION
                 || type == Character.DASH_PUNCTUATION

@@ -13,14 +13,14 @@ import java.util.List;
  * line break, a tab or a no-break space, and nothing else does: {@code a b} does not find {@code ab}. Whitespace is
  * what {@link Character#isWhitespace} or {@link Character#isSpaceChar} calls so. Search and text are compared folded as
  * the search inputs fold them ({@link SearchQuery}): lower case in {@link java.util.Locale#ROOT}, then the canonical
- * decomposition (NFD) with every combining mark removed. A word of the search that folds to nothing (a combining mark
- * alone) is dropped, and the whitespace around it is one run; a search of whitespace only, {@code null} and the empty
- * search are no search, which finds nothing.
+ * decomposition (NFD) with every combining mark and every skin tone of an emoji removed. A word of the search that
+ * folds to nothing (a combining mark or a skin tone alone) is dropped, and the whitespace around it is one run; a
+ * search of whitespace only, {@code null} and the empty search are no search, which finds nothing.
  *
  * <p>The matches of one text do not overlap: after a match the next one starts after its end, so {@code aa} finds two
  * matches in {@code aaaa}. They are given in the positions of the original text, in its order; a match never splits a
- * surrogate pair and ends after the combining marks of its last letter. The rule takes one text at a time, so a match
- * never spans two texts.
+ * surrogate pair and ends after the combining marks of its last letter or the skin tone of its last emoji. The rule
+ * takes one text at a time, so a match never spans two texts.
  *
  * <p>Unlike the search inputs' rule, which matches every word of a search anywhere in an entry, this one finds the
  * words only together, in their order: the text a reader looks for in a document.

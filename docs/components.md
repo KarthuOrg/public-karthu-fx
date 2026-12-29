@@ -259,6 +259,18 @@ require `javafx.web`, so no browser engine ships with the application.
   missing image or one in another format shows a box with its alt text, and a button, a click or
   the context menu opens any image in a window at full size that zooms, copies the image and saves
   its file.
+- **Emojis** (from 1.1.0-RC3). Common emojis in the text show as small coloured drawings, the same
+  on every system, where JavaFX alone shows outlines or empty boxes: slightly larger than the
+  letters, in headings larger with them, and sharp at every zoom. The reader selects, copies and
+  finds them as characters: `done 🚀 now` finds text that runs across the drawing. Tables and code
+  within a sentence show them too, code blocks keep their text. An emoji without a drawing shows as
+  the system's fonts have it, outside macOS as an outline without its skin tone, a keycap as its
+  digit. A typed smiley such as `:-)`, `;-)` or `<3`, standing on its own, and an emoji's name such
+  as `:rocket:` or `:+1:` show as the emoji too and are copied and searched as its character;
+  `convertSmileysProperty()` and `convertEmojiNamesProperty()`, both on by default, leave them as
+  typed. So does a backslash before one (`\:-)`), and code, addresses, titles and alt texts always
+  keep them. The emojis with their names and smileys, and how to change or add a drawing:
+  [`emojis.md`](emojis.md).
 - **Search** (from 1.1.0-RC2). The view searches its text for controls of the application's own:
   it takes a search text (`searchTextProperty()`), tells the number of matches and the current
   one, counted from 0 from the top of the document (`searchMatchCountProperty()`,
@@ -798,7 +810,9 @@ dependency.
   are cards in a virtual list, so a room of thousands of messages opens and scrolls as fast as a
   short one. A card shows the author's avatar, the display name (with the id below it in its
   tooltip), the time and the text, rendered as Markdown with its line breaks
-  as typed (a single line break breaks the line) and never collapsed; a deleted or unreadable
+  as typed (a single line break breaks the line) and never collapsed, typed smileys and emojis'
+  names shown as emojis unless `convertSmileys` and `convertEmojiNames` say otherwise, which the
+  search follows; a deleted or unreadable
   message shows a placeholder, one that is not verified the mark *Not verified*, with the host's
   `verificationNote` in its tooltip. A message's `note`, the host's words on it, verified or not,
   such as a hint about its time, shows as a small icon beside its time with the note in its
@@ -956,34 +970,35 @@ dependency.
   `ChatReplyTo`, so that a deletion shows at once and a page of older messages that brings the
   original fills the quote in; a reader at the end of the conversation keeps the newest message
   whole in view meanwhile. The quote shows a text without its Markdown's marks, as the search reads
-  it, its lines joined; of a code block its first lines; of a secret the lock and its label, or
-  *Secret* without one, never its value; of a file its type's icon and its name; of a deleted
-  original *Message deleted* (`quoteDeletedText`), of an unreadable one the card's placeholder; and
-  without any original *Reply to an older message* (`quoteOlderText`), without a name or a stripe
-  colour, or *Message not found* (`quoteNotFoundText`) once the room has nothing older. The room's
-  state decides which: a room loaded to its start says *Message not found* at once, and a quote
-  turns to it when the room's first page arrives, by a jump to the original or by the reader's own
-  scrolling. A reply to a reply quotes only its own original. A screen reader hears *Reply to
-  Anna: ...* (`quoteAccessibleText`); the search does not count the quote's text.
+  it, its lines joined, and its emojis as the card shows them, typed ones included unless
+  `convertSmileys` and `convertEmojiNames` are off, an emoji never cut in two; of a code block its
+  first lines as typed; of a secret the lock and its label as the card shows it, or *Secret* without
+  one, never its value; of a file its type's icon and its name; of a deleted original
+  *Message deleted* (`quoteDeletedText`), of an unreadable one the card's placeholder; and without
+  any original *Reply to an older message* (`quoteOlderText`), without a name or a stripe colour, or
+  *Message not found* (`quoteNotFoundText`) once the room has nothing older. The room's state
+  decides which: a room loaded to its start says *Message not found* at once, and a quote turns to
+  it when the room's first page arrives, by a jump to the original or by the reader's own scrolling.
+  A reply to a reply quotes only its own original. A screen reader hears *Reply to Anna: ...*
+  (`quoteAccessibleText`); the search does not count the quote's text.
 - **Replying** (from 1.1.0-RC3). The reader replies once the host sets `onReply`, to a message that
   offers it by the rule of reacting (see *Reacting* below): ↩ in the bar beside the bubble, in
   front of the reactions, or *Reply* at the top of the card's context menu and of its text's menu
   (`replyText`) opens a reply in the open room, in place of one open already. A bar above the input
   shows the reply icon, *Reply to Anna* (`replyToText`), the original's first line as its quote
-  reads it, never a secret's value, and ✕ (*Cancel reply*, `cancelReplyText`), and the text area
-  takes the focus; a screen reader hears *Reply to Anna: ...* (`quoteAccessibleText`). Escape in
-  the input, or ✕, cancels the reply and keeps the text, and that Escape does nothing else. The
-  reply belongs to the room's draft: another room shows its own reply or none, and back in the room
-  it is there again. While the stage of a sent text or secret runs, ↩ and *Reply* do nothing: the
-  draft, with its reply, waits for the stage's outcome. A text, code or a secret sent while it is
-  open goes to `onReply` as a `ChatReply` of the room, the content and the original, in place of
-  `onSend` or `onSendSecret`,
-  with the same stage: *Sending ...* while it runs, the text and the reply bar cleared when it
-  completes, both kept with the reason when it fails. The host sends the content with the
-  original's number and lets the reply arrive as the reader's message with its `replyTo`. Files
-  attached with the text go to `onSendFiles` after the stage, without the reply; files sent alone go
-  at once, and the reply stays open. When the original is deleted, or the host takes `onReply`
-  away, the reply goes and the text stays.
+  shows it, emojis included, never a secret's value, and ✕ (*Cancel reply*, `cancelReplyText`),
+  and the text area takes the focus; a screen reader hears *Reply to Anna: ...*
+  (`quoteAccessibleText`). Escape in the input, or ✕, cancels the reply and keeps the text, and that
+  Escape does nothing else. The reply belongs to the room's draft: another room shows its own reply
+  or none, and back in the room it is there again. While the stage of a sent text or secret runs, ↩
+  and *Reply* do nothing: the draft, with its reply, waits for the stage's outcome. A text, code or
+  a secret sent while it is open goes to `onReply` as a `ChatReply` of the room, the content and the
+  original, in place of `onSend` or `onSendSecret`, with the same stage: *Sending ...* while it
+  runs, the text and the reply bar cleared when it completes, both kept with the reason when it
+  fails. The host sends the content with the original's number and lets the reply arrive as the
+  reader's message with its `replyTo`. Files attached with the text go to `onSendFiles` after the
+  stage, without the reply; files sent alone go at once, and the reply stays open. When the original
+  is deleted, or the host takes `onReply` away, the reply goes and the text stays.
 - **The jump to the original** (from 1.1.0-RC3). A click on a quote brings the original's card into
   the middle of the list, unless it is wholly in view, and makes its bubble flash for about 1.5
   seconds (`:flash`). The list takes the focus with the original's row as the row the keyboard goes

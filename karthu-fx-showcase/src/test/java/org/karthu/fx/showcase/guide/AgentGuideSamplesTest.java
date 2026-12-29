@@ -501,6 +501,22 @@ class AgentGuideSamplesTest {
     }
 
     @Test
+    @DisplayName("Markdown view with typed emojis: a name shows as its emoji, a smiley stays as typed")
+    void markdownViewTypedEmojis() {
+        MarkdownView grammar = new MarkdownView("Released :rocket:\n\nA list ends with :) and a map with :|");
+        grammar.setConvertSmileys(false);
+
+        Scene scene = new Scene(grammar, 800, 600);
+        ThemeManager.apply(scene);
+        grammar.applyCss();
+        grammar.layout();
+        assertFalse(grammar.isConvertSmileys());
+        assertTrue(grammar.isConvertEmojiNames());
+        assertEquals(List.of("rocket"), grammar.lookupAll(".markdown-emoji").stream()
+                .map(Node::getAccessibleText).toList());
+    }
+
+    @Test
     @DisplayName("Markdown view fitted to its content: a short message gives a narrow view as high as its text")
     void markdownViewFittedToItsContent() {
         MarkdownView message = new MarkdownView("A short **message** with `code`.\nTyped on two lines.");

@@ -605,7 +605,7 @@ city.setChevronText("Show all cities");
 ```
 
 - `SearchInput.filter` sets the list's predicate from then on: do not set a predicate of your own
-  on the same `FilteredList`. Matching ignores case and accents.
+  on the same `FilteredList`. Matching ignores case, accents and the skin tone of an emoji.
 - `SearchInput` and `SuggestionInput` are no form inputs: they have a text, not a value, and do
   not go into a `FormField`.
 - `SuggestionInput<T>`: `setItemText` is what goes into the field, `setSearchTexts` what is
@@ -678,6 +678,24 @@ view.setContextMenuCallback((items, place) -> {
   view never changes its text and has no event for a click on them. Their tooltip, also the
   screen reader's text, is `setTaskOpenText` and `setTaskDoneText`.
 
+From 1.1.0-RC3 on, common emojis show as small drawings, the same on every system, and so do a typed
+smiley (`:-)`, `;-)`, `<3`) and an emoji's name as on GitHub (`:rocket:`, `:+1:`):
+
+```java
+MarkdownView grammar = new MarkdownView("Released :rocket:\n\nA list ends with :) and a map with :|");
+grammar.setConvertSmileys(false);
+```
+
+- Convert nothing yourself before you set the text: the view finds smileys and names, leaves code,
+  addresses and what only looks like one (`x<3`, `**Attention :**`) alone, and copies and searches
+  each as the emoji's character.
+- `setConvertSmileys(false)` leaves smileys as typed, for texts that mean the marks themselves, and
+  `setConvertEmojiNames(false)` the names; both are on by default. For a single one the user puts a
+  backslash before it. The emojis' own characters always show as drawings.
+- Which emojis have a drawing, with all their names and smileys: [`emojis.md`](emojis.md). Any other
+  shows as the system's fonts have it, and its name in colons stays text.
+- A `ChatView` has the same two switches for its messages, their quotes and the reply bar.
+
 From 1.1.0-RC3 on, a Markdown text among others in a list, such as a chat message, is sized to its
 text instead of scrolling:
 
@@ -725,9 +743,10 @@ upwards.selectedProperty().addListener((observable, wasOn, isOn) ->
   the view marks every match and scrolls to the current one, and the field counts them (*zurich*
   typed, it shows *1 of 2*), goes to the next and the previous match with Enter and Shift+Enter
   and has arrows for the mouse. `search(null)` disconnects; the view keeps its search.
-- The search ignores case and accents and takes the text as one piece: *the office* finds the two
-  words together, not every *the*. It finds the text of headings, paragraphs, lists, quotes, code
-  blocks and tables, never link addresses, list markers or the alt text of pictures.
+- The search ignores case, accents and the skin tone of an emoji, and takes the text as one piece:
+  *the office* finds the two words together, not every *the*. It finds the text of headings,
+  paragraphs, lists, quotes, code blocks and tables, never link addresses, list markers or the alt
+  text of pictures.
 - For the application's own controls the view has `getSearchMatchCount()`,
   `getSearchMatchIndex()` (from 0, -1 without a match), `nextSearchMatch()`,
   `previousSearchMatch()`, `clearSearch()` and the direction, `FORWARD` by default. The field

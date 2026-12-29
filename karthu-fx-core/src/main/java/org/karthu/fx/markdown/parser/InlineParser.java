@@ -1,7 +1,12 @@
 package org.karthu.fx.markdown.parser;
 
+import org.karthu.fx.markdown.emoji.Emoji;
+import org.karthu.fx.markdown.emoji.EmojiSet;
+
+import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Deque;
 import java.util.List;
 
 /**
@@ -20,6 +25,11 @@ import java.util.List;
  * read where the scan meets {@code <}, bare URLs where it meets an {@code h} ({@link BareUrls}): before the emphasis
  * and escapes in them, so both keep their address as written.
  *
+ * <p>Emojis go before every other construct: an emoji's character, a name in colons, then a typed smiley
+ * ({@link EmojiSet}). Each becomes an {@link EmojiText}; what the scan reads as a whole, such as code or an address,
+ * holds none. The one mark a smiley shares with Markdown, the asterisk, it leaves to an emphasis that needs it
+ * ({@link #isMark(int)}).
+ *
  * <p>The scan dispatches on the character at the current position; a later construct adds its case there.
  */
 final class InlineParser {
@@ -36,6 +46,7 @@ final class InlineParser {
     private static final int MAX_DEPTH = 100;
 
     private final String text;
+    private final TypedEmojis typedEmojis;
     private final StringBuilder pending = new StringBuilder();
     private Node first;
     private Node last;
@@ -45,26 +56,36 @@ final class InlineParser {
     private Bracket lastBracket;
     /** The depth in the bracket stack from which a {@code [} can open a link: those below precede a link. */
     private int linkOpenersFrom;
+    /** Where an address ends that stays text, as in link text: no name and no smiley is looked for before. */
+    private int addressEnd;
+    private final Next nextLinkTarget;
+    private final Next nextClosingBracket;
     private int position;
 
-    private InlineParser(String text) {
+    private InlineParser(String text, TypedEmojis typed) {
         this.text = text;
+        this.typedEmojis = typed;
+        this.nextLinkTarget = new Next(text, "](");
+        this.nextClosingBracket = new Next(text, "]");
     }
 
     /**
      * Parses the text of one heading or paragraph.
      *
-     * @param text the text, lines joined by {@code \n}, without leading and trailing spaces
+     * @param text  the text, lines joined by {@code \n}, without leading and trailing spaces
+     * @param typed which emojis typed with letters and marks become emojis
      * @return the inlines
      */
-    static List<Inline> parseInlines(String text) {
-        return new InlineParser(text).parse();
+    static List<Inline> parseInlines(String text, TypedEmojis typed) {
+        return new InlineParser(text, typed).parse();
     }
 
     private List<Inline> parse() {
         while (position < text.length()) {
             char c = text.charAt(position);
-            if (c == '\n') {
+            if (emoji() || position >= addressEnd && (emojiName() || smiley())) {
+                // Read whole: an emoji goes before every other construct that may start at its first character.
+            } else if (c == '\n') {
                 lineBreak();
             } else if (c == '\\') {
                 backslash();
@@ -93,6 +114,162 @@ final class InlineParser {
     }
 
     /**
+     * An emoji of the set at the current position, if one starts there: an inline of its own, which counts as the text
+     * it was written as. What a construct reads as a whole, such as code, an address, a title or a bare URL, never
+     * gets here.
+     *
+     * @return {@code true} if an emoji was read
+     */
+    private boolean emoji() {
+        EmojiSet.Found found = EmojiSet.standard().at(text, position);
+        if (found == null) {
+            return false;
+        }
+        append(new InlineNode(new EmojiText(found.emoji(), found.text())));
+        position = found.end();
+        return true;
+    }
+
+    /**
+     * A text of the form of a name in colons: the emoji of the name, or, if none of the set has it or names are left
+     * as typed, literal as a whole, so that nothing in it is read as a smiley.
+     *
+     * @return {@code true} if such a text was read
+     */
+    private boolean emojiName() {
+        int end = EmojiSet.nameEnd(text, position);
+        if (end < 0) {
+            return false;
+        }
+        Emoji named = typedEmojis.names() ? EmojiSet.standard().named(text.substring(position + 1, end - 1)) : null;
+        if (named == null) {
+            pending.append(text, position, end);
+        } else {
+            append(new InlineNode(new EmojiText(named, named.character(), text.substring(position, end))));
+        }
+        position = end;
+        return true;
+    }
+
+    /**
+     * A typed smiley at the current position, if one stands there on its own: white space, punctuation or an end of the
+     * text on both sides, so that {@code x<3} and {@code C:D} stay as typed. One that ends with an asterisk leaves it to
+     * the emphasis whose mark it is ({@link #isMark(int)}).
+     *
+     * @return {@code true} if a smiley was read
+     */
+    private boolean smiley() {
+        EmojiSet.Found found = smileyAt(position);
+        if (found == null || followsWord()) {
+            return false;
+        }
+        append(new InlineNode(new EmojiText(found.emoji(), found.text(), text.substring(position, found.end()))));
+        position = found.end();
+        return true;
+    }
+
+    /**
+     * The typed smiley at a place of the text, if it stands there on its own, whatever is before it.
+     *
+     * @return the smiley, {@code null} for none
+     */
+    private EmojiSet.Found smileyAt(int place) {
+        EmojiSet.Found found = typedEmojis.smileys() ? EmojiSet.standard().typedAt(text, place) : null;
+        return found == null || isWordAt(found.end()) || isMark(found.end() - 1) ? null : found;
+    }
+
+    /**
+     * Whether a word goes on at a place of the text: anything but white space, punctuation and the end of the text.
+     */
+    private boolean isWordAt(int place) {
+        return place < text.length() && isWordCharacter(text.codePointAt(place));
+    }
+
+    /**
+     * Whether the current position follows a word directly. A code span, a link and an image count as one, whatever mark
+     * they end with, and an emoji as punctuation, also one typed as a smiley that ends with a letter.
+     */
+    private boolean followsWord() {
+        if (pending.isEmpty() && last instanceof InlineNode node) {
+            return switch (node.inline) {
+                case CodeSpan codeSpan -> true;
+                case Link link -> true;
+                case Image image -> true;
+                default -> false;
+            };
+        }
+        int before = position;
+        while (before > 0 && isVariationSelector(text.charAt(before - 1))) {
+            before--;
+        }
+        return before > 0 && isWordCharacter(text.codePointBefore(before));
+    }
+
+    /**
+     * A variation selector for the form of an emoji, which belongs to the character before it.
+     */
+    private static boolean isVariationSelector(char c) {
+        return c == '\uFE0E' || c == '\uFE0F';
+    }
+
+    private static boolean isWordCharacter(int codePoint) {
+        return !Characters.isWhitespace(codePoint) && !Characters.isPunctuation(codePoint);
+    }
+
+    /**
+     * Whether the last character of a smiley is a mark of an emphasis rather than its own, as in
+     * {@code **Attention :**}: the first of a run of {@code *} the emphases opened before need as a whole. Of a longer
+     * run the smiley takes its one and the rest closes ({@code **so :-***}), and a rest that does not close but may open
+     * is an emphasis's as a whole ({@code :**so**}).
+     */
+    private boolean isMark(int place) {
+        if (text.charAt(place) != '*') {
+            return false;
+        }
+        int length = runLength(place);
+        int rest = length - 1;
+        return closing(run(place, length)) == length
+                || rest > 0 && run(place + 1, rest).canOpen && closing(run(place + 1, rest)) < rest;
+    }
+
+    /**
+     * How many characters of a run close an emphasis opened before, as {@link #processEmphasis(Delimiter, int)} will
+     * find once the whole text is read. Only the last {@value #MAX_DEPTH} delimiters before the run count, so a text
+     * full of delimiters and smileys costs no more than its length.
+     *
+     * @param run the run, which is no entry of the delimiter stack
+     */
+    private int closing(Delimiter run) {
+        Delimiter bottom = delimitersBelowLinkText();
+        Deque<Delimiter> before = new ArrayDeque<>();
+        for (Delimiter delimiter = lastDelimiter; delimiter != bottom && before.size() < MAX_DEPTH;
+                delimiter = delimiter.previous) {
+            before.push(delimiter);
+        }
+        Deque<OpenRun> open = new ArrayDeque<>();
+        for (Delimiter delimiter : before) {
+            OpenRun left = new OpenRun(delimiter);
+            left.close(open, false);
+            if (delimiter.canOpen && left.length > 0) {
+                open.push(left);
+            }
+        }
+        return new OpenRun(run).close(open, true);
+    }
+
+    /**
+     * The top of the delimiter stack below the link text the current position lies in, {@code null} outside of one: an
+     * emphasis opened before the bracket cannot end in it. Whether the open bracket will be a link shows only later;
+     * the end of a link text further on says so well enough here.
+     */
+    private Delimiter delimitersBelowLinkText() {
+        if (lastBracket == null || !isActive(lastBracket)) {
+            return null;
+        }
+        return nextLinkTarget.from(position) == text.length() ? null : lastBracket.previousDelimiter;
+    }
+
+    /**
      * A line ending: a hard break after two or more spaces, else a soft one. The spaces before it are dropped, the
      * next line's leading spaces were dropped by the block parser already.
      */
@@ -109,7 +286,8 @@ final class InlineParser {
 
     /**
      * A backslash: before ASCII punctuation an escape, which makes the punctuation literal; before a line ending a
-     * hard break; else literal itself.
+     * hard break; else literal itself. Before a smiley that starts with no punctuation, such as {@code 8-)}, it is an
+     * escape too, which CommonMark does not have: it keeps the smiley as typed, as it keeps every other.
      */
     private void backslash() {
         char next = position + 1 < text.length() ? text.charAt(position + 1) : '\0';
@@ -120,8 +298,16 @@ final class InlineParser {
             pending.append(next);
             position += 2;
         } else {
-            pending.append('\\');
-            position++;
+            // Whatever is before the backslash, a smiley after it follows no word.
+            int start = position + 1;
+            EmojiSet.Found smiley = start >= addressEnd && start < text.length() ? smileyAt(start) : null;
+            if (smiley == null) {
+                pending.append('\\');
+                position++;
+            } else {
+                pending.append(text, start, smiley.end());
+                position = smiley.end();
+            }
         }
     }
 
@@ -161,6 +347,22 @@ final class InlineParser {
 
     /**
      * A run of {@code *} or {@code _}: a text node of its own, and a delimiter if it can open or close emphasis.
+     */
+    private void delimiterRun() {
+        Delimiter delimiter = run(position, runLength(position));
+        append(delimiter.node);
+        if (delimiter.canOpen || delimiter.canClose) {
+            delimiter.previous = lastDelimiter;
+            if (lastDelimiter != null) {
+                lastDelimiter.next = delimiter;
+            }
+            lastDelimiter = delimiter;
+        }
+        position += delimiter.originalLength;
+    }
+
+    /**
+     * Reads a run of {@code *} or {@code _} and whether it can open and close emphasis.
      *
      * <p>CommonMark's flanking rules decide that from the characters around the run (the start and the end of the
      * text count as whitespace). A run is left-flanking if it is not followed by whitespace and, if followed by
@@ -168,12 +370,13 @@ final class InlineParser {
      * if left-flanking and closes if right-flanking, so {@code 2 * 3 * 4} stays literal. A {@code _} run inside a
      * word (left- and right-flanking) neither opens nor closes unless punctuation is on the other side, so
      * {@code snake_case} keeps its underscore.
+     *
+     * @return the run, not yet an entry of the delimiter stack
      */
-    private void delimiterRun() {
-        char character = text.charAt(position);
-        int length = runLength(position);
-        char before = position == 0 ? '\n' : text.charAt(position - 1);
-        char after = position + length < text.length() ? text.charAt(position + length) : '\n';
+    private Delimiter run(int start, int length) {
+        char character = text.charAt(start);
+        char before = start == 0 ? '\n' : text.charAt(start - 1);
+        char after = start + length < text.length() ? text.charAt(start + length) : '\n';
 
         boolean whitespaceBefore = Characters.isWhitespace(before);
         boolean whitespaceAfter = Characters.isWhitespace(after);
@@ -191,18 +394,7 @@ final class InlineParser {
             canOpen = leftFlanking && (!rightFlanking || punctuationBefore);
             canClose = rightFlanking && (!leftFlanking || punctuationAfter);
         }
-
-        TextNode node = new TextNode(text.substring(position, position + length));
-        append(node);
-        if (canOpen || canClose) {
-            Delimiter delimiter = new Delimiter(node, character, length, canOpen, canClose);
-            delimiter.previous = lastDelimiter;
-            if (lastDelimiter != null) {
-                lastDelimiter.next = delimiter;
-            }
-            lastDelimiter = delimiter;
-        }
-        position += length;
+        return new Delimiter(new TextNode(text.substring(start, start + length)), character, length, canOpen, canClose);
     }
 
     /**
@@ -343,11 +535,16 @@ final class InlineParser {
 
     /**
      * An {@code h}: a bare URL if one starts here, else literal. None starts while a bracket is open, as in GFM: in
-     * link text it would be a link in a link, and its address could run across the link's {@code ](}.
+     * link text it would be a link in a link, and its address could run across the link's {@code ](}. An address
+     * that becomes no link holds no names and smileys either.
      */
     private void bareUrl() {
         int end = bareUrlEnd(position, text.length());
         if (end < 0) {
+            if (position >= addressEnd && BareUrls.schemeEnd(text, position) >= 0) {
+                int limit = lastBracket == null ? text.length() : nextClosingBracket.from(position);
+                addressEnd = BareUrls.endInText(text, position, limit);
+            }
             pending.append('h');
             position++;
             return;
@@ -370,14 +567,16 @@ final class InlineParser {
 
     /**
      * The alt text of an image's description: its plain text as CommonMark defines it, emphasis without its markers,
-     * code without its backticks, a link as its text, an image inside as its own alt text, and every line break as
-     * a space, so it is one line. The parser limits how deep inlines nest, so the recursion stays shallow.
+     * code without its backticks, a link as its text, an image inside as its own alt text, a smiley and an emoji's name
+     * as typed, and every line break as a space, so it is one line. The parser limits how deep inlines nest, so the
+     * recursion stays shallow.
      */
     private static String altText(List<Inline> description) {
         StringBuilder alt = new StringBuilder();
         for (Inline inline : description) {
             switch (inline) {
                 case PlainText plainText -> alt.append(plainText.text());
+                case EmojiText emoji -> alt.append(emoji.typed());
                 case CodeSpan codeSpan -> alt.append(codeSpan.code());
                 case Emphasis emphasis -> alt.append(altText(emphasis.content()));
                 case Strong strong -> alt.append(altText(strong.content()));
@@ -581,10 +780,7 @@ final class InlineParser {
             Delimiter opener = closer.previous;
             boolean found = false;
             while (opener != null && opener != stackBottom && opener != openersBottom[bottomIndex]) {
-                boolean oddMatch = (closer.canOpen || opener.canClose)
-                        && closer.originalLength % 3 != 0
-                        && (opener.originalLength + closer.originalLength) % 3 == 0;
-                if (opener.character == closer.character && opener.canOpen && !oddMatch) {
+                if (closer.closes(opener)) {
                     found = true;
                     break;
                 }
@@ -624,7 +820,7 @@ final class InlineParser {
      * @return how deep the new emphasis nests
      */
     private int match(Delimiter opener, Delimiter closer) {
-        int used = opener.length() >= 2 && closer.length() >= 2 ? 2 : 1;
+        int used = Delimiter.used(opener.length(), closer.length());
         opener.consume(used);
         closer.consume(used);
 
@@ -831,6 +1027,57 @@ final class InlineParser {
     }
 
     /**
+     * A run while {@link #closing(Delimiter)} looks ahead of the resolution of the delimiters: how many of its
+     * characters no emphasis has used yet. The run itself stays as it is.
+     */
+    private static final class OpenRun {
+
+        private final Delimiter run;
+        private int length;
+
+        private OpenRun(Delimiter run) {
+            this.run = run;
+            this.length = run.length();
+        }
+
+        /**
+         * Closes with this run what it can of the open runs before it, as
+         * {@link InlineParser#processEmphasis(Delimiter, int)} does: a match takes the runs between with it.
+         *
+         * @param open     the runs that opened before, the nearest first
+         * @param asOpened whether to stop where one character would halve the two of a strong emphasis, which is rather
+         *                 the end of a smiley: {@code **so :* it is**}
+         * @return how many characters of this run closed one
+         */
+        private int close(Deque<OpenRun> open, boolean asOpened) {
+            int closing = 0;
+            while (run.canClose && length > 0) {
+                OpenRun opener = null;
+                for (OpenRun candidate : open) {
+                    if (run.closes(candidate.run)) {
+                        opener = candidate;
+                        break;
+                    }
+                }
+                if (opener == null || asOpened && length == 1 && opener.length == 2) {
+                    break;
+                }
+                while (open.peek() != opener) {
+                    open.pop();
+                }
+                int used = Delimiter.used(opener.length, length);
+                opener.length -= used;
+                length -= used;
+                closing += used;
+                if (opener.length == 0) {
+                    open.pop();
+                }
+            }
+            return closing;
+        }
+    }
+
+    /**
      * An entry of the delimiter stack: a run of {@code *} or {@code _} that can open or close emphasis. Its
      * characters are the text of its node, which shrinks as matches use them.
      */
@@ -854,6 +1101,24 @@ final class InlineParser {
 
         private int length() {
             return node.text.length();
+        }
+
+        /**
+         * Whether this closer may match an opener before it, the "rule of three" included.
+         */
+        private boolean closes(Delimiter opener) {
+            boolean oddMatch = (canOpen || opener.canClose)
+                    && originalLength % 3 != 0
+                    && (opener.originalLength + originalLength) % 3 == 0;
+            return opener.character == character && opener.canOpen && !oddMatch;
+        }
+
+        /**
+         * How many characters a match uses up of its opener and of its closer: two, for strong emphasis, if both have
+         * as many left, else one.
+         */
+        private static int used(int openerLength, int closerLength) {
+            return openerLength >= 2 && closerLength >= 2 ? 2 : 1;
         }
 
         /**
@@ -883,6 +1148,34 @@ final class InlineParser {
             this.depth = depth;
             this.previousDelimiter = previousDelimiter;
             this.previous = previous;
+        }
+    }
+
+    /**
+     * Finds the next place of a mark for the scan, which only moves on: it searches again only once the scan has passed
+     * the place found last, so all the searches together read the text once.
+     */
+    private static final class Next {
+
+        private final String text;
+        private final String mark;
+        private int found = -1;
+
+        private Next(String text, String mark) {
+            this.text = text;
+            this.mark = mark;
+        }
+
+        /**
+         * The first place of the mark at or after a position no less than the one asked for before, the length of the
+         * text for none.
+         */
+        private int from(int position) {
+            if (found < position) {
+                int next = text.indexOf(mark, position);
+                found = next < 0 ? text.length() : next;
+            }
+            return found;
         }
     }
 

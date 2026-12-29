@@ -5,7 +5,8 @@ package org.karthu.fx.form.search;
  * the original text, never the folded one.
  *
  * <p>A mark covers at least one character. It never splits a character of two chars (a surrogate pair), and it ends
- * after the combining marks that follow its last letter, so a letter and its accents always stay in one mark.
+ * after the combining marks that follow its last letter, so a letter and its accents always stay in one mark, and so do
+ * an emoji and its skin tone.
  *
  * @param start the position of the first marked character, at least 0
  * @param end   the position after the last marked character, greater than {@code start}

@@ -11,6 +11,9 @@ import java.util.List;
  * output already ends in one, and leaves out the {@code <p>} tags of a paragraph directly inside an item of a tight
  * list.
  *
+ * <p>An emoji of the set, which no specification has, is written as {@code <emoji name="rocket">} around the text it
+ * counts as.
+ *
  * <p>A table is written as cmark-gfm, GFM's reference renderer, writes it, so GFM's table examples paste verbatim.
  *
  * <p>Test fixture only. Later block and inline kinds get their case here as they join the model.
@@ -29,8 +32,19 @@ final class HtmlFixture {
      * @return the HTML, one block tag per line, without a line ending after the last one
      */
     static String html(String markdown) {
+        return html(markdown, TypedEmojis.ALL);
+    }
+
+    /**
+     * Parses a Markdown text and writes the result as HTML.
+     *
+     * @param markdown the Markdown text
+     * @param typed    which typed emojis the parser converts
+     * @return the HTML, one block tag per line, without a line ending after the last one
+     */
+    static String html(String markdown, TypedEmojis typed) {
         HtmlFixture fixture = new HtmlFixture();
-        fixture.blocks(MarkdownParser.parse(markdown).blocks(), false);
+        fixture.blocks(MarkdownParser.parse(markdown, typed).blocks(), false);
         String html = fixture.html.toString();
         return html.endsWith("\n") ? html.substring(0, html.length() - 1) : html;
     }
@@ -182,6 +196,8 @@ final class HtmlFixture {
         for (Inline inline : inlines) {
             switch (inline) {
                 case PlainText plainText -> html.append(escape(plainText.text()));
+                case EmojiText emoji -> html.append("<emoji name=\"").append(emoji.emoji().names().getFirst())
+                        .append("\">").append(emoji.text()).append("</emoji>");
                 case CodeSpan codeSpan -> html.append("<code>").append(escape(codeSpan.code())).append("</code>");
                 case Emphasis emphasis -> html.append("<em>").append(inlines(emphasis.content())).append("</em>");
                 case Strong strong -> html.append("<strong>").append(inlines(strong.content())).append("</strong>");

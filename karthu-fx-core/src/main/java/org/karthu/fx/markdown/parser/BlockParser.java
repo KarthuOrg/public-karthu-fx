@@ -69,6 +69,11 @@ final class BlockParser {
     private final int depth;
 
     /**
+     * Which typed emojis the inline content has.
+     */
+    private final TypedEmojis typedEmojis;
+
+    /**
      * The 1-based source line of the first of {@link #lines}: the lines are a run of the text's lines without a gap.
      */
     private final int firstLine;
@@ -114,25 +119,28 @@ final class BlockParser {
      * @param probe      whether the parse only probes the block structure
      * @param taskMarker the task marker the first line starts with, if the lines are a list item's content
      * @param firstLine  the 1-based source line of the first line
+     * @param typed      which typed emojis the inline content has
      */
     private BlockParser(List<String> lines, BitSet lazyLines, int depth, boolean probe, ListItem.Task taskMarker,
-                        int firstLine) {
+                        int firstLine, TypedEmojis typed) {
         this.lines = lines;
         this.lazyLines = lazyLines;
         this.depth = depth;
         this.firstLine = firstLine;
         this.probe = probe;
         this.taskMarker = taskMarker;
+        this.typedEmojis = typed;
     }
 
     /**
      * Parses lines into blocks.
      *
      * @param lines the lines of the whole text, without line endings, the first one source line 1
+     * @param typed which emojis typed with letters and marks become emojis
      * @return the blocks in source order
      */
-    static List<Block> parseBlocks(List<String> lines) {
-        return new BlockParser(lines, new BitSet(), 0, false, ListItem.Task.NONE, 1).parse();
+    static List<Block> parseBlocks(List<String> lines, TypedEmojis typed) {
+        return new BlockParser(lines, new BitSet(), 0, false, ListItem.Task.NONE, 1, typed).parse();
     }
 
     /**
@@ -447,7 +455,7 @@ final class BlockParser {
     private Content parseContent(List<String> contentLines, BitSet contentLazyLines, boolean probeOnly,
                                  ListItem.Task taskMarker, int contentLine) {
         BlockParser parser = new BlockParser(contentLines, contentLazyLines, depth + 1, probeOnly, taskMarker,
-                contentLine);
+                contentLine, typedEmojis);
         List<Block> blocks = parser.parse();
         return new Content(blocks, parser.endsInParagraph, parser.blankBetweenBlocks, parser.task);
     }
@@ -752,7 +760,7 @@ final class BlockParser {
             return new Table.Cell(List.of());
         }
         String content = stripLeadingSpaces(stripTrailingSpaces(text)).replace("\\|", "|");
-        return new Table.Cell(InlineParser.parseInlines(content));
+        return new Table.Cell(InlineParser.parseInlines(content, typedEmojis));
     }
 
     /**
@@ -901,7 +909,8 @@ final class BlockParser {
         if (probe) {
             return new Paragraph(List.of(), paragraphLine);
         }
-        return new Paragraph(InlineParser.parseInlines(stripTrailingSpaces(text.toString())), paragraphLine);
+        return new Paragraph(InlineParser.parseInlines(stripTrailingSpaces(text.toString()), typedEmojis),
+                paragraphLine);
     }
 
     /**
@@ -973,10 +982,10 @@ final class BlockParser {
      * @param text       the heading's line, its text
      * @param lineNumber the heading's 1-based source line
      */
-    private static Heading heading(String text, int lineNumber) {
+    private Heading heading(String text, int lineNumber) {
         int level = headingLevel(text);
         String afterOpening = text.substring(indentation(text) + level);
-        return new Heading(level, InlineParser.parseInlines(headingText(afterOpening)), lineNumber);
+        return new Heading(level, InlineParser.parseInlines(headingText(afterOpening), typedEmojis), lineNumber);
     }
 
     /**

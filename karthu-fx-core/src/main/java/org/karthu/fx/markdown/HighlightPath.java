@@ -43,6 +43,12 @@ final class HighlightPath extends Path {
      */
     static final String SEARCH_CURRENT = "markdown-search-current";
 
+    /**
+     * The style class of the highlight a selection shows over its emojis, beside {@link #SELECTION}: the theme makes it
+     * see-through, so the drawings show under it.
+     */
+    static final String OVER_EMOJIS = "markdown-selection-over";
+
     private static final CssMetaData<HighlightPath, Paint> HIGHLIGHT_TEXT_FILL =
             new CssMetaData<>("-fx-highlight-text-fill", StyleConverter.getPaintConverter(), Color.WHITE) {
 

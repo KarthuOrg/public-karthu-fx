@@ -99,7 +99,8 @@ class PhraseQueryTest {
     }
 
     @ParameterizedTest(name = "#{0}: ''{1}'' in ''{2}''")
-    @DisplayName("case and accents fold on both sides, as the search inputs fold them, positions in the original text")
+    @DisplayName("case, accents and an emoji's skin tone fold on both sides, as the search inputs fold them, positions"
+            + " in the original text")
     @CsvSource(delimiter = '|', textBlock = """
              1 | bericht                  | Der BERICHT              | Der [BERICHT]
              2 | zurich                   | Z\u00FCrich              | [Z\u00FCrich]
@@ -112,6 +113,8 @@ class PhraseQueryTest {
              9 | 'z\u00FCrich see'        | 'Zu\u0308rich\u00A0See'  | '[Zu\u0308rich\u00A0See]'
             10 | o                        | \u00D8resund             | \u00D8resund
             11 | ss                       | Stra\u00DFe              | Stra\u00DFe
+            12 | '\uD83D\uDC4D ok'        | '\uD83D\uDC4D\uD83C\uDFFD ok' | '[\uD83D\uDC4D\uD83C\uDFFD ok]'
+            13 | \uD83D\uDC4D\uD83C\uDFFB | a\uD83D\uDC4Db           | a[\uD83D\uDC4D]b
             """)
     void folding(int row, String search, String text, String expected) {
         assertEquals(expected, found(search, text));
@@ -167,6 +170,7 @@ class PhraseQueryTest {
         assertTrue(PhraseQuery.of("").isEmpty());
         assertTrue(PhraseQuery.of(" \t\n\u00A0").isEmpty());
         assertTrue(PhraseQuery.of("\u0308 \u0301").isEmpty());
+        assertTrue(PhraseQuery.of("\uD83C\uDFFD").isEmpty());
         assertFalse(PhraseQuery.of(" a ").isEmpty());
         // A word that folds to nothing is dropped, and the whitespace around it is one run.
         assertEquals("[a b]", found("a \u0308 b", "a b"));

@@ -7,6 +7,7 @@ import javafx.scene.shape.Path;
 import javafx.scene.shape.PathElement;
 import javafx.scene.text.Text;
 import javafx.scene.text.TextFlow;
+import org.karthu.fx.markdown.emoji.EmojiNode;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -20,12 +21,17 @@ import java.util.List;
  * <p>The runs' own selection ({@code Text.selectionStart}) does not colour the characters of a run inside a text flow
  * (checked with JavaFX 25: a run's selection fill does not show there, at any offsets). So the flow lays this layer
  * over its runs: an unmanaged text flow as large as the flow, with the same insets, line spacing, alignment and tab
- * size, a copy of each run in its font and an empty space as large as each inline image among the runs, so it lays out
- * its text exactly as the flow does, clipped to the ranges' shape. In it the highlight ({@link HighlightPath}, its
- * style class given) fills that shape with its colour, over the flow's highlighted characters, and the copies show
- * those characters on it in the highlight's text colour. The shape leaves out the inline images, which show the
- * selection's highlight over themselves, see-through ({@link ImageNode#showSelected(boolean)}), and which the search
- * never matches. The layer lies outside the flow's text layout: an unmanaged child is no part of a text flow's text.
+ * size, a copy of each run in its font and of each emoji, and an empty space as large as each inline image among the
+ * runs, so it lays out its text exactly as the flow does, clipped to the ranges' shape. In it the highlight
+ * ({@link HighlightPath}, its style class given) fills that shape with its colour, over the flow's highlighted
+ * characters, and the copies show those characters on it in the highlight's text colour, an emoji in its own colours.
+ * The shape leaves out the inline images, which show the selection's highlight over themselves, see-through
+ * ({@link ImageNode#showSelected(boolean)}), and which the search never matches. The layer lies outside the flow's text
+ * layout: an unmanaged child is no part of a text flow's text.
+ *
+ * <p>A selected emoji looks selected as an image does: the selection's layer shows a second highlight over the emojis
+ * of its ranges, which the theme makes see-through ({@link HighlightPath#OVER_EMOJIS}). The search's marks lie behind
+ * an emoji alone.
  *
  * <p>The copies are made when the layer first shows a range, from the flow's runs then, so a layer never shown has
  * none. The copies and the highlight take their colours and fonts by binding, so no style class of the view's reaches
@@ -43,7 +49,13 @@ final class HighlightLayer extends TextFlow {
     private boolean copied;
 
     /**
-     * The spaces of the nodes among the flow's runs, its inline images, in the layer's text.
+     * The see-through highlight over the emojis of a selection, {@code null} in a layer of the search and in a flow
+     * without emojis.
+     */
+    private HighlightPath overEmojis;
+
+    /**
+     * The spaces of the images among the flow's runs in the layer's text.
      */
     private final List<NodeSpace> spaces = new ArrayList<>();
 
@@ -106,6 +118,9 @@ final class HighlightLayer extends TextFlow {
         if (kept.isEmpty()) {
             highlight.getElements().clear();
             clip.getElements().clear();
+            if (overEmojis != null) {
+                overEmojis.getElements().clear();
+            }
             setVisible(false);
             return;
         }
@@ -138,46 +153,66 @@ final class HighlightLayer extends TextFlow {
             space.requestLayout();
         }
         if (!ranges.isEmpty()) {
-            List<Integer> nodes = nodePositions();
+            List<Integer> images = new ArrayList<>();
+            List<Integer> emojis = new ArrayList<>();
+            findNodes(images, emojis);
             // Each path gets path elements of its own.
-            highlight.getElements().setAll(shape(nodes));
-            clip.getElements().setAll(shape(nodes));
+            highlight.getElements().setAll(shape(images));
+            clip.getElements().setAll(shape(images));
+            if (overEmojis != null) {
+                overEmojis.getElements().setAll(shapeOf(emojis));
+            }
             setVisible(true);
         }
     }
 
     /**
-     * The positions of the nodes among the flow's runs, its inline images, in order: each is one position of the
-     * flow's text.
+     * Finds the nodes among the flow's runs, each one position of the flow's text.
+     *
+     * @param images gets the positions of the inline images, in order
+     * @param emojis gets the positions of the emojis, in order
      */
-    private List<Integer> nodePositions() {
-        List<Integer> positions = new ArrayList<>();
+    private void findNodes(List<Integer> images, List<Integer> emojis) {
         int position = 0;
         for (Node child : flow.getChildren()) {
             if (child instanceof Text run) {
                 position += run.getText().length();
             } else if (child.isManaged()) {
-                positions.add(position);
+                (child instanceof EmojiNode ? emojis : images).add(position);
                 position++;
             }
         }
-        return positions;
     }
 
     /**
-     * The shape of the ranges' characters, without the nodes among the runs: an inline image in the selection shows
+     * The shape of the ranges' emojis alone.
+     */
+    private List<PathElement> shapeOf(List<Integer> emojis) {
+        List<PathElement> shape = new ArrayList<>();
+        for (Segment.Range range : ranges) {
+            for (int emoji : emojis) {
+                if (emoji >= range.start() && emoji < range.end()) {
+                    shape.addAll(List.of(flow.getRangeShape(emoji, emoji + 1, true)));
+                }
+            }
+        }
+        return shape;
+    }
+
+    /**
+     * The shape of the ranges' characters, without the images among the runs: an inline image in the selection shows
      * the highlight over itself, see-through, which an opaque highlight lying over it here would cover.
      */
-    private List<PathElement> shape(List<Integer> nodes) {
+    private List<PathElement> shape(List<Integer> images) {
         List<PathElement> shape = new ArrayList<>();
         for (Segment.Range range : ranges) {
             int from = range.start();
-            for (int node : nodes) {
-                if (node >= range.start() && node < range.end()) {
-                    if (from < node) {
-                        shape.addAll(List.of(flow.getRangeShape(from, node, true)));
+            for (int image : images) {
+                if (image >= range.start() && image < range.end()) {
+                    if (from < image) {
+                        shape.addAll(List.of(flow.getRangeShape(from, image, true)));
                     }
-                    from = node + 1;
+                    from = image + 1;
                 }
             }
             if (from < range.end()) {
@@ -188,22 +223,31 @@ final class HighlightLayer extends TextFlow {
     }
 
     /**
-     * Adds a copy of each of the flow's runs, in the run's font and the highlight's text colour, after the highlight,
-     * and an empty space as large as each other node among them, an inline image: the layer lays out its text as the
-     * flow does only with the same nodes between the runs.
+     * Adds a copy of each of the flow's runs, in the run's font and the highlight's text colour, and of each emoji
+     * after the highlight, and an empty space as large as each other node among them, an inline image: the layer lays
+     * out its text as the flow does only with the same nodes between the runs.
      */
     private void copyRuns() {
+        boolean emojis = false;
         for (Node child : flow.getChildren()) {
             if (child instanceof Text run) {
                 Text copy = new Text(run.getText());
                 copy.fontProperty().bind(run.fontProperty());
                 copy.fillProperty().bind(highlight.highlightTextFillProperty());
                 getChildren().add(copy);
+            } else if (child instanceof EmojiNode emoji) {
+                getChildren().add(emoji.copy());
+                emojis = true;
             } else if (child.isManaged()) {
                 NodeSpace space = new NodeSpace(child);
                 spaces.add(space);
                 getChildren().add(space);
             }
+        }
+        if (emojis && highlight.getStyleClass().contains(HighlightPath.SELECTION)) {
+            overEmojis = new HighlightPath(HighlightPath.SELECTION);
+            overEmojis.getStyleClass().add(HighlightPath.OVER_EMOJIS);
+            getChildren().add(overEmojis);
         }
     }
 

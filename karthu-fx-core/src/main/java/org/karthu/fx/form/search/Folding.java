@@ -6,10 +6,11 @@ import java.util.Locale;
 /**
  * The folding both matching rules share, the search inputs' ({@link SearchQuery}) and the document search's
  * ({@link PhraseQuery}): lower case in {@link Locale#ROOT}, then the canonical decomposition (NFD) with every combining
- * mark removed (the Unicode categories Mn, Mc and Me). Nothing else folds: neither the sharp s and {@code ss}, nor a
- * ligature and its letters, nor a letter without a canonical decomposition. Whitespace is what
- * {@link Character#isWhitespace} or {@link Character#isSpaceChar} calls so, the no-break spaces included; it folds
- * to whitespace.
+ * mark removed (the Unicode categories Mn, Mc and Me, the variation selectors of emojis among them). An emoji's skin
+ * tone, which is no combining mark for Unicode, is removed as one: an emoji of any tone is the same emoji. Nothing else
+ * folds: neither the sharp s and {@code ss}, nor a ligature and its letters, nor a letter without a canonical
+ * decomposition. Whitespace is what {@link Character#isWhitespace} or {@link Character#isSpaceChar} calls so, the
+ * no-break spaces included; it folds to whitespace.
  */
 final class Folding {
 
@@ -45,7 +46,7 @@ final class Folding {
 
     /**
      * Appends the folded form of one code point: lower case in {@link Locale#ROOT}, decomposed (NFD), combining marks
-     * removed.
+     * and skin tones removed.
      *
      * <p>Folding a text code point by code point gives the same as folding it as a whole: the decomposition of a text
      * is the decomposition of each code point, then a reordering of combining marks, which are all removed here. The
@@ -59,6 +60,9 @@ final class Folding {
         if (codePoint < 0x80) {
             // ASCII: no decomposition, and its lower case in Locale.ROOT is the plain one.
             folded.append(Character.toLowerCase((char) codePoint));
+            return;
+        }
+        if (Character.isEmojiModifier(codePoint)) {
             return;
         }
         String lower = Character.toString(codePoint).toLowerCase(Locale.ROOT);

@@ -13,6 +13,7 @@ import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
 import org.karthu.fx.form.SearchInput;
 import org.karthu.fx.form.search.PhraseQuery;
+import org.karthu.fx.markdown.parser.TypedEmojis;
 import org.kordamp.ikonli.bootstrapicons.BootstrapIcons;
 
 import java.util.ArrayList;
@@ -59,8 +60,8 @@ final class ConversationSearch {
     record Hit(ChatMessage message, boolean inName, int match) {
     }
 
-    /** A message's texts as last read, with the Markdown they were read from. */
-    private record Texts(String markdown, List<String> texts) {
+    /** A message's texts as last read, with the Markdown they were read from and the typed emojis it had. */
+    private record Texts(String markdown, TypedEmojis typed, List<String> texts) {
     }
 
     /** What the line beside the field says after a search through older messages ended by itself. */
@@ -200,9 +201,9 @@ final class ConversationSearch {
     }
 
     /**
-     * The room's messages changed, or a message's text, whether it can be read or its deletion: the hits follow. The
-     * reader stays at the current hit while it is there, else at the hit that took its number; a search through
-     * older messages that finds a hit goes there.
+     * The room's messages changed, or a message's text, whether it can be read, its deletion or its typed emojis: the
+     * hits follow. The reader stays at the current hit while it is there, else at the hit that took its number; a
+     * search through older messages that finds a hit goes there.
      */
     private void messagesChanged() {
         Hit before = current;
@@ -222,6 +223,7 @@ final class ConversationSearch {
         if (room == null || query.isEmpty()) {
             return;
         }
+        messagesWatch.values(view.convertSmileysProperty(), view.convertEmojiNamesProperty());
         messagesWatch.list(room.getMessages());
         for (ChatMessage message : room.getMessages()) {
             messagesWatch.values(message.contentProperty(), message.readableProperty(), message.deletedAtProperty());
@@ -261,14 +263,15 @@ final class ConversationSearch {
     }
 
     /**
-     * A message's texts as its card's Markdown view searches them, read again only when its Markdown changed: a text's,
-     * or a secret's label, never its value.
+     * A message's texts as its card's Markdown view searches them, read again only when its Markdown changed or which
+     * typed emojis it has: a text's, or a secret's label, never its value.
      */
     private List<String> textsOf(ChatMessage message) {
         String markdown = ChatFormat.shownMarkdown(message.getContent());
+        TypedEmojis typed = view.typedEmojis();
         Texts read = textsRead.get(message);
-        if (read == null || !Objects.equals(read.markdown(), markdown)) {
-            read = new Texts(markdown, SearchTexts.of(markdown));
+        if (read == null || !Objects.equals(read.markdown(), markdown) || !read.typed().equals(typed)) {
+            read = new Texts(markdown, typed, SearchTexts.of(markdown, typed));
             textsRead.put(message, read);
         }
         return read.texts();

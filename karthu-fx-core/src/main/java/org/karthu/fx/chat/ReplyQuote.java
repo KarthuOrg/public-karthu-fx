@@ -2,7 +2,6 @@ package org.karthu.fx.chat;
 
 import javafx.geometry.Insets;
 import javafx.scene.control.Label;
-import javafx.scene.control.OverrunStyle;
 import javafx.scene.input.MouseButton;
 import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.HBox;
@@ -10,13 +9,11 @@ import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
 import javafx.scene.paint.Color;
-import javafx.scene.text.Font;
-import javafx.scene.text.Text;
-import javafx.scene.text.TextBoundsType;
 import org.karthu.fx.markdown.parser.Block;
 import org.karthu.fx.markdown.parser.CodeBlock;
 import org.karthu.fx.markdown.parser.MarkdownParser;
 import org.karthu.fx.markdown.parser.SourceBlock;
+import org.karthu.fx.markdown.parser.TypedEmojis;
 import org.kordamp.ikonli.Ikon;
 import org.kordamp.ikonli.bootstrapicons.BootstrapIcons;
 import org.kordamp.ikonli.javafx.FontIcon;
@@ -55,7 +52,7 @@ final class ReplyQuote extends HBox {
     private final Region stripe = new Region();
     private final Label name = new Label();
     private final FontIcon icon = new FontIcon();
-    private final Label text = new Label();
+    private final EmojiLabel text = new EmojiLabel("chat-quote-text", LINES);
     /** Watches what the quote shows of the original, and the texts. */
     private final Watch watch;
     /** Watches the room's loaded messages, among which the original may come or go. */
@@ -75,10 +72,6 @@ final class ReplyQuote extends HBox {
         name.getStyleClass().add("chat-quote-name");
         name.managedProperty().bind(name.visibleProperty());
         icon.getStyleClass().add("chat-quote-icon");
-        text.getStyleClass().add("chat-quote-text");
-        text.setWrapText(true);
-        text.setTextOverrun(OverrunStyle.ELLIPSIS);
-        text.maxHeightProperty().bind(text.fontProperty().map(ReplyQuote::linesHeight));
         VBox lines = new VBox(name, text);
         lines.setMinWidth(0);
         HBox.setHgrow(lines, Priority.ALWAYS);
@@ -110,7 +103,7 @@ final class ReplyQuote extends HBox {
         if (original == null && room != null) {
             watch.values(room.hasOlderProperty());
         } else if (original != null) {
-            watchShown(watch, texts, original);
+            watchShown(watch, view, original);
             watch.values(original.getAuthor().displayNameProperty(), original.getAuthor().colorProperty());
         }
         showOriginal();
@@ -159,13 +152,12 @@ final class ReplyQuote extends HBox {
     private void showOriginal() {
         stripe.getStyleClass().removeIf(styleClass -> styleClass.startsWith(STRIPE_COLOUR));
         stripe.setStyle("");
-        text.setGraphic(null);
         if (original == null) {
             ChatRoom room = view.getModel().getOpenRoom();
             String none = room == null || room.hasOlder() ? texts.getQuoteOlderText() : texts.getQuoteNotFoundText();
             name.setVisible(false);
             name.setText(null);
-            text.setText(none);
+            text.show(none, false, null);
             setAccessibleText(none);
             return;
         }
@@ -178,12 +170,8 @@ final class ReplyQuote extends HBox {
         }
         name.setVisible(true);
         name.setText(author.getDisplayName());
-        Shown shown = shown(texts, original);
-        if (shown.icon() != null) {
-            icon.setIconCode(shown.icon());
-            text.setGraphic(icon);
-        }
-        text.setText(shown.text());
+        Shown shown = shown(view, original);
+        text.show(shown.text(), shown.drawsEmojis(), shown.iconOn(icon));
         setAccessibleText(ChatFormat.fill(texts.getQuoteAccessibleText(), author.getDisplayName(), shown.text()));
     }
 
@@ -191,9 +179,12 @@ final class ReplyQuote extends HBox {
      * What a quote shows of an original, and the reply bar above the input too: <i>Message deleted</i> for a deleted
      * one, the card's placeholder with the lock for an unreadable one, a file's name with its type's icon, a secret's
      * label, or the secret's default text, with the lock, never its value, a ring as <i>Ring</i> with the bell, and a
-     * text as the search reads it, without its marks.
+     * text as the search reads it, without its marks. Emojis are drawn as the card draws them: in a text those typed
+     * with letters and marks too, as the view converts them, in a label their own characters only. Everything else
+     * shows exactly as typed.
      */
-    static Shown shown(ChatTexts texts, ChatMessage original) {
+    static Shown shown(ChatView view, ChatMessage original) {
+        ChatTexts texts = view.texts();
         if (original.getDeletedAt() != null) {
             return Shown.line(texts.getQuoteDeletedText(), null);
         }
@@ -205,37 +196,54 @@ final class ReplyQuote extends HBox {
             return Shown.line(file.getName(), FileCard.icon(file));
         }
         return switch (original.getContent()) {
-            case ChatContent.Secret secret -> Shown.line(secret.label().isBlank() ? texts.getSecretModeText()
-                    : ChatFormat.replaceLineBreaks(secret.label(), " ").strip(), BootstrapIcons.LOCK);
-            case ChatContent.Text shownText -> plain(shownText.markdown());
+            case ChatContent.Secret secret -> secret.label().isBlank()
+                    ? Shown.line(texts.getSecretModeText(), BootstrapIcons.LOCK)
+                    : Shown.label(ChatFormat.replaceLineBreaks(secret.label(), " ").strip());
+            case ChatContent.Text shownText -> plain(shownText.markdown(), view.typedEmojis());
             case ChatContent.Ring ring -> Shown.line(texts.getRingText(), BootstrapIcons.BELL);
             case null -> Shown.line("", null);
         };
     }
 
     /**
-     * Has a watch follow what {@link #shown(ChatTexts, ChatMessage)} reads of an original and of the texts: its
-     * content, deletion and readability, and the texts of a deleted, an unreadable original, a secret without a label
-     * and a ring.
+     * Has a watch follow what {@link #shown(ChatView, ChatMessage)} reads of an original and of the view: its content,
+     * deletion and readability, the texts of a deleted, an unreadable original, a secret without a label and a ring,
+     * and whether typed emojis are converted.
      */
-    static void watchShown(Watch watch, ChatTexts texts, ChatMessage original) {
+    static void watchShown(Watch watch, ChatView view, ChatMessage original) {
+        ChatTexts texts = view.texts();
         watch.values(original.contentProperty(), original.deletedAtProperty(), original.readableProperty(),
                 texts.quoteDeletedTextProperty(), texts.unreadableTextProperty(), texts.secretModeTextProperty(),
-                texts.ringTextProperty());
+                texts.ringTextProperty(), view.convertSmileysProperty(), view.convertEmojiNamesProperty());
     }
 
     /**
      * What a quote shows of an original, and the reply bar its first line of.
      *
-     * @param text      what the quote shows: the text, a code block's lines joined by line breaks
-     * @param firstLine what the reply bar shows: the first line of the text, the whole of a text of one line
-     * @param icon      the icon of a secret, a file or an unreadable original, null for none
+     * @param text        what the quote shows: the text, a code block's lines joined by line breaks
+     * @param firstLine   what the reply bar shows: the first line of the text, the whole of a text of one line
+     * @param drawsEmojis whether its emojis show as drawings, as a message's text shows them
+     * @param icon        the icon of a secret, a file or an unreadable original, null for none
      */
-    record Shown(String text, String firstLine, Ikon icon) {
+    record Shown(String text, String firstLine, boolean drawsEmojis, Ikon icon) {
 
-        /** What shows of an original in one line, the same in the quote and the reply bar. */
+        /** What shows of an original in one line exactly as it is, the same in the quote and the reply bar. */
         static Shown line(String text, Ikon icon) {
-            return new Shown(text, text, icon);
+            return new Shown(text, text, false, icon);
+        }
+
+        /** A secret's label, with the lock and its emojis drawn. */
+        static Shown label(String label) {
+            return new Shown(label, label, true, BootstrapIcons.LOCK);
+        }
+
+        /** A node that shows the icon, set to it, null for no icon. */
+        FontIcon iconOn(FontIcon node) {
+            if (icon == null) {
+                return null;
+            }
+            node.setIconCode(icon);
+            return node;
         }
     }
 
@@ -243,9 +251,12 @@ final class ReplyQuote extends HBox {
      * A text as the quote shows it, without the Markdown's marks as the search reads it: its lines joined by spaces,
      * which wrap to two lines; a text that starts with code its first lines as they are. The first line is the text's
      * first line that is not blank, as the reply bar shows it.
+     *
+     * @param markdown the text
+     * @param typed    which emojis typed with letters and marks become emojis, none of them in code
      */
-    static Shown plain(String markdown) {
-        List<Block> blocks = MarkdownParser.parse(markdown).blocks();
+    static Shown plain(String markdown, TypedEmojis typed) {
+        List<Block> blocks = MarkdownParser.parse(markdown, typed).blocks();
         List<String> lines = new ArrayList<>();
         for (String piece : SearchTexts.of(blocks)) {
             for (String line : piece.split("\\R")) {
@@ -258,16 +269,7 @@ final class ReplyQuote extends HBox {
                 || blocks.getFirst() instanceof SourceBlock);
         String text = code ? String.join("\n", lines.subList(0, Math.min(LINES, lines.size())))
                 : String.join(" ", lines);
-        return new Shown(text, lines.isEmpty() ? "" : lines.getFirst(), null);
-    }
-
-    /** The height of the lines the quote shows at most, in a font. */
-    private static double linesHeight(Font font) {
-        Text lines = new Text("X" + "\nX".repeat(LINES - 1));
-        lines.setFont(font);
-        // Measured as a label measures its text.
-        lines.setBoundsType(TextBoundsType.LOGICAL_VERTICAL_CENTER);
-        return Math.ceil(lines.getLayoutBounds().getHeight());
+        return new Shown(text, lines.isEmpty() ? "" : lines.getFirst(), true, null);
     }
 
     /** No wider than its most by its own text; the bubble's content may give it more. */

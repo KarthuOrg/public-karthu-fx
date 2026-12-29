@@ -314,6 +314,11 @@ someone who uses the library. The sections follow [Keep a Changelog](https://kee
   move, a resize or a change of maximized, not during a drag, gives it at any time for the close
   (`getState`), and can be stopped. The agent guide's start of an application and the showcase
   use it.
+- `MarkdownView` and the messages of `ChatView`: common emojis show as small coloured drawings, the
+  same on every system, and are selected, copied and searched as characters. So do a typed smiley
+  such as `:-)` (`convertSmileys`) and a name such as `:rocket:` (`convertEmojiNames`), both on by
+  default. The set and how to add to it: `docs/emojis.md`.
+- `ChatView`: a reply's quote and the reply bar show the emojis as the messages do, never cut in two.
 
 ### Changed
 
@@ -335,9 +340,14 @@ someone who uses the library. The sections follow [Keep a Changelog](https://kee
 - Chat: the docs and the JavaDoc call the sound of an arriving message its *notification sound*
   and say a chat *plays* it, where they said a chat *rings*: *ring* is kept for ringing a
   conversation. No name of the API changes, and the sounds play as before.
+- `MarkdownView` and `ChatView`: `:-)`, `<3` and `:rocket:` in an existing text show as emojis now,
+  except in code; `setConvertSmileys(false)` and `setConvertEmojiNames(false)` turn it off.
 
 ### Fixed
 
+- `MarkdownView`: no empty box behind an emoji without a drawing, such as ✏️, 👋🏽 or 1️⃣, and a
+  double click takes one whole.
+- The searches of `MarkdownView` and the search fields find an emoji in every skin tone.
 - Chat: Enter in *New room*, *Invite* and a room's settings presses the default button also while a
   person's check box or a save choice has the focus, instead of ticking or picking it.
 - `SettingsDialog` shows the given title when no resource bundle holds it, not "Settings".

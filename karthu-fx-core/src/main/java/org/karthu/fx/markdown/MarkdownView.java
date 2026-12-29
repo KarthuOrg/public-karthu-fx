@@ -29,8 +29,11 @@ import javafx.scene.input.KeyCodeCombination;
 import javafx.scene.input.KeyCombination;
 import javafx.scene.input.KeyEvent;
 import org.karthu.fx.components.BaseComponent;
+import org.karthu.fx.markdown.emoji.EmojiDrawings;
 import org.karthu.fx.markdown.lexer.BuiltInLanguages;
+import org.karthu.fx.markdown.parser.MarkdownDocument;
 import org.karthu.fx.markdown.parser.MarkdownParser;
+import org.karthu.fx.markdown.parser.TypedEmojis;
 import org.slf4j.Logger;
 
 import java.util.ArrayList;
@@ -88,6 +91,8 @@ import java.util.function.Consumer;
  * in a link alone in its paragraph ({@code [![alt](src)](address)}), as a block of its own, else inside its line, in a
  * heading too, and in a table cell as an image icon and its alt text. Its address is no link. An image inside a
  * link follows the link.
+ *
+ * <p>A common emoji in the text shows as a small coloured drawing, see <em>Emojis</em>.
  *
  * <p>A block it does not render is shown unchanged as its source lines in a monospace <em>source block</em>, so
  * nothing disappears: an HTML block (a line starting with a tag, a closing tag or {@code <!}, up to a blank line) and
@@ -285,6 +290,55 @@ import java.util.function.Consumer;
  *   <tr><td>{@link #imageTooLargeTextProperty() imageTooLargeText}</td><td>{@code Image too large}</td><td>the note
  *       of the box of an image above the limit and of the window</td></tr>
  * </table>
+ *
+ * <h2>Emojis</h2>
+ *
+ * <p>JavaFX shows emojis as pale outlines or empty boxes on some systems. So the view brings drawings of the common
+ * ones, such as faces, a heart, a rocket or a check mark, and shows them in headings, paragraphs, lists, quotes,
+ * tables, links and code within a sentence in colour, the same on every system and in both schemes.
+ *
+ * <p><b>In its line.</b> An emoji ({@code markdown-emoji}) is one node of its line's {@code TextFlow} between the runs.
+ * It is slightly larger than the letters, 17/13 of their font size, so it follows a heading and the theme, and its
+ * middle is the middle of the capital letters; the line keeps its height. It looks the same in bold and italic text,
+ * and it is made of shapes, sharp at every zoom. For a screen reader it is an image with the emoji's name. It takes no
+ * focus. Inside a link it is part of the link, with the hand cursor, the address as its tooltip and the click.
+ *
+ * <p><b>Which characters.</b> An emoji counts with or without the variation selector U+FE0F after it, and with a skin
+ * tone after it, which the drawing does not show. With the text selector U+FE0E after it, and as a part of an emoji
+ * joined from several by U+200D, it stays text, as it does in code and source blocks, in addresses and titles and in an
+ * image's alt text.
+ *
+ * <p><b>Typed emojis.</b> An emoji can be typed with letters and marks too, and shows as the drawing then:
+ * <ul>
+ *   <li>a smiley such as {@code :-)}, {@code :D}, {@code ;-)} or {@code <3}, where it stands on its own: with white
+ *       space, punctuation or an end of the text on both sides. So {@code Great :-).} has one, and {@code x<3} and
+ *       {@code C:D} have none; a code span, a link and an image directly before it count as a word. An asterisk that
+ *       closes an emphasis is that mark and no part of a smiley: {@code **Attention :**} is bold text;</li>
+ *   <li>a name between colons such as {@code :rocket:} or {@code :+1:}, in lower case as on GitHub, with anything
+ *       around it. A name the view does not know, such as {@code :fox_face:}, stays as typed.</li>
+ * </ul>
+ * <p>A backslash keeps either as typed ({@code \:-)}, {@code \:rocket:}), and both stay as typed in code, in
+ * addresses and titles and in an image's alt text. In a table's cell a smiley with a {@code |} needs it escaped, as any
+ * {@code |} there. {@link #convertSmileysProperty() convertSmileys} and
+ * {@link #convertEmojiNamesProperty() convertEmojiNames}, both on by default, leave all smileys or all names of a view
+ * as typed; an emoji's own character always shows as its drawing.
+ *
+ * <p><b>Without a drawing.</b> Any other emoji shows as the system's fonts have it: on macOS in colour, elsewhere as an
+ * outline in the text's colour. Elsewhere the view also leaves out what JavaFX would draw as an empty box behind the
+ * outline: a variation selector (U+FE0E, U+FE0F), the frame of a keycap (U+20E3), so that the digit shows alone, and a
+ * skin tone. The text keeps them: the emoji is selected, copied and found as it was written. On their own a frame and a
+ * skin tone show. A code or source block shows its text unchanged.
+ *
+ * <p><b>In tables.</b> A header and a cell show emojis as a paragraph does. The column's width counts an emoji as a
+ * part of the word it touches, so a column at its narrowest keeps both together. A column sorts by the characters as
+ * written, and a copied cell holds them. In a selected cell an emoji looks as a selected one in a paragraph does.
+ *
+ * <p><b>Selecting, copying and searching.</b> An emoji is one character of its line: a selection takes it whole and
+ * shows its highlight behind it and, see-through, over it, and a double click on it selects it alone. Copied text holds
+ * it exactly as it was written, a typed one as the emoji's character; the context menu's entry that copies the Markdown
+ * gives what was typed. The search reads it as that character too, so a match may start at an emoji, end at one or run
+ * across it, and its mark lies behind the drawing. Variation selectors and skin tones make no difference, in the text
+ * and in the search alike: an emoji is found in every skin tone.
  *
  * <h2>Code colours</h2>
  *
@@ -742,10 +796,10 @@ import java.util.function.Consumer;
  * space included, so a phrase that wraps in the source or in a code block is still found. Case and accents are
  * ignored as the search inputs ignore them when they filter a list: {@code bericht} finds {@code Bericht},
  * {@code zurich} finds {@code Zürich} and {@code zürich} finds {@code Zurich}. Both sides are compared in lower case
- * ({@link java.util.Locale#ROOT}) and canonically decomposed without their combining marks, nothing more: the sharp s
- * and {@code ss}, a ligature and its letters, and a letter without a decomposition such as {@code ø} and {@code o}
- * stay apart. {@code null}, the empty text and whitespace only are no search. Matches do not overlap: after a match the
- * next one starts after its end, so {@code aa} finds two matches in {@code aaaa}.
+ * ({@link java.util.Locale#ROOT}) and canonically decomposed without their combining marks and without the skin tones
+ * of emojis, nothing more: the sharp s and {@code ss}, a ligature and its letters, and a letter without a decomposition
+ * such as {@code ø} and {@code o} stay apart. {@code null}, the empty text and whitespace only are no search. Matches do
+ * not overlap: after a match the next one starts after its end, so {@code aa} finds two matches in {@code aaaa}.
  *
  * <p><b>Order and direction.</b> The matches are numbered from 0 from the top of the document, whatever the
  * direction; in a table its header first, then its rows in the order it shows them, each row's cells in the order of
@@ -887,7 +941,9 @@ import java.util.function.Consumer;
  *       child of the flow, clipped to the selection) that shows the selected characters again on the highlight. Its
  *       {@code -fx-fill} is the selection's colour, its own CSS property {@code -fx-highlight-text-fill} the colour of
  *       the selected characters. A selected image, block or inline, has one of its own, a {@code Path} over its
- *       picture, placeholder or error box, which the theme makes half see-through ({@code -fx-opacity})</td></tr>
+ *       picture, placeholder or error box, which the theme makes half see-through ({@code -fx-opacity}), and so have
+ *       the selected emojis of a flow, above their drawings, with the class {@code markdown-selection-over} beside
+ *       it</td></tr>
  *   <tr><td>{@code markdown-search-match}</td><td>the highlight behind every match of the search but the current
  *       one, a {@code Path}, in a layer over the runs of a heading's, a paragraph's, a code or source block's or a
  *       table's header or body cell's flow (an unmanaged {@code TextFlow} child of the flow, clipped to the matches)
@@ -908,6 +964,10 @@ import java.util.function.Consumer;
  *   <tr><td>{@code markdown-image-open}</td><td>a block image's open button, a {@code Button} with the theme's
  *       {@code icon-button} class and the Bootstrap fullscreen icon, 4 pixels inside the picture's top right
  *       corner, shown while the pointer is over the image</td></tr>
+ *   <tr><td>{@code markdown-emoji}</td><td>an emoji shown as a drawing, a {@code Region} that is one node of its
+ *       line's {@code TextFlow}</td></tr>
+ *   <tr><td>{@code markdown-emoji-copy}</td><td>the emoji shown again above the highlight of the selection or of a
+ *       match of the search that covers it</td></tr>
  *   <tr><td>{@code markdown-image-inline}</td><td>an inline image, a {@code Region} that is one node of its line's
  *       {@code TextFlow}, its bottom on the baseline</td></tr>
  *   <tr><td>{@code markdown-image-placeholder}</td><td>what an image shows until it is decoded: in a block a
@@ -1021,6 +1081,8 @@ public class MarkdownView extends BaseComponent {
             DEFAULT_RESET_ZOOM_TEXT);
     private final BooleanProperty fitToContent = new SimpleBooleanProperty(this, "fitToContent", false);
     private final BooleanProperty keepLineBreaks = new SimpleBooleanProperty(this, "keepLineBreaks", false);
+    private final BooleanProperty convertSmileys = new SimpleBooleanProperty(this, "convertSmileys", true);
+    private final BooleanProperty convertEmojiNames = new SimpleBooleanProperty(this, "convertEmojiNames", true);
     private final DoubleProperty leftMargin = new SimpleDoubleProperty(this, "leftMargin", Double.NaN);
     private final DoubleProperty rightMargin = new SimpleDoubleProperty(this, "rightMargin", Double.NaN);
     private final DocumentBox document = new DocumentBox(leftMargin, rightMargin);
@@ -1193,6 +1255,8 @@ public class MarkdownView extends BaseComponent {
         codeLanguages.addListener((MapChangeListener<String, CodeLexer>) change -> rebuild(false));
         codeHighlightLineLimit.addListener((observable, oldLimit, newLimit) -> rebuild(false));
         keepLineBreaks.addListener((observable, wereKept, kept) -> rebuild(false));
+        convertSmileys.addListener((observable, wereConverted, converted) -> rebuild(false));
+        convertEmojiNames.addListener((observable, wereConverted, converted) -> rebuild(false));
         // The visible height at the zoom limits the images' size.
         zoom.addListener(observable -> images.limitsChanged());
         // New margins wrap the text anew, as a new zoom does: the line at the top stays there.
@@ -1505,6 +1569,69 @@ public class MarkdownView extends BaseComponent {
      */
     public final void setKeepLineBreaks(boolean keep) {
         keepLineBreaks.set(keep);
+    }
+
+    /**
+     * Whether a typed smiley such as {@code :-)} or {@code <3} shows as its emoji, true by default. While false it
+     * stays as typed, for a text that means the marks themselves. An emoji's own character shows as an emoji either
+     * way. A change renders the text anew.
+     *
+     * @return the property of the converted smileys
+     * @since 1.1.0-RC3
+     */
+    public final BooleanProperty convertSmileysProperty() {
+        return convertSmileys;
+    }
+
+    /**
+     * Returns whether a typed smiley shows as its emoji.
+     *
+     * @return true, the default, while it does; false while it stays as typed
+     * @since 1.1.0-RC3
+     */
+    public final boolean isConvertSmileys() {
+        return convertSmileys.get();
+    }
+
+    /**
+     * Shows typed smileys as their emojis or leaves them as typed, see {@link #convertSmileysProperty()}.
+     *
+     * @param convert true to show a typed smiley as its emoji
+     * @since 1.1.0-RC3
+     */
+    public final void setConvertSmileys(boolean convert) {
+        convertSmileys.set(convert);
+    }
+
+    /**
+     * Whether an emoji's name in colons such as {@code :rocket:} shows as the emoji, true by default. While false it
+     * stays as typed. An emoji's own character shows as an emoji either way. A change renders the text anew.
+     *
+     * @return the property of the converted names
+     * @since 1.1.0-RC3
+     */
+    public final BooleanProperty convertEmojiNamesProperty() {
+        return convertEmojiNames;
+    }
+
+    /**
+     * Returns whether an emoji's name in colons shows as the emoji.
+     *
+     * @return true, the default, while it does; false while it stays as typed
+     * @since 1.1.0-RC3
+     */
+    public final boolean isConvertEmojiNames() {
+        return convertEmojiNames.get();
+    }
+
+    /**
+     * Shows emojis' names in colons as the emojis or leaves them as typed, see {@link #convertEmojiNamesProperty()}.
+     *
+     * @param convert true to show a name in colons as its emoji
+     * @since 1.1.0-RC3
+     */
+    public final void setConvertEmojiNames(boolean convert) {
+        convertEmojiNames.set(convert);
     }
 
     /**
@@ -2572,7 +2699,9 @@ public class MarkdownView extends BaseComponent {
         documentSelection.reset();
         // An update's images start with what the old document's images of their address showed, then load again.
         images.forget(updating);
-        ChildNodes.replace(document.getChildren(), 0, renderer.render(MarkdownParser.parse(markdown.get()), newText));
+        MarkdownDocument parsed = MarkdownParser.parse(markdown.get(),
+                new TypedEmojis(convertSmileys.get(), convertEmojiNames.get()));
+        ChildNodes.replace(document.getChildren(), 0, renderer.render(parsed, newText));
         images.rendered();
         documentSearch.documentChanged(searchPlace);
         // The search marks the new document in the view's next layout. A new text that keeps every block changes no
@@ -2609,6 +2738,26 @@ public class MarkdownView extends BaseComponent {
     void setLogger(Logger logger) {
         codeColoring.setLogger(logger);
         images.setLogger(logger);
+    }
+
+    /**
+     * Replaces the drawings of the emojis, for the texts shown from now on, by default those of the library. The view's
+     * tests put drawings here that cannot be read; the seam is no part of the API.
+     *
+     * @param drawings the drawings
+     */
+    void setEmojiDrawings(EmojiDrawings drawings) {
+        renderer.setEmojiDrawings(drawings);
+    }
+
+    /**
+     * Replaces whether the system draws emojis in colour, as macOS alone does. The view's tests see both ways on every
+     * system with it; the seam is no part of the API.
+     *
+     * @param inColour whether it does, for every text from now on
+     */
+    void setSystemEmojisInColour(boolean inColour) {
+        renderer.setSystemEmojisInColour(inColour);
     }
 
     /**

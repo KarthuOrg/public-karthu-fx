@@ -244,6 +244,41 @@ class ChatViewSearchTest {
     // --- Hits, order and counter -------------------------------------------------------------------------------------
 
     @Test
+    @DisplayName("the search finds a typed smiley and an emoji's name as the emoji the card shows, and as typed once the"
+            + " view leaves them so; the count follows the switches while the search is open")
+    void typedEmojis() {
+        ChatTestHost host = new ChatTestHost();
+        ChatRoom room = host.direct(host.anna);
+        host.write(room, host.anna, "Go :rocket: now :-)");
+        host.write(room, host.me, "\uD83D\uDE80 and `:rocket:`");
+        host.model.setOpenRoom(room);
+        ChatView view = opened(host);
+
+        search(view, "\uD83D\uDE80");
+        assertEquals("1 of 2", counter(view));
+        assertMarked(view, "\uD83D\uDE80 and `:rocket:`", 0);
+
+        view.setConvertEmojiNames(false);
+        settle(view);
+        assertEquals("1 of 1", counter(view));
+        assertMarked(view, "\uD83D\uDE80 and `:rocket:`", 0);
+        search(view, ":rocket:");
+        assertEquals("1 of 2", counter(view));
+
+        view.setConvertEmojiNames(true);
+        settle(view);
+        assertEquals("1 of 1", counter(view));
+        search(view, ":-)");
+        assertEquals("No matches", counter(view));
+
+        view.setConvertSmileys(false);
+        settle(view);
+        assertEquals("1 of 1", counter(view));
+        search(view, "now :-)");
+        assertMarked(view, "Go :rocket: now :-)", 0);
+    }
+
+    @Test
     @DisplayName("a search finds the loaded messages' texts with the Markdown marks left out and the file names,"
             + " newest first with the counter 1 of 5; Enter goes to the next older hit, Shift+Enter to the next newer,"
             + " both wrapping, and the hit is marked in its card")
@@ -297,6 +332,56 @@ class ChatViewSearchTest {
 
         search(view, "example.org");
         assertEquals("No matches", counter(view), "a link's address found");
+    }
+
+    @Test
+    @DisplayName("a message shows its emojis as drawings, and a search counts the matches its card holds, before,"
+            + " across and after an emoji")
+    void besideEmojis() {
+        ChatTestHost host = new ChatTestHost();
+        ChatRoom room = host.direct(host.anna);
+        String text = "done \uD83D\uDE80 now, all done \uD83D\uDE80\n\n- done \uD83D\uDE80 now, \u2764\uFE0F or \u2764";
+        host.write(room, host.anna, text);
+        host.model.setOpenRoom(room);
+        ChatView view = opened(host);
+        MarkdownView markdown = ChatTestHost.markdown(card(view, text));
+        assertEquals(5, markdown.lookupAll(".markdown-emoji").size(), "drawings in the card");
+
+        for (String searched : List.of("done", "now", "done \uD83D\uDE80", "done \uD83D\uDE80 now", "\uD83D\uDE80 now",
+                "\uD83D\uDE80", "\u2764")) {
+            search(view, searched);
+            int marked = markdown.getSearchMatchCount();
+            assertTrue(marked > 1, () -> searched + " not found in the card");
+            assertEquals("1 of " + marked, counter(view), searched);
+            assertMarked(view, text, marked - 1);
+        }
+    }
+
+    @Test
+    @DisplayName("a search counts and marks a thumb of any skin tone as the plain one, alone and between words, whatever"
+            + " tone it has itself; a tone alone finds nothing")
+    void skinTones() {
+        ChatTestHost host = new ChatTestHost();
+        ChatRoom room = host.direct(host.anna);
+        String text = "done \uD83D\uDC4D\uD83C\uDFFD now\n\ndone \uD83D\uDC4D now, \uD83D\uDC4B\uD83C\uDFFB now";
+        host.write(room, host.anna, text);
+        host.model.setOpenRoom(room);
+        ChatView view = opened(host);
+
+        for (String thumb : List.of("\uD83D\uDC4D", "\uD83D\uDC4D\uD83C\uDFFD", "\uD83D\uDC4D\uD83C\uDFFF")) {
+            for (String searched : List.of(thumb, "done " + thumb, thumb + " now", "done " + thumb + " now")) {
+                search(view, searched);
+                assertEquals("1 of 2", counter(view), searched);
+                assertMarked(view, text, 1);
+            }
+        }
+        search(view, "\uD83D\uDC4B now");
+        assertEquals("1 of 1", counter(view));
+        assertMarked(view, text, 0);
+        search(view, "\uD83C\uDFFD");
+        relayOut(view);
+        assertNull(ChatTestHost.shownNode(view, ".chat-search-count"), "a count for a tone alone");
+        assertNoMarks(view);
     }
 
     @Test

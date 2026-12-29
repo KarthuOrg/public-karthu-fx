@@ -25,6 +25,7 @@ import javafx.stage.Stage;
 import org.karthu.fx.command.CommandGroup;
 import org.karthu.fx.command.CommandRegistry;
 import org.karthu.fx.dialog.CustomDialog;
+import org.karthu.fx.markdown.parser.TypedEmojis;
 
 import java.nio.file.Path;
 import java.time.Duration;
@@ -72,15 +73,18 @@ import java.util.function.Function;
  * id; the display name, with the display name and below it the person name (the id) in its tooltip, so that two people
  * of the same display name stay apart; the time, with the date for a message of another day; and the text, rendered as
  * Markdown and as high as the whole text, never collapsed, a single line break shown as a line break, as the reader
- * typed it. Its bubble is as wide as the text needs, at most 72&nbsp;% of the view's width, and 94&nbsp;% for a message
- * that holds a code block, whose lines do not wrap. A {@linkplain ChatMessage#deletedAtProperty() deleted} message
- * shows a placeholder with the time of the deletion, an {@linkplain ChatMessage#readableProperty() unreadable} one a
- * placeholder that says so, and a message that is not {@linkplain ChatMessage#verifiedProperty() verified} the mark
- * <i>Not verified</i> beside the name, with the {@linkplain ChatMessage#verificationNoteProperty() note} in its
- * tooltip. The host's {@linkplain ChatMessage#noteProperty() note} on a message, verified or not, shows as a small icon
- * beside its time with the note in its tooltip, and on a message that is not verified also in the mark's tooltip, a
- * blank line after the verification note. A link the reader clicks goes to {@link #onOpenLinkProperty() onOpenLink};
- * the view opens nothing by itself.
+ * typed it. Its emojis show as drawings, also a smiley such as {@code :-)} and an emoji's name such as
+ * {@code :rocket:}, unless the host leaves them as typed ({@link #convertSmileysProperty() convertSmileys},
+ * {@link #convertEmojiNamesProperty() convertEmojiNames}). Its bubble is as wide as the text needs, at most 72&nbsp;%
+ * of the view's width, and 94&nbsp;% for a message that holds a code block, whose lines do not wrap. A
+ * {@linkplain ChatMessage#deletedAtProperty() deleted} message shows a placeholder with the time of the deletion, an
+ * {@linkplain ChatMessage#readableProperty() unreadable} one a placeholder that says so, and a message that is not
+ * {@linkplain ChatMessage#verifiedProperty() verified} the mark <i>Not verified</i> beside the name, with the
+ * {@linkplain ChatMessage#verificationNoteProperty() note} in its tooltip. The host's
+ * {@linkplain ChatMessage#noteProperty() note} on a message, verified or not, shows as a small icon beside its time
+ * with the note in its tooltip, and on a message that is not verified also in the mark's tooltip, a blank line after
+ * the verification note. A link the reader clicks goes to {@link #onOpenLinkProperty() onOpenLink}; the view opens
+ * nothing by itself.
  *
  * <p><b>Replies.</b> A message that answers another, whose {@linkplain ChatMessage#replyToProperty() replyTo} the host
  * set, shows a quote of the original at the top of its bubble, above the content: a stripe in the colour of the
@@ -88,14 +92,14 @@ import java.util.function.Function;
  * The original is the message of the {@linkplain ChatReplyTo#number() number} among the room's loaded messages, else
  * the {@linkplain ChatReplyTo#original() original} the host's server sent along, so that a deletion shows at once and a
  * page of older messages that brings the original fills the quote in. The quote shows a text without its Markdown's
- * marks, as the search reads it, its lines joined; of a code block its first lines; of a secret the lock and its label,
- * never its value; of a file its type's icon and its name; of a deleted original <i>Message deleted</i>, of an
- * unreadable one the card's placeholder, and without any original, neither loaded nor from the host, <i>Reply to an
- * older message</i>, without a name or a stripe colour, or <i>Message not found</i> once the room has nothing older.
- * The room's state decides which: a room loaded to its start says <i>Message not found</i> at once, and a quote turns
- * to it when the room's first page arrives, by a jump to the original or by the reader's own scrolling. A reply to a
- * reply quotes only its own original. A screen reader hears <i>Reply to Anna: ...</i>; the search does not count the
- * quote's text.
+ * marks, as the search reads it, its lines joined and its emojis as the card shows them, never cut in two; of a code
+ * block its first lines as typed; of a secret the lock and its label as the card shows it, never its value; of a file
+ * its type's icon and its name; of a deleted original <i>Message deleted</i>, of an unreadable one the card's
+ * placeholder, and without any original, neither loaded nor from the host, <i>Reply to an older message</i>, without a
+ * name or a stripe colour, or <i>Message not found</i> once the room has nothing older. The room's state decides which:
+ * a room loaded to its start says <i>Message not found</i> at once, and a quote turns to it when the room's first page
+ * arrives, by a jump to the original or by the reader's own scrolling. A reply to a reply quotes only its own original.
+ * A screen reader hears <i>Reply to Anna: ...</i>; the search does not count the quote's text.
  *
  * <p>A click on the quote jumps to the original: its card comes into the middle of the list unless it is wholly in
  * view, and its bubble flashes for about 1.5 seconds. The list takes the focus with the original's row as the row the
@@ -110,7 +114,7 @@ import java.util.function.Function;
  * rule of reacting (see <i>Reactions</i> below): ↩ in the bar beside the bubble, in front of the reactions, or
  * <i>Reply</i> at the top of the card's context menu and of the menu of its text opens a reply in the open room, in
  * place of one open already. A bar above the input shows the reply icon, <i>Reply to Anna</i>, the original's first
- * line as its quote reads it, never a secret's value, and &times; (<i>Cancel reply</i>), and the text area takes the
+ * line as its quote shows it, never a secret's value, and &times; (<i>Cancel reply</i>), and the text area takes the
  * focus; a screen reader hears <i>Reply to Anna: ...</i>. Escape in the input, or &times;, cancels the reply and
  * keeps the text, and that Escape does nothing else. The reply belongs to the room's draft: another room shows its own
  * reply or none, and back in the room the reply is there again. While the stage of a sent text or secret runs, ↩ and
@@ -645,8 +649,9 @@ import java.util.function.Function;
  *   <li>{@code chat-quote} the quote of the message a reply answers, at the top of its bubble, holding the stripe
  *       {@code chat-quote-stripe}, also {@code chat-quote-stripe-1} to {@code chat-quote-stripe-8} for the original
  *       author's colour, which a chosen colour sets in its inline style, the author's name {@code chat-quote-name} and
- *       the label {@code chat-quote-text} with the icon {@code chat-quote-icon} of a secret, a file or an unreadable
- *       original; after a click on it, the original's {@code chat-bubble} is {@code :flash} for a moment;</li>
+ *       the label {@code chat-quote-text}, whose emojis are {@code markdown-emoji} as in a Markdown view, with the
+ *       icon {@code chat-quote-icon} of a secret, a file or an unreadable original; after a click on it, the original's
+ *       {@code chat-bubble} is {@code :flash} for a moment;</li>
  *   <li>{@code chat-reactions} the row of a message's reactions in its bubble below the content, holding a chip
  *       {@code chat-reaction} per reaction given, {@code :mine} for the reader's own, {@code :offered} while a click
  *       on it reacts, with the icon
@@ -738,8 +743,9 @@ import java.util.function.Function;
  *   <li>{@code chat-notice} the notice of the connection, a label with the icon {@code chat-notice-icon};</li>
  *   <li>{@code chat-reply-bar} the bar above the input while a reply is open, holding the icon
  *       {@code chat-reply-bar-icon}, the label {@code chat-reply-bar-title}, <i>Reply to Anna</i>, the label
- *       {@code chat-reply-bar-text} of the original's first line with the icon {@code chat-reply-bar-text-icon} of a
- *       secret or a file, and &times; {@code chat-reply-bar-cancel}, an {@code icon-button};</li>
+ *       {@code chat-reply-bar-text} of the original's first line, its emojis {@code markdown-emoji}, with the icon
+ *       {@code chat-reply-bar-text-icon} of a secret or a file, and &times; {@code chat-reply-bar-cancel}, an
+ *       {@code icon-button};</li>
  *   <li>{@code chat-room-notice} the open room's notice in the input's place, holding the label
  *       {@code chat-room-notice-text} and the row {@code chat-room-notice-actions} of the buttons, each a
  *       {@code chat-room-notice-action};</li>
@@ -831,6 +837,8 @@ public class ChatView extends StackPane {
     private final IntegerProperty groupTileLimit =
             new SimpleIntegerProperty(this, "groupTileLimit", GROUP_TILE_LIMIT);
     private final ObservableList<String> codeLanguages = FXCollections.observableArrayList(CODE_LANGUAGES);
+    private final BooleanProperty convertSmileys = new SimpleBooleanProperty(this, "convertSmileys", true);
+    private final BooleanProperty convertEmojiNames = new SimpleBooleanProperty(this, "convertEmojiNames", true);
     // How long Show keeps a secret revealed and after how long a copied secret leaves the clipboard: set refuses a time
     // that is not above zero. Line comments, as the properties' documentation is their methods'.
     private final ObjectProperty<Duration> secretShowTime = new SecretTime("secretShowTime", SECRET_SHOW_TIME);
@@ -1745,6 +1753,79 @@ public class ChatView extends StackPane {
     /** Puts the focus into the search field of the tab <i>Files</i> and selects its text. */
     void focusFilesSearch() {
         files.focusSearch();
+    }
+
+    // --- Emojis ------------------------------------------------------------------------------------------------------
+
+    /**
+     * Whether a typed smiley such as {@code :-)} or {@code <3} shows as its emoji, true by default: in the messages'
+     * texts, in the quote of a reply and the reply bar above the input, and in what the search in the conversation
+     * finds, each as in a {@linkplain org.karthu.fx.markdown.MarkdownView#convertSmileysProperty() Markdown view}. While
+     * false it stays as typed. An emoji's own character shows as an emoji either way. A change shows at once.
+     *
+     * @return the property of the converted smileys
+     * @since 1.1.0-RC3
+     */
+    public final BooleanProperty convertSmileysProperty() {
+        return convertSmileys;
+    }
+
+    /**
+     * Returns whether a typed smiley shows as its emoji.
+     *
+     * @return true, the default, while it does; false while it stays as typed
+     * @since 1.1.0-RC3
+     */
+    public final boolean isConvertSmileys() {
+        return convertSmileys.get();
+    }
+
+    /**
+     * Shows typed smileys as their emojis or leaves them as typed, see {@link #convertSmileysProperty()}.
+     *
+     * @param convert true to show a typed smiley as its emoji
+     * @since 1.1.0-RC3
+     */
+    public final void setConvertSmileys(boolean convert) {
+        convertSmileys.set(convert);
+    }
+
+    /**
+     * Whether an emoji's name in colons such as {@code :rocket:} shows as the emoji, true by default: in the messages'
+     * texts, in the quote of a reply and the reply bar above the input, and in what the search in the conversation
+     * finds, each as in a {@linkplain org.karthu.fx.markdown.MarkdownView#convertEmojiNamesProperty() Markdown view}.
+     * While false it stays as typed. An emoji's own character shows as an emoji either way. A change shows at once.
+     *
+     * @return the property of the converted names
+     * @since 1.1.0-RC3
+     */
+    public final BooleanProperty convertEmojiNamesProperty() {
+        return convertEmojiNames;
+    }
+
+    /**
+     * Returns whether an emoji's name in colons shows as the emoji.
+     *
+     * @return true, the default, while it does; false while it stays as typed
+     * @since 1.1.0-RC3
+     */
+    public final boolean isConvertEmojiNames() {
+        return convertEmojiNames.get();
+    }
+
+    /**
+     * Shows emojis' names in colons as the emojis or leaves them as typed, see {@link #convertEmojiNamesProperty()}.
+     *
+     * @param convert true to show a name in colons as its emoji
+     * @since 1.1.0-RC3
+     */
+    public final void setConvertEmojiNames(boolean convert) {
+        convertEmojiNames.set(convert);
+    }
+
+    /** Which typed emojis the messages' texts have now, for the parts of the view that read a text by themselves. */
+    TypedEmojis typedEmojis() {
+        return new TypedEmojis(isConvertSmileys(), isConvertEmojiNames());
     }
 
     // --- Secrets -----------------------------------------------------------------------------------------------------

@@ -861,7 +861,7 @@ class MarkdownParserTest {
     void linesThatStartNoHtmlBlock() {
         assertHtml("<p>Foo\n&lt;div&gt;\nbar</p>", "Foo\n<div>\nbar");
         assertHtml("<blockquote>\n<p>a\n&lt;div&gt;</p>\n</blockquote>", "> a\n<div>");
-        assertHtml("<p>&lt;3 hearts</p>\n<p>&lt; div&gt;</p>\n<p>&lt;/ div&gt;</p>", "<3 hearts\n\n< div>\n\n</ div>");
+        assertHtml("<p>&lt;4 hearts</p>\n<p>&lt; div&gt;</p>\n<p>&lt;/ div&gt;</p>", "<4 hearts\n\n< div>\n\n</ div>");
         assertEquals(Paragraph.class, MarkdownParser.parse("<https://example.com> is the site").blocks().getFirst()
                 .getClass());
         assertEquals(Paragraph.class, MarkdownParser.parse("<foo@example.com> writes").blocks().getFirst().getClass());

@@ -3,6 +3,7 @@ package org.karthu.fx.chat;
 import javafx.scene.Node;
 import javafx.scene.control.Button;
 import javafx.scene.control.ContextMenu;
+import javafx.scene.control.Label;
 import javafx.scene.control.MenuItem;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.MouseEvent;
@@ -103,6 +104,59 @@ class ChatViewReplyingTest {
         assertFalse(cancel.isFocusTraversable(), "✕ in the tab order");
         assertTrue(sceneBounds(bar).getMaxY() <= sceneBounds(input(view)).getMinY(), "the bar not above the input");
         assertSame(input(view), view.getScene().getFocusOwner(), "the focus not in the text area");
+    }
+
+    @Test
+    @DisplayName("the reply bar shows the emojis of the original's first line as drawings, on one line cut off with an"
+            + " ellipsis, never within an emoji; it follows the view's width and convertSmileys and convertEmojiNames")
+    void theBarShowsEmojis() {
+        ChatTestHost host = new ChatTestHost();
+        ChatRoom room = host.direct(host.anna);
+        String original = "\u2764\uFE0F :-) :rocket:\nSecond line";
+        host.write(room, host.anna, original);
+        host.write(room, host.anna, ":rocket:".repeat(100));
+        host.model.setOpenRoom(room);
+        ChatView view = replyingView(host, new ArrayList<>());
+        replyButton(view, original).fire();
+        relayOut(view);
+
+        assertEquals("\u2764\uFE0F \uD83D\uDE42 \uD83D\uDE80", ChatViewQuoteTest.shown(replyLabel(view)));
+        assertEquals(List.of("\u2764\uFE0F", "\uD83D\uDE42", "\uD83D\uDE80"),
+                ChatViewQuoteTest.emojis(replyLabel(view)));
+        assertEquals("Reply to Anna: \u2764\uFE0F \uD83D\uDE42 \uD83D\uDE80", replyBar(view).getAccessibleText());
+        double height = replyBar(view).getHeight();
+
+        view.setConvertSmileys(false);
+        relayOut(view);
+        assertEquals("\u2764\uFE0F :-) \uD83D\uDE80", ChatViewQuoteTest.shown(replyLabel(view)));
+        view.setConvertEmojiNames(false);
+        relayOut(view);
+        assertEquals("\u2764\uFE0F :-) :rocket:", ChatViewQuoteTest.shown(replyLabel(view)));
+        assertEquals("Reply to Anna: \u2764\uFE0F :-) :rocket:", replyBar(view).getAccessibleText());
+
+        view.setConvertEmojiNames(true);
+        relayOut(view);
+        replyButton(view, ":rocket:".repeat(100)).fire();
+        relayOut(view);
+        int wide = assertCutRockets(view);
+        assertEquals(height, replyBar(view).getHeight(), "another height for a line that is cut off");
+        ((Region) view.getScene().getRoot()).resize(400, 600);
+        relayOut(view);
+        int narrow = assertCutRockets(view);
+        assertTrue(narrow < wide, () -> narrow + " rockets in the narrow view, " + wide + " in the wide one");
+    }
+
+    /** Asserts that the reply bar shows whole rockets and an ellipsis on one line inside it, and gives how many. */
+    private static int assertCutRockets(ChatView view) {
+        Label text = replyLabel(view);
+        int rockets = ChatViewQuoteTest.emojis(text).size();
+        assertEquals("\uD83D\uDE80".repeat(rockets) + text.getEllipsisString(), ChatViewQuoteTest.shown(text));
+        assertTrue(rockets > 5, () -> "only " + rockets + " rockets");
+        assertTrue(sceneBounds(text.lookup(".text")).getMaxX() <= sceneBounds(cancelButton(view)).getMinX(),
+                "the ellipsis under the cancel button");
+        assertEquals(1, text.lookupAll(".markdown-emoji").stream()
+                .map(emoji -> sceneBounds(emoji).getMinY()).distinct().count(), "more than one line");
+        return rockets;
     }
 
     @Test
@@ -497,24 +551,32 @@ class ChatViewReplyingTest {
 
     @Test
     @DisplayName("the reply bar's texts come from the model's texts and follow them, and the original's first line"
-            + " reads like its quote: a secret's label and never its value, a file's name, the first line of code")
+            + " reads like its quote: a secret's label with its emojis and never its value, a file's name, the first"
+            + " line of code")
     void textsAndFirstLines() {
         ChatTestHost host = new ChatTestHost();
         ChatRoom room = host.direct(host.anna);
-        host.secret(room, host.anna, "WLAN Zuhause", "correct horse battery staple");
+        String label = "WLAN :-) \uD83D\uDE80";
+        host.secret(room, host.anna, label, "correct horse battery staple");
         host.share(room, ChatTestHost.file("Prices.pdf", 2048, "application/pdf", host.anna));
         host.write(room, host.anna, "```java\nint a;\nint b;\n```");
+        host.write(room, host.anna, "Off \uD83D\uDE80 now\n\nBye");
         host.model.setOpenRoom(room);
         ChatView view = replyingView(host, new ArrayList<>());
         ChatTexts texts = host.model.getTexts();
 
-        replyButton(view, "WLAN Zuhause").fire();
+        replyButton(view, ChatFormat.plainMarkdown(label)).fire();
         relayOut(view);
-        assertEquals("WLAN Zuhause", replyText(view));
+        assertEquals(label, replyText(view));
+        assertEquals(label, ChatViewQuoteTest.shown(replyLabel(view)));
+        assertEquals(List.of("\uD83D\uDE80"), ChatViewQuoteTest.emojis(replyLabel(view)), "the label's emoji");
         assertFalse(replyBar(view).getAccessibleText().contains("correct horse"), "the value in the bar");
         replyButton(view, "Prices.pdf").fire();
         relayOut(view);
         assertEquals("Prices.pdf", replyText(view));
+        replyButton(view, "Off \uD83D\uDE80 now\n\nBye").fire();
+        relayOut(view);
+        assertEquals("Off \uD83D\uDE80 now", replyText(view), "an emoji as its character");
         replyButton(view, "```java\nint a;\nint b;\n```").fire();
         relayOut(view);
         assertEquals("int a;", replyText(view));
@@ -597,6 +659,11 @@ class ChatViewReplyingTest {
     static String replyText(ChatView view) {
         Region bar = replyBar(view);
         return bar != null ? shownText(bar, ".chat-reply-bar-text") : fail("no reply bar shown");
+    }
+
+    /** The label of the reply bar's first line. */
+    private static Label replyLabel(ChatView view) {
+        return (Label) shownNode(replyBar(view), ".chat-reply-bar-text");
     }
 
     /** A menu's entry of the text. */

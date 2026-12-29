@@ -106,6 +106,8 @@ final class MessageCard extends BubbleCard {
         text.setZoomBarVisible(false);
         // A note typed on several lines shows as typed, as in every chat.
         text.setKeepLineBreaks(true);
+        text.convertSmileysProperty().bind(view.convertSmileysProperty());
+        text.convertEmojiNamesProperty().bind(view.convertEmojiNamesProperty());
         text.getStyleClass().add("chat-text");
         bindTexts();
         text.setContextMenuCallback((items, place) -> view.actions().textMenuRequested(text, message, items));
@@ -194,7 +196,7 @@ final class MessageCard extends BubbleCard {
         // The content's kind decides what the bubble holds.
         watch.values(message.contentProperty(), message.deletedAtProperty(), message.readableProperty(),
                 texts.deletedTextProperty(), texts.unreadableTextProperty(), view.onDeleteProperty(),
-                message.replyToProperty());
+                message.replyToProperty(), view.convertSmileysProperty(), view.convertEmojiNamesProperty());
         watch.values(ChatFormat.formatTexts(texts));
         reactionWatch.map(message.getReactions());
         headerWatch.values(message.verifiedProperty(), message.verificationNoteProperty(), message.noteProperty());
@@ -223,8 +225,8 @@ final class MessageCard extends BubbleCard {
     }
 
     /**
-     * The message's content changes, or its deletion, whether it can be read, or the quote of the message it answers:
-     * the bubble shows it in place.
+     * The message's content changes, or its deletion, whether it can be read, which emojis it has, or the quote of the
+     * message it answers: the bubble shows it in place.
      */
     private void contentChanges() {
         heightChanges();

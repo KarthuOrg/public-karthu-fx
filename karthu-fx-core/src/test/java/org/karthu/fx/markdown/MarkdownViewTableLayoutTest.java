@@ -56,6 +56,19 @@ class MarkdownViewTableLayoutTest {
         assertComesToRest(view);
     }
 
+    @ParameterizedTest(name = "zoom {0}, search {1}")
+    @DisplayName("with emojis in its headers, cells and paragraphs, alone, beside words and in code, the document"
+            + " comes to rest within a few layout passes too")
+    @CsvSource({"1.0,", "1.25,", "1.25, row"})
+    void manyTablesWithEmojisComeToRest(double zoom, String search) {
+        MarkdownView view = new MarkdownView();
+        view.setMarkdown(documentWithTables().replace("row", "row\uD83D\uDE80").replace("cell", "\u26A0\uFE0F")
+                .replace("theme", "\u2600\uFE0F"));
+        view.setZoom(zoom);
+        view.setSearchText(search);
+        assertComesToRest(view);
+    }
+
     @ParameterizedTest(name = "zoom {0}, margins {1} and {2}")
     @DisplayName("with margins, also margins that shrink in the view's width, a document with many tables comes to rest"
             + " within a few layout passes")

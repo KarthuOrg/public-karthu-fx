@@ -49,7 +49,7 @@ class StyleShowcaseViewModelTest {
                 "    Toggle Switch", "    Twin Column Selector", "    Key-Value Editor", "    Side Bar", "    Chat",
                 "  Dialogs",
                 "    Dialog / Alert", "    Settings Dialog",
-                "  Markdown", "  Shortcuts", "  Icons",
+                "  Markdown", "  Emojis", "  Shortcuts", "  Icons",
                 "Examples",
                 "  Job Scheduler");
         assertEquals(expected, outline(viewModel.getNavigationRoot()));
@@ -88,7 +88,7 @@ class StyleShowcaseViewModelTest {
     void pagesAsToday() {
         StyleShowcaseViewModel viewModel = new StyleShowcaseViewModel();
 
-        assertEquals(45, viewModel.getShowcaseItems().size());
+        assertEquals(46, viewModel.getShowcaseItems().size());
         Set<String> names = new HashSet<>();
         Set<String> files = new HashSet<>();
         for (ShowcaseItem item : viewModel.getShowcaseItems()) {

@@ -7,6 +7,7 @@ import javafx.scene.Node;
 import javafx.scene.text.HitInfo;
 import javafx.scene.text.Text;
 import javafx.scene.text.TextFlow;
+import org.karthu.fx.markdown.emoji.EmojiNode;
 
 import java.text.BreakIterator;
 import java.util.ArrayList;
@@ -15,8 +16,9 @@ import java.util.OptionalInt;
 
 /**
  * The text flow of a heading or a paragraph, which a document selection runs through: its positions are those of the
- * flow's text layout, each run's characters and one character for each inline image ({@link InlineImage}), as a text
- * flow counts a node among its runs. Copied text gives an inline image as its alt text.
+ * flow's text layout, each run's characters and one character for each emoji ({@link EmojiNode}) and each inline image
+ * ({@link InlineImage}), as a text flow counts a node among its runs. Copied text gives an emoji as the text it counts
+ * as and an inline image as its alt text.
  *
  * <p><b>Finding characters.</b> {@link TextFlow#getHitInfo} and {@link TextFlow#getRangeShape} read the flow's text
  * layout, padding and border included (the older {@code hitTest} and {@code rangeShape} leave the insets out).
@@ -27,9 +29,9 @@ import java.util.OptionalInt;
  * after it, so a paragraph never selected has none. A selected inline image shows the highlight over itself
  * ({@link ImageNode#showSelected(boolean)}), which the layer leaves out.
  *
- * <p><b>Search.</b> The flow is searchable: its texts are the stretches of its runs' text between the inline images, so
- * an image is a position no match takes. Its matches show in the two layers of its {@link SearchMarks}, below the
- * selection's layer, made on the first match.
+ * <p><b>Search.</b> The flow is searchable: its texts are the stretches of its text between the inline images, so an
+ * image is a position no match takes, an emoji in them as the text it counts as ({@link FlowText}). Its matches show in
+ * the two layers of its {@link SearchMarks}, below the selection's layer, made on the first match.
  */
 final class TextSegment extends TextFlow implements Searchable {
 
@@ -105,7 +107,8 @@ final class TextSegment extends TextFlow implements Searchable {
     /**
      * The word under a point as the platform's word iterator finds it in prose: a run of letters and digits (with
      * the apostrophes and dots inside it, as in {@code don't} and {@code java.util}), else a run of spaces, else one
-     * character.
+     * character. The iterator ends a word within an emoji of several code points, such as a flag or one with a skin
+     * tone, so the word is widened to whole characters as a reader sees them.
      */
     @Override
     public Range wordAt(double sceneX, double sceneY) {
@@ -118,7 +121,10 @@ final class TextSegment extends TextFlow implements Searchable {
         words.setText(text);
         int end = words.following(index);
         int start = words.isBoundary(index) ? index : words.preceding(index);
-        return new Range(start, end == BreakIterator.DONE ? text.length() : end);
+        BreakIterator characters = BreakIterator.getCharacterInstance();
+        characters.setText(text);
+        return new Range(characters.isBoundary(start) ? start : characters.preceding(start),
+                characters.isBoundary(end) ? end : characters.following(end));
     }
 
     /**
@@ -157,8 +163,9 @@ final class TextSegment extends TextFlow implements Searchable {
     }
 
     /**
-     * The runs' characters of the range, and the alt text of each inline image in it, where the image is: copied text
-     * gives an image as its alt text, as a link gives its text.
+     * The runs' characters of the range as they were written, and where an emoji or an inline image is in it, the text
+     * the emoji counts as and the image's alt text: copied text gives an image as its alt text, as a link gives its
+     * text.
      */
     @Override
     public String text(int start, int end) {
@@ -169,16 +176,16 @@ final class TextSegment extends TextFlow implements Searchable {
                 continue;
             }
             if (child instanceof Text run) {
-                String runText = run.getText();
+                int length = run.getText().length();
                 int from = Math.max(start, position);
-                int to = Math.min(end, position + runText.length());
+                int to = Math.min(end, position + length);
                 if (from < to) {
-                    text.append(runText, from - position, to - position);
+                    text.append(OutlineText.written(run, from - position, to - position));
                 }
-                position += runText.length();
+                position += length;
             } else {
-                if (position >= start && position < end && child instanceof ImageNode image) {
-                    text.append(image.alt());
+                if (position >= start && position < end) {
+                    text.append(textOf(child));
                 }
                 position++;
             }
@@ -187,16 +194,24 @@ final class TextSegment extends TextFlow implements Searchable {
     }
 
     /**
-     * The runs' text between the inline images, a text for each stretch: an image is a position of the flow that
-     * never matches, so no match spans one. A flow without images is one text.
+     * What a node among the runs gives copied text.
+     */
+    private static String textOf(Node node) {
+        return switch (node) {
+            case EmojiNode emoji -> emoji.text();
+            case ImageNode image -> image.alt();
+            default -> "";
+        };
+    }
+
+    /**
+     * The flow's text between the inline images, a text for each stretch: an image is a position of the flow that
+     * never matches, so no match spans one. A flow without images is one text. An emoji is part of it, as the text it
+     * counts as.
      */
     @Override
     public List<String> searchTexts() {
-        List<String> texts = new ArrayList<>();
-        for (Stretch stretch : stretches()) {
-            texts.add(stretch.text());
-        }
-        return texts;
+        return new FlowText(this).searchTexts();
     }
 
     /**
@@ -205,17 +220,22 @@ final class TextSegment extends TextFlow implements Searchable {
      */
     @Override
     public void showSearchMatches(List<Match> matches, int current) {
-        List<Stretch> stretches = stretches();
+        if (matches.isEmpty()) {
+            searchMarks.show(List.of(), current, layer);
+            return;
+        }
+        FlowText text = new FlowText(this);
         List<Range> ranges = new ArrayList<>(matches.size());
         for (Match match : matches) {
-            ranges.add(rangeOf(match, stretches));
+            ranges.add(text.rangeOf(match.text(), match.start(), match.end()));
         }
         searchMarks.show(ranges, current, layer);
     }
 
     @Override
     public Bounds searchMatchBounds(Match match) {
-        return localToScene(SearchMarks.boundsOf(this, rangeOf(match, stretches())));
+        Range range = new FlowText(this).rangeOf(match.text(), match.start(), match.end());
+        return localToScene(SearchMarks.boundsOf(this, range));
     }
 
     /**
@@ -223,38 +243,6 @@ final class TextSegment extends TextFlow implements Searchable {
      */
     @Override
     public void revealSideways(Match match) {
-    }
-
-    /**
-     * A match's range among the flow's positions.
-     */
-    private static Range rangeOf(Match match, List<Stretch> stretches) {
-        int start = stretches.get(match.text()).start();
-        return new Range(start + match.start(), start + match.end());
-    }
-
-    /**
-     * The stretches of the runs' text between the nodes among them, the inline images, in order: before the first
-     * node, between two, after the last, empty ones included, so a flow with n images has n + 1.
-     */
-    private List<Stretch> stretches() {
-        List<Stretch> stretches = new ArrayList<>();
-        StringBuilder text = new StringBuilder();
-        int start = 0;
-        int position = 0;
-        for (Node child : getChildren()) {
-            if (child instanceof Text run) {
-                text.append(run.getText());
-                position += run.getText().length();
-            } else if (child.isManaged()) {
-                stretches.add(new Stretch(text.toString(), start));
-                text.setLength(0);
-                position++;
-                start = position;
-            }
-        }
-        stretches.add(new Stretch(text.toString(), start));
-        return stretches;
     }
 
     @Override
@@ -366,14 +354,5 @@ final class TextSegment extends TextFlow implements Searchable {
         if (layer != null) {
             layer.layOverFlow();
         }
-    }
-
-    /**
-     * A stretch of the runs' text between inline images, a text of the search.
-     *
-     * @param text  the runs' text of the stretch
-     * @param start where it starts among the flow's positions
-     */
-    private record Stretch(String text, int start) {
     }
 }

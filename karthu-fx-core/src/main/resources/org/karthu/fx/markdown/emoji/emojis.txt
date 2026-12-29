@@ -1,0 +1,42 @@
+# The emojis the Markdown view shows as drawings, one per line, in the columns
+#
+#   file    names    typed forms
+#
+# separated by two or more spaces. The file is an SVG file of this folder, named after the code points of its emoji in
+# lower case hex, joined by "-". The first name is what a screen reader hears, its underscores read as spaces.
+# Every name and every typed form stands here once. A line that starts with # is a comment.
+
+1f642.svg       slightly_smiling_face     :-) :)
+1f600.svg       grinning                  :-D :D
+1f603.svg       smiley
+1f604.svg       smile
+1f606.svg       laughing satisfied
+1f60a.svg       blush
+1f602.svg       joy
+1f60d.svg       heart_eyes
+1f609.svg       wink                      ;-) ;)
+1f618.svg       kissing_heart             :-* :*
+1f60e.svg       sunglasses                8-)
+1f61b.svg       stuck_out_tongue          :-P :P :-p :p
+1f62e.svg       open_mouth                :-O :O :-o :o
+1f610.svg       neutral_face              :-| :|
+1f615.svg       confused                  :-/
+1f641.svg       slightly_frowning_face    :-( :(
+1f61e.svg       disappointed
+1f622.svg       cry                       :'-( :'(
+1f621.svg       rage pout
+1f914.svg       thinking
+2764-fe0f.svg   heart                     <3
+1f44d.svg       +1 thumbsup
+1f44e.svg       -1 thumbsdown
+2b50.svg        star
+1f525.svg       fire
+1f680.svg       rocket
+1f389.svg       tada
+1f4a1.svg       bulb
+2705.svg        white_check_mark
+274c.svg        x
+26a0-fe0f.svg   warning
+2753.svg        question
+2757.svg        exclamation heavy_exclamation_mark
+1f512.svg       lock

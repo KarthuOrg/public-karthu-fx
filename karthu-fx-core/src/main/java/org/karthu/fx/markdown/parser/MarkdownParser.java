@@ -15,16 +15,27 @@ public final class MarkdownParser {
     }
 
     /**
-     * Parses a Markdown text.
+     * Parses a Markdown text, with every typed emoji in it.
      *
      * @param markdown the Markdown text; {@code null} gives an empty document
      * @return the parsed document
      */
     public static MarkdownDocument parse(String markdown) {
+        return parse(markdown, TypedEmojis.ALL);
+    }
+
+    /**
+     * Parses a Markdown text.
+     *
+     * @param markdown the Markdown text; {@code null} gives an empty document
+     * @param typed    which emojis typed with letters and marks become emojis
+     * @return the parsed document
+     */
+    public static MarkdownDocument parse(String markdown, TypedEmojis typed) {
         if (markdown == null) {
             return new MarkdownDocument(List.of());
         }
-        return new MarkdownDocument(BlockParser.parseBlocks(lines(markdown)));
+        return new MarkdownDocument(BlockParser.parseBlocks(lines(markdown), typed));
     }
 
     /**
