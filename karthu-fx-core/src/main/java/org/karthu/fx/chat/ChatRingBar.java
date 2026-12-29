@@ -1,5 +1,7 @@
 package org.karthu.fx.chat;
 
+import javafx.beans.property.ObjectProperty;
+import javafx.beans.property.SimpleObjectProperty;
 import javafx.beans.value.ObservableValue;
 import javafx.css.PseudoClass;
 import javafx.geometry.Pos;
@@ -15,6 +17,7 @@ import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.function.Consumer;
 
 /**
  * The bar of what rings for the reader now: a row for each of the model's {@linkplain ChatModel#getRingings()
@@ -25,8 +28,10 @@ import java.util.Objects;
  * <pre>{@code
  * ChatView view = new ChatView(model);
  * BorderPane window = new BorderPane(content);
- * window.setTop(new ChatRingBar(view));
+ * ChatRingBar bar = new ChatRingBar(view);
+ * window.setTop(bar);
  * view.setOnRingAnswer((ringing, answer) -> backend.answer(ringing, answer));
+ * bar.setOnGoToChat(ringing -> pages.show(chatPage));
  * }</pre>
  *
  * <p>While nothing rings the bar is hidden and takes no room. A row says what rings:
@@ -41,10 +46,12 @@ import java.util.Objects;
  * <i>Go to chat</i> opens the ringing's room in the view, on the tab <i>Chat</i>, and hands on
  * {@link ChatRingAnswer#COMING}, <i>Not now</i> {@link ChatRingAnswer#NOT_NOW}, <i>Stop</i>
  * {@link ChatRingAnswer#STOPPED}; for a missed ringing <i>Go to chat</i> and the close button hand on null, which
- * drops it. The bar changes no list: a row goes once the host takes its ringing out of the model's ringings. A screen
- * reader hears a row as what it says, and each button with its row, <i>Not now, Anna is ringing</i>. The rows follow
- * the ringings, the callers' names, the rooms' titles and the {@linkplain ChatModel#getTexts() texts} at once,
- * through weak listeners, so the model never holds on to a bar the host let go.
+ * drops it. A host whose chat is one page of its window among others brings the chat to the front through
+ * {@link #onGoToChatProperty() onGoToChat}, which hears every <i>Go to chat</i> of the bar after it. The bar changes
+ * no list: a row goes once the host takes its ringing out of the model's ringings. A screen reader hears a row as what
+ * it says, and each button with its row, <i>Not now, Anna is ringing</i>. The rows follow the ringings, the callers'
+ * names, the rooms' titles and the {@linkplain ChatModel#getTexts() texts} at once, through weak listeners, so the
+ * model never holds on to a bar the host let go.
  *
  * <p>The theme styles it, and an application may restyle it, through these style classes and pseudo-classes:
  * <ul>
@@ -75,6 +82,7 @@ public class ChatRingBar extends VBox {
     private final Map<ChatRinging, Row> rows = new IdentityHashMap<>();
     /** Watches the model's ringings. */
     private final Watch watch = new Watch(this::fill);
+    private final ObjectProperty<Consumer<ChatRinging>> onGoToChat = new SimpleObjectProperty<>(this, "onGoToChat");
 
     /**
      * Creates the bar of a view's ringings.
@@ -90,6 +98,50 @@ public class ChatRingBar extends VBox {
         managedProperty().bind(visibleProperty());
         watch.list(model.getRingings());
         fill();
+    }
+
+    /**
+     * The handler of the reader's <i>Go to chat</i> in the bar, given the ringing of its row, a running or a missed
+     * one; called on the JavaFX Application Thread after the bar opened the ringing's room in the view and handed its
+     * answer to the view's {@link ChatView#onRingAnswerProperty() onRingAnswer}, also when the room was open already.
+     * A host whose window shows the chat as one page among others, settings for example, brings the chat's page to the
+     * front here. It hears nothing of <i>Not now</i>, <i>Stop</i>, the close button or a room opened in any other way.
+     * Null, the default, for none.
+     *
+     * @return the property of the handler of <i>Go to chat</i>
+     * @since 1.1.0-RC3
+     */
+    public final ObjectProperty<Consumer<ChatRinging>> onGoToChatProperty() {
+        return onGoToChat;
+    }
+
+    /**
+     * Returns the handler of the reader's <i>Go to chat</i> in the bar.
+     *
+     * @return the handler, null for none
+     * @since 1.1.0-RC3
+     */
+    public final Consumer<ChatRinging> getOnGoToChat() {
+        return onGoToChat.get();
+    }
+
+    /**
+     * Sets the handler of the reader's <i>Go to chat</i> in the bar.
+     *
+     * @param handler the handler, given the ringing whose <i>Go to chat</i> the reader chose; null for none
+     * @since 1.1.0-RC3
+     */
+    public final void setOnGoToChat(Consumer<ChatRinging> handler) {
+        onGoToChat.set(handler);
+    }
+
+    /** The reader chose <i>Go to chat</i> on a ringing: the view opens its room and answers, then the host hears it. */
+    private void goToChat(ChatRinging ringing) {
+        view.ringAnswers().goToChat(ringing);
+        Consumer<ChatRinging> handler = onGoToChat.get();
+        if (handler != null) {
+            handler.accept(ringing);
+        }
     }
 
     /** Shows a row per ringing, in the order of the model's list, and nothing while it is empty. */
@@ -137,7 +189,7 @@ public class ChatRingBar extends VBox {
             button(stop, "chat-ring-bar-stop", texts.ringBarStopTextProperty());
             ChatFx.iconButton(close, "chat-ring-bar-close", BootstrapIcons.X, texts.ringBarCloseTextProperty());
             close.managedProperty().bind(close.visibleProperty());
-            goToChat.setOnAction(event -> view.ringAnswers().goToChat(ringing));
+            goToChat.setOnAction(event -> ChatRingBar.this.goToChat(ringing));
             notNow.setOnAction(event -> view.ringAnswers().answer(ringing, ChatRingAnswer.NOT_NOW));
             stop.setOnAction(event -> view.ringAnswers().answer(ringing, ChatRingAnswer.STOPPED));
             close.setOnAction(event -> view.ringAnswers().answer(ringing, null));

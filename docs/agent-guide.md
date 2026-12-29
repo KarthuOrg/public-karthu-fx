@@ -311,8 +311,11 @@ Keep these; most mistakes come from breaking one of them.
     ringing `missed`; take a ringing out when the reader answered it (`onRingAnswer`), dropped a
     missed one (null), or its caller ended or deleted the ring. Place a `ChatRingBar` made for the
     view above the whole window, where it stays in view; it shows a row per ringing by itself and
-    is hidden while none rings. The model rings the ring tone while a ringing is not missed; give
-    the reader the switch `ringMuted` and store it per device.
+    is hidden while none rings. Where the chat is one page of the window among others, bring it to
+    the front in the bar's `onGoToChat`: it hears *Go to chat* alone, also for a room that is open
+    already behind another page, which a listener on the open room misses. The model rings the
+    ring tone while a ringing is not missed; give the reader the switch `ringMuted` and store it
+    per device.
 
 ## 3. Which component for what
 
@@ -1429,7 +1432,9 @@ private static ChatMessage chatMessage(TextMessage delivered) {
 ### Ringing
 
 ```java
-window.setTop(new ChatRingBar(view));
+ChatRingBar bar = new ChatRingBar(view);
+window.setTop(bar);
+bar.setOnGoToChat(ringing -> window.setCenter(view));
 model.setRingVolume(storedRingVolume());
 model.setRingMuted(storedRingMuted());
 model.ringMutedProperty().addListener((observable, before, muted) -> storeRingMuted(muted));
@@ -1476,8 +1481,8 @@ backend.setOnRingEnded((room, ring, timeUp) -> {
 });
 ```
 
-- From 1.1.0-RC3 on. `window` is the application's `BorderPane` around everything, the chat
-  among it. `backend` delivers a ring as any message, with its number, its caller, its time and,
+- From 1.1.0-RC3 on. `window` is the application's `BorderPane` around everything, which shows the
+  chat, or settings in its place, in its centre. `backend` delivers a ring as any message, with its number, its caller, its time and,
   for a ring of the reader's from another device, that device's name; a person's answer to a ring
   by its id (`coming`, `not-now` or `stopped`); and the end of a ring, with whether its time is up,
   on the JavaFX Application Thread. How long a ring rings is the backend's rule.
@@ -1501,7 +1506,9 @@ backend.setOnRingEnded((room, ring, timeUp) -> {
   close button. *Go to chat* opens the room and answers `COMING`, *Not now* `NOT_NOW`, *Stop*
   `STOPPED`, and a missed one's buttons hand on null. Opening a room in the list answers its
   ringings too, `COMING` or `STOPPED`, null for a missed one, but not one of the room that was open
-  when it came. The view changes no list: `onRingAnswer` takes the ringing out. The texts are the
+  when it came. The view changes no list: `onRingAnswer` takes the ringing out. The bar's
+  `onGoToChat` hears each *Go to chat* after that, and the sample brings the chat back in place of
+  settings there, also when the room was open behind them. The texts are the
   `ChatTexts.ringBar...Text`s.
 - The model rings by itself while a ringing that is not missed is there, connected and not muted: it
   has the sound player repeat `ringSound`, the shipped *Ring* (`ChatSound.ring(texts)`) unless set,

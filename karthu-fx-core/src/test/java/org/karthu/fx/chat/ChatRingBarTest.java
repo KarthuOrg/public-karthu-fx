@@ -22,6 +22,7 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.karthu.fx.chat.ChatTestHost.avatar;
@@ -209,6 +210,50 @@ class ChatRingBarTest {
         assertEquals(List.of(new Answer(annaRings, ChatRingAnswer.COMING), new Answer(annaMissed, null),
                 new Answer(carlMissed, null)), host.answers);
         assertSame(carl, host.model.getOpenRoom());
+    }
+
+    @Test
+    @DisplayName("onGoToChat hears Go to chat of a running and of a missed row once each, also in the room open"
+            + " already, after the room opened and the answer went, and nothing of Not now, Stop, the close button or"
+            + " a room opened another way")
+    void onGoToChatHearsGoToChatAlone() {
+        ChatTestHost host = new ChatTestHost();
+        ChatRoom anna = host.direct(host.anna);
+        ChatRoom family = host.group("Family", host.anna, host.ben);
+        ChatRoom notes = host.personal();
+        ChatRoom carl = host.direct(host.carl);
+        ChatRoom ben = host.direct(host.ben);
+        ChatView view = host.viewAnswering();
+        ChatRingBar bar = laidOut(new ChatRingBar(view), view);
+        List<String> heard = new ArrayList<>();
+        assertNull(bar.getOnGoToChat(), "a bar has a handler of its own");
+        bar.setOnGoToChat(ringing -> heard.add(ringing.getCaller().getDisplayName() + " in "
+                + host.model.getOpenRoom().getTitle() + " after " + host.answers.size() + " answers"));
+        ChatRinging annaRings = host.incoming(anna, host.anna);
+        ChatRinging benRings = host.incoming(family, host.ben);
+        host.ringing(notes, host.me, ChatRinging.Kind.OWN, "PC");
+        ChatRinging carlMissed = host.incoming(carl, host.carl);
+        carlMissed.setMissed(true);
+        host.incoming(ben, host.ben).setMissed(true);
+        relayOut(bar);
+
+        button(rows(bar).get(1), ".chat-ring-bar-not-now").fire();
+        button(rows(bar).get(2), ".chat-ring-bar-stop").fire();
+        button(rows(bar).get(4), ".chat-ring-bar-close").fire();
+        host.model.setOpenRoom(family);
+        assertEquals(new Answer(benRings, ChatRingAnswer.COMING), host.answers.get(3), "opening the group");
+        assertEquals(List.of(), heard, "the handler heard what was no Go to chat");
+
+        button(rows(bar).get(0), ".chat-ring-bar-go").fire();
+        button(rows(bar).get(3), ".chat-ring-bar-go").fire();
+        ChatRinging carlAgain = host.incoming(carl, host.carl);
+        relayOut(bar);
+        button(rows(bar).get(5), ".chat-ring-bar-go").fire();
+
+        assertEquals(List.of("Anna in Anna after 5 answers", "Carl in Carl after 6 answers",
+                "Carl in Carl after 7 answers"), heard);
+        assertEquals(List.of(new Answer(annaRings, ChatRingAnswer.COMING), new Answer(carlMissed, null),
+                new Answer(carlAgain, ChatRingAnswer.COMING)), host.answers.subList(4, 7));
     }
 
     @Test

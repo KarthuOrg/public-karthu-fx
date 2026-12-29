@@ -1271,7 +1271,8 @@ class AgentGuideSamplesTest {
             + " runs as the room's outgoing ring, End ring goes to the backend and its end clears it; the answers the"
             + " backend reports show on the ring's line, an answer of a newer client does not; another's ring rings"
             + " in the bar above the window, turns missed when its time is up and is dropped by its close button, and"
-            + " the reader's own from another device stops by Stop")
+            + " the reader's own from another device stops by Stop; Go to chat brings the chat back in place of"
+            + " settings, also with the room open behind them")
     void chatRinging() throws Exception {
         onFxThread(() -> {
             ChatModel model = new ChatModel();
@@ -1304,7 +1305,9 @@ class AgentGuideSamplesTest {
                 }
             });
 
-            window.setTop(new ChatRingBar(view));
+            ChatRingBar bar = new ChatRingBar(view);
+            window.setTop(bar);
+            bar.setOnGoToChat(ringing -> window.setCenter(view));
             model.setRingVolume(storedRingVolume());
             model.setRingMuted(storedRingMuted());
             model.ringMutedProperty().addListener((observable, before, muted) -> storeRingMuted(muted));
@@ -1379,7 +1382,6 @@ class AgentGuideSamplesTest {
             assertEquals("Ring", bell.getAccessibleText());
             assertTrue(bell.isDisabled(), "the bell rings again at once");
 
-            ChatRingBar bar = (ChatRingBar) window.getTop();
             backend.rang(direct, new RingMessage(51, anna, Instant.parse("2026-12-08T09:45:00Z"), null));
             assertNull(direct.getOutgoingRing(), "Anna's ring runs as the reader's");
             window.applyCss();
@@ -1409,6 +1411,16 @@ class AgentGuideSamplesTest {
             window.applyCss();
             window.layout();
             assertFalse(bar.isVisible(), "the bar shows while nothing rings");
+
+            window.setCenter(new Label("Settings"));
+            backend.rang(direct, new RingMessage(53, anna, Instant.parse("2026-12-08T09:55:00Z"), null));
+            window.applyCss();
+            window.layout();
+            ((Button) bar.lookup(".chat-ring-bar-go")).fire();
+            assertSame(view, window.getCenter(), "Go to chat left the settings in front");
+            assertSame(direct, model.getOpenRoom());
+            assertEquals("answer ring 53 coming", backend.calls.getLast());
+            assertEquals(List.of(), model.getRingings());
         });
     }
 

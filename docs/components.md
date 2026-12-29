@@ -1100,7 +1100,11 @@ dependency.
   the reader comes to it; a ringing of the room that was open when it came stays until the reader
   answers it or opens the room again. For a missed ringing, *Go to chat*, opening its room and the
   close button hand on null, which drops it. The view changes no list: the host takes a ringing out
-  once it is answered, dropped, ended or deleted.
+  once it is answered, dropped, ended or deleted. The bar's own `onGoToChat`, a
+  `Consumer<ChatRinging>`, null by default, hears each *Go to chat* of a running or a missed row
+  after the room opened and the answer went, also when the room was open already, and nothing of
+  *Not now*, *Stop*, the close button or a room opened another way: a host whose chat is one page
+  of its window among others, settings for example, brings it to the front there.
 - **The ring tone** (from 1.1.0-RC3). While a ringing that is not missed is in `ringings`, the model
   is connected and `ringMuted` is off, the model has its sound player repeat `ringSound` at
   `ringVolume`, with a pause of 1.5 seconds after each play: one repetition for all ringings, which

@@ -314,8 +314,10 @@ someone who uses the library. The sections follow [Keep a Changelog](https://kee
   *Go to chat* and a close button. `ChatView.onRingAnswer` gets every answer: *Go to chat* opens
   the room and answers `COMING`, *Not now* `NOT_NOW`, *Stop* `STOPPED`, and opening a room in any
   other way answers its ringings, but not those of the room that was open when they came; a missed
-  ringing is dropped with null. The texts are the `ChatTexts.ringBar...Text`s, the style classes
-  `chat-ring-bar` and `chat-ring-bar-row` (`:own`, `:missed`) with their parts.
+  ringing is dropped with null. `ChatRingBar.onGoToChat` hears each *Go to chat* of the bar after
+  that, so that an application whose chat is one page among others brings it to the front. The
+  texts are the `ChatTexts.ringBar...Text`s, the style classes `chat-ring-bar` and
+  `chat-ring-bar-row` (`:own`, `:missed`) with their parts.
 - Chat: the ring tone. While something rings for the reader that is not missed, the model is
   connected and `ChatModel.ringMuted` is off, the model has its sound player repeat
   `ChatModel.ringSound`, the shipped *Ring* (`ChatSound.ring(ChatTexts)`, two short rattling
