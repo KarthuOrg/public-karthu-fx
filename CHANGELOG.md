@@ -289,18 +289,20 @@ someone who uses the library. The sections follow [Keep a Changelog](https://kee
   and its parts, its first line in `-fx-chat-quote-text-color` as a quote's text, and
   `chat-message-bar-reply-icon` for ↩.
 - Chat: ringing a conversation. `ChatView.onRing` puts a bell in the header of every open room,
-  before the gear, out of the tab order, read as *Ring*, enabled while the reader may send; a
-  click, or the command *Ring* (`<prefix>.ring`, without a key), hands the room to the
-  application, and a stage that fails leaves the bell as it was. While `ChatRoom.outgoingRing`
-  holds the reader's ring that runs there, the bell shows a crossed bell and reads *End ring*,
-  which goes to `ChatView.onEndRing`; after the reader's ring ends it rests for 30 seconds. A ring
-  is a message whose content is the new `ChatContent.Ring`: the view shows it as a narrow line in
-  the middle, a bell, *Anna rang* or *You rang*, its time and the answers of
+  before the gear, out of the tab order, read as *Ring*, enabled while the reader may send; a click,
+  or the command *Ring* (`<prefix>.ring`, without a key), hands the room to the application, and a
+  stage that fails leaves the bell as it was. While `ChatRoom.outgoingRing` holds the reader's ring
+  that runs there, the bell shows a crossed bell and reads *End ring*, which goes to
+  `ChatView.onEndRing`; after the reader's ring ends it rests for 30 seconds, but not after a ring
+  from another device, nor after a ring the application set later than 30 seconds after the stage
+  succeeded. A ring is a message whose content is the new `ChatContent.Ring`: the view shows it as a
+  narrow line in the middle, a bell, *Anna rang* or *You rang*, its time and the answers of
   `ChatMessage.getRingAnswers()`, a person's `ChatRingAnswer` (`COMING`, `NOT_NOW`, `STOPPED`, with
-  fixed ids and `byId`), as *Ben is coming*, *Carl: not now*, *You are coming*; `STOPPED` shows
-  nothing. Its context menu offers *Delete* alone, and the search passes over it. The texts are
-  `ChatTexts.ringText`, `endRingText`, `ringLineText`, `ringLineYouText`,
-  `ringLineAccessibleText` and the `ringAnswer...Text`s, the style classes `chat-ring-button` and
+  fixed ids and `byId`), each after a dot, as *· Ben is coming · Carl: not now · You are coming*;
+  `STOPPED` shows nothing. Its context menu offers *Delete* alone, and the search passes over it; a
+  reply's quote of a ring shows the bell and *Ring*. The texts are `ChatTexts.ringText`,
+  `endRingText`, `ringLineText`, `ringLineYouText`, `ringLineAccessibleText`, the
+  `ringAnswer...Text`s and `ringQuoteText`, the style classes `chat-ring-button` (`:ringing`) and
   `chat-ring-line` with their parts.
 - Chat: being rung. The model's `ringings` hold what rings for the reader now, each a
   `ChatRinging` of a room, the ring's message, its caller, its kind (`INCOMING`, or `OWN` for the

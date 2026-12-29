@@ -67,13 +67,16 @@ final class RingAnswers {
                 .toList();
         for (ChatRinging ringing : ringings) {
             if (model.getRingings().contains(ringing)) {
-                answer(ringing, coming(ringing));
+                answer(ringing, openingAnswer(ringing));
             }
         }
     }
 
-    /** The answer of the reader who comes to a ringing's room: coming, stopped for an own one, null for a missed. */
-    private static ChatRingAnswer coming(ChatRinging ringing) {
+    /**
+     * The answer opening a ringing's room gives it, as the reader comes to it: coming to an incoming one, stopped to the
+     * reader's own one, null, which drops it, to a missed one.
+     */
+    private static ChatRingAnswer openingAnswer(ChatRinging ringing) {
         if (ringing.isMissed()) {
             return null;
         }

@@ -55,7 +55,8 @@ import java.util.Objects;
  *       {@code primary-button} while it answers), {@code chat-ring-bar-not-now} and {@code chat-ring-bar-stop}, and the
  *       close button {@code chat-ring-bar-close}, an {@code icon-button}.</li>
  * </ul>
- * A running ringing shows in the theme's accent colour, a missed one in the secondary text colour.
+ * A running ringing shows a stripe in the theme's accent colour and its text in the link colour, a missed one both in
+ * the secondary text colour.
  *
  * @since 1.1.0-RC3
  */

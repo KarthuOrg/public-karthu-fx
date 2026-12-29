@@ -178,10 +178,10 @@ final class ReplyQuote extends HBox {
     /**
      * What a quote shows of an original, and the reply bar above the input too: <i>Message deleted</i> for a deleted
      * one, the card's placeholder with the lock for an unreadable one, a file's name with its type's icon, a secret's
-     * label, or the secret's default text, with the lock, never its value, a ring as <i>Ring</i> with the bell, and a
-     * text as the search reads it, without its marks. Emojis are drawn as the card draws them: in a text those typed
-     * with letters and marks too, as the view converts them, in a label their own characters only. Everything else
-     * shows exactly as typed.
+     * label, or the secret's default text, with the lock, never its value, a ring as <i>Ring</i>
+     * ({@link ChatTexts#ringQuoteTextProperty()}) with the bell, and a text as the search reads it, without its marks.
+     * Emojis are drawn as the card draws them: in a text those typed with letters and marks too, as the view converts
+     * them, in a label their own characters only. Everything else shows exactly as typed.
      */
     static Shown shown(ChatView view, ChatMessage original) {
         ChatTexts texts = view.texts();
@@ -200,7 +200,7 @@ final class ReplyQuote extends HBox {
                     ? Shown.line(texts.getSecretModeText(), BootstrapIcons.LOCK)
                     : Shown.label(ChatFormat.replaceLineBreaks(secret.label(), " ").strip());
             case ChatContent.Text shownText -> plain(shownText.markdown(), view.typedEmojis());
-            case ChatContent.Ring ring -> Shown.line(texts.getRingText(), BootstrapIcons.BELL);
+            case ChatContent.Ring ring -> Shown.line(texts.getRingQuoteText(), BootstrapIcons.BELL);
             case null -> Shown.line("", null);
         };
     }
@@ -214,7 +214,7 @@ final class ReplyQuote extends HBox {
         ChatTexts texts = view.texts();
         watch.values(original.contentProperty(), original.deletedAtProperty(), original.readableProperty(),
                 texts.quoteDeletedTextProperty(), texts.unreadableTextProperty(), texts.secretModeTextProperty(),
-                texts.ringTextProperty(), view.convertSmileysProperty(), view.convertEmojiNamesProperty());
+                texts.ringQuoteTextProperty(), view.convertSmileysProperty(), view.convertEmojiNamesProperty());
     }
 
     /**

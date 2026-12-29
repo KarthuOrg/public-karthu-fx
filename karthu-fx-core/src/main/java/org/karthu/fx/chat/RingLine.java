@@ -10,13 +10,14 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.stream.Collectors;
 
 /**
  * A ring in a room's history in the chat view's list: a bell, who rang, <i>Anna rang</i> or <i>You rang</i>, its time
- * and the answers to it in the order of its message's {@linkplain ChatMessage#getRingAnswers() ring answers}, centred,
- * as a {@link HistoryLine} looks, without an avatar or a bubble. A cell keeps one and gives it the next ring as the
- * list reuses the cell. It follows the answers, the names of the people, the reader and the texts through weak
- * listeners, so the model never holds on to it.
+ * and the answers to it, each after a dot, <i>· Ben is coming · Carl: not now</i>, in the order of its message's
+ * {@linkplain ChatMessage#getRingAnswers() ring answers}, centred, as a {@link HistoryLine} looks, without an avatar
+ * or a bubble. A cell keeps one and gives it the next ring as the list reuses the cell. It follows the answers, the
+ * names of the people, the reader and the texts through weak listeners, so the model never holds on to it.
  */
 final class RingLine extends HBox {
 
@@ -79,7 +80,7 @@ final class RingLine extends HBox {
         time.setText(ChatFormat.time(texts, ring.getSentAt()));
         List<String> shown = shownAnswers();
         String separator = Objects.toString(texts.getAccessibleSeparatorText(), "");
-        answers.setText(String.join(ANSWER_SEPARATOR, shown));
+        answers.setText(shown.stream().map(answer -> ANSWER_MARK + answer).collect(Collectors.joining(" ")));
         answers.setVisible(!shown.isEmpty());
         List<String> spoken = new ArrayList<>();
         spoken.add(ChatFormat.fill(texts.getRingLineAccessibleText(), text.getText(), time.getText()));
@@ -87,8 +88,8 @@ final class RingLine extends HBox {
         setAccessibleText(String.join(separator, spoken));
     }
 
-    /** Between two answers on the line. */
-    private static final String ANSWER_SEPARATOR = " · ";
+    /** Before each answer on the line, the first too, which parts it from the time. */
+    private static final String ANSWER_MARK = "· ";
 
     /**
      * The answers the line shows, in the map's order: <i>Ben is coming</i>, <i>Carl: not now</i>, the reader's own as

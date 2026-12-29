@@ -335,6 +335,24 @@ class ChatViewQuoteTest {
     }
 
     @Test
+    @DisplayName("a quote of a ring shows the bell and Ring, a text of its own, not the bell's verb in the header")
+    void quoteOfARing() {
+        ChatTestHost host = new ChatTestHost();
+        ChatRoom room = host.direct(host.anna);
+        ChatMessage ring = host.ring(room, host.anna, ChatTestHost.today(9, 30));
+        host.write(room, host.me, "On my way").setReplyTo(new ChatReplyTo(ring));
+        host.model.setOpenRoom(room);
+        ChatView view = laidOut(host.view());
+        assertQuote(view, "On my way", "Ring", BootstrapIcons.BELL);
+
+        host.model.getTexts().setRingText("Klingeln");
+        host.model.getTexts().setRingQuoteText("Anruf");
+        relayOut(view);
+
+        assertQuote(view, "On my way", "Anruf", BootstrapIcons.BELL);
+    }
+
+    @Test
     @DisplayName("without an original, neither loaded nor from the host, in a room with older messages, the quote says"
             + " Reply to an older message, without a name or a stripe colour; with one its accessible text is Reply"
             + " to Anna and what it shows")

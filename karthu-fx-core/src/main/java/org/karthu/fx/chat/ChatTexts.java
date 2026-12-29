@@ -176,6 +176,7 @@ public final class ChatTexts {
     private final StringProperty ringLineYouText = new SimpleStringProperty(this, "ringLineYouText", "You rang");
     private final StringProperty ringLineAccessibleText =
             new SimpleStringProperty(this, "ringLineAccessibleText", "{0} at {1}");
+    private final StringProperty ringQuoteText = new SimpleStringProperty(this, "ringQuoteText", "Ring");
     private final StringProperty ringAnswerComingText =
             new SimpleStringProperty(this, "ringAnswerComingText", "{0} is coming");
     private final StringProperty ringAnswerNotNowText =
@@ -3694,6 +3695,37 @@ public final class ChatTexts {
      */
     public void setRingLineAccessibleText(String text) {
         ringLineAccessibleText.set(text);
+    }
+
+    /**
+     * What a reply's quote of a ring shows beside the bell, and the reply bar above the input when the reader answers
+     * one, <i>Ring</i> by default: a noun that names the ring, apart from the bell's {@link #ringTextProperty() verb}.
+     *
+     * @return the property of the text
+     * @since 1.1.0-RC3
+     */
+    public StringProperty ringQuoteTextProperty() {
+        return ringQuoteText;
+    }
+
+    /**
+     * Returns what a reply's quote of a ring shows beside the bell.
+     *
+     * @return the text
+     * @since 1.1.0-RC3
+     */
+    public String getRingQuoteText() {
+        return ringQuoteText.get();
+    }
+
+    /**
+     * Sets what a reply's quote of a ring shows beside the bell.
+     *
+     * @param text the text
+     * @since 1.1.0-RC3
+     */
+    public void setRingQuoteText(String text) {
+        ringQuoteText.set(text);
     }
 
     /**

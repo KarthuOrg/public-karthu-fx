@@ -297,10 +297,12 @@ Keep these; most mistakes come from breaking one of them.
     it: a rise of the count for a ring added since its last rise plays no notification sound, and a
     ring counted before it is added plays one. While a ring of the reader's runs, rung on this
     device or another, set the room's `outgoingRing` to its message, and set it back to null when
-    the backend reports that it ended: its time is up, or the reader ended or deleted it. Fill the
-    message's `ringAnswers` as its reactions: `put` a person's answer by `ChatRingAnswer.byId`, and
-    ignore an id it does not know. Keep no rule of your own about ringing again: the view holds the
-    bell for 30 seconds after a ring the reader rang there.
+    the backend reports that it ended: its time is up, or the reader ended or deleted it. Set it for
+    a ring of this device within 30 seconds after the stage `onRing` returned succeeded: the view
+    takes a later one for a ring from another device, which holds no bell. Fill the message's
+    `ringAnswers` as its reactions: `put` a person's answer by `ChatRingAnswer.byId`, and ignore an
+    id it does not know. Keep no rule of your own about ringing again: the view holds the bell for
+    30 seconds after a ring the reader rang there.
 36. **What rings for the reader is the model's `ringings`, and the application keeps the rules.**
     When the backend delivers a ring of someone else, add a `ChatRinging` of the room, the ring's
     message and its caller, `Kind.INCOMING`, at the end of `model.getRingings()`; a ring of the
@@ -1486,12 +1488,13 @@ backend.setOnRingEnded((room, ring, timeUp) -> {
 - While `outgoingRing` is set the bell shows a crossed bell and reads *End ring*, which goes to
   `onEndRing`; the backend reports the end, and the sample sets `outgoingRing` back to null.
   After a ring the reader rang there the bell rests for 30 seconds.
-- The view does the rest: a narrow line in the middle of the conversation with a bell, *Anna
-  rang* or *You rang*, its time and the answers in the order they came, *Ben is coming*, *Carl:
-  not now*, *You are coming*; `stopped` shows nothing. Its context menu offers *Delete* alone,
-  for the reader's own ring, through `onDelete`; it takes no reply and no reaction, and the
-  search passes over it. The texts are `ChatTexts.ringText`, `endRingText`, `ringLineText`,
-  `ringLineYouText`, `ringLineAccessibleText` and the `ringAnswer...Text`s.
+- The view does the rest: a narrow line in the middle of the conversation with a bell, *Anna rang*
+  or *You rang*, its time and the answers in the order they came, each after a dot, *· Ben is coming
+  · Carl: not now · You are coming*; `stopped` shows nothing. Its context menu offers *Delete*
+  alone, for the reader's own ring, through `onDelete`; it takes no reply and no reaction, and the
+  search passes over it. A reply's quote of a ring shows the bell and *Ring*. The texts are
+  `ChatTexts.ringText`, `endRingText`, `ringLineText`, `ringLineYouText`, `ringLineAccessibleText`,
+  the `ringAnswer...Text`s and `ringQuoteText`.
 - The bar shows a row per ringing, in the order of `ringings`, with the caller's avatar: *Anna is
   ringing*, in a group *Anna is ringing in Family*, with *Go to chat* and *Not now*; *You are
   ringing from PC* with *Stop*; a missed one as *Missed: Anna rang at 14:03* with *Go to chat* and a

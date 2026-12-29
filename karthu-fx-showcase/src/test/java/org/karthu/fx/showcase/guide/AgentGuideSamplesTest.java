@@ -1367,7 +1367,7 @@ class AgentGuideSamplesTest {
             window.layout();
             assertEquals(Map.of(anna, ChatRingAnswer.COMING), ring.getRingAnswers());
             assertEquals("You rang", ((Label) view.lookup(".chat-ring-line-text")).getText());
-            assertEquals("Anna is coming", ((Label) view.lookup(".chat-ring-line-answers")).getText());
+            assertEquals("· Anna is coming", ((Label) view.lookup(".chat-ring-line-answers")).getText());
             assertEquals("End ring", bell.getAccessibleText());
 
             bell.fire();

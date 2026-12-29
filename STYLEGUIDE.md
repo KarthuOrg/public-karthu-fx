@@ -72,13 +72,13 @@ Nebula Light.
 ### Accent
 | Token | Use | Dark | Light | Design | Contrast in light |
 |---|---|---|---|---|---|
-| `-fx-accent-color` | focus borders, the toggle switch's focus ring, primary buttons, selected toggle buttons, checked boxes and radios, the slider's fill, the selected tab's underline, the quote bar, the shortcuts editor's modified dot, the frame of a chat bubble that flashes after the jump to it (`:flash`) | `#7b8cff` | `#2F6FD6` | `-app-focus`; `-app-status-modified` *proposed* | 3.8:1 against window and surface; white text on it 4.8:1 |
+| `-fx-accent-color` | focus borders, the toggle switch's focus ring, primary buttons, selected toggle buttons, checked boxes and radios, the slider's fill, the selected tab's underline, the quote bar, the shortcuts editor's modified dot, the frame of a chat bubble that flashes after the jump to it (`:flash`), the chat's bell under the pointer and while `:ringing` and the stroke across it, the stripe of a running ringing in the ring bar | `#7b8cff` | `#2F6FD6` | `-app-focus`; `-app-status-modified` *proposed* | 3.8:1 against window and surface; white text on it 4.8:1 |
 | `-fx-accent-hover-color` | the accent fill under the pointer (primary button, selected toggle button, checked box and radio, the slider's thumb), a hyperlink and the shortcuts editor's fix link under the pointer | `#8f9dff` | `derive(-fx-accent-color, -12%)` (`#2962BC`) *proposed* | — | darker under the pointer, as the primary green; white text on it 5.9:1; as text 4.7:1 on window and surface |
 | `-fx-accent-pressed-color` | the accent fill pressed (primary button, the slider's thumb) | `#6675ff` | `derive(-fx-accent-color, -23%)` (`#2455A5`) *proposed* | — | white text on it 7.2:1 |
 | `-fx-accent-text-color` | text on the accent fill (primary button, selected toggle button, the date picker's selected day) | `#ffffff` | `#FFFFFF` *proposed* | — | white, as on the primary fill; 4.8:1 on `-fx-accent-color` |
 | `-fx-accent-tint-color` | an accent tint behind accent text: the form fields' binding chip and bound `{}` icon | `rgba(123, 140, 255, 0.16)` | `#D6E2F8` | `-app-accent-bg` | background |
 | `-fx-accent-tint-text-color` | the text and icons on the accent tint: the binding chip's name and x, the bound `{}` icon | `-fx-accent-color` | `#1B4C9E` | `-app-accent-text` | 6.3:1 on the accent tint |
-| `-fx-link-color` | the Markdown view's links and images in table cells, hyperlinks, the shortcuts editor's fix, the title of the chat's reply bar | `-fx-accent-color` | `#1F56B3` *proposed* | `-app-link` | 5.5:1 on window and surface, 5.1:1 on the Markdown view's raised content, 6.9:1 on the field surface; a hyperlink under the pointer takes `-fx-accent-hover-color`, 4.7:1 on the window |
+| `-fx-link-color` | the Markdown view's links and images in table cells, hyperlinks, the shortcuts editor's fix, the title of the chat's reply bar, the text of a running ringing in the ring bar | `-fx-accent-color` | `#1F56B3` *proposed* | `-app-link` | 5.5:1 on window and surface, 5.1:1 on the Markdown view's raised content, 6.9:1 on the field surface; a hyperlink under the pointer takes `-fx-accent-hover-color`, 4.7:1 on the window |
 
 ### Borders
 | Token | Use | Dark | Light | Design | Contrast in light |
@@ -969,7 +969,7 @@ The messages and the search:
 | `chat-ring-line-icon` | its bell, Bootstrap `BELL` | 12px `-fx-text-secondary-color` |
 | `chat-ring-line-text` | who rang, *Anna rang* or *You rang*, a `Label` | 11.5px `-fx-text-color` |
 | `chat-ring-line-time` | the ring's time, as a card's time, a `Label` | 11px `-fx-text-secondary-color` |
-| `chat-ring-line-answers` | the answers in the order of the message's ring answers, *Ben is coming · You: not now*, a `Label` that wraps, shown while there is one to show | 11px `-fx-text-secondary-color` |
+| `chat-ring-line-answers` | the answers in the order of the message's ring answers, each after a dot, the first too, *· Ben is coming · You: not now*, a `Label` that wraps, shown while there is one to show | 11px `-fx-text-secondary-color` |
 | `chat-unread-line` | the line *New messages* above the first unread message, or the card of the group of files that holds it, a group counted as one message, an `HBox` | padding `8 16 2 16`, spacing 10 |
 | `chat-unread-text` | *New messages*, a `Label` between the rules | 11px bold `-fx-link-color` |
 | `chat-unread-rule` | a rule on either side, a `Region` that grows | 1px high, `-fx-accent-color` |
@@ -1182,7 +1182,7 @@ The ring bar, outside the view, above the host's window:
 |---|---|---|
 | `chat-ring-bar` | the bar of what rings for the reader, a `VBox` of a row per ringing in the order of the model's `ringings`, made for a `ChatView` and placed by the host; hidden and unmanaged while nothing rings | `-fx-surface-color` |
 | `chat-ring-bar-row` | a ringing's row, an `HBox`: the caller's avatar (28px), the text, the buttons; `:own` for the reader's own ringing from another device, `:missed` for a missed one; its accessible text what it says | padding `6 12 7 16`, spacing 10, a 1px `-fx-control-border` line below, a 3px stripe at its start in `-fx-accent-color`, `-fx-text-secondary-color` while `:missed` |
-| `chat-ring-bar-text` | what rings, *Anna is ringing*, *Anna is ringing in Family*, *You are ringing from PC*, *Missed: Anna rang at 14:03*, a `Label` that takes the row's room | 13px bold `-fx-accent-color`; normal `-fx-text-secondary-color` while `:missed` |
+| `chat-ring-bar-text` | what rings, *Anna is ringing*, *Anna is ringing in Family*, *You are ringing from PC*, *Missed: Anna rang at 14:03*, a `Label` that takes the row's room | 13px bold `-fx-link-color`, which keeps 4.5:1 where the accent does not; normal `-fx-text-secondary-color` while `:missed` |
 | `chat-ring-bar-go` | *Go to chat*, a `Button`, also `primary-button` while it answers, shown but on an own ringing; its accessible text *Go to chat, Anna is ringing* | the theme's primary button, the plain one on a missed row |
 | `chat-ring-bar-not-now` | *Not now*, a `Button`, shown on an incoming ringing that is not missed | the theme's button |
 | `chat-ring-bar-stop` | *Stop*, a `Button`, shown on the reader's own ringing | the theme's button |
@@ -1212,6 +1212,7 @@ The ring bar, outside the view, above the host's window:
 | `:secret` | `chat-input`, while its switch is on *Secret* | the secret's fields show in the text area's place, the trim switch in the language's |
 | `:with-secret` | `chat-mode`, while it offers *Secret* | *Code* becomes a middle side, *Secret* closes the frame |
 | `:failed` | `chat-input-status`, while it says why a text was not sent | `-fx-status-error` |
+| `:ringing` | `chat-ring-button`, while the reader's ring runs in the open room, the bell then read *End ring* | the icon in `-fx-accent-color` and the stroke `chat-ring-cross` across it |
 | `:own`, `:missed` | `chat-ring-bar-row`, the reader's own ringing from another device and a missed ringing | the stripe and the text in `-fx-text-secondary-color` while `:missed`, the text normal; `:own` no look of its own |
 
 **Form fields** (package `org.karthu.fx.form`) — a collection of standardized form inputs that

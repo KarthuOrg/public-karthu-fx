@@ -7,6 +7,8 @@ import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
 import javafx.scene.paint.Paint;
 import org.karthu.fx.chat.ChatTestHost.Answer;
+import org.karthu.fx.theme.Appearance;
+import org.karthu.fx.theme.ThemeManager;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -19,6 +21,7 @@ import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.karthu.fx.chat.ChatTestHost.avatar;
@@ -232,24 +235,31 @@ class ChatRingBarTest {
     }
 
     @Test
-    @DisplayName("a running ringing says so in the accent colour with Go to chat as the primary button, a missed one in"
-            + " the secondary text colour")
+    @DisplayName("a running ringing says so in the link colour, which keeps 4.5:1 in Light where the accent does not, with"
+            + " Go to chat as the primary button, a missed one in the secondary text colour")
     void colours() {
-        ChatTestHost host = new ChatTestHost();
-        ChatRoom anna = host.direct(host.anna);
-        ChatView view = host.view();
-        ChatRingBar bar = laidOut(new ChatRingBar(view), view);
-        Region accent = token("-fx-accent-color");
-        Region secondary = token("-fx-text-secondary-color");
-        ((VBox) bar.getScene().getRoot()).getChildren().addAll(accent, secondary);
-        host.incoming(anna, host.anna);
-        host.incoming(anna, host.anna).setMissed(true);
-        relayOut(bar);
+        ThemeManager.setAppearance(Appearance.LIGHT);
+        try {
+            ChatTestHost host = new ChatTestHost();
+            ChatRoom anna = host.direct(host.anna);
+            ChatView view = host.view();
+            ChatRingBar bar = laidOut(new ChatRingBar(view), view);
+            Region link = token("-fx-link-color");
+            Region accent = token("-fx-accent-color");
+            Region secondary = token("-fx-text-secondary-color");
+            ((VBox) bar.getScene().getRoot()).getChildren().addAll(link, accent, secondary);
+            host.incoming(anna, host.anna);
+            host.incoming(anna, host.anna).setMissed(true);
+            relayOut(bar);
 
-        assertEquals(fill(accent), text(rows(bar).get(0)).getTextFill());
-        assertTrue(button(rows(bar).get(0), ".chat-ring-bar-go").getStyleClass().contains("primary-button"));
-        assertEquals(fill(secondary), text(rows(bar).get(1)).getTextFill());
-        assertFalse(button(rows(bar).get(1), ".chat-ring-bar-go").getStyleClass().contains("primary-button"));
+            assertNotEquals(fill(accent), fill(link), "Light's link colour is its accent");
+            assertEquals(fill(link), text(rows(bar).get(0)).getTextFill());
+            assertTrue(button(rows(bar).get(0), ".chat-ring-bar-go").getStyleClass().contains("primary-button"));
+            assertEquals(fill(secondary), text(rows(bar).get(1)).getTextFill());
+            assertFalse(button(rows(bar).get(1), ".chat-ring-bar-go").getStyleClass().contains("primary-button"));
+        } finally {
+            ThemeManager.setAppearance(Appearance.DARK);
+        }
     }
 
     /** A region filled with a colour of the theme, from which a test reads the colour. */

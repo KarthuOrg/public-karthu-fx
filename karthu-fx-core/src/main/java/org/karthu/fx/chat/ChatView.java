@@ -531,7 +531,8 @@ import java.util.function.Function;
  * it runs: the bell then shows a crossed bell and reads <i>End ring</i>, which hands the room to
  * {@link #onEndRingProperty() onEndRing}. Once the host sets the outgoing ring back to null, the bell of a room the
  * reader rang in this view stays disabled for 30 seconds by the model's clock; a ring the reader rang on another device
- * holds no bell. A ring shows in the history as a narrow line in the middle, a bell, <i>Anna rang</i> or <i>You
+ * holds no bell. The view takes the outgoing ring the host sets within 30 seconds after the stage succeeded for the
+ * ring of its bell, and once that time passed without one, a later ring for one from another device. A ring shows in the history as a narrow line in the middle, a bell, <i>Anna rang</i> or <i>You
  * rang</i>, its time and the answers the host puts into the message's
  * {@linkplain ChatMessage#getRingAnswers() ring answers}, <i>Ben is coming</i>, <i>Carl: not now</i>, in the map's
  * order. Its context menu offers <i>Delete</i> alone, while the reader may delete it; it takes no reply and no

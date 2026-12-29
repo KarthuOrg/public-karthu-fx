@@ -3,6 +3,7 @@ package org.karthu.fx.chat;
 import javafx.beans.property.ReadOnlyBooleanProperty;
 import javafx.beans.property.ReadOnlyBooleanWrapper;
 import javafx.beans.value.ChangeListener;
+import javafx.beans.value.ObservableValue;
 import javafx.beans.value.WeakChangeListener;
 
 import java.time.Duration;
@@ -24,6 +25,12 @@ final class OutgoingRings {
     /** How long a room's bell stays disabled after a ring the reader rang in the view ended. */
     static final Duration HOLD = Duration.ofSeconds(30);
 
+    /**
+     * How long after a ring's stage succeeded the view waits for the host to set the room's outgoing ring: a ring it
+     * sets later is taken for one from another device of the reader, which holds no bell.
+     */
+    static final Duration WAIT = Duration.ofSeconds(30);
+
     private final ChatView view;
     private final ChatModel model;
     /** Whether the open room has a bell: while the host has set {@code onRing} and a room is open. */
@@ -40,8 +47,8 @@ final class OutgoingRings {
     /** The rooms whose ring waits for the stage {@code onRing} returned. */
     private final Set<ChatRoom> sending = Collections.newSetFromMap(new IdentityHashMap<>());
     /**
-     * What watches the outgoing ring of each room the reader rang in the view until that ring ends, weakly, so that a
-     * room never holds on to the view; the strong listener lies here.
+     * What watches the outgoing ring of each room the reader rang in the view until that ring ends, or until the wait for
+     * it is over, weakly, so that a room never holds on to the view; the strong listener lies here.
      */
     private final Map<ChatRoom, Following> rang = new IdentityHashMap<>();
     /** The rooms whose bell is held after the reader's ring ended, each with what cancels the end of the hold. */
@@ -141,40 +148,43 @@ final class OutgoingRings {
 
     /**
      * A ring's stage completed, or the host returned none: the room's bell waits no longer. A ring that failed is no
-     * ring of the reader's: its room is held by nothing afterwards.
+     * ring of the reader's: its room is held by nothing afterwards. One that went out waits {@link #WAIT} by the
+     * model's clock for the host to set the room's outgoing ring, unless it is set already.
      */
     private void sent(ChatRoom room, Throwable failure) {
         sending.remove(room);
+        Following following = rang.get(room);
         if (failure != null) {
             unfollow(room);
+        } else if (following != null && room.getOutgoingRing() == null) {
+            following.cancelWait = model.clock().after(WAIT, () -> {
+                if (rang.get(room) == following && room.getOutgoingRing() == null) {
+                    unfollow(room);
+                }
+            });
         }
         show();
     }
 
     /**
      * Follows the outgoing ring of a room the reader rings in the view: once the ring the host set there goes back to
-     * null, the room's bell is held.
+     * null, the room's bell is held. A host that sets none within {@link #WAIT} after the stage succeeded is followed no
+     * more.
      */
     private void follow(ChatRoom room) {
-        if (rang.containsKey(room)) {
-            return;
+        if (!rang.containsKey(room)) {
+            Following following = new Following(room);
+            rang.put(room, following);
+            room.outgoingRingProperty().addListener(following.weak);
         }
-        ChangeListener<ChatMessage> listener = (observable, was, now) -> {
-            if (was != null && now == null) {
-                unfollow(room);
-                hold(room);
-            }
-        };
-        Following following = new Following(listener, new WeakChangeListener<>(listener));
-        rang.put(room, following);
-        room.outgoingRingProperty().addListener(following.weak());
     }
 
-    /** No longer follows a room's outgoing ring. */
+    /** No longer follows a room's outgoing ring, nor waits for it. */
     private void unfollow(ChatRoom room) {
         Following following = rang.remove(room);
         if (following != null) {
-            room.outgoingRingProperty().removeListener(following.weak());
+            following.cancelWait.run();
+            room.outgoingRingProperty().removeListener(following.weak);
         }
     }
 
@@ -202,9 +212,30 @@ final class OutgoingRings {
     }
 
     /**
-     * What follows a room's outgoing ring: the listener, which this holds, and its weak wrapper on the room's property.
+     * What follows a room's outgoing ring: the listener, which the rings hold, its weak wrapper on the room's property,
+     * and what cancels the end of the wait for the host to set the ring. The wait ends once the host sets it, and the
+     * bell is held once the ring goes back to null.
      */
-    private record Following(ChangeListener<ChatMessage> listener, WeakChangeListener<ChatMessage> weak) {
+    private final class Following implements ChangeListener<ChatMessage> {
+
+        private final ChatRoom room;
+        private final WeakChangeListener<ChatMessage> weak = new WeakChangeListener<>(this);
+        private Runnable cancelWait = () -> { };
+
+        Following(ChatRoom room) {
+            this.room = room;
+        }
+
+        @Override
+        public void changed(ObservableValue<? extends ChatMessage> observable, ChatMessage was, ChatMessage now) {
+            if (now != null) {
+                cancelWait.run();
+                cancelWait = () -> { };
+            } else if (was != null) {
+                unfollow(room);
+                hold(room);
+            }
+        }
     }
 
     /** Shows the open room's bell as its state is now. */

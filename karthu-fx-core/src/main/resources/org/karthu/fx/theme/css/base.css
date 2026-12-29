@@ -6045,9 +6045,10 @@ Text {
  * the chat view: a row per ringing on the surface colour with a line in
  * the border colour below it, the caller's avatar, what rings and its
  * buttons. A running ringing has a stripe of the accent colour at its
- * start and says so bold in the accent colour, Go to chat the primary
- * button; a missed one has the stripe and its text in the secondary text
- * colour, and the quiet close button at its end. */
+ * start and says so bold in the link colour, which keeps 4.5:1 where the
+ * accent does not, Go to chat the primary button; a missed one has the
+ * stripe and its text in the secondary text colour, and the quiet close
+ * button at its end. */
 .chat-ring-bar {
     -fx-background-color: -fx-surface-color;
 }
@@ -6066,11 +6067,11 @@ Text {
 .chat-ring-bar-text {
     -fx-font-size: 13px;
     -fx-font-weight: bold;
-    -fx-text-fill: -fx-accent-color;
+    -fx-text-fill: -fx-link-color;
 }
 
 .chat-ring-bar-text .text {
-    -fx-fill: -fx-accent-color;
+    -fx-fill: -fx-link-color;
 }
 
 .chat-ring-bar-row:missed .chat-ring-bar-text {

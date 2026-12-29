@@ -207,6 +207,38 @@ class ChatViewRingBellTest {
     }
 
     @Test
+    @DisplayName("a ring the host sets after its stage succeeded holds the bell, but once it set none within 30 seconds"
+            + " a later ring from another device holds no bell")
+    void theBellFollowsOnlyItsOwnRing() {
+        ChatTestHost host = new ChatTestHost();
+        ChatRoom room = host.direct(host.anna);
+        TestClock clock = TestClock.on(host.model);
+        host.model.setOpenRoom(room);
+        ChatView view = ringing(host);
+
+        bell(view).fire();
+        rings.getFirst().complete(null);
+        settle(view);
+        clock.advanceSeconds(29);
+        room.setOutgoingRing(ring(host, room, host.me));
+        room.setOutgoingRing(null);
+        relayOut(view);
+        assertTrue(bell(view).isDisabled(), "the ring set after its stage held no bell");
+        clock.advanceSeconds(30);
+        relayOut(view);
+        assertFalse(bell(view).isDisabled());
+
+        bell(view).fire();
+        rings.get(1).complete(null);
+        settle(view);
+        clock.advanceSeconds(30);
+        room.setOutgoingRing(ring(host, room, host.me));
+        room.setOutgoingRing(null);
+        relayOut(view);
+        assertFalse(bell(view).isDisabled(), "a ring from another device held the bell after a ring the host never set");
+    }
+
+    @Test
     @DisplayName("the command Ring, without a key, rings the open room and is enabled as the bell rings: not while no"
             + " room is open, nor while the reader's ring runs or the bell is held after it")
     void ringCommand() {

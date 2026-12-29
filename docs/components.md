@@ -979,7 +979,8 @@ dependency.
   it, its lines joined, and its emojis as the card shows them, typed ones included unless
   `convertSmileys` and `convertEmojiNames` are off, an emoji never cut in two; of a code block its
   first lines as typed; of a secret the lock and its label as the card shows it, or *Secret* without
-  one, never its value; of a file its type's icon and its name; of a deleted original
+  one, never its value; of a file its type's icon and its name; of a ring the bell and *Ring*
+  (`ringQuoteText`); of a deleted original
   *Message deleted* (`quoteDeletedText`), of an unreadable one the card's placeholder; and without
   any original *Reply to an older message* (`quoteOlderText`), without a name or a stripe colour, or
   *Message not found* (`quoteNotFoundText`) once the room has nothing older. The room's state
@@ -1056,49 +1057,50 @@ dependency.
   once, under the reader, tells its backend, and undoes it if the backend refuses. Without the
   handler, or while the message does not offer it, the chips stay, a click on them does nothing, and
   the menus and the bar hold no reactions; a bar with nothing to hold does not show.
-- **Ringing** (from 1.1.0-RC3). The reader rings a conversation to call its people to it. While
-  the host sets `onRing`, the header of every open room, direct, group or personal, holds a bell
-  before the gear, out of the tab order like the gear, read as *Ring* (`ringText`). It is enabled
-  while the reader may send into the room, and a click, or the command *Ring* (`<prefix>.ring`,
-  without a key, enabled as the bell is), hands the room to `onRing`, a
-  `Function<ChatRoom, CompletionStage<?>>`. The bell waits while the stage runs; a stage that fails
-  leaves it as it was. While the room's `outgoingRing`, which the host sets, holds the reader's ring
-  that runs there, the bell shows a crossed bell, reads *End ring* (`endRingText`) and hands the
-  room to `onEndRing`. Once the host sets it back to null, the bell of a room the reader rang in
-  the view stays disabled for 30 seconds by the model's clock; a ring from another device of the
-  reader holds no bell.
+- **Ringing** (from 1.1.0-RC3). The reader rings a conversation to call its people to it. While the
+  host sets `onRing`, the header of every open room, direct, group or personal, holds a bell before
+  the gear, out of the tab order like the gear, read as *Ring* (`ringText`). It is enabled while the
+  reader may send into the room, and a click, or the command *Ring* (`<prefix>.ring`, without a key,
+  enabled as the bell is), hands the room to `onRing`, a `Function<ChatRoom, CompletionStage<?>>`.
+  The bell waits while the stage runs; a stage that fails leaves it as it was. While the room's
+  `outgoingRing`, which the host sets, holds the reader's ring that runs there, the bell shows a
+  crossed bell, reads *End ring* (`endRingText`) and hands the room to `onEndRing`. Once the host
+  sets it back to null, the bell of a room the reader rang in the view stays disabled for 30 seconds
+  by the model's clock; a ring from another device of the reader holds no bell. The view takes an
+  `outgoingRing` set within 30 seconds after the stage succeeded for the ring of its bell, and one
+  set later for a ring from another device.
 - **A ring in the history** (from 1.1.0-RC3). The host puts a ring into the room's messages as a
   `ChatMessage` whose content is a `ChatContent.Ring`: it takes a number, sorts by it and counts as
   unread as the host counts it. The view shows it as a narrow line in the middle, as a line of the
   history looks: a bell, *Anna rang* or *You rang* (`ringLineText`, `ringLineYouText`), its time,
   and the answers of its message's `ringAnswers`, a person's `ChatRingAnswer` (`COMING`, `NOT_NOW`
-  or `STOPPED`, each with a fixed id for the backend and `byId` to turn it back), in the map's
-  order: *Ben is coming*, *Carl: not now*, the reader's own as *You are coming* and *You: not now*
-  (the `ringAnswer...Text`s). `STOPPED`, the silent answer of the caller's other device, shows
-  nothing. A screen reader hears *Anna rang at 14:03, Ben is coming* (`ringLineAccessibleText`).
-  Its context menu offers *Delete* alone while the reader may delete the ring, and none otherwise:
-  no reply, no reaction, no copy. The search passes over it, and a deleted ring shows as a
-  deleted message.
+  or `STOPPED`, each with a fixed id for the backend and `byId` to turn it back), each after a dot,
+  in the map's order: *· Ben is coming · Carl: not now*, the reader's own as *You are coming* and
+  *You: not now* (the `ringAnswer...Text`s). `STOPPED`, the silent answer of the caller's other
+  device, shows nothing. A screen reader hears *Anna rang at 14:03, Ben is coming*
+  (`ringLineAccessibleText`). Its context menu offers *Delete* alone while the reader may delete the
+  ring, and none otherwise: no reply, no reaction, no copy. The search passes over it, and a deleted
+  ring shows as a deleted message.
 - **Being rung** (from 1.1.0-RC3). What rings for the reader now is the model's `ringings`, which
   the host fills in the order the ringings began: a `ChatRinging` of the room, the ring's message,
   its caller, its kind, `INCOMING` when someone rings the reader or `OWN` when the reader rang from
   another device, where it comes from, that device's name, and `missed`, which the host sets once
-  the time it gives a ring is up. A `ChatRingBar` made for the view, which the host places above
-  its whole window, is hidden and takes no room while the list is empty, and shows a row per
-  ringing, one under the other, with the caller's avatar: *Anna is ringing*, in a group *Anna is
-  ringing in Family* (`ringBarText`, `ringBarGroupText`), with *Go to chat* and *Not now*; *You
-  are ringing from PC* (`ringBarOwnText`, `ringBarOwnUnnamedText` without a device's name) with
-  *Stop* alone; a missed one as *Missed: Anna rang at 14:03* (`ringBarMissedText`) with *Go to
-  chat* and a close button. A running ringing shows in the accent colour, a missed one in the
-  secondary text colour, and a screen reader hears each button with its row, *Not now, Anna is
-  ringing* (`ringBarAccessibleText`). Every answer goes to `onRingAnswer`, a
+  the time it gives a ring is up. A `ChatRingBar` made for the view, which the host places above its
+  whole window, is hidden and takes no room while the list is empty, and shows a row per ringing,
+  one under the other, with the caller's avatar: *Anna is ringing*, in a group *Anna is ringing in
+  Family* (`ringBarText`, `ringBarGroupText`), with *Go to chat* and *Not now*; *You are ringing
+  from PC* (`ringBarOwnText`, `ringBarOwnUnnamedText` without a device's name) with *Stop* alone; a
+  missed one as *Missed: Anna rang at 14:03* (`ringBarMissedText`) with *Go to chat* and a close
+  button. A running ringing shows a stripe in the accent colour and its text in the link colour, a
+  missed one both in the secondary text colour, and a screen reader hears each button with its row,
+  *Not now, Anna is ringing* (`ringBarAccessibleText`). Every answer goes to `onRingAnswer`, a
   `BiConsumer<ChatRinging, ChatRingAnswer>`: *Go to chat* opens the room in the view and hands on
   `COMING`, *Not now* `NOT_NOW`, *Stop* `STOPPED`. Opening a room in any other way, in the list or
   by the host, answers `COMING` for each incoming ringing of it and `STOPPED` for each own one, as
   the reader comes to it; a ringing of the room that was open when it came stays until the reader
   answers it or opens the room again. For a missed ringing, *Go to chat*, opening its room and the
-  close button hand on null, which drops it. The view changes no list: the host takes a ringing
-  out once it is answered, dropped, ended or deleted.
+  close button hand on null, which drops it. The view changes no list: the host takes a ringing out
+  once it is answered, dropped, ended or deleted.
 - **The ring tone** (from 1.1.0-RC3). While a ringing that is not missed is in `ringings`, the model
   is connected and `ringMuted` is off, the model has its sound player repeat `ringSound` at
   `ringVolume`, with a pause of 1.5 seconds after each play: one repetition for all ringings, which

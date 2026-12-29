@@ -656,7 +656,9 @@ public class ChatRoom {
      * gives a ring is up, when the reader ends it or deletes it, here or on another device. While it is set, the bell
      * in the chat view's header shows a crossed bell and reads <i>End ring</i>, which hands the room to the view's
      * {@link ChatView#onEndRingProperty() onEndRing}; once it goes back to null after a ring the reader rang in the
-     * view, the bell stays disabled for 30 seconds, so that a burst of clicks does not ring ten times.
+     * view, the bell stays disabled for 30 seconds, so that a burst of clicks does not ring ten times. The view takes a
+     * ring set within 30 seconds after the stage of its {@link ChatView#onRingProperty() onRing} succeeded for that
+     * ring, and one set later for a ring from another device of the reader, which holds no bell.
      *
      * @return the property of the reader's running ring
      * @since 1.1.0-RC3

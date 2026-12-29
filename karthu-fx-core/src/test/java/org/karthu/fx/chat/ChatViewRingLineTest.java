@@ -76,8 +76,8 @@ class ChatViewRingLineTest {
     }
 
     @Test
-    @DisplayName("the line shows the answers in the map's order, the reader's own as You, and no stopped one, follows"
-            + " the map and the names, and says it all to a screen reader")
+    @DisplayName("the line shows the answers after a dot, in the map's order, the reader's own as You, and no stopped"
+            + " one, follows the map and the names, and says it all to a screen reader")
     void answersInTheMapsOrder() {
         ChatTestHost host = new ChatTestHost();
         ChatPerson dora = host.dora;
@@ -94,14 +94,14 @@ class ChatViewRingLineTest {
         ring.getRingAnswers().put(dora, ChatRingAnswer.STOPPED);
         ring.getRingAnswers().put(host.me, ChatRingAnswer.NOT_NOW);
         relayOut(view);
-        assertEquals("Ben is coming · Carl: not now · You: not now", text(line, ".chat-ring-line-answers"));
+        assertEquals("· Ben is coming · Carl: not now · You: not now", text(line, ".chat-ring-line-answers"));
         assertEquals("Anna rang at 09:30, Ben is coming, Carl: not now, You: not now", line.getAccessibleText());
 
         ring.getRingAnswers().put(host.me, ChatRingAnswer.COMING);
         ring.getRingAnswers().remove(host.carl);
         host.ben.setDisplayName("Benjamin");
         relayOut(view);
-        assertEquals("Benjamin is coming · You are coming", text(line, ".chat-ring-line-answers"));
+        assertEquals("· Benjamin is coming · You are coming", text(line, ".chat-ring-line-answers"));
 
         ring.getRingAnswers().clear();
         ring.getRingAnswers().put(dora, ChatRingAnswer.STOPPED);
