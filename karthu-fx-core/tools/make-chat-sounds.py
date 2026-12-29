@@ -14,7 +14,7 @@ bell-long.wav, knock-long.wav and drop-long.wav, into
 
 beside the Java classes of the chat, as the theme keeps its stylesheets beside its own. Each file
 is mono, 16 bit, 22050 frames a second, which is plenty for a notification and keeps every short
-file under 30 KB and every long one under 150 KB. A long version rings its short sound twice in
+file under 30 KB and every long one under 150 KB. A long version plays its short sound twice in
 a row, three times a second apart, like a telephone, for a reader who would miss one short
 sound. Changing a sound here changes the file in the repository: commit both.
 """
@@ -34,11 +34,11 @@ PEAK = 0.7
 FADE_SECONDS = 0.005
 """The fade at both ends, so that no sound starts or stops with a click."""
 
-RING_PERIOD = 1.0
-"""The seconds from one ring of a long version to the next."""
+REPEAT_PERIOD = 1.0
+"""The seconds from one pair of a long version to the next."""
 
-RINGS = 3
-"""How often a long version rings its sound twice."""
+REPEATS = 3
+"""How often a long version plays its sound twice."""
 
 OUTPUT = os.path.join(os.path.dirname(os.path.abspath(__file__)),
                       "..", "src", "main", "resources", "org", "karthu", "fx", "chat", "sounds")
@@ -86,13 +86,13 @@ def mixed(*parts):
     return sound
 
 
-def rung(sound, gap):
-    """The long version of a sound: twice, gap seconds apart, and that three times, RING_PERIOD apart."""
-    frames = int(RATE * ((RINGS - 1) * RING_PERIOD + gap)) + len(sound)
+def long_version(sound, gap):
+    """The long version of a sound: twice, gap seconds apart, and that three times, REPEAT_PERIOD apart."""
+    frames = int(RATE * ((REPEATS - 1) * REPEAT_PERIOD + gap)) + len(sound)
     long_sound = [0.0] * frames
-    for ring in range(RINGS):
+    for repeat in range(REPEATS):
         for strike in (0.0, gap):
-            start = int(RATE * (ring * RING_PERIOD + strike))
+            start = int(RATE * (repeat * REPEAT_PERIOD + strike))
             for frame, value in enumerate(sound):
                 long_sound[start + frame] += value
     return long_sound
@@ -124,7 +124,7 @@ def written(name, sound):
 
 
 def main():
-    # A short, friendly blip, two notes a fifth apart that ring together.
+    # A short, friendly blip, two notes a fifth apart that sound together.
     ping = mixed(sine(880, 0.18, 0.09), sine(1320, 0.18, 0.06))
     # A bell: a low note with the partials that make metal sound like metal.
     bell = mixed(sine(660, 0.60, 0.40), sine(1480, 0.60, 0.22), sine(2600, 0.45, 0.10))
@@ -136,11 +136,11 @@ def main():
     written("bell.wav", bell)
     written("knock.wav", knock)
     written("drop.wav", drop)
-    # The long versions, each pair as close as its sound allows: the bell's needs room to ring.
-    written("ping-long.wav", rung(ping, 0.20))
-    written("bell-long.wav", rung(bell, 0.30))
-    written("knock-long.wav", rung(knock, 0.20))
-    written("drop-long.wav", rung(drop, 0.25))
+    # The long versions, each pair as close as its sound allows: the bell's needs room to fade.
+    written("ping-long.wav", long_version(ping, 0.20))
+    written("bell-long.wav", long_version(bell, 0.30))
+    written("knock-long.wav", long_version(knock, 0.20))
+    written("drop-long.wav", long_version(drop, 0.25))
 
 
 if __name__ == "__main__":

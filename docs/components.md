@@ -28,10 +28,11 @@ scheme, `light.css` and `dark.css`, which define the same colour tokens. A theme
 Apply it with the static `ThemeManager.apply(scene)`. Call it for every `Scene`, including dialogs
 and secondary windows, before the scene is shown (the theme gives scroll panes a skin of its own,
 which must be their first). The CSS lives module-internal at `/org/karthu/fx/theme/css/`; always
-apply it through `ThemeManager`, never by resolving the path yourself. A native image that names
-the resources it includes one by one names all three stylesheets, and, for a chat that rings, the
-eight sounds at `/org/karthu/fx/chat/sounds/`: `ping.wav`, `bell.wav`, `knock.wav` and `drop.wav`,
-and their long versions `ping-long.wav`, `bell-long.wav`, `knock-long.wav` and `drop-long.wav`.
+apply it through `ThemeManager`, never by resolving the path yourself. A native image that names the
+resources it includes one by one names all three stylesheets, and, for a chat that plays
+notification sounds, the eight sounds at `/org/karthu/fx/chat/sounds/`: `ping.wav`, `bell.wav`,
+`knock.wav` and `drop.wav`, and their long versions `ping-long.wav`, `bell-long.wav`,
+`knock-long.wav` and `drop-long.wav`.
 
 - **Choosing the scheme** (from 1.1.0-RC2). An application chooses the scheme of all its windows
   with `ThemeManager.setAppearance(Appearance)`: `LIGHT`, `DARK` or `SYSTEM`. System follows the
@@ -753,29 +754,29 @@ dependency.
   while the model has sounds. An application that offers that switch in its settings instead hides
   the row with `setSoundsSwitchVisible(false)` (from 1.1.0-RC3) and binds its own switch to the
   model's `soundsOff`.
-- **The sound of an arriving message** (from 1.1.0-RC3). A chat rings when a room's `unreadCount`
-  rises, whether a `ChatView` is in a window or not, so that a reader in another tab hears it; a
-  room the reader is looking at, whose count the host keeps at 0, stays silent by itself. It rings
-  with the room's own `notificationSound` at its `volume`, which the reader chooses in the room's
-  settings behind the gear, hearing the sound chosen and each change of the volume once the slider
-  or the key is let go, and the host stores per device as it stores the way of saving files, or
-  with the first of the model's sounds while the reader has chosen none, which *OK* in the settings
-  keeps so while the reader leaves the dropdown untouched; `ChatSound.NONE` keeps one room silent.
-  The model's `sounds`, empty by default, are the switch of the whole feature: an
-  application fills them with `ChatSound.standard(ChatTexts)`, the library's eight, with sounds of
-  its own, or with neither, and while they are empty nothing rings, the settings offer no sound and
-  the list shows no switch. The library's eight are *Ping*, *Bell*, *Knock* and *Drop*, each
-  followed by its long version, *Ping (long)* and so on, which rings the short sound twice in a
-  row, three times a second apart, for about two and a half seconds, for a reader who would miss
-  one short sound. A room brings whatever it has unread into the model in silence, and a model
-  that is not connected, the switch *All sounds off* and two seconds after a sound keep it silent
-  too, so a burst of messages rings once.
+- **The notification sound of an arriving message** (from 1.1.0-RC3). A chat plays its notification
+  sound when a room's `unreadCount` rises, whether a `ChatView` is in a window or not, so that a
+  reader in another tab hears it; a room the reader is looking at, whose count the host keeps at 0,
+  stays silent by itself. It plays the room's own `notificationSound` at its `volume`, which the
+  reader chooses in the room's settings behind the gear, hearing the sound chosen and each change of
+  the volume once the slider or the key is let go, and the host stores per device as it stores the
+  way of saving files, or with the first of the model's sounds while the reader has chosen none,
+  which *OK* in the settings keeps so while the reader leaves the dropdown untouched;
+  `ChatSound.NONE` keeps one room silent. The model's `sounds`, empty by default, are the switch of
+  the whole feature: an application fills them with `ChatSound.standard(ChatTexts)`, the library's
+  eight, with sounds of its own, or with neither, and while they are empty nothing plays, the
+  settings offer no sound and the list shows no switch. The library's eight are *Ping*, *Bell*,
+  *Knock* and *Drop*, each followed by its long version, *Ping (long)* and so on, which plays the
+  short sound twice in a row, three times a second apart, for about two and a half seconds, for a
+  reader who would miss one short sound. A room brings whatever it has unread into the model in
+  silence, and a model that is not connected, the switch *All sounds off* and two seconds after a
+  sound keep it silent too, so a burst of messages plays once.
   `ChatSoundPlayer.standard()` plays through `javafx.media`, WAV files in PCM and MP3 files among
   others, MP3 on Linux only where the system has FFmpeg's libavcodec, and a file the system cannot
   decode stays silent, which JavaFX does not report. The library requires the module statically: an application that leaves the module out hears nothing and needs
   nothing of it, and one that has a sound system of its own puts its own player into the model.
-  The standard player rings one sound at a time, for at most five seconds: a sound that starts
-  stops the one still ringing, and a longer file, such as a song a reader chose, stops after five
+  The standard player plays one sound at a time, for at most five seconds: a sound that starts
+  stops the one still playing, and a longer file, such as a song a reader chose, stops after five
   seconds. It keeps one clip per sound id, so a sound whose file changed under its id is loaded
   anew and the clip before it let go.
 - **In a side bar.** `ChatList` is a `SideBarContent`: its header buttons are the folder button and

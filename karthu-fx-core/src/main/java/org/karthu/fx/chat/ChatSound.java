@@ -55,9 +55,9 @@ public record ChatSound(String id, String name, String source) {
     /**
      * The eight sounds the library ships, in the order a reader sees them: <i>ping</i>, <i>bell</i>, <i>knock</i> and
      * <i>drop</i>, each followed by its long version, whose id ends in {@code -long}. A short sound is a WAV file of a
-     * few kilobytes that rings for well under a second. Its long version rings it twice in a row, three times a second
+     * few kilobytes that plays for well under a second. Its long version plays it twice in a row, three times a second
      * apart, for about two and a half seconds, like a telephone, for a reader who would miss one short sound. All of
-     * them lie in the library's own jar. <i>Ping</i> comes first, so it rings for a room whose reader chose no sound.
+     * them lie in the library's own jar. <i>Ping</i> comes first, so it plays for a room whose reader chose no sound.
      * Each takes its name from the texts as they stand now, so build the list again when the reader's language
      * changes.
      *

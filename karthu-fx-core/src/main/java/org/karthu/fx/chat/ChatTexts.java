@@ -6354,7 +6354,7 @@ public final class ChatTexts {
     }
 
     /**
-     * The name of the long version of the sound <i>Ping</i>, which rings it twice in a row, three times, and which
+     * The name of the long version of the sound <i>Ping</i>, which plays it twice in a row, three times, and which
      * the reader chooses in the dialog of a room's settings, <i>Ping (long)</i> by default.
      *
      * @return the property of the text
@@ -6385,7 +6385,7 @@ public final class ChatTexts {
     }
 
     /**
-     * The name of the long version of the sound <i>Bell</i>, which rings it twice in a row, three times, and which
+     * The name of the long version of the sound <i>Bell</i>, which plays it twice in a row, three times, and which
      * the reader chooses in the dialog of a room's settings, <i>Bell (long)</i> by default.
      *
      * @return the property of the text
@@ -6416,7 +6416,7 @@ public final class ChatTexts {
     }
 
     /**
-     * The name of the long version of the sound <i>Knock</i>, which rings it twice in a row, three times, and which
+     * The name of the long version of the sound <i>Knock</i>, which plays it twice in a row, three times, and which
      * the reader chooses in the dialog of a room's settings, <i>Knock (long)</i> by default.
      *
      * @return the property of the text
@@ -6447,7 +6447,7 @@ public final class ChatTexts {
     }
 
     /**
-     * The name of the long version of the sound <i>Drop</i>, which rings it twice in a row, three times, and which
+     * The name of the long version of the sound <i>Drop</i>, which plays it twice in a row, three times, and which
      * the reader chooses in the dialog of a room's settings, <i>Drop (long)</i> by default.
      *
      * @return the property of the text

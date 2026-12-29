@@ -15,7 +15,7 @@ import java.util.function.Function;
  * under its id, such as a reader's own sound replaced by another file, is loaded anew and the clip before it let go,
  * so that the player holds no more clips than the application has sounds.
  *
- * <p>One sound rings at a time, for at most {@link #LONGEST}. A sound that starts stops the one still ringing, so that
+ * <p>One sound plays at a time, for at most {@link #LONGEST}. A sound that starts stops the one still playing, so that
  * a long sound and the next one never sound together, nor two sounds the reader tries out one after the other in a
  * room's settings. A sound of the host's own that lasts longer, such as a whole song a reader chose as a notification,
  * stops after that time, since a notification only has to be heard.
@@ -28,7 +28,7 @@ final class StandardChatSoundPlayer implements ChatSoundPlayer {
 
     private static final Logger log = LoggerFactory.getLogger(StandardChatSoundPlayer.class);
 
-    /** How long a sound rings at most. */
+    /** How long a sound plays at most. */
     static final Duration LONGEST = Duration.ofSeconds(5);
 
     /**
@@ -38,7 +38,7 @@ final class StandardChatSoundPlayer implements ChatSoundPlayer {
     static final StandardChatSoundPlayer INSTANCE =
             new StandardChatSoundPlayer(source -> new MediaClip(source), ChatClock.FX);
 
-    /** A sound loaded and ready to ring: JavaFX's audio clip, or a recorder in a test, which plays nothing. */
+    /** A sound loaded and ready to play: JavaFX's audio clip, or a recorder in a test, which plays nothing. */
     interface Clip {
 
         /**
@@ -60,9 +60,9 @@ final class StandardChatSoundPlayer implements ChatSoundPlayer {
     /** The clip of each sound played, under the sound's id. */
     private final Map<String, Loaded> clips = new ConcurrentHashMap<>();
 
-    /** The clip that rings at the moment, null while none. */
-    private Clip ringing;
-    /** Cancels the end of the clip that rings at the moment. */
+    /** The clip that plays at the moment, null while none. */
+    private Clip playing;
+    /** Cancels the end of the clip that plays at the moment. */
     private Runnable cancelEnd = () -> { };
 
     /** Whether the media module is missing, after which no sound of this run can play. */
@@ -91,10 +91,10 @@ final class StandardChatSoundPlayer implements ChatSoundPlayer {
         try {
             Clip clip = clips.compute(sound.id(), (id, was) -> was != null && was.source().equals(sound.source())
                     ? was : new Loaded(sound.source(), loader.apply(sound.source()))).clip();
-            stopRinging();
+            stopPlaying();
             clip.play(Math.clamp(volume, 0.0, 1.0));
-            ringing = clip;
-            cancelEnd = clock.after(LONGEST, this::stopRinging);
+            playing = clip;
+            cancelEnd = clock.after(LONGEST, this::stopPlaying);
         } catch (LinkageError missing) {
             silent = true;
             log.warn("The chat has no sound: {}", String.valueOf(missing));
@@ -106,12 +106,12 @@ final class StandardChatSoundPlayer implements ChatSoundPlayer {
         }
     }
 
-    /** Stops the sound that rings at the moment, if any, and forgets its end. */
-    private void stopRinging() {
+    /** Stops the sound that plays at the moment, if any, and forgets its end. */
+    private void stopPlaying() {
         cancelEnd.run();
         cancelEnd = () -> { };
-        Clip was = ringing;
-        ringing = null;
+        Clip was = playing;
+        playing = null;
         if (was != null) {
             was.stop();
         }

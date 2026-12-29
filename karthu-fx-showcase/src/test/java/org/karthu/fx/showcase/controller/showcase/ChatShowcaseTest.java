@@ -198,7 +198,7 @@ class ChatShowcaseTest {
 
     @Test
     @DisplayName("the page offers the library's eight sounds, with the switch in the list, and a message in a room"
-            + " that is not open rings")
+            + " that is not open plays its notification sound")
     void theSoundsOfThePage() throws IOException {
         Parent root = layOut(load());
         ChatModel model = view(root).getModel();

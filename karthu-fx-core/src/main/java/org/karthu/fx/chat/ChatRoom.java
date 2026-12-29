@@ -574,11 +574,11 @@ public class ChatRoom {
         saveFolder.set(folder);
     }
 
-    // --- The sound of an arriving message ----------------------------------------------------------------------------
+    // --- The notification sound of an arriving message ---------------------------------------------------------------
 
     /**
      * The sound the chat plays when something new arrives in this room, null, the default, while the reader has not
-     * chosen one: then the first of the model's {@linkplain ChatModel#getSounds() sounds} rings.
+     * chosen one: then the first of the model's {@linkplain ChatModel#getSounds() sounds} plays.
      * {@link ChatSound#NONE} is the reader's choice that the room stays silent. The reader chooses it in the chat
      * view's settings of the room, which write it; the host stores it per device and sets it again at the start, as
      * it does with the {@linkplain #saveModeProperty() save mode}.
@@ -591,7 +591,7 @@ public class ChatRoom {
     }
 
     /**
-     * Returns the sound of an arriving message.
+     * Returns the notification sound of an arriving message.
      *
      * @return the sound, null while the reader has not chosen one
      * @since 1.1.0-RC3
@@ -601,7 +601,7 @@ public class ChatRoom {
     }
 
     /**
-     * Sets the sound of an arriving message.
+     * Sets the notification sound of an arriving message.
      *
      * @param sound the sound, null while the reader has not chosen one
      * @since 1.1.0-RC3
@@ -611,9 +611,10 @@ public class ChatRoom {
     }
 
     /**
-     * How loud the room's sound rings, from 0.0 for silent to 1.0 for the sound's own loudness, 0.5 by default. A
-     * value outside the range becomes the nearest one inside it. The reader sets it in the chat view's settings of the
-     * room, and the host stores it per device beside the {@linkplain #notificationSoundProperty() sound}.
+     * How loud the room's notification sound plays, from 0.0 for silent to 1.0 for the sound's own loudness, 0.5 by
+     * default. A value outside the range becomes the nearest one inside it. The reader sets it in the chat view's
+     * settings of the room, and the host stores it per device beside the {@linkplain #notificationSoundProperty()
+     * sound}.
      *
      * @return the property of the volume
      * @since 1.1.0-RC3
@@ -623,7 +624,7 @@ public class ChatRoom {
     }
 
     /**
-     * Returns how loud the room's sound rings.
+     * Returns how loud the room's notification sound plays.
      *
      * @return the volume, from 0.0 to 1.0
      * @since 1.1.0-RC3
@@ -633,7 +634,7 @@ public class ChatRoom {
     }
 
     /**
-     * Sets how loud the room's sound rings.
+     * Sets how loud the room's notification sound plays.
      *
      * @param volume the volume, from 0.0 to 1.0; a value outside the range becomes the nearest one inside it
      * @since 1.1.0-RC3

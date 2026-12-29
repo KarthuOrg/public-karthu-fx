@@ -161,27 +161,27 @@ someone who uses the library. The sections follow [Keep a Changelog](https://kee
 - `ChatSound` and `ChatSoundPlayer`: the sounds a chat plays when a message arrives, eight of them
   shipped with the library and named in `ChatTexts` (`ChatSound.standard`), and a player of the
   application's own in place of the standard one. The eight are *Ping*, *Bell*, *Knock* and
-  *Drop*, each followed by its long version, which rings it twice in a row, three times a second
+  *Drop*, each followed by its long version, which plays it twice in a row, three times a second
   apart, for a reader who would miss one short sound. The standard player plays WAV files in PCM
   and MP3 files, MP3 on Linux only where the system has FFmpeg's libavcodec, and a file the system
-  cannot decode stays silent. It rings one sound at a time, so a sound that starts stops the one
-  still ringing, and for at most five seconds, so a song a reader chose stops after five seconds,
+  cannot decode stays silent. It plays one sound at a time, so a sound that starts stops the one
+  still playing, and for at most five seconds, so a song a reader chose stops after five seconds,
   and it keeps one clip per sound id, so a sound whose file changed is loaded anew. The library
   now requires `javafx.media` statically: an application that leaves it off the module path hears
   nothing and needs nothing of it.
-- `ChatModel`: a chat rings when something new arrives in it, also while the reader is in another
-  tab and no chat view is in a window. `ChatModel.sounds` is the switch of the feature, empty by
-  default, so nothing rings until an application fills it; `ChatModel.soundsOff` is the reader's
-  one switch over all rooms, and `ChatRoom.notificationSound` and `ChatRoom.volume` are the room's
-  own, which the host stores per device as it stores the save setting. A room's rising unread count
-  rings it, so a chat the reader is looking at stays silent by itself, a room brings what it
-  already has into the model in silence, and a burst of messages rings once.
+- `ChatModel`: a chat plays its notification sound when something new arrives in it, also while the
+  reader is in another tab and no chat view is in a window. `ChatModel.sounds` is the switch of the
+  feature, empty by default, so nothing plays until an application fills it; `ChatModel.soundsOff`
+  is the reader's one switch over all rooms, and `ChatRoom.notificationSound` and `ChatRoom.volume`
+  are the room's own, which the host stores per device as it stores the save setting. A room's
+  rising unread count plays its sound, so a chat the reader is looking at stays silent by itself, a
+  room brings what it already has into the model in silence, and a burst of messages plays once.
 - `ChatView`: the reader chooses a chat's sound and its volume in the dialog behind the gear,
   under *Save files*, while the model has sounds. Choosing plays the sound, and so does a changed
   volume, once, after a drag, a click on the slider's track or a key, so the choice is made by
   ear on a plain slider without a scale, and *OK* writes it into the chat as it writes the save
   setting. A chat whose reader chose no sound keeps none while the dropdown is untouched, so it
-  rings on with the first of the model's sounds. The gear appears for the sound setting alone in a
+  plays on with the first of the model's sounds. The gear appears for the sound setting alone in a
   view that saves no files.
 - `ChatList`: the switch *All sounds off* under *Show me online*, bound to `ChatModel.soundsOff`,
   while the model has sounds. It leaves every chat's own sound as it is, so turning the sounds back
@@ -318,6 +318,9 @@ someone who uses the library. The sections follow [Keep a Changelog](https://kee
   pixels Windows reports outside the screen around a window at its edge, snapped or maximized
   move nothing. On a stage that is showing maximized, `applyTo` un-maximizes it before it sets
   the bounds, and maximizes it again where the state says so.
+- Chat: the docs and the JavaDoc call the sound of an arriving message its *notification sound*
+  and say a chat *plays* it, where they said a chat *rings*: *ring* is kept for ringing a
+  conversation. No name of the API changes, and the sounds play as before.
 
 ### Fixed
 

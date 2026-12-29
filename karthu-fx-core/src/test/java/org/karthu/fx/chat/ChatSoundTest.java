@@ -69,8 +69,8 @@ class ChatSoundTest {
     }
 
     @Test
-    @DisplayName("a long version rings for about two and a half seconds, several times as long as its short sound")
-    void longVersionsRingLonger() throws IOException {
+    @DisplayName("a long version plays for about two and a half seconds, several times as long as its short sound")
+    void longVersionsPlayLonger() throws IOException {
         List<ChatSound> sounds = ChatSound.standard(new ChatTexts());
         for (int index = 0; index < sounds.size(); index += 2) {
             ChatSound shortSound = sounds.get(index);
@@ -78,8 +78,8 @@ class ChatSoundTest {
             assertEquals(shortSound.id() + "-long", longSound.id());
             double shortSeconds = seconds(bytes(shortSound));
             double longSeconds = seconds(bytes(longSound));
-            assertTrue(shortSeconds < 1.0, shortSound.id() + " rings " + shortSeconds + " s");
-            assertTrue(longSeconds > 2.0 && longSeconds < 3.5, longSound.id() + " rings " + longSeconds + " s");
+            assertTrue(shortSeconds < 1.0, shortSound.id() + " plays " + shortSeconds + " s");
+            assertTrue(longSeconds > 2.0 && longSeconds < 3.5, longSound.id() + " plays " + longSeconds + " s");
             assertTrue(longSeconds > 3 * shortSeconds, longSound.id() + " is no long version of " + shortSound.id());
         }
     }
@@ -115,7 +115,7 @@ class ChatSoundTest {
     }
 
     /**
-     * How long a WAV file of the library rings: its data chunk's bytes divided by the bytes a second, both as the
+     * How long a WAV file of the library plays: its data chunk's bytes divided by the bytes a second, both as the
      * header holds them, the byte rate at offset 28 and the data chunk's size at offset 40, little endian.
      */
     private static double seconds(byte[] wav) {

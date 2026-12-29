@@ -70,7 +70,7 @@ class ChatViewSoundSettingTest {
     @DisplayName("sounds in the model open the dialog on their own, with the block under the heading and the buttons"
             + " that write")
     void soundsAloneShowTheBlock() {
-        ChatView view = ringing(new ChatTestHost());
+        ChatView view = withSounds(new ChatTestHost());
 
         settingsButton(view).fire();
         Scene dialog = dialog(view);
@@ -88,7 +88,7 @@ class ChatViewSoundSettingTest {
             + " while another slider of the theme keeps its scale")
     void theDialogShowsTheRoomsSound() {
         ChatTestHost host = new ChatTestHost();
-        ChatView view = ringing(host);
+        ChatView view = withSounds(host);
         ChatRoom room = host.model.getOpenRoom();
         room.setNotificationSound(BELL);
         room.setVolume(0.8);
@@ -114,9 +114,9 @@ class ChatViewSoundSettingTest {
     }
 
     @Test
-    @DisplayName("a room whose reader chose nothing shows the first sound, the one that rings for it")
+    @DisplayName("a room whose reader chose nothing shows the first sound, the one that plays for it")
     void unchosenRoomShowsTheFirst() {
-        ChatView view = ringing(new ChatTestHost());
+        ChatView view = withSounds(new ChatTestHost());
 
         settingsButton(view).fire();
 
@@ -127,7 +127,7 @@ class ChatViewSoundSettingTest {
     @DisplayName("a room set to silence shows the empty entry, with the volume disabled")
     void silentRoomShowsTheEmptyEntry() {
         ChatTestHost host = new ChatTestHost();
-        ChatView view = ringing(host);
+        ChatView view = withSounds(host);
         host.model.getOpenRoom().setNotificationSound(ChatSound.NONE);
 
         settingsButton(view).fire();
@@ -140,7 +140,7 @@ class ChatViewSoundSettingTest {
     @Test
     @DisplayName("choosing a sound plays it at the volume shown, and choosing silence plays nothing")
     void choosingPlays() {
-        ChatView view = ringing(new ChatTestHost());
+        ChatView view = withSounds(new ChatTestHost());
         settingsButton(view).fire();
         Scene dialog = dialog(view);
 
@@ -224,7 +224,7 @@ class ChatViewSoundSettingTest {
     @DisplayName("while every sound is off the block says so, and a preview is still heard")
     void whileSoundsAreOff() {
         ChatTestHost host = new ChatTestHost();
-        ChatView view = ringing(host);
+        ChatView view = withSounds(host);
         host.model.setSoundsOff(true);
 
         settingsButton(view).fire();
@@ -239,7 +239,7 @@ class ChatViewSoundSettingTest {
     @Test
     @DisplayName("the line about the switch is away while the sounds are on")
     void whileSoundsAreOn() {
-        ChatView view = ringing(new ChatTestHost());
+        ChatView view = withSounds(new ChatTestHost());
 
         settingsButton(view).fire();
 
@@ -250,7 +250,7 @@ class ChatViewSoundSettingTest {
     @DisplayName("OK writes the chosen sound and the volume into the room")
     void okWrites() {
         ChatTestHost host = new ChatTestHost();
-        ChatView view = ringing(host);
+        ChatView view = withSounds(host);
         ChatRoom room = host.model.getOpenRoom();
 
         settingsButton(view).fire();
@@ -267,7 +267,7 @@ class ChatViewSoundSettingTest {
     @DisplayName("OK writes the empty entry as the sound of silence")
     void okWritesSilence() {
         ChatTestHost host = new ChatTestHost();
-        ChatView view = ringing(host);
+        ChatView view = withSounds(host);
         ChatRoom room = host.model.getOpenRoom();
 
         settingsButton(view).fire();
@@ -282,7 +282,7 @@ class ChatViewSoundSettingTest {
     @DisplayName("OK leaves a room without a chosen sound without one while the dropdown is untouched")
     void okKeepsAnUnchosenRoomUnchosen() {
         ChatTestHost host = new ChatTestHost();
-        ChatView view = ringing(host);
+        ChatView view = withSounds(host);
         ChatRoom room = host.model.getOpenRoom();
 
         settingsButton(view).fire();
@@ -290,7 +290,7 @@ class ChatViewSoundSettingTest {
         volume(dialog).setValue(25);
         button(dialog, "OK").fire();
 
-        assertNull(room.getNotificationSound(), "the room rings with whatever sound comes first");
+        assertNull(room.getNotificationSound(), "the room plays whatever sound comes first");
         assertEquals(0.25, room.getVolume());
     }
 
@@ -298,7 +298,7 @@ class ChatViewSoundSettingTest {
     @DisplayName("OK writes the first sound once the reader picked it, also after picking another one before")
     void okWritesTheFirstSoundOncePicked() {
         ChatTestHost host = new ChatTestHost();
-        ChatView view = ringing(host);
+        ChatView view = withSounds(host);
         ChatRoom room = host.model.getOpenRoom();
 
         settingsButton(view).fire();
@@ -314,7 +314,7 @@ class ChatViewSoundSettingTest {
     @DisplayName("Cancel writes neither the sound nor the volume")
     void cancelWritesNothing() {
         ChatTestHost host = new ChatTestHost();
-        ChatView view = ringing(host);
+        ChatView view = withSounds(host);
         ChatRoom room = host.model.getOpenRoom();
 
         settingsButton(view).fire();
@@ -346,7 +346,7 @@ class ChatViewSoundSettingTest {
     }
 
     /** A view of a model that has sounds and a recorder in place of its player, with a direct room open. */
-    private ChatView ringing(ChatTestHost host) {
+    private ChatView withSounds(ChatTestHost host) {
         ChatRoom room = host.direct(host.anna);
         host.model.getSounds().setAll(PING, BELL);
         host.model.setSoundPlayer((sound, volume) -> played.add(sound.id() + " at " + volume));
@@ -367,9 +367,9 @@ class ChatViewSoundSettingTest {
         return (Slider) dialog.getRoot().lookup(".chat-settings-volume");
     }
 
-    /** The volume of the dialog of a chat that rings with {@link #PING} at half its volume. */
+    /** The volume of the dialog of a chat that plays {@link #PING} at half its volume. */
     private Slider openedVolume() {
-        ChatView view = ringing(new ChatTestHost());
+        ChatView view = withSounds(new ChatTestHost());
         settingsButton(view).fire();
         return volume(dialog(view));
     }

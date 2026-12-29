@@ -13,11 +13,11 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * The sound a chat makes when something arrives, through the model alone: no view, no scene and no window, since a
- * reader in another tab hears it too. A recorder stands in for the player and a clock the test advances itself stands
- * in for the quiet period, so no test waits and no test makes a sound.
+ * The notification sound a chat plays when something arrives, through the model alone: no view, no scene and no
+ * window, since a reader in another tab hears it too. A recorder stands in for the player and a clock the test
+ * advances itself stands in for the quiet period, so no test waits and no test makes a sound.
  */
-class ChatRingingTest {
+class ChatNotificationSoundTest {
 
     private static final ChatSound PING = new ChatSound("ping", "Ping", "file:/ping.wav");
     private static final ChatSound BELL = new ChatSound("bell", "Bell", "file:/bell.wav");
@@ -37,8 +37,8 @@ class ChatRingingTest {
     private final Recorder recorder = new Recorder();
     private final TestClock clock = TestClock.on(model);
 
-    /** A model that rings: the two sounds, the recorder in place of the player. */
-    private void ringing() {
+    /** A model that plays its notification sounds: the two sounds, the recorder in place of the player. */
+    private void withSounds() {
         model.getSounds().setAll(PING, BELL);
         model.setSoundPlayer(recorder);
     }
@@ -52,7 +52,7 @@ class ChatRingingTest {
     }
 
     @Test
-    @DisplayName("a model rings nothing of its own: no sounds, the standard player, the switch off")
+    @DisplayName("a model plays nothing of its own: no sounds, the standard player, the switch off")
     void modelDefaults() {
         assertTrue(model.getSounds().isEmpty());
         assertSame(ChatSoundPlayer.standard(), model.getSoundPlayer());
@@ -74,9 +74,9 @@ class ChatRingingTest {
     }
 
     @Test
-    @DisplayName("a count that rises rings once, with the room's sound and volume")
-    void risingCountRings() {
-        ringing();
+    @DisplayName("a count that rises plays once, with the room's sound and volume")
+    void risingCountPlays() {
+        withSounds();
         ChatRoom room = settled("family");
         room.setNotificationSound(BELL);
         room.setVolume(0.8);
@@ -87,9 +87,9 @@ class ChatRingingTest {
     }
 
     @Test
-    @DisplayName("a room whose reader chose no sound rings with the first of the model's sounds")
-    void unchosenRoomRingsWithTheFirst() {
-        ringing();
+    @DisplayName("a room whose reader chose no sound plays the first of the model's sounds")
+    void unchosenRoomPlaysTheFirst() {
+        withSounds();
         ChatRoom room = settled("family");
 
         room.setUnreadCount(2);
@@ -98,13 +98,13 @@ class ChatRingingTest {
     }
 
     @Test
-    @DisplayName("a room brings its unread count into the model in silence, and its next message rings")
+    @DisplayName("a room brings its unread count into the model in silence, and its next message plays")
     void aRoomBringsItsCount() {
-        ringing();
+        withSounds();
         ChatRoom room = new ChatRoom("family", ChatRoomKind.GROUP, "Family");
         room.setUnreadCount(7);
         model.getRooms().add(room);
-        assertEquals(List.of(), recorder.played, "the room rang as it joined the model");
+        assertEquals(List.of(), recorder.played, "the room played as it joined the model");
 
         room.setUnreadCount(8);
 
@@ -112,9 +112,9 @@ class ChatRingingTest {
     }
 
     @Test
-    @DisplayName("the first message in a room that had nothing unread rings")
-    void theFirstMessageOfAQuietRoomRings() {
-        ringing();
+    @DisplayName("the first message in a room that had nothing unread plays")
+    void theFirstMessageOfAQuietRoomPlays() {
+        withSounds();
         ChatRoom room = new ChatRoom("family", ChatRoomKind.GROUP, "Family");
         model.getRooms().add(room);
 
@@ -125,8 +125,8 @@ class ChatRingingTest {
 
     @Test
     @DisplayName("a count that falls or stays is silent")
-    void onlyARiseRings() {
-        ringing();
+    void onlyARisePlays() {
+        withSounds();
         ChatRoom room = settled("family");
         room.setUnreadCount(5);
         recorder.played.clear();
@@ -138,9 +138,9 @@ class ChatRingingTest {
     }
 
     @Test
-    @DisplayName("nothing rings while the model is not connected")
+    @DisplayName("nothing plays while the model is not connected")
     void silentWhileNotConnected() {
-        ringing();
+        withSounds();
         ChatRoom room = settled("family");
         model.setConnection(ChatConnection.notConnected());
 
@@ -150,9 +150,9 @@ class ChatRingingTest {
     }
 
     @Test
-    @DisplayName("nothing rings while every sound is off")
+    @DisplayName("nothing plays while every sound is off")
     void silentWhileSoundsAreOff() {
-        ringing();
+        withSounds();
         ChatRoom room = settled("family");
         model.setSoundsOff(true);
 
@@ -162,9 +162,9 @@ class ChatRingingTest {
     }
 
     @Test
-    @DisplayName("a room the reader set to silence rings nothing while the others ring")
+    @DisplayName("a room the reader set to silence plays nothing while the others play")
     void silentRoom() {
-        ringing();
+        withSounds();
         ChatRoom silent = settled("family");
         ChatRoom loud = settled("work");
         silent.setNotificationSound(ChatSound.NONE);
@@ -177,7 +177,7 @@ class ChatRingingTest {
     }
 
     @Test
-    @DisplayName("nothing rings in an application that put no sounds into the model")
+    @DisplayName("nothing plays in an application that put no sounds into the model")
     void silentWithoutSounds() {
         model.setSoundPlayer(recorder);
         ChatRoom room = settled("family");
@@ -188,9 +188,9 @@ class ChatRingingTest {
     }
 
     @Test
-    @DisplayName("a second count within the quiet period is silent, and one after it rings again")
+    @DisplayName("a second count within the quiet period is silent, and one after it plays again")
     void quietPeriod() {
-        ringing();
+        withSounds();
         ChatRoom room = settled("family");
 
         room.setUnreadCount(2);
@@ -203,9 +203,9 @@ class ChatRingingTest {
     }
 
     @Test
-    @DisplayName("several rooms that report at once ring once, with the sound of the first of them")
-    void severalRoomsRingOnce() {
-        ringing();
+    @DisplayName("several rooms that report at once play once, with the sound of the first of them")
+    void severalRoomsPlayOnce() {
+        withSounds();
         ChatRoom first = settled("family");
         ChatRoom second = settled("work");
         second.setNotificationSound(BELL);
@@ -219,12 +219,12 @@ class ChatRingingTest {
     @Test
     @DisplayName("a room that leaves the model and comes back is judged by the count it brings back")
     void aRoomThatComesBackStartsAgain() {
-        ringing();
+        withSounds();
         ChatRoom room = settled("family");
         model.getRooms().remove(room);
         room.setUnreadCount(9);
         model.getRooms().add(room);
-        assertEquals(List.of(), recorder.played, "the room rang for what arrived while it was away");
+        assertEquals(List.of(), recorder.played, "the room played for what arrived while it was away");
 
         room.setUnreadCount(10);
 

@@ -9,7 +9,7 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 /**
- * The standard player's rules of ringing: one sound at a time, for at most five seconds, each file loaded once, and
+ * The standard player's rules of playing: one sound at a time, for at most five seconds, each file loaded once, and
  * what it does when a sound fails. A loader that records stands in for JavaFX's media and a clock the test advances
  * itself stands in for the end of a sound, so no test makes a sound and none waits.
  */
@@ -43,8 +43,8 @@ class StandardChatSoundPlayerTest {
     }
 
     @Test
-    @DisplayName("a sound that starts stops the one still ringing")
-    void nextSoundStopsTheOneRinging() {
+    @DisplayName("a sound that starts stops the one still playing")
+    void nextSoundStopsTheOnePlaying() {
         player.play(SONG, 0.5);
         clock.advanceSeconds(2);
         player.play(PING, 0.8);
@@ -53,7 +53,7 @@ class StandardChatSoundPlayerTest {
     }
 
     @Test
-    @DisplayName("a sound rings five seconds at most")
+    @DisplayName("a sound plays five seconds at most")
     void soundStopsAfterFiveSeconds() {
         player.play(SONG, 0.5);
 
@@ -68,8 +68,8 @@ class StandardChatSoundPlayerTest {
     }
 
     @Test
-    @DisplayName("a sound that rings again has five seconds of its own, and the end of the first one stops nothing")
-    void soundThatRingsAgainHasItsOwnFiveSeconds() {
+    @DisplayName("a sound that plays again has five seconds of its own, and the end of the first one stops nothing")
+    void soundThatPlaysAgainHasItsOwnFiveSeconds() {
         player.play(SONG, 0.5);
         clock.advanceSeconds(3);
         player.play(SONG, 0.5);

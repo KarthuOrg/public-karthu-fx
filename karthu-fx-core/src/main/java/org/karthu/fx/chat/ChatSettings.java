@@ -215,8 +215,8 @@ final class ChatSettings {
         off.visibleProperty().bind(model.soundsOffProperty());
         off.managedProperty().bind(off.visibleProperty());
 
-        // A room whose reader chose no sound keeps none while the dropdown is untouched: it rings with the first of
-        // the model's sounds, also one the application puts first later, rather than with the one shown now.
+        // A room whose reader chose no sound keeps none while the dropdown is untouched: it plays the first of
+        // the model's sounds, also one the application puts first later, rather than the one shown now.
         boolean[] picked = {room.getNotificationSound() != null};
         sound.valueProperty().addListener((observable, was, now) -> {
             picked[0] = true;
@@ -235,7 +235,7 @@ final class ChatSettings {
 
     /**
      * The sound the dropdown shows for a room: none for a room set to silence, and the first of the model's sounds,
-     * the one that rings for it, for a room whose reader has chosen none or one the model no longer offers.
+     * the one that plays for it, for a room whose reader has chosen none or one the model no longer offers.
      */
     private static ChatSound shown(ChatRoom room, ChatModel model) {
         ChatSound chosen = room.getNotificationSound();

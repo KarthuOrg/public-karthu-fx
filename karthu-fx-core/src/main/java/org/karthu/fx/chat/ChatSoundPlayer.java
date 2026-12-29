@@ -1,9 +1,9 @@
 package org.karthu.fx.chat;
 
 /**
- * Plays the sound of an arriving message. The {@linkplain #standard() standard player} plays the WAV files of
- * {@link ChatSound#standard(ChatTexts)} and whatever else JavaFX's media can play, and a host that has a sound system
- * of its own writes a player of its own:
+ * Plays the notification sound of an arriving message. The {@linkplain #standard() standard player} plays the WAV
+ * files of {@link ChatSound#standard(ChatTexts)} and whatever else JavaFX's media can play, and a host that has a sound
+ * system of its own writes a player of its own:
  * <pre>{@code
  * ChatSoundPlayer player = (sound, volume) -> mixer.play(sound.id(), volume);
  * }</pre>
@@ -31,8 +31,8 @@ public interface ChatSoundPlayer {
      * The player the chat uses while the host sets none: it plays a sound's source as a URL through JavaFX's media,
      * WAV in PCM and MP3 among others, and keeps the clip of each sound under the sound's id, loading it anew once its
      * source changes. MP3 plays on Linux only where the system has FFmpeg's libavcodec, and a sound the system cannot
-     * decode stays silent, which JavaFX does not report. One sound rings at a time, for at most five seconds: a sound
-     * that starts stops the one still ringing, and a longer sound, such as a song a reader chose, stops after five
+     * decode stays silent, which JavaFX does not report. One sound plays at a time, for at most five seconds: a sound
+     * that starts stops the one still playing, and a longer sound, such as a song a reader chose, stops after five
      * seconds. It goes silent for good once the media module turns out to be missing, and logs a sound that fails to
      * load once and goes on, both with one line in the log.
      *

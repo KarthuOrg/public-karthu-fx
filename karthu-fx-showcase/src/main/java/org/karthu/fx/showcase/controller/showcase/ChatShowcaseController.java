@@ -80,8 +80,8 @@ public class ChatShowcaseController {
     @FXML
     private void initialize() {
         ChatModel model = host.getModel();
-        // The sounds an arriving message rings with: the library's eight, which also put the setting into the gear's
-        // dialog and the switch into the list. An application that adds none hears none.
+        // The notification sounds an arriving message plays: the library's eight, which also put the setting into the
+        // gear's dialog and the switch into the list. An application that adds none hears none.
         model.getSounds().setAll(ChatSound.standard(model.getTexts()));
         exampleWindow.setLeft(sideBar(model));
         exampleWindow.setCenter(view);

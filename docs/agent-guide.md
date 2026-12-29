@@ -226,25 +226,25 @@ Keep these; most mistakes come from breaking one of them.
     completes, so a second click never calls the backend twice. Show the outcome, a refusal too,
     in the model. Make `Confirm` destructive for what cannot be undone, such as *Delete room* or
     *Leave room*.
-30. **A chat rings only if the application gives it sounds.** Fill `model.getSounds()` with what
-    the reader may choose: `ChatSound.standard(model.getTexts())` gives the library's eight, and a
-    sound of the application's own is a `ChatSound` of an id to store it by, a name to show and the
-    URL of its file as text. The list, empty by default, is the switch of the whole feature: while
-    it is empty nothing rings, a room's settings offer no sound and the list shows no switch. The
-    list takes the names from the texts as they stand, so build it again after changing them. The
-    first sound of the list rings for a room whose reader chose none, so a sound put first is the
-    default. A room rings with the sound it holds, also one the list no longer offers: when the
-    application replaces or removes a sound, it sets the rooms that hold it anew. The standard
-    player plays WAV files in PCM and MP3 files, MP3 on Linux only where the system has FFmpeg's
-    libavcodec, and a file the system cannot decode stays silent without a word; it rings one
-    sound at a time and for at most five seconds, so a long file of the reader's own stops after
-    five seconds. The
-    chat rings when a room's `unreadCount` rises above what the room brought into the model, so a
-    room the reader is looking at, whose count the application keeps at 0, stays silent by itself,
-    and so do a model that is not connected and two seconds after a sound. The list's switch *All
-    sounds off* writes the model's `soundsOff`; an application that keeps the switch in its
-    settings instead calls `chatList.setSoundsSwitchVisible(false)` and binds its own switch to
-    `soundsOff` both ways, never a second value of its own.
+30. **A chat plays a notification sound only if the application gives it sounds.** Fill
+    `model.getSounds()` with what the reader may choose: `ChatSound.standard(model.getTexts())`
+    gives the library's eight, and a sound of the application's own is a `ChatSound` of an id to
+    store it by, a name to show and the URL of its file as text. The list, empty by default, is the
+    switch of the whole feature: while it is empty nothing plays, a room's settings offer no sound
+    and the list shows no switch. The list takes the names from the texts as they stand, so build it
+    again after changing them. The first sound of the list plays for a room whose reader chose none,
+    so a sound put first is the default. A room plays the sound it holds, also one the list no
+    longer offers: when the application replaces or removes a sound, it sets the rooms that hold it
+    anew. The standard player plays WAV files in PCM and MP3 files, MP3 on Linux only where the
+    system has FFmpeg's libavcodec, and a file the system cannot decode stays silent without a word;
+    it plays one sound at a time and for at most five seconds, so a long file of the reader's own
+    stops after five seconds. The chat plays its notification sound when a room's `unreadCount`
+    rises above what the room brought into the model, so a room the reader is looking at, whose
+    count the application keeps at 0, stays silent by itself, and so do a model that is not
+    connected and two seconds after a sound. The list's switch *All sounds off* writes the model's
+    `soundsOff`; an application that keeps the switch in its settings instead calls
+    `chatList.setSoundsSwitchVisible(false)` and binds its own switch to `soundsOff` both ways,
+    never a second value of its own.
 31. **The files the reader sends together are one group, which the application gives them and
     carries.** The view hands the files attached to the input, by a drop, the paperclip, *Share a
     file* or a paste, to `onSendFiles` in one call when the reader sends. In `onSendFiles` with two
@@ -273,7 +273,7 @@ Keep these; most mistakes come from breaking one of them.
     take it back. Turn the backend's id into a `ChatReaction` with `ChatReaction.byId`; an id it
     does not know, such as a newer client's, gives null: ignore that report and leave the person's
     reaction as it is, as only a report that they took it back takes the person out. A reaction
-    is no new message: raise no unread count and ring no sound for it. The view shows the chips by
+    is no new message: raise no unread count and play no sound for it. The view shows the chips by
     itself, and none on a deleted or unreadable message or in the personal conversation.
 34. **A message's `replyTo` is set when you make the message, from what the backend delivers.**
     Give a reply `new ChatReplyTo(number, null)` with the number of the message it answers, and
@@ -1170,7 +1170,8 @@ backend.setOnFileMessage((room, received) -> {
   that sends no groups.
 - A group counts as one unread message: `countedGroups` keeps the groups the application counted
   or the reader saw in the open room, so a room's `unreadCount` rises for the first file of a send
-  and not for its later ones. The chat rings once, and *New messages* stands above the entry.
+  and not for its later ones. The chat plays its notification sound once, and *New messages*
+  stands above the entry.
 - The view does the rest. The entry's header goes by its author, *Sending 22 files* or *22 files
   sent* on every device of the sender and *3 of 22 files* for the others. *Cancel all*, *Retry
   the files not sent*, the entry's close button, *Save all...* and *Delete all* call `onCancel`,

@@ -63,7 +63,7 @@ public class ChatModel {
 
     private static final Logger log = LoggerFactory.getLogger(ChatModel.class);
 
-    /** How long a model stays silent after a sound, so that a burst of messages rings once. */
+    /** How long a model stays silent after a sound, so that a burst of messages plays its notification sound once. */
     private static final Duration QUIET = Duration.ofSeconds(2);
 
     /** Whether a player that threw has been logged: once a program run is enough. */
@@ -479,15 +479,15 @@ public class ChatModel {
         return texts;
     }
 
-    // --- The sound of an arriving message ----------------------------------------------------------------------------
+    // --- The notification sound of an arriving message ---------------------------------------------------------------
 
     /**
      * The sounds the reader chooses from, empty by default, which the host fills, in the order the reader sees them:
      * the library's eight ({@link ChatSound#standard(ChatTexts)}), sounds of the host's own, or both. The list is the
-     * switch of the whole feature: while it is empty nothing rings and the settings of a room offer no sound, so an
+     * switch of the whole feature: while it is empty nothing plays and the settings of a room offer no sound, so an
      * application that wants none adds none.
      *
-     * <p>The first of the list rings for a room whose reader has chosen no
+     * <p>The first of the list plays for a room whose reader has chosen no
      * {@linkplain ChatRoom#notificationSoundProperty() sound of its own}.
      *
      * @return the sounds, which the host fills
@@ -531,7 +531,7 @@ public class ChatModel {
 
     /**
      * Whether every sound is off, false by default: the reader's one switch over all rooms, which the chat list shows
-     * while the model has sounds. While it is on nothing rings, whatever a room has chosen. The host stores it per
+     * while the model has sounds. While it is on nothing plays, whatever a room has chosen. The host stores it per
      * device and sets it again at the start.
      *
      * @return the property of the switch
@@ -572,8 +572,8 @@ public class ChatModel {
     }
 
     /**
-     * Watches a room of the model for its unread count, from which the ringing comes, and takes the count the room
-     * brings with it: a room that joins the model rings nothing, whatever it has already.
+     * Watches a room of the model for its unread count, from which the notification sound comes, and takes the count
+     * the room brings with it: a room that joins the model plays nothing, whatever it has already.
      */
     private void watch(ChatRoom room) {
         if (watchers.containsKey(room)) {
@@ -595,18 +595,18 @@ public class ChatModel {
     }
 
     /**
-     * Takes a room's unread count and rings for a rise above the count the model last saw, which is the count the
-     * room brought when it joined until the host writes another.
+     * Takes a room's unread count and plays its notification sound for a rise above the count the model last saw,
+     * which is the count the room brought when it joined until the host writes another.
      */
     private void countReported(ChatRoom room, int now) {
         Integer earlier = counts.put(room, now);
         if (earlier != null && now > earlier) {
-            ring(room);
+            playNotificationSound(room);
         }
     }
 
-    /** Rings for a room, unless anything keeps the model silent. */
-    private void ring(ChatRoom room) {
+    /** Plays a room's notification sound, unless anything keeps the model silent. */
+    private void playNotificationSound(ChatRoom room) {
         if (quiet || !connected.get() || soundsOff.get() || sounds.isEmpty()) {
             return;
         }
