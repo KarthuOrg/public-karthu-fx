@@ -144,6 +144,8 @@ public class ChatShowcaseController {
         view.setOnDelete(host::delete);
         view.setOnReact(host::react);
         view.setOnReply(host::reply);
+        view.setOnRing(host::ring);
+        view.setOnEndRing(host::endRing);
         view.setOnOpenLink(host::openLink);
         view.getFileSources().add(new ChatFileSource("From my files...", this::fromMyFiles));
         list.getNewRoomPersons().setAll(host.getOthers());

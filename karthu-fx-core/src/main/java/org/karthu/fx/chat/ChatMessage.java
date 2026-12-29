@@ -28,8 +28,8 @@ import java.util.Set;
  * and the {@linkplain #getSentAt() time} are fixed. What the host learns later is a property, and the card follows
  * every change at once:
  * <ul>
- *   <li>{@linkplain #contentProperty() content}: the text or the secret, null while the message cannot be read; a
- *       content makes the message readable;</li>
+ *   <li>{@linkplain #contentProperty() content}: the text, the secret or the ring, null while the message cannot be
+ *       read; a content makes the message readable;</li>
  *   <li>{@linkplain #readableProperty() readable}: false while the reader's device cannot read the message yet, which
  *       shows a placeholder instead of the content;</li>
  *   <li>{@linkplain #verifiedProperty() verified} and its {@linkplain #verificationNoteProperty() note}: a message the
@@ -40,6 +40,7 @@ import java.util.Set;
  *       with the author and the time of the deletion instead of the content;</li>
  *   <li>{@linkplain #getReactions() reactions}: the reaction each person gave the message, shown as chips at the
  *       bottom of its bubble;</li>
+ *   <li>{@linkplain #getRingAnswers() ring answers}: each person's answer to a ring, shown on the ring's line;</li>
  *   <li>{@linkplain #replyToProperty() replyTo}: the message this one answers, shown as a quote at the top of its
  *       bubble.</li>
  * </ul>
@@ -59,7 +60,10 @@ public class ChatMessage {
     private final StringProperty verificationNote = new SimpleStringProperty(this, "verificationNote");
     private final StringProperty note = new SimpleStringProperty(this, "note");
     private final ObjectProperty<Instant> deletedAt = new SimpleObjectProperty<>(this, "deletedAt");
-    private final ObservableMap<ChatPerson, ChatReaction> reactions = FXCollections.observableMap(new Reactions());
+    private final ObservableMap<ChatPerson, ChatReaction> reactions =
+            FXCollections.observableMap(new PersonMap<>("reaction"));
+    private final ObservableMap<ChatPerson, ChatRingAnswer> ringAnswers =
+            FXCollections.observableMap(new PersonMap<>("answer"));
     private final ObjectProperty<ChatReplyTo> replyTo = new SimpleObjectProperty<>(this, "replyTo");
     private final ChatFile file;
 
@@ -403,6 +407,25 @@ public class ChatMessage {
     }
 
     /**
+     * Returns each person's answer to the message's ring, one per person, in the order the host put the people in:
+     * empty for a message whose content is no {@link ChatContent.Ring}. The host fills the map from its backend on the
+     * JavaFX Application Thread, as it fills the reactions, and the library never writes it. The host puts a person's
+     * answer when the person answers or changes their answer, which keeps the person's place, and removes the person
+     * when the backend takes the answer back. The chat view shows the answers on the ring's line in the map's order,
+     * <i>Ben is coming</i>, <i>Carl: not now</i>, the reader's own as <i>You are coming</i> and <i>You: not now</i>,
+     * and {@link ChatRingAnswer#STOPPED} not at all; a change of the map shows at once. The map refuses a null person
+     * or answer with a {@link NullPointerException} however it is changed, as the reactions do.
+     *
+     * <p>An answer is silent: it is no new message, so the host raises no unread count for it.
+     *
+     * @return the live map of the people's answers to the ring
+     * @since 1.1.0-RC3
+     */
+    public final ObservableMap<ChatPerson, ChatRingAnswer> getRingAnswers() {
+        return ringAnswers;
+    }
+
+    /**
      * Returns a text that names the message by number and author, for logs and tests.
      *
      * @return the message's number and author's id
@@ -414,18 +437,22 @@ public class ChatMessage {
     }
 
     /**
-     * The map behind a message's reactions: the people in the order they were put in, and no null person or reaction
-     * however it is changed, by {@code put} or through an entry's {@code setValue}, which every other change of the
-     * observable map around it comes down to, so that a component that shows them never meets a null. A change of
-     * several people stops at the first null.
+     * The map behind a message's reactions and its ring answers: the people in the order they were put in, and no null
+     * person or value however it is changed, by {@code put} or through an entry's {@code setValue}, which every other
+     * change of the observable map around it comes down to, so that a component that shows them never meets a null. A
+     * change of several people stops at the first null.
+     *
+     * @param <V> the reaction or the answer
      */
-    private static final class Reactions extends AbstractMap<ChatPerson, ChatReaction> {
+    private static final class PersonMap<V> extends AbstractMap<ChatPerson, V> {
 
-        private final Map<ChatPerson, ChatReaction> people = new LinkedHashMap<>();
-        private final Set<Entry<ChatPerson, ChatReaction>> entries = new AbstractSet<>() {
+        /** What the value is called in the exception of a null one: {@code reaction} or {@code answer}. */
+        private final String valueName;
+        private final Map<ChatPerson, V> people = new LinkedHashMap<>();
+        private final Set<Entry<ChatPerson, V>> entries = new AbstractSet<>() {
             @Override
-            public Iterator<Entry<ChatPerson, ChatReaction>> iterator() {
-                Iterator<Entry<ChatPerson, ChatReaction>> iterator = people.entrySet().iterator();
+            public Iterator<Entry<ChatPerson, V>> iterator() {
+                Iterator<Entry<ChatPerson, V>> iterator = people.entrySet().iterator();
                 return new Iterator<>() {
                     @Override
                     public boolean hasNext() {
@@ -433,8 +460,8 @@ public class ChatMessage {
                     }
 
                     @Override
-                    public Entry<ChatPerson, ChatReaction> next() {
-                        return new Reaction(iterator.next());
+                    public Entry<ChatPerson, V> next() {
+                        return new PersonEntry<>(iterator.next(), valueName);
                     }
 
                     @Override
@@ -450,13 +477,17 @@ public class ChatMessage {
             }
         };
 
-        @Override
-        public ChatReaction put(ChatPerson person, ChatReaction reaction) {
-            return people.put(Objects.requireNonNull(person, "person"), Objects.requireNonNull(reaction, "reaction"));
+        PersonMap(String valueName) {
+            this.valueName = valueName;
         }
 
         @Override
-        public ChatReaction get(Object person) {
+        public V put(ChatPerson person, V value) {
+            return people.put(Objects.requireNonNull(person, "person"), Objects.requireNonNull(value, valueName));
+        }
+
+        @Override
+        public V get(Object person) {
             return people.get(person);
         }
 
@@ -466,7 +497,7 @@ public class ChatMessage {
         }
 
         @Override
-        public ChatReaction remove(Object person) {
+        public V remove(Object person) {
             return people.remove(person);
         }
 
@@ -476,13 +507,18 @@ public class ChatMessage {
         }
 
         @Override
-        public Set<Entry<ChatPerson, ChatReaction>> entrySet() {
+        public Set<Entry<ChatPerson, V>> entrySet() {
             return entries;
         }
     }
 
-    /** A person's reaction in the map behind a message's reactions, which refuses a null reaction. */
-    private record Reaction(Map.Entry<ChatPerson, ChatReaction> entry) implements Map.Entry<ChatPerson, ChatReaction> {
+    /**
+     * A person's value in the map behind a message's reactions or ring answers, which refuses a null value.
+     *
+     * @param <V> the reaction or the answer
+     */
+    private record PersonEntry<V>(Map.Entry<ChatPerson, V> entry, String valueName)
+            implements Map.Entry<ChatPerson, V> {
 
         @Override
         public ChatPerson getKey() {
@@ -490,13 +526,13 @@ public class ChatMessage {
         }
 
         @Override
-        public ChatReaction getValue() {
+        public V getValue() {
             return entry.getValue();
         }
 
         @Override
-        public ChatReaction setValue(ChatReaction reaction) {
-            return entry.setValue(Objects.requireNonNull(reaction, "reaction"));
+        public V setValue(V value) {
+            return entry.setValue(Objects.requireNonNull(value, valueName));
         }
 
         @Override

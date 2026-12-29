@@ -204,12 +204,14 @@ final class ChatFormat {
 
     /**
      * The Markdown a message's card renders and its search reads for a content: a text's own, a secret's label as
-     * plain text, never its value; null for a secret without a label and for no content.
+     * plain text, never its value; null for a secret without a label, for a ring, which the search passes over, and
+     * for no content.
      */
     static String shownMarkdown(ChatContent content) {
         return switch (content) {
             case ChatContent.Text text -> text.markdown();
             case ChatContent.Secret secret -> secret.label().isBlank() ? null : plainMarkdown(secret.label());
+            case ChatContent.Ring ring -> null;
             case null -> null;
         };
     }

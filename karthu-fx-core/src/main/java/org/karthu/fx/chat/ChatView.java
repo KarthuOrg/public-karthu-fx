@@ -518,6 +518,31 @@ import java.util.function.Function;
  * room.getLines().add(new ChatLine(event.time(), "Anna invited Ben"));
  * }</pre>
  *
+ * <p><b>Ringing.</b> The reader rings a conversation to call its people to it. While the host has set
+ * {@link #onRingProperty() onRing}, the header of every open room has a bell before the gear, out of the tab order like
+ * the gear, read as <i>Ring</i>; it is enabled while the view may send into the room, and a click, or the command
+ * <i>Ring</i>, hands the room to {@code onRing}. The bell waits while the stage the host returned runs; a stage that
+ * fails leaves it as it was. The host puts the ring into the room's messages as a message whose content is a
+ * {@link ChatContent.Ring}, and sets the room's {@linkplain ChatRoom#outgoingRingProperty() outgoing ring} to it while
+ * it runs: the bell then shows a crossed bell and reads <i>End ring</i>, which hands the room to
+ * {@link #onEndRingProperty() onEndRing}. Once the host sets the outgoing ring back to null, the bell of a room the
+ * reader rang in this view stays disabled for 30 seconds by the model's clock; a ring the reader rang on another device
+ * holds no bell. A ring shows in the history as a narrow line in the middle, a bell, <i>Anna rang</i> or <i>You
+ * rang</i>, its time and the answers the host puts into the message's
+ * {@linkplain ChatMessage#getRingAnswers() ring answers}, <i>Ben is coming</i>, <i>Carl: not now</i>, in the map's
+ * order. Its context menu offers <i>Delete</i> alone, while the reader may delete it; it takes no reply and no
+ * reaction, and the search passes over it. A deleted ring shows as a deleted message:
+ * <pre>{@code
+ * view.setOnRing(room -> backend.ring(room.getId()));
+ * view.setOnEndRing(room -> backend.endRing(room.getId()));
+ * // when the backend took the ring
+ * ChatMessage ring = new ChatMessage(event.number(), me, event.time(), new ChatContent.Ring());
+ * room.getMessages().add(ring);
+ * room.setOutgoingRing(ring);
+ * // when Ben answers
+ * ring.getRingAnswers().put(ben, ChatRingAnswer.COMING);
+ * }</pre>
+ *
  * <p><b>The room's notice.</b> While the open room has a {@linkplain ChatRoom#noticeProperty() notice}, it takes the
  * input's place: the host's text, centred, over a button per {@linkplain ChatAction action} the host offers, such as
  * an invitation's <i>Accept</i> and <i>Decline</i>, or only a text, such as why the reader no longer writes there.
@@ -583,19 +608,25 @@ import java.util.function.Function;
  *       conversation, its presence dot), {@code chat-header-names} with {@code chat-title}, {@code chat-subtitle}
  *       (online or offline, or <i>Only you</i>) and {@code chat-members}
  *       (a group's members, whose graphic {@code chat-member-line} holds a {@code chat-member} per name, a label with
- *       its presence dot as graphic, and {@code chat-more-members}), the tabs {@code chat-tabs}, and the settings
- *       button {@code chat-settings-button}, an {@code icon-button} with the icon {@code chat-settings-icon};</li>
+ *       its presence dot as graphic, and {@code chat-more-members}), the tabs {@code chat-tabs}, the bell
+ *       {@code chat-ring-button}, an {@code icon-button}, {@code :ringing} while the reader's ring runs in the room,
+ *       whose graphic {@code chat-ring-graphic} holds the icon {@code chat-ring-icon} and the stroke
+ *       {@code chat-ring-cross} across it while it is {@code :ringing}, and the settings button
+ *       {@code chat-settings-button}, an {@code icon-button} with the icon {@code chat-settings-icon};</li>
  *   <li>{@code chat-tab} a tab, a toggle button, {@code :selected} while it is shown, also {@code chat-tab-chat} or
  *       {@code chat-tab-files};</li>
  *   <li>{@code chat-presence} a presence dot, {@code :online} while its person is online;</li>
- *   <li>{@code chat-messages} the list, {@code chat-message-cell} a row of it, a message's, a line's, an arriving
- *       file's, an upload's or a group's of files, never {@code :selected};
+ *   <li>{@code chat-messages} the list, {@code chat-message-cell} a row of it, a message's, a ring's, a line's, an
+ *       arriving file's, an upload's or a group's of files, never {@code :selected};
  *       {@code chat-message-menu} the context menu of the cards and of a group's tiles, which is the list's;</li>
  *   <li>{@code chat-older} the row above the list's first row and in an empty list, {@code :loading},
  *       {@code :failed} or {@code :start} by what it says, holding the label {@code chat-older-text} and, while it is
  *       {@code :failed}, the button {@code chat-older-retry};</li>
  *   <li>{@code chat-line} a line of the room's history between the messages, holding the labels
  *       {@code chat-line-text} and {@code chat-line-time};</li>
+ *   <li>{@code chat-ring-line} a ring's line between the messages, holding the bell {@code chat-ring-line-icon}, the
+ *       labels {@code chat-ring-line-text} and {@code chat-ring-line-time}, and {@code chat-ring-line-answers}, the
+ *       answers, while there is one to show;</li>
  *   <li>{@code chat-unread-line} the line <i>New messages</i> above the first unread message, holding the label
  *       {@code chat-unread-text} between two {@code chat-unread-rule}s;</li>
  *   <li>{@code chat-search} the search's bar above the list, holding the search field {@code chat-search-field}, a
@@ -779,6 +810,9 @@ public class ChatView extends StackPane {
             new SimpleObjectProperty<>(this, "onReact");
     private final ObjectProperty<Function<ChatReply, CompletionStage<?>>> onReply =
             new SimpleObjectProperty<>(this, "onReply");
+    private final ObjectProperty<Function<ChatRoom, CompletionStage<?>>> onRing =
+            new SimpleObjectProperty<>(this, "onRing");
+    private final ObjectProperty<Consumer<ChatRoom>> onEndRing = new SimpleObjectProperty<>(this, "onEndRing");
     private final ObjectProperty<BiFunction<ChatRoom, String, CompletionStage<?>>> onSend =
             new SimpleObjectProperty<>(this, "onSend");
     private final ObjectProperty<BiFunction<ChatRoom, ChatContent.Secret, CompletionStage<?>>> onSendSecret =
@@ -854,6 +888,8 @@ public class ChatView extends StackPane {
     private final BooleanProperty noticed = new SimpleBooleanProperty(this, "noticed");
     /** Whether the reader may send into the open room: while the connection is there and the room has no notice. */
     private final BooleanBinding maySend;
+    /** The reader's rings from the view; made in the constructor, before the header that shows them. */
+    private final OutgoingRings rings;
     /** The view's commands in the window's registry; null until they are registered. */
     private final ObjectProperty<ChatCommands> commands = new SimpleObjectProperty<>(this, "commands");
 
@@ -892,6 +928,7 @@ public class ChatView extends StackPane {
         tabs = new ChatTabs(model.getTexts());
         files = new FilesTab(this);
         typing = new TypingHint(this, scroll);
+        rings = new OutgoingRings(this);
         header = new ChatHeader(this);
         search = new ConversationSearch(this);
         roomPane.getStyleClass().add("chat-room");
@@ -1146,6 +1183,9 @@ public class ChatView extends StackPane {
      *       focus in the input. It is disabled while no room is open.</li>
      *   <li><i>Show Files tab</i>, {@code <prefix>.show.files}, on Ctrl+Shift+2: it selects the tab <i>Files</i> with
      *       the focus in its search field. It is disabled while no room is open.</li>
+     *   <li><i>Ring</i>, {@code <prefix>.ring}, without a key: it rings the open room as the bell in the header does.
+     *       It is enabled while the bell would ring: not while no room is open or the bell is gone, nor while the
+     *       reader's ring runs there and the bell reads <i>End ring</i>, nor in the 30 seconds after it.</li>
      * </ul>
      * The keys the view handles itself follow as fixed commands without an action
      * ({@link CommandRegistry#addFixedCommand}), so that the window's list of keys shows them and finds a clash with
@@ -1940,14 +1980,15 @@ public class ChatView extends StackPane {
     }
 
     /**
-     * Whether a message takes reactions and replies, the one rule of both: a message that is not deleted and can be
-     * read, outside the personal room. Its card shows the chips of its reactions then, whatever the message's map holds
-     * otherwise, and offers reacting and replying while the reader may send and the host's handler is set
+     * Whether a message takes reactions and replies, the one rule of both: a message that is not deleted, can be read
+     * and is no ring, outside the personal room. Its card shows the chips of its reactions then, whatever the message's
+     * map holds otherwise, and offers reacting and replying while the reader may send and the host's handler is set
      * ({@link #canReact}, {@link #canReply}).
      */
     boolean takesAnswers(ChatMessage message) {
         ChatRoom room = model.getOpenRoom();
-        return message != null && message.getDeletedAt() == null && message.isReadable() && room != null
+        return message != null && message.getDeletedAt() == null && message.isReadable()
+                && !(message.getContent() instanceof ChatContent.Ring) && room != null
                 && room.getKind() != ChatRoomKind.PERSONAL;
     }
 
@@ -2052,6 +2093,79 @@ public class ChatView extends StackPane {
         if (canReply(message)) {
             input.reply(message);
         }
+    }
+
+    // --- Ringing -----------------------------------------------------------------------------------------------------
+
+    /**
+     * The handler of the reader's ring, given the open room when the reader presses the bell in the header or chooses
+     * the command <i>Ring</i>; called on the JavaFX Application Thread. It returns the stage of the ring's sending.
+     *
+     * @return the property of the ring handler
+     * @since 1.1.0-RC3
+     */
+    public final ObjectProperty<Function<ChatRoom, CompletionStage<?>>> onRingProperty() {
+        return onRing;
+    }
+
+    /**
+     * Returns the handler of the reader's ring.
+     *
+     * @return the handler, null for none
+     * @since 1.1.0-RC3
+     */
+    public final Function<ChatRoom, CompletionStage<?>> getOnRing() {
+        return onRing.get();
+    }
+
+    /**
+     * Sets the handler of the reader's ring.
+     *
+     * @param handler the handler, given the room the reader rings, returning the stage of the ring's sending; null for
+     *                none, which takes the bell away
+     * @since 1.1.0-RC3
+     */
+    public final void setOnRing(Function<ChatRoom, CompletionStage<?>> handler) {
+        onRing.set(handler);
+    }
+
+    /**
+     * The handler of the end of the reader's ring, given the room when the reader presses <i>End ring</i>, the bell
+     * while the room's {@linkplain ChatRoom#outgoingRingProperty() outgoing ring} is set; called on the JavaFX
+     * Application Thread. The host tells its backend and sets the room's outgoing ring back to null once the ring
+     * ended. Null, the default, leaves <i>End ring</i> disabled.
+     *
+     * @return the property of the handler of the ring's end
+     * @since 1.1.0-RC3
+     */
+    public final ObjectProperty<Consumer<ChatRoom>> onEndRingProperty() {
+        return onEndRing;
+    }
+
+    /**
+     * Returns the handler of the end of the reader's ring.
+     *
+     * @return the handler, null for none
+     * @since 1.1.0-RC3
+     */
+    public final Consumer<ChatRoom> getOnEndRing() {
+        return onEndRing.get();
+    }
+
+    /**
+     * Sets the handler of the end of the reader's ring.
+     *
+     * @param handler the handler, given the room whose ring the reader ends; null for none, which leaves <i>End
+     *                ring</i> disabled
+     * @since 1.1.0-RC3
+     */
+    public final void setOnEndRing(Consumer<ChatRoom> handler) {
+        onEndRing.set(handler);
+    }
+
+    /** The reader's rings from the view, which the bell in the header and the command <i>Ring</i> show and do. */
+    OutgoingRings rings() {
+        return rings;
     }
 
     /** What the reader does with a message: the cards' trash and context menu go through it. */

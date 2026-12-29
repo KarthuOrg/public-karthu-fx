@@ -19,6 +19,7 @@ import org.karthu.fx.chat.ChatPerson;
 import org.karthu.fx.chat.ChatReaction;
 import org.karthu.fx.chat.ChatReply;
 import org.karthu.fx.chat.ChatReplyTo;
+import org.karthu.fx.chat.ChatRingAnswer;
 import org.karthu.fx.chat.ChatRoom;
 import org.karthu.fx.chat.ChatRoomKind;
 import org.karthu.fx.chat.ChatSaveMode;
@@ -1113,6 +1114,59 @@ class ChatShowcaseViewModelTest {
         assertEquals(Map.of(host.getOthers().getFirst(), ChatReaction.HEART), dessert.getReactions());
         assertTrue(host.getLog().get(0).endsWith("Anna reacted with heart in Family"), host.getLog().get(0));
         assertEquals(Map.of(), dora.getMessages().getLast().getReactions(), "a reaction in a direct conversation");
+    }
+
+    @Test
+    @DisplayName("the reader's ring arrives as the reader's ring message and runs; a few seconds later the other"
+            + " member answers coming, and the ring runs until the reader ends it")
+    void theReadersRingIsAnswered() {
+        ChatShowcaseViewModel host = new ChatShowcaseViewModel(START);
+        ChatRoom ben = room(host, "ben");
+        ChatPerson me = host.getModel().getMe();
+
+        CompletionStage<Void> rang = host.ring(ben);
+        assertFalse(rang.toCompletableFuture().isDone(), "the ring is taken at once");
+        host.advance(Duration.ofMillis(600));
+        assertTrue(rang.toCompletableFuture().isDone());
+        ChatMessage ring = ben.getMessages().getLast();
+        assertSame(me, ring.getAuthor());
+        assertInstanceOf(ChatContent.Ring.class, ring.getContent());
+        assertSame(ring, ben.getOutgoingRing());
+        assertTrue(host.getLog().get(0).endsWith("Rang Ben"), host.getLog().get(0));
+        host.advance(Duration.ofSeconds(2));
+        assertEquals(Map.of(), ring.getRingAnswers(), "an answer before a few seconds");
+        host.advance(Duration.ofSeconds(1));
+        assertEquals(Map.of(ben.getMembers().get(1), ChatRingAnswer.COMING), ring.getRingAnswers());
+        assertTrue(host.getLog().get(0).endsWith("Ben is coming to Ben"), host.getLog().get(0));
+        host.advance(Duration.ofMinutes(5));
+        assertSame(ring, ben.getOutgoingRing(), "the ring ended by itself");
+
+        host.endRing(ben);
+        assertNull(ben.getOutgoingRing());
+        assertTrue(host.getLog().get(0).endsWith("Ended the ring in Ben"), host.getLog().get(0));
+    }
+
+    @Test
+    @DisplayName("a ring fails while sending fails, nobody answers in the personal conversation, and deleting the"
+            + " running ring ends it")
+    void ringsThatFailEndOrStayUnanswered() {
+        ChatShowcaseViewModel host = new ChatShowcaseViewModel(START);
+        ChatRoom ben = room(host, "ben");
+        ChatRoom notes = room(host, "notes");
+
+        host.failSendingProperty().set(true);
+        CompletionStage<Void> failed = host.ring(ben);
+        host.advance(Duration.ofMillis(600));
+        assertTrue(failed.toCompletableFuture().isCompletedExceptionally());
+        assertNull(ben.getOutgoingRing());
+        host.failSendingProperty().set(false);
+
+        host.ring(notes);
+        host.advance(Duration.ofSeconds(10));
+        ChatMessage ring = notes.getMessages().getLast();
+        assertEquals(Map.of(), ring.getRingAnswers(), "an answer in the personal conversation");
+        host.delete(ring);
+        assertNull(notes.getOutgoingRing(), "a deleted ring runs");
     }
 
     @Test

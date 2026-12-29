@@ -124,6 +124,13 @@ final class ChatTestHost {
         return message;
     }
 
+    /** A ring the author rings in the room at the given time, as the host puts it into the history. */
+    ChatMessage ring(ChatRoom room, ChatPerson author, Instant sentAt) {
+        ChatMessage ring = new ChatMessage(nextNumber++, author, sentAt, new ChatContent.Ring());
+        room.getMessages().add(ring);
+        return ring;
+    }
+
     /** A message's content of a Markdown text; null for none. */
     static ChatContent text(String markdown) {
         return markdown == null ? null : new ChatContent.Text(markdown);

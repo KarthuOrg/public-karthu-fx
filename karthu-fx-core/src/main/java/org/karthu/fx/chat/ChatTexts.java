@@ -170,6 +170,20 @@ public final class ChatTexts {
     private final StringProperty replyToText = new SimpleStringProperty(this, "replyToText", "Reply to {0}");
     private final StringProperty cancelReplyText =
             new SimpleStringProperty(this, "cancelReplyText", "Cancel reply");
+    private final StringProperty ringText = new SimpleStringProperty(this, "ringText", "Ring");
+    private final StringProperty endRingText = new SimpleStringProperty(this, "endRingText", "End ring");
+    private final StringProperty ringLineText = new SimpleStringProperty(this, "ringLineText", "{0} rang");
+    private final StringProperty ringLineYouText = new SimpleStringProperty(this, "ringLineYouText", "You rang");
+    private final StringProperty ringLineAccessibleText =
+            new SimpleStringProperty(this, "ringLineAccessibleText", "{0} at {1}");
+    private final StringProperty ringAnswerComingText =
+            new SimpleStringProperty(this, "ringAnswerComingText", "{0} is coming");
+    private final StringProperty ringAnswerNotNowText =
+            new SimpleStringProperty(this, "ringAnswerNotNowText", "{0}: not now");
+    private final StringProperty ringAnswerYouComingText =
+            new SimpleStringProperty(this, "ringAnswerYouComingText", "You are coming");
+    private final StringProperty ringAnswerYouNotNowText =
+            new SimpleStringProperty(this, "ringAnswerYouNotNowText", "You: not now");
     private final StringProperty textModeText =
             new SimpleStringProperty(this, "textModeText", "Text");
     private final StringProperty codeModeText =
@@ -3502,6 +3516,285 @@ public final class ChatTexts {
      */
     public void setCancelReplyText(String text) {
         cancelReplyText.set(text);
+    }
+
+    // --- Ringing -----------------------------------------------------------------------------------------------------
+
+    /**
+     * The tooltip and the accessible text of the bell in the header, <i>Ring</i> by default, which rings the open room,
+     * and the name of the view's command that does the same.
+     *
+     * @return the property of the text
+     * @since 1.1.0-RC3
+     */
+    public StringProperty ringTextProperty() {
+        return ringText;
+    }
+
+    /**
+     * Returns the tooltip and the accessible text of the bell in the header.
+     *
+     * @return the text
+     * @since 1.1.0-RC3
+     */
+    public String getRingText() {
+        return ringText.get();
+    }
+
+    /**
+     * Sets the tooltip and the accessible text of the bell in the header.
+     *
+     * @param text the text
+     * @since 1.1.0-RC3
+     */
+    public void setRingText(String text) {
+        ringText.set(text);
+    }
+
+    /**
+     * The tooltip and the accessible text of the bell while the reader's ring runs in the open room, <i>End ring</i> by
+     * default, which ends it.
+     *
+     * @return the property of the text
+     * @since 1.1.0-RC3
+     */
+    public StringProperty endRingTextProperty() {
+        return endRingText;
+    }
+
+    /**
+     * Returns the tooltip and the accessible text of the bell while the reader's ring runs in the open room.
+     *
+     * @return the text
+     * @since 1.1.0-RC3
+     */
+    public String getEndRingText() {
+        return endRingText.get();
+    }
+
+    /**
+     * Sets the tooltip and the accessible text of the bell while the reader's ring runs in the open room.
+     *
+     * @param text the text
+     * @since 1.1.0-RC3
+     */
+    public void setEndRingText(String text) {
+        endRingText.set(text);
+    }
+
+    /**
+     * The text of another person's ring on its line in the history, <i>{@code {0}} rang</i> by default: {@code {0}} the
+     * person's display name, as in <i>Anna rang</i>.
+     *
+     * @return the property of the text
+     * @since 1.1.0-RC3
+     */
+    public StringProperty ringLineTextProperty() {
+        return ringLineText;
+    }
+
+    /**
+     * Returns the text of another person's ring on its line in the history.
+     *
+     * @return the text
+     * @since 1.1.0-RC3
+     */
+    public String getRingLineText() {
+        return ringLineText.get();
+    }
+
+    /**
+     * Sets the text of another person's ring on its line in the history.
+     *
+     * @param text the text
+     * @since 1.1.0-RC3
+     */
+    public void setRingLineText(String text) {
+        ringLineText.set(text);
+    }
+
+    /**
+     * The text of the reader's own ring on its line in the history, <i>You rang</i> by default.
+     *
+     * @return the property of the text
+     * @since 1.1.0-RC3
+     */
+    public StringProperty ringLineYouTextProperty() {
+        return ringLineYouText;
+    }
+
+    /**
+     * Returns the text of the reader's own ring on its line in the history.
+     *
+     * @return the text
+     * @since 1.1.0-RC3
+     */
+    public String getRingLineYouText() {
+        return ringLineYouText.get();
+    }
+
+    /**
+     * Sets the text of the reader's own ring on its line in the history.
+     *
+     * @param text the text
+     * @since 1.1.0-RC3
+     */
+    public void setRingLineYouText(String text) {
+        ringLineYouText.set(text);
+    }
+
+    /**
+     * What a screen reader hears for a ring's line before its answers, <i>{@code {0}} at {@code {1}}</i> by default:
+     * {@code {0}} the line's text, {@code {1}} its time, as in <i>Anna rang at 14:03</i>; the answers follow, each
+     * after the accessible separator, as in <i>Anna rang at 14:03, Ben is coming</i>.
+     *
+     * @return the property of the text
+     * @since 1.1.0-RC3
+     */
+    public StringProperty ringLineAccessibleTextProperty() {
+        return ringLineAccessibleText;
+    }
+
+    /**
+     * Returns what a screen reader hears for a ring's line before its answers.
+     *
+     * @return the text
+     * @since 1.1.0-RC3
+     */
+    public String getRingLineAccessibleText() {
+        return ringLineAccessibleText.get();
+    }
+
+    /**
+     * Sets what a screen reader hears for a ring's line before its answers.
+     *
+     * @param text the text
+     * @since 1.1.0-RC3
+     */
+    public void setRingLineAccessibleText(String text) {
+        ringLineAccessibleText.set(text);
+    }
+
+    /**
+     * The answer <i>coming</i> of another person on a ring's line, <i>{@code {0}} is coming</i> by default: {@code {0}}
+     * the person's display name, as in <i>Ben is coming</i>.
+     *
+     * @return the property of the text
+     * @since 1.1.0-RC3
+     */
+    public StringProperty ringAnswerComingTextProperty() {
+        return ringAnswerComingText;
+    }
+
+    /**
+     * Returns the answer <i>coming</i> of another person on a ring's line.
+     *
+     * @return the text
+     * @since 1.1.0-RC3
+     */
+    public String getRingAnswerComingText() {
+        return ringAnswerComingText.get();
+    }
+
+    /**
+     * Sets the answer <i>coming</i> of another person on a ring's line.
+     *
+     * @param text the text
+     * @since 1.1.0-RC3
+     */
+    public void setRingAnswerComingText(String text) {
+        ringAnswerComingText.set(text);
+    }
+
+    /**
+     * The answer <i>not now</i> of another person on a ring's line, <i>{@code {0}}: not now</i> by default: {@code {0}}
+     * the person's display name, as in <i>Carl: not now</i>.
+     *
+     * @return the property of the text
+     * @since 1.1.0-RC3
+     */
+    public StringProperty ringAnswerNotNowTextProperty() {
+        return ringAnswerNotNowText;
+    }
+
+    /**
+     * Returns the answer <i>not now</i> of another person on a ring's line.
+     *
+     * @return the text
+     * @since 1.1.0-RC3
+     */
+    public String getRingAnswerNotNowText() {
+        return ringAnswerNotNowText.get();
+    }
+
+    /**
+     * Sets the answer <i>not now</i> of another person on a ring's line.
+     *
+     * @param text the text
+     * @since 1.1.0-RC3
+     */
+    public void setRingAnswerNotNowText(String text) {
+        ringAnswerNotNowText.set(text);
+    }
+
+    /**
+     * The reader's own answer <i>coming</i> on a ring's line, <i>You are coming</i> by default.
+     *
+     * @return the property of the text
+     * @since 1.1.0-RC3
+     */
+    public StringProperty ringAnswerYouComingTextProperty() {
+        return ringAnswerYouComingText;
+    }
+
+    /**
+     * Returns the reader's own answer <i>coming</i> on a ring's line.
+     *
+     * @return the text
+     * @since 1.1.0-RC3
+     */
+    public String getRingAnswerYouComingText() {
+        return ringAnswerYouComingText.get();
+    }
+
+    /**
+     * Sets the reader's own answer <i>coming</i> on a ring's line.
+     *
+     * @param text the text
+     * @since 1.1.0-RC3
+     */
+    public void setRingAnswerYouComingText(String text) {
+        ringAnswerYouComingText.set(text);
+    }
+
+    /**
+     * The reader's own answer <i>not now</i> on a ring's line, <i>You: not now</i> by default.
+     *
+     * @return the property of the text
+     * @since 1.1.0-RC3
+     */
+    public StringProperty ringAnswerYouNotNowTextProperty() {
+        return ringAnswerYouNotNowText;
+    }
+
+    /**
+     * Returns the reader's own answer <i>not now</i> on a ring's line.
+     *
+     * @return the text
+     * @since 1.1.0-RC3
+     */
+    public String getRingAnswerYouNotNowText() {
+        return ringAnswerYouNotNowText.get();
+    }
+
+    /**
+     * Sets the reader's own answer <i>not now</i> on a ring's line.
+     *
+     * @param text the text
+     * @since 1.1.0-RC3
+     */
+    public void setRingAnswerYouNotNowText(String text) {
+        ringAnswerYouNotNowText.set(text);
     }
 
     // --- The input ---------------------------------------------------------------------------------------------------

@@ -4570,6 +4570,26 @@ Text {
     -fx-icon-color: -fx-accent-color;
 }
 
+/* The bell before the settings button, which rings the open room: as quiet
+ * as the gear, in the accent colour under the pointer and while the
+ * reader's ring runs (:ringing), when a stroke of the same colour crosses
+ * it and it reads End ring. */
+.chat-view .chat-ring-button .chat-ring-icon {
+    -fx-icon-size: 16;
+    -fx-icon-color: -fx-text-secondary-color;
+}
+
+.chat-view .chat-ring-button:hover .chat-ring-icon,
+.chat-view .chat-ring-button:ringing .chat-ring-icon {
+    -fx-icon-color: -fx-accent-color;
+}
+
+.chat-view .chat-ring-button .chat-ring-cross {
+    -fx-stroke: -fx-accent-color;
+    -fx-stroke-width: 1.6;
+    -fx-stroke-line-cap: round;
+}
+
 /* The tabs Chat and Files at the header's end, beside the settings button,
  * at a fixed place whatever the title: plain words in the
  * secondary colour, the shown one bold in the text colour on a bar of the
@@ -4703,6 +4723,41 @@ Text {
 
 .chat-view .chat-line-text .text,
 .chat-view .chat-line-time .text {
+    -fx-fill: -fx-text-secondary-color;
+}
+
+/* --- A ring in the history -------------------------------------------- */
+/* A ring between the messages looks as a line of the history does: a
+ * small bell, who rang, its time and the answers, centred, small and in
+ * the secondary colour, without an avatar or a bubble; who rang in the
+ * text colour. */
+.chat-view .chat-ring-line {
+    -fx-padding: 6 16 6 16;
+    -fx-spacing: 8;
+}
+
+.chat-view .chat-ring-line-icon {
+    -fx-icon-size: 12;
+    -fx-icon-color: -fx-text-secondary-color;
+}
+
+.chat-view .chat-ring-line-text {
+    -fx-font-size: 11.5px;
+    -fx-text-fill: -fx-text-color;
+}
+
+.chat-view .chat-ring-line-time,
+.chat-view .chat-ring-line-answers {
+    -fx-font-size: 11px;
+    -fx-text-fill: -fx-text-secondary-color;
+}
+
+.chat-view .chat-ring-line-text .text {
+    -fx-fill: -fx-text-color;
+}
+
+.chat-view .chat-ring-line-time .text,
+.chat-view .chat-ring-line-answers .text {
     -fx-fill: -fx-text-secondary-color;
 }
 

@@ -24,6 +24,7 @@ import org.karthu.fx.chat.ChatPerson;
 import org.karthu.fx.chat.ChatReaction;
 import org.karthu.fx.chat.ChatReply;
 import org.karthu.fx.chat.ChatReplyTo;
+import org.karthu.fx.chat.ChatRingAnswer;
 import org.karthu.fx.chat.ChatRoom;
 import org.karthu.fx.chat.ChatRoomKind;
 import org.karthu.fx.chat.ChatSaveMode;
@@ -69,6 +70,8 @@ public class ChatShowcaseViewModel {
     private static final Duration TYPING = Duration.ofSeconds(2);
     /** How long after the reader's message arrives in a group another member reacts to it. */
     private static final Duration REACTING = Duration.ofSeconds(3);
+    /** How long after the reader's ring arrives another member answers it. */
+    private static final Duration COMING = Duration.ofSeconds(3);
 
     /** How long the backend waits between two tries to connect, and why it lost the connection. */
     private static final Duration RECONNECT_PAUSE = Duration.ofSeconds(30);
@@ -830,6 +833,58 @@ public class ChatShowcaseViewModel {
     }
 
     /**
+     * Rings a room, the chat view's {@code onRing}: after a moment the ring arrives as the reader's ring message, runs
+     * as the room's outgoing ring, and the stage completes; it fails with a reason while
+     * {@link #failSendingProperty() failSending} is on. A few seconds later the room's first other member answers that
+     * they are coming, while the ring still runs; in the personal conversation nobody does. The ring runs until the
+     * reader ends it or deletes it.
+     *
+     * @param room the room
+     * @return the stage of the ring's sending
+     */
+    public CompletionStage<Void> ring(ChatRoom room) {
+        CompletableFuture<Void> sent = new CompletableFuture<>();
+        later(SENDING, () -> {
+            if (failSending.get()) {
+                sent.completeExceptionally(new IOException("the server did not answer in time."));
+                log("Could not ring " + room.getTitle());
+                return;
+            }
+            ChatMessage ring = new ChatMessage(nextNumber(room), model.getMe(), now, new ChatContent.Ring());
+            room.getMessages().add(ring);
+            room.setOutgoingRing(ring);
+            log("Rang " + room.getTitle());
+            sent.complete(null);
+            later(COMING, () -> memberComes(room, ring));
+        });
+        return sent;
+    }
+
+    /** The first other member of a room answers the reader's ring that still runs: they are coming. */
+    private void memberComes(ChatRoom room, ChatMessage ring) {
+        ChatPerson member = room.getMembers().stream()
+                .filter(person -> person != model.getMe())
+                .findFirst()
+                .orElse(null);
+        if (member != null && room.getOutgoingRing() == ring) {
+            ring.getRingAnswers().put(member, ChatRingAnswer.COMING);
+            log(member.getDisplayName() + " is coming to " + room.getTitle());
+        }
+    }
+
+    /**
+     * Ends the reader's ring that runs in a room, the chat view's {@code onEndRing}: the backend ends it at once.
+     *
+     * @param room the room
+     */
+    public void endRing(ChatRoom room) {
+        if (room.getOutgoingRing() != null) {
+            room.setOutgoingRing(null);
+            log("Ended the ring in " + room.getTitle());
+        }
+    }
+
+    /**
      * Passes the reader's typing on, the chat view's {@code onTyping}, as a backend sends it to the others in the
      * room: the log says when the reader starts writing in a room and when the reader stops, but not every keepalive,
      * which would bury the rest.
@@ -1063,7 +1118,8 @@ public class ChatShowcaseViewModel {
 
     /**
      * Deletes the reader's message for everyone, the chat view's {@code onDelete}: it stays as a placeholder with the
-     * time of its deletion, its file leaves the room's files, and a file of the reader's frees its storage.
+     * time of its deletion, its file leaves the room's files, a file of the reader's frees its storage, and a ring of
+     * the reader's that runs ends.
      *
      * @param message the message
      */
@@ -1074,6 +1130,9 @@ public class ChatShowcaseViewModel {
             if (room.getMessages().contains(message)) {
                 if (file != null) {
                     room.getFiles().remove(file);
+                }
+                if (room.getOutgoingRing() == message) {
+                    room.setOutgoingRing(null);
                 }
                 log("Deleted a message in " + room.getTitle());
             }

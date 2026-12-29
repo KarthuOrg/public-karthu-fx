@@ -190,8 +190,8 @@ final class ReplyQuote extends HBox {
     /**
      * What a quote shows of an original, and the reply bar above the input too: <i>Message deleted</i> for a deleted
      * one, the card's placeholder with the lock for an unreadable one, a file's name with its type's icon, a secret's
-     * label, or the secret's default text, with the lock, never its value, and a text as the search reads it, without
-     * its marks.
+     * label, or the secret's default text, with the lock, never its value, a ring as <i>Ring</i> with the bell, and a
+     * text as the search reads it, without its marks.
      */
     static Shown shown(ChatTexts texts, ChatMessage original) {
         if (original.getDeletedAt() != null) {
@@ -208,18 +208,20 @@ final class ReplyQuote extends HBox {
             case ChatContent.Secret secret -> Shown.line(secret.label().isBlank() ? texts.getSecretModeText()
                     : ChatFormat.replaceLineBreaks(secret.label(), " ").strip(), BootstrapIcons.LOCK);
             case ChatContent.Text shownText -> plain(shownText.markdown());
+            case ChatContent.Ring ring -> Shown.line(texts.getRingText(), BootstrapIcons.BELL);
             case null -> Shown.line("", null);
         };
     }
 
     /**
      * Has a watch follow what {@link #shown(ChatTexts, ChatMessage)} reads of an original and of the texts: its
-     * content, deletion and readability, and the texts of a deleted, an unreadable original and a secret without a
-     * label.
+     * content, deletion and readability, and the texts of a deleted, an unreadable original, a secret without a label
+     * and a ring.
      */
     static void watchShown(Watch watch, ChatTexts texts, ChatMessage original) {
         watch.values(original.contentProperty(), original.deletedAtProperty(), original.readableProperty(),
-                texts.quoteDeletedTextProperty(), texts.unreadableTextProperty(), texts.secretModeTextProperty());
+                texts.quoteDeletedTextProperty(), texts.unreadableTextProperty(), texts.secretModeTextProperty(),
+                texts.ringTextProperty());
     }
 
     /**

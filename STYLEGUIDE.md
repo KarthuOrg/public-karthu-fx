@@ -941,13 +941,17 @@ The view and its header:
 | `chat-tab-chat`, `chat-tab-files` | the tabs *Chat* and *Files* | no look of their own |
 | `chat-settings-button` | the settings button at the header's end, a `Button` beside `icon-button`, tooltip *Chat settings*, not focus traversable; shown while the view has `onSave` or the open room has member lines or room actions | the theme's icon button |
 | `chat-settings-icon` | its icon, Bootstrap `GEAR` | 16px `-fx-text-secondary-color`, `-fx-accent-color` under the pointer |
+| `chat-ring-button` | the bell before the settings button, a `Button` beside `icon-button`, tooltip and accessible text *Ring*, not focus traversable; shown while the view has `onRing` and a room is open, enabled while the view may send; `:ringing` while the reader's ring runs in the room, then read *End ring* | the theme's icon button |
+| `chat-ring-graphic` | its graphic, a `StackPane` of the icon and the stroke | no look of its own |
+| `chat-ring-icon` | its icon, Bootstrap `BELL` | 16px `-fx-text-secondary-color`, `-fx-accent-color` under the pointer and while `:ringing` |
+| `chat-ring-cross` | the stroke across the bell while it is `:ringing`, a `Line` from top left to bottom right (the icons have no crossed bell) | 1.6px `-fx-accent-color`, round caps |
 
 The messages and the search:
 
 | Style class | On | Look |
 |---|---|---|
 | `chat-messages` | the list of the messages, a `ListView` (keeps `list-view`) | `-fx-surface-color`, no frame, no padding, also focused; at least 64 high, a message of one line, which the view keeps in sight at its least height; its cells transparent, without padding, also under the pointer and focused |
-| `chat-message-cell` | a row of the list, a `ListCell`, a message's or, among the messages by time, a line's, an arriving file's, an upload's or a group's of files sent together: the older row on the first, the unread line where it applies, the card; never `:selected` | no look of its own; in the focused list the card of the focused row in a 1px `-fx-accent-color` frame, radius 6 |
+| `chat-message-cell` | a row of the list, a `ListCell`, a message's, a ring's or, among the messages by time, a line's, an arriving file's, an upload's or a group's of files sent together: the older row on the first, the unread line where it applies, the card; never `:selected` | no look of its own; in the focused list the card of the focused row in a 1px `-fx-accent-color` frame, radius 6 |
 | `chat-message-menu` | the context menu of the cards, of a group's card and of its tiles, the list's `ContextMenu`, also from the menu key at a row out of view: for a message *Copy text*, for a secret *Copy secret*, *Delete*; for a group *Show all files*, *Save all...*, *Cancel all*, *Retry the files not sent*, *Delete all*; for a tile its file's actions and *Delete* | the theme's context menu |
 | `chat-older` | the row above the list's first row, whatever it is (the oldest loaded message, a group's card, a line, an arriving file or an upload), and in an empty list, an `HBox`, centred: *Loading older messages ...*, *Could not load older messages* with *Try again*, or *This is the start of the conversation* | padding `10 16 6 16`, spacing 10 |
 | `chat-older-text` | the row's text, a `Label` | 11.5px `-fx-text-secondary-color`; italic while `:loading`, `-fx-status-error` while `:failed`, bold at `:start` |
@@ -955,6 +959,11 @@ The messages and the search:
 | `chat-line` | a line of the room's history between the messages by its time (who joined, who renamed the room), an `HBox`, centred, without avatar or author, with no context menu | padding `6 16`, spacing 8 |
 | `chat-line-text` | the line's text, the host's, a `Label` that wraps, the line's note in its tooltip | 11.5px `-fx-text-secondary-color`, centred |
 | `chat-line-time` | the line's time, as a card's time, a `Label`, the line's note in its tooltip | 11px `-fx-text-secondary-color` |
+| `chat-ring-line` | a ring between the messages, a message whose content is a `ChatContent.Ring`, an `HBox`, centred, without avatar, author or bubble; its context menu *Delete* alone for the reader's own ring, none for another's | padding `6 16`, spacing 8 |
+| `chat-ring-line-icon` | its bell, Bootstrap `BELL` | 12px `-fx-text-secondary-color` |
+| `chat-ring-line-text` | who rang, *Anna rang* or *You rang*, a `Label` | 11.5px `-fx-text-color` |
+| `chat-ring-line-time` | the ring's time, as a card's time, a `Label` | 11px `-fx-text-secondary-color` |
+| `chat-ring-line-answers` | the answers in the order of the message's ring answers, *Ben is coming · You: not now*, a `Label` that wraps, shown while there is one to show | 11px `-fx-text-secondary-color` |
 | `chat-unread-line` | the line *New messages* above the first unread message, or the card of the group of files that holds it, a group counted as one message, an `HBox` | padding `8 16 2 16`, spacing 10 |
 | `chat-unread-text` | *New messages*, a `Label` between the rules | 11px bold `-fx-link-color` |
 | `chat-unread-rule` | a rule on either side, a `Region` that grows | 1px high, `-fx-accent-color` |

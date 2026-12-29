@@ -1,5 +1,6 @@
 package org.karthu.fx.chat;
 
+import javafx.beans.binding.Bindings;
 import javafx.css.PseudoClass;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
@@ -11,8 +12,10 @@ import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
+import javafx.scene.shape.Line;
 
 import org.kordamp.ikonli.bootstrapicons.BootstrapIcons;
+import org.kordamp.ikonli.javafx.FontIcon;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -44,6 +47,9 @@ final class ChatHeader extends HBox {
     /** The diameter of a member's presence dot. */
     private static final double MEMBER_DOT_SIZE = 8;
     private static final PseudoClass ONLINE = PseudoClass.getPseudoClass("online");
+    private static final PseudoClass RINGING = PseudoClass.getPseudoClass("ringing");
+    /** The width and height of the stroke across the bell while the reader's ring runs. */
+    private static final double CROSS_SIZE = 14;
 
     private final ChatView view;
     private final ChatModel model;
@@ -93,8 +99,42 @@ final class ChatHeader extends HBox {
         names.setMinWidth(0);
         names.setMaxWidth(Double.MAX_VALUE);
         HBox.setHgrow(names, Priority.ALWAYS);
-        getChildren().addAll(picture, names, view.tabs(), settingsButton());
+        getChildren().addAll(picture, names, view.tabs(), ringButton(), settingsButton());
         show(null);
+    }
+
+    /**
+     * The bell before the settings button, which rings the open room: an icon button out of the tab order, its tooltip
+     * and accessible text bound to the same text, <i>Ring</i>, shown while the view has a ring handler and a room is
+     * open. While the reader's ring runs in the room it is {@code :ringing}, shows a stroke across the bell and reads
+     * <i>End ring</i>, which ends the ring.
+     */
+    private Button ringButton() {
+        OutgoingRings rings = view.rings();
+        Button ring = new Button();
+        // Not Bindings.when: its listener on the texts holds the condition, and with it the view, strongly.
+        FontIcon bell = ChatFx.iconButton(ring, "chat-ring-button", BootstrapIcons.BELL,
+                Bindings.createStringBinding(() -> rings.runningProperty().get() ? texts.getEndRingText()
+                        : texts.getRingText(), rings.runningProperty(), texts.endRingTextProperty(),
+                        texts.ringTextProperty()));
+        bell.getStyleClass().add("chat-ring-icon");
+        // The icons have no crossed bell: a stroke across the bell while the reader's ring runs.
+        Line cross = new Line(0, 0, CROSS_SIZE, CROSS_SIZE);
+        cross.getStyleClass().add("chat-ring-cross");
+        cross.setManaged(false);
+        cross.visibleProperty().bind(rings.runningProperty());
+        StackPane graphic = new StackPane(bell, cross);
+        graphic.getStyleClass().add("chat-ring-graphic");
+        cross.layoutXProperty().bind(graphic.widthProperty().subtract(CROSS_SIZE).divide(2));
+        cross.layoutYProperty().bind(graphic.heightProperty().subtract(CROSS_SIZE).divide(2));
+        ring.setGraphic(graphic);
+        ring.pseudoClassStateChanged(RINGING, rings.runningProperty().get());
+        rings.runningProperty().addListener((observable, was, now) -> ring.pseudoClassStateChanged(RINGING, now));
+        ring.visibleProperty().bind(rings.shownProperty());
+        ring.managedProperty().bind(ring.visibleProperty());
+        ring.disableProperty().bind(rings.enabledProperty().not());
+        ring.setOnAction(event -> rings.press(room));
+        return ring;
     }
 
     /**

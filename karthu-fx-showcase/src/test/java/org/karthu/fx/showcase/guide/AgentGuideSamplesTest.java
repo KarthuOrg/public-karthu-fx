@@ -63,6 +63,7 @@ import org.karthu.fx.chat.ChatNotice;
 import org.karthu.fx.chat.ChatPerson;
 import org.karthu.fx.chat.ChatReaction;
 import org.karthu.fx.chat.ChatReplyTo;
+import org.karthu.fx.chat.ChatRingAnswer;
 import org.karthu.fx.chat.ChatRoom;
 import org.karthu.fx.chat.ChatRoomKind;
 import org.karthu.fx.chat.ChatSound;
@@ -899,9 +900,10 @@ class AgentGuideSamplesTest {
             assertEquals(1, chats.getBadge(), "the sum of the rooms' unread counts");
             ToggleButton chatsButton = (ToggleButton) sideBar.lookup(".side-bar-tab");
             assertEquals("Chats, 1 unread", chatsButton.getAccessibleText(), "the badge's count for a screen reader");
-            assertEquals(List.of("chat.search", "chat.show.chat", "chat.show.files", "chat.send", "chat.new.line",
-                    "chat.remove.all.attached", "chat.remove.attached", "chat.paste.other", "chat.context.menu",
-                    "chat.search.older", "chat.search.newer", "chat.search.close", "chats.context.menu", "window.lock"),
+            assertEquals(List.of("chat.search", "chat.show.chat", "chat.show.files", "chat.ring", "chat.send",
+                    "chat.new.line", "chat.remove.all.attached", "chat.remove.attached", "chat.paste.other",
+                    "chat.context.menu", "chat.search.older", "chat.search.newer", "chat.search.close",
+                    "chats.context.menu", "window.lock"),
                     registry.getCommands().stream().map(Command::getId).toList(), "no New room without onNewRoom");
             model.setOpenRoom(withAnna);
             assertTrue(backend.calls.contains("read room-17"), "the application marked the opened room read");
@@ -1245,6 +1247,80 @@ class AgentGuideSamplesTest {
         });
     }
 
+    @Test
+    @DisplayName("Ringing: the bell hands the room to the backend, the ring arrives as the reader's ring message and"
+            + " runs as the room's outgoing ring, End ring goes to the backend and its end clears it; the answers the"
+            + " backend reports show on the ring's line, an answer of a newer client does not, and another's ring"
+            + " runs as no outgoing ring")
+    void chatRinging() throws Exception {
+        onFxThread(() -> {
+            ChatModel model = new ChatModel();
+            ChatPerson lena = new ChatPerson("lena", "Lena");
+            ChatPerson anna = new ChatPerson("anna", "Anna");
+            model.setMe(lena);
+            ChatRoom direct = new ChatRoom("room-34", ChatRoomKind.DIRECT, "Anna");
+            direct.getMembers().addAll(lena, anna);
+            model.getRooms().add(direct);
+            ChatView view = new ChatView(model);
+            BorderPane window = new BorderPane(view);
+            Scene scene = new Scene(window, 1100, 700);
+            ThemeManager.apply(scene);
+            model.setOpenRoom(direct);
+
+            view.setOnRing(room -> backend.ring(room));
+            view.setOnEndRing(room -> backend.endRing(room));
+            backend.setOnRing((room, delivered) -> {
+                ChatMessage ring = new ChatMessage(delivered.number(), delivered.caller(), delivered.sentAt(),
+                        new ChatContent.Ring());
+                room.getMessages().add(ring);
+                if (delivered.caller().getId().equals(model.getMe().getId())) {
+                    room.setOutgoingRing(ring);
+                }
+            });
+            backend.setOnRingAnswer((ring, person, id) -> {
+                ChatRingAnswer answer = ChatRingAnswer.byId(id);
+                if (answer != null) {
+                    ring.getRingAnswers().put(person, answer);
+                }
+            });
+            backend.setOnRingEnded((room, ring) -> {
+                if (room.getOutgoingRing() == ring) {
+                    room.setOutgoingRing(null);
+                }
+            });
+
+            window.applyCss();
+            window.layout();
+            Button bell = (Button) view.lookup(".chat-ring-button");
+            assertEquals("Ring", bell.getAccessibleText());
+            bell.fire();
+            assertEquals(List.of("ring room-34"), backend.calls);
+            backend.rang(direct, new RingMessage(50, new ChatPerson("lena", "Lena"),
+                    Instant.parse("2026-12-08T09:40:00Z")));
+            ChatMessage ring = direct.getMessages().getLast();
+            assertSame(ring, direct.getOutgoingRing(), "the reader's ring does not run");
+            backend.ringAnswer(ring, anna, "coming");
+            backend.ringAnswer(ring, anna, "on-my-way");
+            window.applyCss();
+            window.layout();
+            assertEquals(Map.of(anna, ChatRingAnswer.COMING), ring.getRingAnswers());
+            assertEquals("You rang", ((Label) view.lookup(".chat-ring-line-text")).getText());
+            assertEquals("Anna is coming", ((Label) view.lookup(".chat-ring-line-answers")).getText());
+            assertEquals("End ring", bell.getAccessibleText());
+
+            bell.fire();
+            assertEquals(List.of("ring room-34", "end ring room-34"), backend.calls);
+            backend.ringEnded(direct, ring);
+            assertNull(direct.getOutgoingRing(), "the ended ring runs");
+            backend.rang(direct, new RingMessage(51, anna, Instant.parse("2026-12-08T09:45:00Z")));
+            assertNull(direct.getOutgoingRing(), "Anna's ring runs as the reader's");
+            window.applyCss();
+            window.layout();
+            assertEquals("Ring", bell.getAccessibleText());
+            assertTrue(bell.isDisabled(), "the bell rings again at once");
+        });
+    }
+
     private static ChatMessage chatMessage(TextMessage delivered) {
         ChatMessage message = new ChatMessage(delivered.number(), delivered.author(), delivered.sentAt(),
                 new ChatContent.Text(delivered.markdown()));
@@ -1433,6 +1509,9 @@ class AgentGuideSamplesTest {
         private BiConsumer<ChatRoom, ChatMessage> onMessage;
         private ReactionHandler onReaction;
         private BiConsumer<ChatRoom, TextMessage> onTextMessage;
+        private BiConsumer<ChatRoom, RingMessage> onRing;
+        private RingAnswerHandler onRingAnswer;
+        private BiConsumer<ChatRoom, ChatMessage> onRingEnded;
         /** Whether the server refuses the reader's reactions. */
         private boolean refuseReactions;
 
@@ -1539,6 +1618,47 @@ class AgentGuideSamplesTest {
             onReaction.reaction(message, person, id);
         }
 
+        /** Rings a room for the reader; the server delivers the ring back as a ring message ({@link #rang}). */
+        CompletionStage<Void> ring(ChatRoom room) {
+            calls.add("ring " + room.getId());
+            return CompletableFuture.completedFuture(null);
+        }
+
+        /** Ends the reader's ring that runs in a room; the server reports the end ({@link #ringEnded}). */
+        void endRing(ChatRoom room) {
+            calls.add("end ring " + room.getId());
+        }
+
+        /** Takes the application's handler of a ring the server delivers. */
+        void setOnRing(BiConsumer<ChatRoom, RingMessage> handler) {
+            onRing = handler;
+        }
+
+        /** Takes the application's handler of the server's report that a person answered a ring. */
+        void setOnRingAnswer(RingAnswerHandler handler) {
+            onRingAnswer = handler;
+        }
+
+        /** Takes the application's handler of the server's report that a ring ended. */
+        void setOnRingEnded(BiConsumer<ChatRoom, ChatMessage> handler) {
+            onRingEnded = handler;
+        }
+
+        /** The server delivers a ring into a room, on the JavaFX Application Thread. */
+        void rang(ChatRoom room, RingMessage ring) {
+            onRing.accept(room, ring);
+        }
+
+        /** The server reports a person's answer to a ring by its id, on the JavaFX Application Thread. */
+        void ringAnswer(ChatMessage ring, ChatPerson person, String id) {
+            onRingAnswer.answer(ring, person, id);
+        }
+
+        /** The server reports that a ring ended, on the JavaFX Application Thread. */
+        void ringEnded(ChatRoom room, ChatMessage ring) {
+            onRingEnded.accept(room, ring);
+        }
+
         /** Takes the application's handler of a text message the server delivers. */
         void setOnTextMessage(BiConsumer<ChatRoom, TextMessage> handler) {
             onTextMessage = handler;
@@ -1635,6 +1755,10 @@ class AgentGuideSamplesTest {
             TextMessage original) {
     }
 
+    /** What a chat server delivers of a ring: its number, its caller and its time. */
+    private record RingMessage(long number, ChatPerson caller, Instant sentAt) {
+    }
+
     /** The application's handler of an upload the server took, given the room, the upload and its message. */
     @FunctionalInterface
     private interface SentHandler {
@@ -1654,6 +1778,12 @@ class AgentGuideSamplesTest {
     @FunctionalInterface
     private interface ReactionHandler {
         void reaction(ChatMessage message, ChatPerson person, String id);
+    }
+
+    /** The application's handler of the server's report that a person answered a ring, by the answer's id. */
+    @FunctionalInterface
+    private interface RingAnswerHandler {
+        void answer(ChatMessage ring, ChatPerson person, String id);
     }
 
     /** Runs a sample on the JavaFX application thread, as an application builds its window there, and waits. */

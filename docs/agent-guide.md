@@ -192,6 +192,12 @@ Keep these; most mistakes come from breaking one of them.
       (rule 34); the stage it returns fails with the reason the reader sees, as `onSend`'s. The
       view calls it in place of `onSend` and `onSendSecret` while the reader has a reply open, from
       ↩ beside the bubble or *Reply* at the top of the context menus, on the rule of `onReact`.
+    - `onRing`: ring the room in the backend and let the ring arrive as the reader's ring message
+      (rule 35); the stage it returns is the sending's, and a failed one leaves the bell as it was.
+      The view calls it from the bell in the header and the command *Ring*, while the reader may
+      send into the room; while `onRing` is not set the bell is gone.
+    - `onEndRing`: end the reader's ring that runs in the room, the room's `outgoingRing`, in the
+      backend. The view calls it from the bell while it reads *End ring*.
 24. **A room's `files` holds every file of the room, the same `ChatFile` objects as its loaded
     messages.** Fill it from the backend, also with the files of messages not loaded, add the file
     of a new message and take out a deleted one's; never put a copy there, so that a transfer and
@@ -281,6 +287,14 @@ Keep these; most mistakes come from breaking one of them.
     any message. Do not look the original up among the room's messages: the view does, and shows
     the loaded one rather than the copy, so that a deletion shows at once and a page of older
     messages fills the quote in. Set `replyTo` again when the server sends the original later.
+35. **A ring is a message of its room, and a room's `outgoingRing` is the reader's ring that runs
+    there.** Put a ring the backend delivers into the room's `messages` as any message, by its
+    number, with the content `new ChatContent.Ring()`. While a ring of the reader's runs, rung on
+    this device or another, set the room's `outgoingRing` to its message, and set it back to null
+    when the backend reports that it ended: its time is up, or the reader ended or deleted it.
+    Fill the message's `ringAnswers` as its reactions: `put` a person's answer by
+    `ChatRingAnswer.byId`, and ignore an id it does not know. Keep no rule of your own about
+    ringing again: the view holds the bell for 30 seconds after a ring the reader rang there.
 
 ## 3. Which component for what
 
@@ -316,7 +330,7 @@ Keep these; most mistakes come from breaking one of them.
 | A tree of the application's entries with a search field, to open one, in a side bar or alone | `NavigationTree<T>` |
 | Header buttons, menu items or the focus of a panel's own content | `SideBarContent` |
 | A chat's conversations in the reader's folders, with unread counts, in a side bar tab | `ChatList` on a `ChatModel` |
-| One conversation of a chat: messages as Markdown, the input, files and their transfers, the files of one send as one entry, the search, who is typing | `ChatView` on the same `ChatModel` |
+| One conversation of a chat: messages as Markdown, the input, files and their transfers, the files of one send as one entry, the search, who is typing, ringing the conversation | `ChatView` on the same `ChatModel` |
 | Light, dark or the operating system's colour scheme | `ThemeManager.setAppearance(Appearance)` |
 | A colour of the application's own, in both schemes | a token of its own under `.root:light` and `.root:dark`; in code `ThemeManager.colorSchemeProperty()` |
 | Window position and size kept between runs, wholly on a screen, and the size before maximizing for *Restore* | `WindowState.forContent` (from 1.1.0-RC3) for a new window, `fittedToScreens` (from 1.1.0-RC3) and `applyTo`, `WindowStateTracker` (from 1.1.0-RC3); `ConfigService` to store it |
@@ -1373,6 +1387,49 @@ private static ChatMessage chatMessage(TextMessage delivered) {
   its `replyTo`, and the view quotes it. Files attached with the text go to `onSendFiles` as
   always, without the reply. The texts are `ChatTexts.replyText`, `replyToText` and
   `cancelReplyText`.
+
+### Ringing
+
+```java
+view.setOnRing(room -> backend.ring(room));
+view.setOnEndRing(room -> backend.endRing(room));
+backend.setOnRing((room, delivered) -> {
+    ChatMessage ring = new ChatMessage(delivered.number(), delivered.caller(), delivered.sentAt(),
+            new ChatContent.Ring());
+    room.getMessages().add(ring);
+    if (delivered.caller().getId().equals(model.getMe().getId())) {
+        room.setOutgoingRing(ring);
+    }
+});
+backend.setOnRingAnswer((ring, person, id) -> {
+    ChatRingAnswer answer = ChatRingAnswer.byId(id);
+    if (answer != null) {
+        ring.getRingAnswers().put(person, answer);
+    }
+});
+backend.setOnRingEnded((room, ring) -> {
+    if (room.getOutgoingRing() == ring) {
+        room.setOutgoingRing(null);
+    }
+});
+```
+
+- From 1.1.0-RC3 on. `backend` delivers a ring as any message, with its number, its caller and
+  its time, a person's answer to a ring by its id (`coming`, `not-now` or `stopped`), and the end
+  of a ring, on the JavaFX Application Thread.
+- The reader rings by the bell in the header, before the gear, or the command *Ring*: the view
+  hands `onRing` the room and waits for the stage. The ring arrives back as the reader's ring
+  message; it is the reader's when its caller has the reader's id, also when the reader rang on
+  another device.
+- While `outgoingRing` is set the bell shows a crossed bell and reads *End ring*, which goes to
+  `onEndRing`; the backend reports the end, and the sample sets `outgoingRing` back to null.
+  After a ring the reader rang there the bell rests for 30 seconds.
+- The view does the rest: a narrow line in the middle of the conversation with a bell, *Anna
+  rang* or *You rang*, its time and the answers in the order they came, *Ben is coming*, *Carl:
+  not now*, *You are coming*; `stopped` shows nothing. Its context menu offers *Delete* alone,
+  for the reader's own ring, through `onDelete`; it takes no reply and no reaction, and the
+  search passes over it. The texts are `ChatTexts.ringText`, `endRingText`, `ringLineText`,
+  `ringLineYouText`, `ringLineAccessibleText` and the `ringAnswer...Text`s.
 
 ### Controls
 

@@ -282,6 +282,50 @@ class ChatModelTest {
     }
 
     @Test
+    @DisplayName("the answers to a ring are coming, not now and stopped, in this order, each with its fixed id; a"
+            + " lookup by id gives the answer, and null for an id the library does not know")
+    void ringAnswers() {
+        assertEquals(List.of(ChatRingAnswer.COMING, ChatRingAnswer.NOT_NOW, ChatRingAnswer.STOPPED),
+                ChatRingAnswer.all());
+        assertEquals(List.of("coming", "not-now", "stopped"),
+                ChatRingAnswer.all().stream().map(ChatRingAnswer::getId).toList());
+        assertSame(ChatRingAnswer.NOT_NOW, ChatRingAnswer.byId("not-now"));
+        assertSame(ChatRingAnswer.STOPPED, ChatRingAnswer.byId("stopped"));
+        assertNull(ChatRingAnswer.byId("on-my-way"), "a newer client's answer");
+        assertNull(ChatRingAnswer.byId(null));
+        assertThrows(UnsupportedOperationException.class, () -> ChatRingAnswer.all().add(ChatRingAnswer.COMING));
+        assertEquals("ChatRingAnswer[coming]", ChatRingAnswer.COMING.toString());
+    }
+
+    @Test
+    @DisplayName("a message starts without ring answers; its map keeps the order the host put the people in, one"
+            + " answer each, and refuses a null person or answer however it is changed")
+    void messageRingAnswers() {
+        ChatPerson anna = new ChatPerson("anna", "Anna");
+        ChatPerson ben = new ChatPerson("ben", "Ben");
+        ChatPerson carl = new ChatPerson("carl", "Carl");
+        ChatMessage ring = new ChatMessage(10, anna, NOON, new ChatContent.Ring());
+        ObservableMap<ChatPerson, ChatRingAnswer> answers = ring.getRingAnswers();
+        Map<ChatPerson, ChatRingAnswer> withNullAnswer = new HashMap<>();
+        withNullAnswer.put(ben, null);
+
+        assertTrue(answers.isEmpty());
+        assertTrue(new ChatMessage(11, anna, NOON, HI).getRingAnswers().isEmpty());
+        answers.put(carl, ChatRingAnswer.NOT_NOW);
+        answers.put(ben, ChatRingAnswer.COMING);
+        answers.put(carl, ChatRingAnswer.COMING);
+
+        assertEquals(List.of(carl, ben), new ArrayList<>(answers.keySet()));
+        assertEquals(ChatRingAnswer.COMING, answers.get(carl), "a new answer replaces the old");
+        assertThrows(NullPointerException.class, () -> answers.put(null, ChatRingAnswer.COMING));
+        assertThrows(NullPointerException.class, () -> answers.put(anna, null));
+        assertThrows(NullPointerException.class, () -> answers.entrySet().iterator().next().setValue(null));
+        assertThrows(NullPointerException.class, () -> answers.replaceAll((person, answer) -> null));
+        assertThrows(NullPointerException.class, () -> answers.putAll(withNullAnswer));
+        assertEquals(List.of(ChatRingAnswer.COMING, ChatRingAnswer.COMING), new ArrayList<>(answers.values()));
+    }
+
+    @Test
     @DisplayName("a message starts without reactions; its map keeps the order the host put the people in, one"
             + " reaction each, and refuses a null person or reaction")
     void messageReactions() {

@@ -72,6 +72,7 @@ public class ChatRoom {
         }
     };
     private final StringProperty mark = new SimpleStringProperty(this, "mark");
+    private final ObjectProperty<ChatMessage> outgoingRing = new SimpleObjectProperty<>(this, "outgoingRing");
     private final ObjectProperty<ChatNotice> notice = new SimpleObjectProperty<>(this, "notice");
     private final ObservableList<ChatMemberLine> memberLines = new NonNullList<>("member lines");
     private final ObservableList<ChatAction> roomActions = new NonNullList<>("room actions");
@@ -641,6 +642,44 @@ public class ChatRoom {
      */
     public final void setVolume(double volume) {
         this.volume.set(volume);
+    }
+
+    // --- Ringing -----------------------------------------------------------------------------------------------------
+
+    /**
+     * The reader's ring that runs in this room, null, the default, while none does: the ring's message, whose content
+     * is a {@link ChatContent.Ring}, which the host puts into the room's {@linkplain #getMessages() messages} and sets
+     * here once its backend took the ring, and sets back to null once the ring ends, when the time the application
+     * gives a ring is up, when the reader ends it or deletes it, here or on another device. While it is set, the bell
+     * in the chat view's header shows a crossed bell and reads <i>End ring</i>, which hands the room to the view's
+     * {@link ChatView#onEndRingProperty() onEndRing}; once it goes back to null after a ring the reader rang in the
+     * view, the bell stays disabled for 30 seconds, so that a burst of clicks does not ring ten times.
+     *
+     * @return the property of the reader's running ring
+     * @since 1.1.0-RC3
+     */
+    public final ObjectProperty<ChatMessage> outgoingRingProperty() {
+        return outgoingRing;
+    }
+
+    /**
+     * Returns the reader's ring that runs in this room.
+     *
+     * @return the ring's message, null while no ring of the reader's runs
+     * @since 1.1.0-RC3
+     */
+    public final ChatMessage getOutgoingRing() {
+        return outgoingRing.get();
+    }
+
+    /**
+     * Sets the reader's ring that runs in this room.
+     *
+     * @param ring the ring's message, null once no ring of the reader's runs
+     * @since 1.1.0-RC3
+     */
+    public final void setOutgoingRing(ChatMessage ring) {
+        outgoingRing.set(ring);
     }
 
     /**

@@ -19,10 +19,10 @@ import java.util.stream.Stream;
 /**
  * The commands of a chat view in an application's registry, in a context of the view's own node, so that their keys
  * hold while the focus is in the view and a command of the whole window on the same key holds elsewhere: <i>Search in
- * conversation</i> on Ctrl+F, which searches the files on the tab <i>Files</i>, and the tabs <i>Chat</i> and
- * <i>Files</i> on Ctrl+Shift+1 and Ctrl+Shift+2. The keys the view handles itself follow as fixed commands without an
- * action, so that the window's list of keys shows them and finds a clash with them. Their names and the contexts'
- * follow the model's {@link ChatTexts}.
+ * conversation</i> on Ctrl+F, which searches the files on the tab <i>Files</i>, the tabs <i>Chat</i> and <i>Files</i>
+ * on Ctrl+Shift+1 and Ctrl+Shift+2, and <i>Ring</i>, without a key, which rings the open room. The keys the view
+ * handles itself follow as fixed commands without an action, so that the window's list of keys shows them and finds a
+ * clash with them. Their names and the contexts' follow the model's {@link ChatTexts}.
  */
 final class ChatCommands {
 
@@ -48,12 +48,13 @@ final class ChatCommands {
         this.texts = view.texts();
         checkFree(registry, group, List.of(idPrefix, idPrefix + ".input", idPrefix + ".searchbar"),
                 List.of(view, view.input(), view.conversationSearch().bar()),
-                Stream.concat(Stream.of(".search", ".show.chat", ".show.files"),
+                Stream.concat(Stream.of(".search", ".show.chat", ".show.files", ".ring"),
                         Arrays.stream(OwnKey.values()).map(OwnKey::idEnd)).map(idEnd -> idPrefix + idEnd).toList());
         context = registry.addContext(idPrefix, texts.getCommandContextText(), view);
         context.nameProperty().bind(texts.commandContextTextProperty());
         addSearchCommand();
         addTabCommands();
+        addRingCommand();
         addOwnKeys();
     }
 
@@ -132,6 +133,18 @@ final class ChatCommands {
         files.nameProperty().bind(texts.showFilesCommandTextProperty());
         files.disabledProperty().bind(view.getModel().openRoomProperty().isNull());
         view.tabs().nameKeys(chat, files);
+    }
+
+    /**
+     * <i>Ring</i>, without a key, which rings the open room as its bell does, and is enabled while the bell would ring
+     * the room: not while no room is open, nor while the reader's ring runs there and the bell reads <i>End ring</i>.
+     */
+    private void addRingCommand() {
+        OutgoingRings rings = view.rings();
+        Command ring = registry.addCommand(group, context, idPrefix + ".ring", texts.getRingText(), null,
+                () -> rings.ring(view.getModel().getOpenRoom()));
+        ring.nameProperty().bind(texts.ringTextProperty());
+        ring.disabledProperty().bind(rings.ringableProperty().not());
     }
 
     /**

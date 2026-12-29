@@ -11,15 +11,15 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * A row of the chat view's virtual list: it shows the row it is given, a message on a message's card, a line of the
- * history as a line, a file another device uploads on an arriving file's card, an upload on an upload's card, or a
- * group of files sent together on a group's card, and is given another as the reader scrolls. The cell makes each
- * kind of card once, when it first shows a row of that kind, and keeps it for its whole life, so the list builds only
- * as many cards as rows fit into the visible area. A message's or a group's card has the keyboard focus while the cell
- * is the list's focused row and the list has the focus. Above the card, the list's first row holds the row that tells
- * about older messages (loading, failed, or the start of the conversation), and the row of the first unread message,
- * or group of files, the line <i>New messages</i>. The bubble of the card whose message the view flashes after a jump
- * is {@code :flash}.
+ * A row of the chat view's virtual list: it shows the row it is given, a message on a message's card, a ring as a
+ * ring's line, a line of the history as a line, a file another device uploads on an arriving file's card, an upload on
+ * an upload's card, or a group of files sent together on a group's card, and is given another as the reader scrolls.
+ * The cell makes each kind of card once, when it first shows a row of that kind, and keeps it for its whole life, so
+ * the list builds only as many cards as rows fit into the visible area. A message's or a group's card has the keyboard
+ * focus while the cell is the list's focused row and the list has the focus. Above the card, the list's first row holds
+ * the row that tells about older messages (loading, failed, or the start of the conversation), and the row of the first
+ * unread message, or group of files, the line <i>New messages</i>. The bubble of the card whose message the view
+ * flashes after a jump is {@code :flash}.
  */
 final class ConversationCell extends ListCell<ConversationRow> {
 
@@ -29,6 +29,7 @@ final class ConversationCell extends ListCell<ConversationRow> {
     private UploadCard uploadCard;
     private GroupCard groupCard;
     private HistoryLine historyLine;
+    private RingLine ringLine;
     /** The card, or the line, the cell shows, null while it shows no row. */
     private Region shown;
     /** The cell's content: the row about older messages, the unread line, and the card. */
@@ -44,6 +45,11 @@ final class ConversationCell extends ListCell<ConversationRow> {
     private final InvalidationListener flashListener = observable -> showFlash();
     private Node olderRow;
     private Node line;
+    /**
+     * Watches what decides whether the cell's message shows on its card or as a ring's line: its content, its deletion
+     * and whether the device reads it.
+     */
+    private final Watch kindWatch = new Watch(this::kindChanges);
 
     ConversationCell(ChatView view) {
         this.view = view;
@@ -61,9 +67,12 @@ final class ConversationCell extends ListCell<ConversationRow> {
         return !isEmpty() && getItem() instanceof ConversationRow.Message row ? row.message() : null;
     }
 
-    /** The card of the message the cell shows, null while it shows a file that is no message yet or no row. */
+    /**
+     * The card of the message the cell shows, null while it shows a file that is no message yet, a ring's line, or no
+     * row.
+     */
     MessageCard card() {
-        return message() == null ? null : messageCard;
+        return message() == null || shown != messageCard ? null : messageCard;
     }
 
     /** The card of the group of files the cell shows, null while it shows no group. */
@@ -94,11 +103,17 @@ final class ConversationCell extends ListCell<ConversationRow> {
     protected void updateItem(ConversationRow row, boolean empty) {
         super.updateItem(row, empty);
         ChatMessage message = null;
+        ChatMessage ring = null;
         ChatLine history = null;
         ChatArrivingFile arriving = null;
         ChatFile upload = null;
         ConversationRow.Group group = null;
         switch (empty ? null : row) {
+            case ConversationRow.Message(ChatMessage shownMessage) when showsAsRing(shownMessage) -> {
+                ring = shownMessage;
+                ringLine = ringLine != null ? ringLine : new RingLine(view.getModel());
+                shown = ringLine;
+            }
             case ConversationRow.Message(ChatMessage shownMessage) -> {
                 message = shownMessage;
                 messageCard = messageCard != null ? messageCard : messageCard();
@@ -133,6 +148,14 @@ final class ConversationCell extends ListCell<ConversationRow> {
         if (historyLine != null) {
             historyLine.show(history);
         }
+        if (ringLine != null) {
+            ringLine.show(ring);
+        }
+        kindWatch.clear();
+        ChatMessage watched = message != null ? message : ring;
+        if (watched != null) {
+            kindWatch.values(watched.contentProperty(), watched.deletedAtProperty(), watched.readableProperty());
+        }
         if (arrivingCard != null) {
             arrivingCard.show(arriving);
         }
@@ -146,6 +169,27 @@ final class ConversationCell extends ListCell<ConversationRow> {
         showFlash();
         showParts();
         setGraphic(shown == null ? null : box);
+    }
+
+    /**
+     * Whether a message shows as a ring's line rather than on a card: a ring the device reads that is not deleted. A
+     * deleted ring shows on its card, as a deleted message does.
+     */
+    private static boolean showsAsRing(ChatMessage message) {
+        return message.getContent() instanceof ChatContent.Ring && message.isReadable()
+                && message.getDeletedAt() == null;
+    }
+
+    /**
+     * The cell's message turns into a ring the device reads, or out of one, as by its deletion: the cell shows it the
+     * other way, which changes its height in place.
+     */
+    private void kindChanges() {
+        ChatMessage shownMessage = message();
+        if (shownMessage != null && showsAsRing(shownMessage) != (shown == ringLine)) {
+            view.cardChanges();
+            updateItem(getItem(), false);
+        }
     }
 
     /**

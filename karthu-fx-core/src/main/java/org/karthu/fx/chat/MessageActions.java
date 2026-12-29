@@ -49,7 +49,8 @@ import java.util.function.Consumer;
  * right click and from the keyboard alike, and a right click on one of its tiles with what the tile offers for its file
  * ({@link FileTile#entries()}). A message or a group with the keyboard focus that the list has scrolled out of view
  * still has its menu from the keyboard, shown where the request places it. An upload's card, which is no message, has
- * no menu, nor has a group's card or tile that offers nothing.
+ * no menu, nor has a group's card or tile that offers nothing. A ring's line offers <i>Delete</i> alone while the
+ * reader may delete the ring, and no menu otherwise.
  *
  * <p><i>Delete all</i> on a group of files, in its menu and on the trash beside its card, asks once for the reader's
  * messages of the group, <i>Delete these 3 files for everyone?</i>, also with Shift held ({@link #askDeleteAll(List)}).
@@ -218,21 +219,21 @@ final class MessageActions {
 
     /**
      * <i>Copy text</i>, for a secret <i>Copy secret</i> in its place, and <i>Delete</i> while the reader may delete the
-     * message, set apart by a separator.
+     * message, set apart by a separator; for a ring <i>Delete</i> alone, which has nothing to copy.
      */
     private List<MenuItem> copyAndDelete(ChatMessage message) {
         ChatTexts texts = view.texts();
         List<MenuItem> entries = new ArrayList<>();
-        if (!(message.getContent() instanceof ChatContent.Secret)) {
+        if (message.getContent() instanceof ChatContent.Secret) {
+            MenuItem copy = new MenuItem(texts.getCopySecretText());
+            copy.setDisable(message.getDeletedAt() != null);
+            copy.setOnAction(event -> view.secretClipboard().copy(message));
+            entries.add(copy);
+        } else if (!(message.getContent() instanceof ChatContent.Ring)) {
             MenuItem copy = new MenuItem(texts.getCopyMessageText());
             String text = textToCopy(message);
             copy.setDisable(text == null);
             copy.setOnAction(event -> view.clipboard().setContent(Map.of(DataFormat.PLAIN_TEXT, text)));
-            entries.add(copy);
-        } else {
-            MenuItem copy = new MenuItem(texts.getCopySecretText());
-            copy.setDisable(message.getDeletedAt() != null);
-            copy.setOnAction(event -> view.secretClipboard().copy(message));
             entries.add(copy);
         }
         if (view.canDelete(message)) {

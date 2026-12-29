@@ -690,9 +690,11 @@ dependency.
   the layout of the list's folders (`ChatLayout`), the reader's storage use and limit, and the texts
   (`ChatTexts`). A room holds its members, those writing in it right now (`typing`), the messages
   the host has loaded (`ChatMessage`, oldest first, and `hasOlder` while there are more), each with
-  its content (`ChatContent`: a `Text` of Markdown or a `Secret`, none while the device cannot read
-  it), the message it answers (`replyTo`, a `ChatReplyTo`) and the reactions people gave it
-  (`reactions`, a `ChatReaction` per person), the files the reader sends (`uploads`), the files another device uploads (`arrivingFiles`),
+  its content (`ChatContent`: a `Text` of Markdown, a `Secret` or a `Ring`, none while the device
+  cannot read it), the message it answers (`replyTo`, a `ChatReplyTo`), the reactions people gave it
+  (`reactions`, a `ChatReaction` per person) and the answers to a ring (`ringAnswers`, a
+  `ChatRingAnswer` per person), the reader's ring that runs in it (`outgoingRing`), the files the
+  reader sends (`uploads`), the files another device uploads (`arrivingFiles`),
   every file of the room (`files`), the lines of its history (`lines`), its notice (`notice`) and
   mark (`mark`), its member lines and actions for its settings (`memberLines`, `roomActions`), its
   actions in the list's context menu (`listActions`), and the unread count, which counts the
@@ -1033,6 +1035,29 @@ dependency.
   once, under the reader, tells its backend, and undoes it if the backend refuses. Without the
   handler, or while the message does not offer it, the chips stay, a click on them does nothing, and
   the menus and the bar hold no reactions; a bar with nothing to hold does not show.
+- **Ringing** (from 1.1.0-RC3). The reader rings a conversation to call its people to it. While
+  the host sets `onRing`, the header of every open room, direct, group or personal, holds a bell
+  before the gear, out of the tab order like the gear, read as *Ring* (`ringText`). It is enabled
+  while the reader may send into the room, and a click, or the command *Ring* (`<prefix>.ring`,
+  without a key, enabled as the bell is), hands the room to `onRing`, a
+  `Function<ChatRoom, CompletionStage<?>>`. The bell waits while the stage runs; a stage that fails
+  leaves it as it was. While the room's `outgoingRing`, which the host sets, holds the reader's ring
+  that runs there, the bell shows a crossed bell, reads *End ring* (`endRingText`) and hands the
+  room to `onEndRing`. Once the host sets it back to null, the bell of a room the reader rang in
+  the view stays disabled for 30 seconds by the model's clock; a ring from another device of the
+  reader holds no bell.
+- **A ring in the history** (from 1.1.0-RC3). The host puts a ring into the room's messages as a
+  `ChatMessage` whose content is a `ChatContent.Ring`: it takes a number, sorts by it and counts as
+  unread as the host counts it. The view shows it as a narrow line in the middle, as a line of the
+  history looks: a bell, *Anna rang* or *You rang* (`ringLineText`, `ringLineYouText`), its time,
+  and the answers of its message's `ringAnswers`, a person's `ChatRingAnswer` (`COMING`, `NOT_NOW`
+  or `STOPPED`, each with a fixed id for the backend and `byId` to turn it back), in the map's
+  order: *Ben is coming*, *Carl: not now*, the reader's own as *You are coming* and *You: not now*
+  (the `ringAnswer...Text`s). `STOPPED`, the silent answer of the caller's other device, shows
+  nothing. A screen reader hears *Anna rang at 14:03, Ben is coming* (`ringLineAccessibleText`).
+  Its context menu offers *Delete* alone while the reader may delete the ring, and none otherwise:
+  no reply, no reaction, no copy. The search passes over it, and a deleted ring shows as a
+  deleted message.
 - **The connection.** While the model's `connection` is not `CONNECTED` (reconnecting with the next
   try, not connected, waiting for the admin's confirmation, or stopped), a notice above the input
   says so with the reason, and the input is disabled, keeping what the reader typed. Sending files

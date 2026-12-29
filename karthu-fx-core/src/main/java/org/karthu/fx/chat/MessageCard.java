@@ -294,13 +294,15 @@ final class MessageCard extends BubbleCard {
 
     /**
      * What the bubble of a message that can be read shows: its text, or its secret; for a message with a file the
-     * file's card, with the content under it when there is one, a text only when it is not blank.
+     * file's card, with the content under it when there is one, a text only when it is not blank. A ring shows on a
+     * line of its own, not on a card: for one the empty text, for the moment before its cell turns to the line.
      */
     private Region content() {
         Region content = switch (message.getContent()) {
             case ChatContent.Text caption when message.getFile() != null && caption.markdown().isBlank() -> null;
             case ChatContent.Text caption -> text;
             case ChatContent.Secret secret -> secret(secret);
+            case ChatContent.Ring ring -> text;
             case null -> message.getFile() == null ? text : null;
         };
         if (message.getFile() == null) {

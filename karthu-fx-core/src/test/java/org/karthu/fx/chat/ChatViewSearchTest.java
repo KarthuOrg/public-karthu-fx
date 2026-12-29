@@ -153,9 +153,9 @@ class ChatViewSearchTest {
 
         view.registerCommands(registry, registry.addGroup("chat", "Chat"), "chat");
 
-        assertEquals(List.of("chat.search", "chat.show.chat", "chat.show.files", "chat.send", "chat.new.line",
-                "chat.remove.all.attached", "chat.remove.attached", "chat.paste.other", "chat.context.menu",
-                "chat.search.older", "chat.search.newer", "chat.search.close"),
+        assertEquals(List.of("chat.search", "chat.show.chat", "chat.show.files", "chat.ring", "chat.send",
+                "chat.new.line", "chat.remove.all.attached", "chat.remove.attached", "chat.paste.other",
+                "chat.context.menu", "chat.search.older", "chat.search.newer", "chat.search.close"),
                 registry.getCommands().stream().map(Command::getId).toList());
         Node inputRow = view.lookup(".chat-input");
         Node bar = view.lookup(".chat-search");
@@ -186,7 +186,7 @@ class ChatViewSearchTest {
         texts.setSearchBarContextText("Suche im Gespräch");
         assertEquals(List.of("Senden", "Neue Zeile", "Remove all", "Remove", "Paste the other content",
                 "Kontextmenü öffnen", "Älterer Treffer", "Neuerer Treffer", "Suche schließen"),
-                registry.getCommands().stream().skip(3)
+                registry.getCommands().stream().skip(4)
                 .map(Command::getName).toList());
         assertEquals("Eingabe", inputContext.getName());
         assertEquals("Suche im Gespräch", barContext.getName());
