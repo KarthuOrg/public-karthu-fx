@@ -203,6 +203,21 @@ class StandardChatSoundPlayerTest {
     }
 
     @Test
+    @DisplayName("stopping the repetition stops no sound played meanwhile, also not the same sound tried out")
+    void stopRepeatingLeavesAPlayAlone() {
+        player.repeat(RING, 0.5, PAUSE);
+        clock.advanceSeconds(0.3);
+        player.play(RING, 0.9);
+
+        player.stopRepeating();
+        assertEquals(List.of("play ring.wav at 0.5", "stop ring.wav", "play ring.wav at 0.9"), events,
+                "the end of the repetition stopped the sound tried out");
+
+        clock.advanceSeconds(4);
+        assertEquals(3, events.size(), "the ring repeats after the repetition stopped: " + events);
+    }
+
+    @Test
     @DisplayName("a second repetition takes the first one's place, and stopping it in its pause plays nothing more")
     void aSecondRepetitionReplacesTheFirst() {
         player.repeat(RING, 0.5, PAUSE);
@@ -213,6 +228,23 @@ class StandardChatSoundPlayerTest {
         player.stopRepeating();
         clock.advanceSeconds(20);
         assertEquals(3, events.size(), "a sound after the repetition stopped in its pause: " + events);
+    }
+
+    @Test
+    @DisplayName("a repeat of the sound that repeats keeps its play and its pause and plays at the new volume from the"
+            + " next play on")
+    void aNewVolumeWaitsForTheNextPlay() {
+        player.repeat(RING, 0.5, PAUSE);
+        clock.advanceSeconds(0.5);
+
+        player.repeat(RING, 0.9, PAUSE);
+        player.repeat(new ChatSound(RING.id(), "Klingeln", RING.source()), 0.8, PAUSE);
+        assertEquals(List.of("play ring.wav at 0.5"), events, "the new volume started the ring anew");
+
+        clock.advanceSeconds(1.9);
+        assertEquals(List.of("play ring.wav at 0.5"), events, "the ring came back before its pause");
+        clock.advanceSeconds(0.2);
+        assertEquals(List.of("play ring.wav at 0.5", "play ring.wav at 0.8"), events);
     }
 
     @Test

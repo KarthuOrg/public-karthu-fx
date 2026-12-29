@@ -52,10 +52,10 @@ class ChatRingToneTest {
     private final ChatPerson anna = new ChatPerson("anna", "Anna");
     private final ChatPerson ben = new ChatPerson("ben", "Ben");
     private final ChatRoom family = new ChatRoom("family", ChatRoomKind.GROUP, "Family");
+    private final TestClock clock = TestClock.on(model);
     private long number = 1;
 
     ChatRingToneTest() {
-        TestClock.on(model);
         model.setMe(new ChatPerson("lena", "Lena"));
         model.setSoundPlayer(recorder);
         model.getRooms().add(family);
@@ -154,6 +154,63 @@ class ChatRingToneTest {
     }
 
     @Test
+    @DisplayName("a new volume while it rings keeps the standard player's tone running and rings at it from the next"
+            + " play, while a new tone rings at once")
+    void aNewVolumeRingsFromTheNextPlay() {
+        List<String> events = new ArrayList<>();
+        model.setSoundPlayer(new StandardChatSoundPlayer(source -> new StandardChatSoundPlayer.Clip() {
+            private final String name = source.substring(source.lastIndexOf('/') + 1);
+            private boolean playing;
+
+            @Override
+            public void play(double volume) {
+                events.add("play " + name + " at " + volume);
+                playing = true;
+                clock.after(Duration.ofSeconds(1), () -> playing = false);
+            }
+
+            @Override
+            public void stop() {
+                events.add("stop " + name);
+                playing = false;
+            }
+
+            @Override
+            public boolean isPlaying() {
+                return playing;
+            }
+        }, clock));
+        model.setRingSound(BELL);
+        rings(anna);
+        clock.advanceSeconds(0.5);
+
+        model.setRingVolume(0.6);
+        model.setRingVolume(0.7);
+        assertEquals(List.of("play bell.wav at 0.5"), events, "a new volume started the tone anew");
+        clock.advanceSeconds(2.1);
+        assertEquals(List.of("play bell.wav at 0.5", "play bell.wav at 0.7"), events);
+
+        model.setRingSound(PING);
+        assertEquals(List.of("play bell.wav at 0.5", "play bell.wav at 0.7", "stop bell.wav", "play ping.wav at 0.7"),
+                events, "a new tone waited");
+    }
+
+    @Test
+    @DisplayName("a player of one method rings once: a new volume while it rings plays nothing more, a new tone once")
+    void aPlayerOfOneMethodRingsOnce() {
+        List<String> plays = new ArrayList<>();
+        model.setSoundPlayer((sound, volume) -> plays.add(sound.id() + " at " + volume));
+        rings(anna);
+
+        model.setRingVolume(0.6);
+        model.setRingVolume(0.7);
+        assertEquals(List.of("ring at 0.5"), plays);
+
+        model.setRingSound(BELL);
+        assertEquals(List.of("ring at 0.5", "bell at 0.7"), plays);
+    }
+
+    @Test
     @DisplayName("the tone None rings nothing, as muted ringing does")
     void theToneNone() {
         model.setRingSound(ChatSound.NONE);
@@ -248,6 +305,33 @@ class ChatRingToneTest {
 
         family.getMessages().add(new ChatMessage(number++, anna, NOON.plusSeconds(5), new ChatContent.Text("Hi")));
         family.setUnreadCount(2);
+        assertEquals(List.of("play ping at 0.5"), recorder.calls);
+    }
+
+    @Test
+    @DisplayName("a ring the reader read explains no later rise: a text the host counts before it adds it plays its"
+            + " notification sound")
+    void anOldRingKeepsNoLaterRiseQuiet() {
+        model.getSounds().setAll(PING);
+        family.getMessages().add(new ChatMessage(number++, anna, NOON, new ChatContent.Ring()));
+        family.setUnreadCount(1);
+        family.setUnreadCount(0);
+
+        family.setUnreadCount(1);
+        family.getMessages().add(new ChatMessage(number++, ben, NOON.plusSeconds(60), new ChatContent.Text("Hi")));
+
+        assertEquals(List.of("play ping at 0.5"), recorder.calls);
+    }
+
+    @Test
+    @DisplayName("a ring the reader saw as it came explains not the rise of what the host counts besides the messages")
+    void aSeenRingKeepsNoNoticeQuiet() {
+        model.getSounds().setAll(PING);
+        family.getMessages().add(new ChatMessage(number++, anna, NOON, new ChatContent.Ring()));
+
+        family.setUnreadBesidesMessages(1);
+        family.setUnreadCount(1);
+
         assertEquals(List.of("play ping at 0.5"), recorder.calls);
     }
 

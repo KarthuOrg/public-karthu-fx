@@ -22,9 +22,12 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.time.Duration;
+import java.util.Collections;
 import java.util.IdentityHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 
 /**
  * The chat's shared model, one per window, given to the constructor of each of the chat's components: the reader, the
@@ -136,8 +139,8 @@ public class ChatModel {
     private final RingTone ringTone;
     /** The unread count each room last reported, from its second one on; a room not in it has reported none. */
     private final Map<ChatRoom, Integer> counts = new IdentityHashMap<>();
-    /** What watches each room of the model for its unread count. */
-    private final Map<ChatRoom, ChangeListener<Number>> watchers = new IdentityHashMap<>();
+    /** What watches each room of the model for its unread count and the rings added to it. */
+    private final Map<ChatRoom, Watched> watchers = new IdentityHashMap<>();
     /** The clock of the quiet period, which a test replaces with one it advances itself. */
     private ChatClock clock = ChatClock.FX;
     /** Whether the quiet period after a sound is still running. */
@@ -609,7 +612,12 @@ public class ChatModel {
      * missed is there, the model is connected and ringing is not {@linkplain #ringMutedProperty() muted}. One
      * repetition rings for all ringings; it stops when none is left, the last turns missed, ringing is muted or the
      * connection goes, and while it rings no notification sound plays. A ring that arrives makes no notification sound
-     * either: a rise of a room's unread count whose newest message by others is a ring plays none. Neither
+     * either: a rise of a room's {@linkplain ChatRoom#unreadCountProperty() unread count} plays none while the room's
+     * newest message by others that is not deleted is a ring the host added to its
+     * {@linkplain ChatRoom#getMessages() messages} since the count last rose, and the count holds a message besides
+     * what the host counts {@linkplain ChatRoom#unreadBesidesMessagesProperty() besides the messages}. So the host adds
+     * a ring's message to the room before it raises the room's count for it, as for any message; a ring it counts
+     * first plays the notification sound. An older ring keeps no later rise quiet. Neither
      * {@link #soundsOffProperty() soundsOff} nor a room's {@link ChatSound#NONE} touches ringing, and it needs no
      * sounds in {@link #getSounds()}. {@link ChatSound#NONE} here rings nothing, as muted ringing does. A tone set
      * while it rings rings at once. The host stores the reader's choice per device and sets it again at the start.
@@ -645,7 +653,9 @@ public class ChatModel {
     /**
      * How loud the {@linkplain #ringSoundProperty() ring tone} plays, from 0.0 for silent to 1.0 for the sound's own
      * loudness, 0.5 by default. A value outside the range becomes the nearest one inside it, as a room's volume does;
-     * a volume set while it rings rings at once. The host stores it per device and sets it again at the start.
+     * a volume set while it rings goes to the player as a repeat of the same tone, which rings at it from the next play
+     * on, without starting the tone anew, and goes to a player of one method not at all. The host stores it per
+     * device and sets it again at the start.
      *
      * @return the property of the volume
      * @since 1.1.0-RC3
@@ -718,46 +728,77 @@ public class ChatModel {
     }
 
     /**
-     * Watches a room of the model for its unread count, from which the notification sound comes, and takes the count
-     * the room brings with it: a room that joins the model plays nothing, whatever it has already.
+     * Watches a room of the model for its unread count, from which the notification sound comes, and for the rings added
+     * to its messages, and takes the count the room brings with it: a room that joins the model plays nothing, whatever
+     * it has already, and none of the rings it brings is new.
      */
     private void watch(ChatRoom room) {
         if (watchers.containsKey(room)) {
             return;
         }
         counts.put(room, room.getUnreadCount());
-        ChangeListener<Number> watcher = (observable, was, now) -> countReported(room, now.intValue());
-        watchers.put(room, watcher);
-        room.unreadCountProperty().addListener(watcher);
+        Set<ChatMessage> newRings = Collections.newSetFromMap(new IdentityHashMap<>());
+        ChangeListener<Number> count = (observable, was, now) -> countReported(room, now.intValue(), newRings);
+        ListChangeListener<ChatMessage> messages = change -> {
+            while (change.next()) {
+                ringsChanged(newRings, change.getRemoved(), change.getAddedSubList());
+            }
+        };
+        watchers.put(room, new Watched(count, messages));
+        room.unreadCountProperty().addListener(count);
+        room.getMessages().addListener(messages);
+    }
+
+    /**
+     * Notes the rings a change of a room's messages added, and forgets those it took away; a message the change took
+     * away and put back, as when the host sets the messages anew, is no new ring.
+     */
+    private static void ringsChanged(Set<ChatMessage> newRings, List<? extends ChatMessage> removed,
+                                     List<? extends ChatMessage> added) {
+        for (ChatMessage gone : removed) {
+            if (!added.contains(gone)) {
+                newRings.remove(gone);
+            }
+        }
+        for (ChatMessage come : added) {
+            if (come.getContent() instanceof ChatContent.Ring && !removed.contains(come)) {
+                newRings.add(come);
+            }
+        }
     }
 
     /** Forgets a room that left the model, so that it brings its count anew when it comes back. */
     private void forget(ChatRoom room) {
-        ChangeListener<Number> watcher = watchers.remove(room);
-        if (watcher != null) {
-            room.unreadCountProperty().removeListener(watcher);
+        Watched watched = watchers.remove(room);
+        if (watched != null) {
+            room.unreadCountProperty().removeListener(watched.count());
+            room.getMessages().removeListener(watched.messages());
         }
         counts.remove(room);
     }
 
     /**
      * Takes a room's unread count and plays its notification sound for a rise above the count the model last saw,
-     * which is the count the room brought when it joined until the host writes another.
+     * which is the count the room brought when it joined until the host writes another, unless a ring added since
+     * explains the rise. A rise starts the rings anew: those added before it explain no later one.
      */
-    private void countReported(ChatRoom room, int now) {
+    private void countReported(ChatRoom room, int now, Set<ChatMessage> newRings) {
         Integer earlier = counts.put(room, now);
         if (earlier != null && now > earlier) {
-            playNotificationSound(room);
+            boolean ring = newRingExplains(room, newRings);
+            newRings.clear();
+            if (!ring) {
+                playNotificationSound(room);
+            }
         }
     }
 
     /**
      * Plays a room's notification sound, unless anything keeps the model silent: the quiet period, the connection, the
-     * switch, no sounds, the ring tone that rings, or a ring that arrived, which rings instead.
+     * switch, no sounds, or the ring tone that rings.
      */
     private void playNotificationSound(ChatRoom room) {
-        if (quiet || !connected.get() || soundsOff.get() || sounds.isEmpty() || ringTone.isRinging()
-                || newestByOthersIsRing(room)) {
+        if (quiet || !connected.get() || soundsOff.get() || sounds.isEmpty() || ringTone.isRinging()) {
             return;
         }
         ChatSound chosen = room.getNotificationSound();
@@ -774,18 +815,26 @@ public class ChatModel {
     }
 
     /**
-     * Whether the room's newest message by others that is not deleted, the one its unread count rose for, is a ring:
-     * a ring makes no notification sound.
+     * Whether a ring explains the rise of a room's unread count, so that it makes no notification sound: the room's
+     * newest message by others that is not deleted, the first of its unread messages, is a ring added to the room since
+     * its count last rose, and the count holds at least one message besides what the host counts besides them. So an
+     * older ring keeps no later rise quiet, neither of a text counted before it is added nor of what the host counts
+     * besides the messages.
      */
-    private boolean newestByOthersIsRing(ChatRoom room) {
-        ChatPerson reader = getMe();
+    private boolean newRingExplains(ChatRoom room, Set<ChatMessage> newRings) {
+        if (newRings.isEmpty() || unreadMessages(room) < 1) {
+            return false;
+        }
         for (ChatMessage message : room.getMessages().reversed()) {
-            boolean own = reader != null && reader.getId().equals(message.getAuthor().getId());
-            if (!own && message.getDeletedAt() == null) {
-                return message.getContent() instanceof ChatContent.Ring;
+            if (!isReader(message.getAuthor()) && message.getDeletedAt() == null) {
+                return message.getContent() instanceof ChatContent.Ring && newRings.contains(message);
             }
         }
         return false;
+    }
+
+    /** What watches a room of the model: its unread count, and its messages for the rings added. */
+    private record Watched(ChangeListener<Number> count, ListChangeListener<ChatMessage> messages) {
     }
 
     /** Logs the first failure of the sound player in a program run; the chat goes on without the sound. */

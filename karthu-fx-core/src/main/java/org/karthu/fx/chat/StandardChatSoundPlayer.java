@@ -23,7 +23,8 @@ import java.util.function.Function;
  * <p>It repeats a sound, while something rings for the reader, by watching its clip: every {@link #POLL} it looks
  * whether the clip still plays, and once it ended, by itself or after {@link #LONGEST}, it waits for the pause and
  * plays the sound again. A sound played meanwhile takes the clip's place, and the repetition waits for its end
- * instead.
+ * instead; the end of the repetition stops its own play alone, never a sound played meanwhile, also not one of the
+ * same clip. A repeat of the sound that repeats keeps the repetition, and its next play takes the new volume.
  *
  * <p>A missing {@code javafx.media} is the end of its sound: the module cannot arrive while the application runs, so
  * it logs one line and stays silent from then on. Any other failure, a source it cannot read or a system whose sound
@@ -82,7 +83,10 @@ final class StandardChatSoundPlayer implements ChatSoundPlayer {
 
     /** The repetition that runs, null while none. */
     private Repetition repetition;
-    /** The clip the repetition played last, which its end stops. */
+    /**
+     * The clip of the repetition's own play while it plays, which the repetition's end stops; null once a sound played
+     * meanwhile took its place, even one of the same clip, which the end of the repetition leaves alone.
+     */
     private Clip repeated;
     /** Cancels the next look at the clip, or the next play of the repetition, whichever waits. */
     private Runnable cancelNext = () -> { };
@@ -107,9 +111,22 @@ final class StandardChatSoundPlayer implements ChatSoundPlayer {
 
     @Override
     public void play(ChatSound sound, double volume) {
-        if (silent || sound.source().isEmpty()) {
-            return;
+        if (start(sound, volume)) {
+            repeated = null;
         }
+    }
+
+    /**
+     * Starts a sound in place of the one that plays, for at most {@link #LONGEST}, and has a repetition that runs look
+     * for its end.
+     *
+     * @return whether the sound started
+     */
+    private boolean start(ChatSound sound, double volume) {
+        if (silent || sound.source().isEmpty()) {
+            return false;
+        }
+        boolean started = false;
         try {
             Clip clip = clips.compute(sound.id(), (id, was) -> was != null && was.source().equals(sound.source())
                     ? was : new Loaded(sound.source(), loader.apply(sound.source()))).clip();
@@ -117,6 +134,7 @@ final class StandardChatSoundPlayer implements ChatSoundPlayer {
             clip.play(Math.clamp(volume, 0.0, 1.0));
             playing = clip;
             cancelEnd = clock.after(LONGEST, this::stopPlaying);
+            started = true;
         } catch (LinkageError missing) {
             silent = true;
             log.warn("The chat has no sound: {}", String.valueOf(missing));
@@ -129,12 +147,23 @@ final class StandardChatSoundPlayer implements ChatSoundPlayer {
         if (repetition != null) {
             follow();
         }
+        return started;
     }
 
+    /**
+     * {@inheritDoc} A repeat of the sound that repeats, by its id and source, keeps the play that runs or the pause it
+     * waits in, and the next play takes the new volume and the pause after it the new pause.
+     */
     @Override
     public void repeat(ChatSound sound, double volume, Duration pause) {
+        Repetition next = new Repetition(sound, volume, pause.isNegative() ? Duration.ZERO : pause);
+        if (repetition != null && repetition.sound().id().equals(sound.id())
+                && repetition.sound().source().equals(sound.source())) {
+            repetition = next;
+            return;
+        }
         stopRepeating();
-        repetition = new Repetition(sound, volume, pause.isNegative() ? Duration.ZERO : pause);
+        repetition = next;
         playRepetition();
     }
 
@@ -158,8 +187,9 @@ final class StandardChatSoundPlayer implements ChatSoundPlayer {
         if (now == null || silent) {
             return;
         }
-        play(now.sound(), now.volume());
-        repeated = playing;
+        if (start(now.sound(), now.volume())) {
+            repeated = playing;
+        }
     }
 
     /** Looks at the clip that plays in a moment, for the end after which the repetition pauses. */

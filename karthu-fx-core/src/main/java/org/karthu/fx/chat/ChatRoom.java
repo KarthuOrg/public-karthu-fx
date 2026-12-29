@@ -302,7 +302,10 @@ public class ChatRoom {
      * host counts for the first of its messages the reader has not seen and not for the later ones, and what the host
      * counts besides them, such as an invitation the reader has not seen, which it states in
      * {@link #unreadBesidesMessagesProperty()}. It rises while the room is closed and goes back to 0 when the host
-     * marks the room read. The chat list shows it in the room's row and in the sums of its folders. The chat view
+     * marks the room read. A rise plays the room's {@linkplain #notificationSoundProperty() notification sound}, but
+     * not for a ring, which rings instead ({@link ChatModel#ringSoundProperty()}): so the host adds a message to the
+     * room's {@linkplain #getMessages() messages} before it raises the count for it. The chat list shows it in the
+     * room's row and in the sums of its folders. The chat view
      * reads it as the room opens, before the host marks it read, and draws the line <i>New messages</i> above the
      * first of the unread messages, the count less what the host counts besides them, counting back from the newest,
      * a group of files as one where its card stands, and passing over the reader's own and the deleted ones; it reads

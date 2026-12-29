@@ -12,9 +12,12 @@ import java.util.Set;
  * The model's ring tone: one repetition of the {@linkplain ChatModel#ringSoundProperty() ring sound} for all that
  * rings for the reader, through the model's {@linkplain ChatModel#soundPlayerProperty() player}. It rings while a
  * ringing that is not missed is in the model's list, the model is connected, ringing is not muted and the tone is not
- * {@link ChatSound#NONE}, and stops once one of them no longer holds. A change of the tone, its volume or the player
- * while it rings takes the repetition's place. The model keeps one and listens to nothing else: the notification
- * sounds and their switches are none of its business.
+ * {@link ChatSound#NONE}, and stops once one of them no longer holds. A change of the tone or the player while it
+ * rings takes the repetition's place at once. A change of the volume goes to the player as a repeat of the same tone,
+ * which keeps the repetition and its play and rings at the new volume from the next play, so that a slider moved
+ * while it rings does not start the tone again and again; a player whose {@code repeat} is the interface's default,
+ * which plays the tone once, rings once and hears nothing of a new volume. The model keeps one and listens to nothing
+ * else: the notification sounds and their switches are none of its business.
  */
 final class RingTone {
 
@@ -82,11 +85,24 @@ final class RingTone {
             player = null;
             call(stopping::stopRepeating);
         }
-        if (rings && (player == null || !tone.equals(sound) || loudness != volume)) {
+        boolean start = player == null || !tone.equals(sound);
+        if (rings && (start || loudness != volume && repeats(current))) {
             player = current;
             sound = tone;
             volume = loudness;
             call(() -> current.repeat(tone, loudness, PAUSE));
+        }
+    }
+
+    /**
+     * Whether a player repeats by itself: it overrides {@link ChatSoundPlayer#repeat(ChatSound, double, Duration)},
+     * whose default plays the sound once and would play it again for each new volume.
+     */
+    private static boolean repeats(ChatSoundPlayer player) {
+        try {
+            return !player.getClass().getMethod("repeat", ChatSound.class, double.class, Duration.class).isDefault();
+        } catch (NoSuchMethodException never) {
+            return false;
         }
     }
 

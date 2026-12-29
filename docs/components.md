@@ -29,10 +29,11 @@ Apply it with the static `ThemeManager.apply(scene)`. Call it for every `Scene`,
 and secondary windows, before the scene is shown (the theme gives scroll panes a skin of its own,
 which must be their first). The CSS lives module-internal at `/org/karthu/fx/theme/css/`; always
 apply it through `ThemeManager`, never by resolving the path yourself. A native image that names the
-resources it includes one by one names all three stylesheets, and, for a chat that plays
-notification sounds, the eight sounds at `/org/karthu/fx/chat/sounds/`: `ping.wav`, `bell.wav`,
-`knock.wav` and `drop.wav`, and their long versions `ping-long.wav`, `bell-long.wav`,
-`knock-long.wav` and `drop-long.wav`.
+resources it includes one by one names all three stylesheets, and, for a chat, the sounds at
+`/org/karthu/fx/chat/sounds/`: `ring.wav`, the ring tone, which every `ChatModel` loads as it is
+made, and, for a chat that plays notification sounds, the eight `ping.wav`, `bell.wav`, `knock.wav`
+and `drop.wav`, and their long versions `ping-long.wav`, `bell-long.wav`, `knock-long.wav` and
+`drop-long.wav`.
 
 - **Choosing the scheme** (from 1.1.0-RC2). An application chooses the scheme of all its windows
   with `ThemeManager.setAppearance(Appearance)`: `LIGHT`, `DARK` or `SYSTEM`. System follows the
@@ -797,7 +798,7 @@ dependency.
   anew and the clip before it let go. While the model rings, the standard player repeats the ring
   tone, each play still at most five seconds, then the pause; a sound that plays meanwhile, such as
   one tried out in the settings, plays in its place, and the repetition goes on after it and the
-  pause.
+  pause, and the end of the ringing leaves it playing.
 - **In a side bar.** `ChatList` is a `SideBarContent`: its header buttons are the folder button and
   the tree's *Expand all* and *Collapse all*; `focusContent()` puts the focus on the open room's
   row, `focusSearch()` into the search field; it has no menu items. The host puts it in a
@@ -1100,18 +1101,23 @@ dependency.
   out once it is answered, dropped, ended or deleted.
 - **The ring tone** (from 1.1.0-RC3). While a ringing that is not missed is in `ringings`, the model
   is connected and `ringMuted` is off, the model has its sound player repeat `ringSound` at
-  `ringVolume`, with a pause of 1.5 seconds after each play: one repetition for all ringings,
-  which stops when none is left, the last turns missed, ringing is muted or the connection goes,
-  and takes a new tone, volume or player at once. The tone is the shipped *Ring* unless the host
-  sets another (`ChatSound.ring(ChatTexts)`, named by `ringSoundText`), a classic telephone's two
-  short rattling bursts in about a second, which is none of the standard sounds; `ChatSound.NONE`
-  rings nothing. While it rings no notification sound plays, and a rise of a room's unread count
-  whose newest message by others is a ring plays none, so a ring is never also a notification.
-  Neither *All sounds off* nor a room's *No sound* touches ringing, and it needs no sounds in
-  `sounds`. `ringMuted`, the reader's switch for ringing alone, stops the tone at once and leaves
-  the bar and the notification sounds as they are; the host stores it, the tone and the volume per
-  device. `ChatSoundPlayer` repeats through two methods with defaults, `repeat(sound, volume,
-  pause)` and `stopRepeating()`: a player of the host's own that overrides neither rings once.
+  `ringVolume`, with a pause of 1.5 seconds after each play: one repetition for all ringings, which
+  stops when none is left, the last turns missed, ringing is muted or the connection goes, and takes
+  a new tone or player at once and a new volume from the next play, so that a slider moved while it
+  rings does not start the tone again and again. The tone is the shipped *Ring* unless the host sets
+  another (`ChatSound.ring(ChatTexts)`, named by `ringSoundText`), a classic telephone's two short
+  rattling bursts in about a second, which is none of the standard sounds; `ChatSound.NONE` rings
+  nothing. While it rings no notification sound plays, and a rise of a room's unread count plays
+  none while the room's newest message by others is a ring added since the count last rose, so a
+  ring is never also a notification: the host adds a ring's message before it raises the count for
+  it, and an older ring keeps no later rise quiet. Neither *All sounds off* nor a room's *No sound*
+  touches ringing, and it needs no sounds in `sounds`. `ringMuted`, the reader's switch for ringing
+  alone, stops the tone at once and leaves the bar and the notification sounds as they are; the host
+  stores it, the tone and the volume per device. `ChatSoundPlayer` repeats through two methods with
+  defaults, `repeat(sound, volume, pause)` and `stopRepeating()`: a player of the host's own that
+  overrides neither rings once. A `repeat` of the sound that repeats keeps the repetition and takes
+  the new volume from the next play, and `stopRepeating` stops the repetition's own play, never a
+  sound played meanwhile.
 - **The connection.** While the model's `connection` is not `CONNECTED` (reconnecting with the next
   try, not connected, waiting for the admin's confirmation, or stopped), a notice above the input
   says so with the reason, and the input is disabled, keeping what the reader typed. Sending files

@@ -293,12 +293,14 @@ Keep these; most mistakes come from breaking one of them.
     messages fills the quote in. Set `replyTo` again when the server sends the original later.
 35. **A ring is a message of its room, and a room's `outgoingRing` is the reader's ring that runs
     there.** Put a ring the backend delivers into the room's `messages` as any message, by its
-    number, with the content `new ChatContent.Ring()`. While a ring of the reader's runs, rung on
-    this device or another, set the room's `outgoingRing` to its message, and set it back to null
-    when the backend reports that it ended: its time is up, or the reader ended or deleted it.
-    Fill the message's `ringAnswers` as its reactions: `put` a person's answer by
-    `ChatRingAnswer.byId`, and ignore an id it does not know. Keep no rule of your own about
-    ringing again: the view holds the bell for 30 seconds after a ring the reader rang there.
+    number, with the content `new ChatContent.Ring()`, before you raise the room's `unreadCount` for
+    it: a rise of the count for a ring added since its last rise plays no notification sound, and a
+    ring counted before it is added plays one. While a ring of the reader's runs, rung on this
+    device or another, set the room's `outgoingRing` to its message, and set it back to null when
+    the backend reports that it ended: its time is up, or the reader ended or deleted it. Fill the
+    message's `ringAnswers` as its reactions: `put` a person's answer by `ChatRingAnswer.byId`, and
+    ignore an id it does not know. Keep no rule of your own about ringing again: the view holds the
+    bell for 30 seconds after a ring the reader rang there.
 36. **What rings for the reader is the model's `ringings`, and the application keeps the rules.**
     When the backend delivers a ring of someone else, add a `ChatRinging` of the room, the ring's
     message and its caller, `Kind.INCOMING`, at the end of `model.getRingings()`; a ring of the
@@ -1498,14 +1500,16 @@ backend.setOnRingEnded((room, ring, timeUp) -> {
   ringings too, `COMING` or `STOPPED`, null for a missed one, but not one of the room that was open
   when it came. The view changes no list: `onRingAnswer` takes the ringing out. The texts are the
   `ChatTexts.ringBar...Text`s.
-- The model rings by itself while a ringing that is not missed is there, connected and not muted:
-  it has the sound player repeat `ringSound`, the shipped *Ring* (`ChatSound.ring(texts)`) unless
-  set, at `ringVolume` with a pause of 1.5 seconds, one repetition for all ringings, and no
-  notification sound plays meanwhile, nor for an arriving ring. `soundsOff`, a room's
-  `ChatSound.NONE` and empty `getSounds()` leave ringing alone; `ringMuted` is its own switch,
-  which stops the tone and leaves the bar. Store `ringMuted`, `ringVolume` and `ringSound` (by its
-  id) per device as the other sound settings. A player of the application's own overrides
-  `repeat` and `stopRepeating`, or it rings once.
+- The model rings by itself while a ringing that is not missed is there, connected and not muted: it
+  has the sound player repeat `ringSound`, the shipped *Ring* (`ChatSound.ring(texts)`) unless set,
+  at `ringVolume` with a pause of 1.5 seconds, one repetition for all ringings, and no notification
+  sound plays meanwhile, nor for an arriving ring added before its count. A new `ringVolume` rings
+  from the next play on. `soundsOff`, a room's `ChatSound.NONE` and empty `getSounds()` leave
+  ringing alone; `ringMuted` is its own switch, which stops the tone and leaves the bar. Store
+  `ringMuted`, `ringVolume` and `ringSound` (by its id) per device as the other sound settings. A
+  player of the application's own overrides `repeat` and `stopRepeating`, or it rings once: its
+  `repeat` of the sound that repeats keeps the repetition and takes the new volume from the next
+  play, and its `stopRepeating` stops the repetition's own play, not a sound played meanwhile.
 
 ### Controls
 

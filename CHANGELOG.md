@@ -318,11 +318,14 @@ someone who uses the library. The sections follow [Keep a Changelog](https://kee
   connected and `ChatModel.ringMuted` is off, the model has its sound player repeat
   `ChatModel.ringSound`, the shipped *Ring* (`ChatSound.ring(ChatTexts)`, two short rattling
   bursts of a telephone, none of the standard sounds), at `ringVolume` (0.5) with a pause of 1.5
-  seconds, one repetition for all ringings. Meanwhile no notification sound plays, and an arriving
-  ring plays none. *All sounds off* and a room's *No sound* leave ringing alone. `ChatSoundPlayer`
+  seconds, one repetition for all ringings; a new tone rings at once, a new volume from the next
+  play. Meanwhile no notification sound plays, and an arriving ring, whose message the application
+  adds before it raises the room's unread count, plays none, while an older ring keeps no later
+  rise quiet. *All sounds off* and a room's *No sound* leave ringing alone. `ChatSoundPlayer`
   gains `repeat(ChatSound, double, Duration)` and `stopRepeating()`, whose defaults play once and
-  do nothing; the standard player repeats until stopped, each play at most five seconds, and a
-  sound played meanwhile plays and the repetition goes on after it.
+  do nothing; the standard player repeats until stopped, each play at most five seconds, a repeat
+  of the same sound keeps it going with the new volume from the next play, and a sound played
+  meanwhile plays, the repetition going on after it and its end leaving that sound alone.
 - `WindowState.forContent`: the state of a new window from the size of its content, when nothing
   is kept. Content and a frame allowance of 16 by 40 that fit the primary screen's usable area
   open at that size in its middle; otherwise the window opens maximized there, *Restore* giving
