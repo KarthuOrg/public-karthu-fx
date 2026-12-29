@@ -114,6 +114,7 @@ public class ChatModel {
                 }
             };
     private final BooleanProperty soundsOff = new SimpleBooleanProperty(this, "soundsOff", false);
+    private final ObservableList<ChatRinging> ringings = new NonNullList<>("ringings");
     /** The unread count each room last reported, from its second one on; a room not in it has reported none. */
     private final Map<ChatRoom, Integer> counts = new IdentityHashMap<>();
     /** What watches each room of the model for its unread count. */
@@ -559,6 +560,25 @@ public class ChatModel {
      */
     public final void setSoundsOff(boolean off) {
         soundsOff.set(off);
+    }
+
+    // --- Ringing -----------------------------------------------------------------------------------------------------
+
+    /**
+     * Returns what rings for the reader now, in the order the ringings began, which the host fills from its backend:
+     * a ringing of each ring that rings on this device, someone else's ring of the reader or one the reader rang from
+     * another device, and the missed ones the reader has not dropped yet. The host adds a ringing when its backend
+     * delivers the ring, sets it {@linkplain ChatRinging#missedProperty() missed} once the time it gives a ring is up,
+     * and takes it out once the reader answered it, through the view's
+     * {@link ChatView#onRingAnswerProperty() onRingAnswer}, once the caller ended or deleted the ring, and once the
+     * reader dropped a missed one. A {@link ChatRingBar} shows a row for each. The components never change the list.
+     * The list refuses a null ringing with a {@link NullPointerException}.
+     *
+     * @return the live list of the ringings
+     * @since 1.1.0-RC3
+     */
+    public final ObservableList<ChatRinging> getRingings() {
+        return ringings;
     }
 
     /** The clock of the quiet period, the JavaFX application thread's unless a test replaced it. */

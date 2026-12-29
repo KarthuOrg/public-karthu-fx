@@ -6040,6 +6040,53 @@ Text {
     -fx-text-alignment: center;
 }
 
+/* --- The ring bar ----------------------------------------------------- */
+/* Above the host's window while something rings for the reader, outside
+ * the chat view: a row per ringing on the surface colour with a line in
+ * the border colour below it, the caller's avatar, what rings and its
+ * buttons. A running ringing has a stripe of the accent colour at its
+ * start and says so bold in the accent colour, Go to chat the primary
+ * button; a missed one has the stripe and its text in the secondary text
+ * colour, and the quiet close button at its end. */
+.chat-ring-bar {
+    -fx-background-color: -fx-surface-color;
+}
+
+.chat-ring-bar-row {
+    -fx-background-color: -fx-control-border, -fx-accent-color, -fx-surface-color;
+    -fx-background-insets: 0, 0 0 1 0, 0 0 1 3;
+    -fx-padding: 6 12 7 16;
+    -fx-spacing: 10;
+}
+
+.chat-ring-bar-row:missed {
+    -fx-background-color: -fx-control-border, -fx-text-secondary-color, -fx-surface-color;
+}
+
+.chat-ring-bar-text {
+    -fx-font-size: 13px;
+    -fx-font-weight: bold;
+    -fx-text-fill: -fx-accent-color;
+}
+
+.chat-ring-bar-text .text {
+    -fx-fill: -fx-accent-color;
+}
+
+.chat-ring-bar-row:missed .chat-ring-bar-text {
+    -fx-font-weight: normal;
+    -fx-text-fill: -fx-text-secondary-color;
+}
+
+.chat-ring-bar-row:missed .chat-ring-bar-text .text {
+    -fx-fill: -fx-text-secondary-color;
+}
+
+.chat-ring-bar-close .ikonli-font-icon {
+    -fx-icon-size: 14;
+    -fx-icon-color: -fx-text-secondary-color;
+}
+
 /* --- The connection notice -------------------------------------------- */
 /* Above the input, across the view, while the connection is not there:
  * the state's icon and text in the warning colours. */

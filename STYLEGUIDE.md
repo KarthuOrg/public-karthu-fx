@@ -1176,6 +1176,18 @@ The room's settings, the connection's notice and the input:
 | `chat-send` | the send button, a `Button` beside `icon-button`, not focus traversable; disabled without `onSend` or a text, but on with a blank text while files are attached and `onSendFiles` is set | `-fx-accent-color`, `-fx-accent-hover-color` under the pointer, radius 6, padding `5 12` |
 | `chat-send-icon` | its icon, the Bootstrap `CURSOR_FILL` turned to a paper plane | 15px `-fx-accent-text-color` |
 
+The ring bar, outside the view, above the host's window:
+
+| Style class | On | Look |
+|---|---|---|
+| `chat-ring-bar` | the bar of what rings for the reader, a `VBox` of a row per ringing in the order of the model's `ringings`, made for a `ChatView` and placed by the host; hidden and unmanaged while nothing rings | `-fx-surface-color` |
+| `chat-ring-bar-row` | a ringing's row, an `HBox`: the caller's avatar (28px), the text, the buttons; `:own` for the reader's own ringing from another device, `:missed` for a missed one; its accessible text what it says | padding `6 12 7 16`, spacing 10, a 1px `-fx-control-border` line below, a 3px stripe at its start in `-fx-accent-color`, `-fx-text-secondary-color` while `:missed` |
+| `chat-ring-bar-text` | what rings, *Anna is ringing*, *Anna is ringing in Family*, *You are ringing from PC*, *Missed: Anna rang at 14:03*, a `Label` that takes the row's room | 13px bold `-fx-accent-color`; normal `-fx-text-secondary-color` while `:missed` |
+| `chat-ring-bar-go` | *Go to chat*, a `Button`, also `primary-button` while it answers, shown but on an own ringing; its accessible text *Go to chat, Anna is ringing* | the theme's primary button, the plain one on a missed row |
+| `chat-ring-bar-not-now` | *Not now*, a `Button`, shown on an incoming ringing that is not missed | the theme's button |
+| `chat-ring-bar-stop` | *Stop*, a `Button`, shown on the reader's own ringing | the theme's button |
+| `chat-ring-bar-close` | the close button of a missed ringing, a `Button` beside `icon-button`, Bootstrap `X`, tooltip *Close*, not focus traversable | icon 14px `-fx-text-secondary-color` |
+
 | Pseudo-class | On | Look |
 |---|---|---|
 | `:online` | `chat-presence`, while its person is online | filled in `-fx-status-normal`; on an avatar inside the ring of what it lies on, before a member's name without ring |
@@ -1200,6 +1212,7 @@ The room's settings, the connection's notice and the input:
 | `:secret` | `chat-input`, while its switch is on *Secret* | the secret's fields show in the text area's place, the trim switch in the language's |
 | `:with-secret` | `chat-mode`, while it offers *Secret* | *Code* becomes a middle side, *Secret* closes the frame |
 | `:failed` | `chat-input-status`, while it says why a text was not sent | `-fx-status-error` |
+| `:own`, `:missed` | `chat-ring-bar-row`, the reader's own ringing from another device and a missed ringing | the stripe and the text in `-fx-text-secondary-color` while `:missed`, the text normal; `:own` no look of its own |
 
 **Form fields** (package `org.karthu.fx.form`) — a collection of standardized form inputs that
 look and behave alike: text, password, number (with spinner arrows), combo, editable combo, text

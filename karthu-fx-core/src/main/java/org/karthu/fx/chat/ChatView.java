@@ -547,6 +547,26 @@ import java.util.function.Function;
  * ring.getRingAnswers().put(ben, ChatRingAnswer.COMING);
  * }</pre>
  *
+ * <p><b>Being rung.</b> What rings for the reader, someone else's ring or the reader's own from another device, the
+ * host puts into the model's {@linkplain ChatModel#getRingings() ringings}, and a {@link ChatRingBar} made for the
+ * view, which the host places above its window, shows a row for each, with <i>Go to chat</i> and <i>Not now</i>,
+ * <i>Stop</i> for the reader's own, and <i>Go to chat</i> and a close button for a missed one. The view hands every
+ * answer to {@link #onRingAnswerProperty() onRingAnswer}: <i>Go to chat</i> opens the room and hands on
+ * {@link ChatRingAnswer#COMING}, <i>Not now</i> {@link ChatRingAnswer#NOT_NOW}, <i>Stop</i>
+ * {@link ChatRingAnswer#STOPPED}. Opening a room in any other way, from the {@link ChatList} or by the host, answers
+ * each of its incoming ringings with {@code COMING} and each of the reader's own with {@code STOPPED}, as the reader
+ * comes to it; a ringing of the room that was open when it came stays until the reader answers it in the bar or opens
+ * the room again. For a missed ringing, <i>Go to chat</i>, opening its room and the close button hand on null, which
+ * drops it. The view changes no list: the host takes a ringing out once it is answered or dropped:
+ * <pre>{@code
+ * view.setOnRingAnswer((ringing, answer) -> {
+ *     model.getRingings().remove(ringing);
+ *     if (answer != null) {
+ *         backend.answer(ringing.getRing(), answer.getId());
+ *     }
+ * });
+ * }</pre>
+ *
  * <p><b>The room's notice.</b> While the open room has a {@linkplain ChatRoom#noticeProperty() notice}, it takes the
  * input's place: the host's text, centred, over a button per {@linkplain ChatAction action} the host offers, such as
  * an invitation's <i>Accept</i> and <i>Decline</i>, or only a text, such as why the reader no longer writes there.
@@ -819,6 +839,8 @@ public class ChatView extends StackPane {
     private final ObjectProperty<Function<ChatRoom, CompletionStage<?>>> onRing =
             new SimpleObjectProperty<>(this, "onRing");
     private final ObjectProperty<Consumer<ChatRoom>> onEndRing = new SimpleObjectProperty<>(this, "onEndRing");
+    private final ObjectProperty<BiConsumer<ChatRinging, ChatRingAnswer>> onRingAnswer =
+            new SimpleObjectProperty<>(this, "onRingAnswer");
     private final ObjectProperty<BiFunction<ChatRoom, String, CompletionStage<?>>> onSend =
             new SimpleObjectProperty<>(this, "onSend");
     private final ObjectProperty<BiFunction<ChatRoom, ChatContent.Secret, CompletionStage<?>>> onSendSecret =
@@ -898,6 +920,8 @@ public class ChatView extends StackPane {
     private final BooleanBinding maySend;
     /** The reader's rings from the view; made in the constructor, before the header that shows them. */
     private final OutgoingRings rings;
+    /** What the reader does with what rings for them, from the view and its ring bar. */
+    private final RingAnswers ringAnswers;
     /** The view's commands in the window's registry; null until they are registered. */
     private final ObjectProperty<ChatCommands> commands = new SimpleObjectProperty<>(this, "commands");
 
@@ -937,6 +961,7 @@ public class ChatView extends StackPane {
         files = new FilesTab(this);
         typing = new TypingHint(this, scroll);
         rings = new OutgoingRings(this);
+        ringAnswers = new RingAnswers(this);
         header = new ChatHeader(this);
         search = new ConversationSearch(this);
         roomPane.getStyleClass().add("chat-room");
@@ -2244,9 +2269,54 @@ public class ChatView extends StackPane {
         onEndRing.set(handler);
     }
 
+    /**
+     * The handler of the reader's answers to what rings for them, given a ringing of the model's
+     * {@linkplain ChatModel#getRingings() ringings} and the answer; called on the JavaFX Application Thread. A
+     * {@link ChatRingBar}'s <i>Go to chat</i> opens the ringing's room in the view and hands on
+     * {@link ChatRingAnswer#COMING}, its <i>Not now</i> {@link ChatRingAnswer#NOT_NOW}, and its <i>Stop</i> of the
+     * reader's own ringing from another device {@link ChatRingAnswer#STOPPED}. For a
+     * {@linkplain ChatRinging#missedProperty() missed} ringing, <i>Go to chat</i> and the close button hand on null:
+     * the reader drops it. The host tells its backend, writes the answer into the ring's
+     * {@linkplain ChatMessage#getRingAnswers() ring answers} where the backend reports it, and takes the ringing out
+     * of the model's list. Null, the default, leaves the bar's buttons without an answer; <i>Go to chat</i> still
+     * opens the room.
+     *
+     * @return the property of the handler of the reader's answers
+     * @since 1.1.0-RC3
+     */
+    public final ObjectProperty<BiConsumer<ChatRinging, ChatRingAnswer>> onRingAnswerProperty() {
+        return onRingAnswer;
+    }
+
+    /**
+     * Returns the handler of the reader's answers to what rings for them.
+     *
+     * @return the handler, null for none
+     * @since 1.1.0-RC3
+     */
+    public final BiConsumer<ChatRinging, ChatRingAnswer> getOnRingAnswer() {
+        return onRingAnswer.get();
+    }
+
+    /**
+     * Sets the handler of the reader's answers to what rings for them.
+     *
+     * @param handler the handler, given the ringing and the reader's answer, null for a missed ringing the reader
+     *                drops; null for none
+     * @since 1.1.0-RC3
+     */
+    public final void setOnRingAnswer(BiConsumer<ChatRinging, ChatRingAnswer> handler) {
+        onRingAnswer.set(handler);
+    }
+
     /** The reader's rings from the view, which the bell in the header and the command <i>Ring</i> show and do. */
     OutgoingRings rings() {
         return rings;
+    }
+
+    /** What the reader does with what rings for them, from the view and its ring bar. */
+    RingAnswers ringAnswers() {
+        return ringAnswers;
     }
 
     /** What the reader does with a message: the cards' trash and context menu go through it. */

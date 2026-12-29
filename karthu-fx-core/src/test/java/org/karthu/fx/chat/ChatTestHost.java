@@ -10,8 +10,10 @@ import javafx.scene.control.Label;
 import javafx.scene.input.MouseButton;
 import javafx.scene.input.MouseEvent;
 import javafx.scene.input.ScrollEvent;
+import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
+import javafx.scene.layout.VBox;
 import javafx.scene.paint.Paint;
 import javafx.scene.shape.Shape;
 import org.karthu.fx.command.Command;
@@ -129,6 +131,22 @@ final class ChatTestHost {
         ChatMessage ring = new ChatMessage(nextNumber++, author, sentAt, new ChatContent.Ring());
         room.getMessages().add(ring);
         return ring;
+    }
+
+    /**
+     * What rings for the reader as the host hands it to the model: the caller's ring put into the room at 14:03 today,
+     * and a ringing of it of the kind, with the device it comes from, put at the end of the model's ringings.
+     */
+    ChatRinging ringing(ChatRoom room, ChatPerson caller, ChatRinging.Kind kind, String from) {
+        ChatMessage ring = ring(room, caller, today(14, 3));
+        ChatRinging ringing = new ChatRinging(room, ring, caller, kind, from);
+        model.getRingings().add(ringing);
+        return ringing;
+    }
+
+    /** Someone else rings the reader in a room: an incoming ringing at the end of the model's ringings. */
+    ChatRinging incoming(ChatRoom room, ChatPerson caller) {
+        return ringing(room, caller, ChatRinging.Kind.INCOMING, null);
     }
 
     /** A message's content of a Markdown text; null for none. */
@@ -352,6 +370,20 @@ final class ChatTestHost {
         return view;
     }
 
+    /** What the view handed to {@code onRingAnswer}: a ringing and the reader's answer, null for a dropped one. */
+    record Answer(ChatRinging ringing, ChatRingAnswer answer) {
+    }
+
+    /** The answers the view handed to {@code onRingAnswer}, in order. */
+    final List<Answer> answers = new ArrayList<>();
+
+    /** A view of the model whose {@code onRingAnswer} records the reader's answers. */
+    ChatView viewAnswering() {
+        ChatView view = view();
+        view.setOnRingAnswer((ringing, answer) -> answers.add(new Answer(ringing, answer)));
+        return view;
+    }
+
     /** Puts the view into a themed scene of the default size, never shown, and lays it out. */
     static ChatView laidOut(ChatView view) {
         return laidOut(view, WIDTH, HEIGHT);
@@ -364,6 +396,19 @@ final class ChatTestHost {
         ThemeManager.apply(scene);
         relayOut(view);
         return view;
+    }
+
+    /**
+     * Puts a ring bar above its view, as a host places it above its window, into a themed scene of the default size,
+     * never shown, and lays it out.
+     */
+    static ChatRingBar laidOut(ChatRingBar bar, ChatView view) {
+        VBox root = new VBox(bar, view);
+        VBox.setVgrow(view, Priority.ALWAYS);
+        Scene scene = new Scene(root, WIDTH, HEIGHT);
+        ThemeManager.apply(scene);
+        relayOut(bar);
+        return bar;
     }
 
     /**

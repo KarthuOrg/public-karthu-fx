@@ -302,6 +302,18 @@ someone who uses the library. The sections follow [Keep a Changelog](https://kee
   `ChatTexts.ringText`, `endRingText`, `ringLineText`, `ringLineYouText`,
   `ringLineAccessibleText` and the `ringAnswer...Text`s, the style classes `chat-ring-button` and
   `chat-ring-line` with their parts.
+- Chat: being rung. The model's `ringings` hold what rings for the reader now, each a
+  `ChatRinging` of a room, the ring's message, its caller, its kind (`INCOMING`, or `OWN` for the
+  reader's ring from another device, with that device's name) and a `missed` property the
+  application sets once the ring's time is up. The new `ChatRingBar`, made for a `ChatView` and
+  placed by the application above its window, is hidden while nothing rings and shows a row per
+  ringing with the caller's avatar: *Anna is ringing*, *Anna is ringing in Family*, with *Go to
+  chat* and *Not now*; *You are ringing from PC* with *Stop*; *Missed: Anna rang at 14:03* with
+  *Go to chat* and a close button. `ChatView.onRingAnswer` gets every answer: *Go to chat* opens
+  the room and answers `COMING`, *Not now* `NOT_NOW`, *Stop* `STOPPED`, and opening a room in any
+  other way answers its ringings, but not those of the room that was open when they came; a missed
+  ringing is dropped with null. The texts are the `ChatTexts.ringBar...Text`s, the style classes
+  `chat-ring-bar` and `chat-ring-bar-row` (`:own`, `:missed`) with their parts.
 - `WindowState.forContent`: the state of a new window from the size of its content, when nothing
   is kept. Content and a frame allowance of 16 by 40 that fit the primary screen's usable area
   open at that size in its middle; otherwise the window opens maximized there, *Restore* giving

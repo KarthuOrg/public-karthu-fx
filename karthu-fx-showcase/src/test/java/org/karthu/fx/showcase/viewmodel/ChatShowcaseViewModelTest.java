@@ -20,6 +20,7 @@ import org.karthu.fx.chat.ChatReaction;
 import org.karthu.fx.chat.ChatReply;
 import org.karthu.fx.chat.ChatReplyTo;
 import org.karthu.fx.chat.ChatRingAnswer;
+import org.karthu.fx.chat.ChatRinging;
 import org.karthu.fx.chat.ChatRoom;
 import org.karthu.fx.chat.ChatRoomKind;
 import org.karthu.fx.chat.ChatSaveMode;
@@ -1167,6 +1168,71 @@ class ChatShowcaseViewModelTest {
         assertEquals(Map.of(), ring.getRingAnswers(), "an answer in the personal conversation");
         host.delete(ring);
         assertNull(notes.getOutgoingRing(), "a deleted ring runs");
+    }
+
+    @Test
+    @DisplayName("Anna rings the open room she is in, else her direct conversation: her ring arrives, rings for the"
+            + " reader, counts as unread in a room not open, and the simulated time makes it missed after 30 seconds")
+    void annaRings() {
+        ChatShowcaseViewModel host = new ChatShowcaseViewModel(START);
+        ChatModel model = host.getModel();
+        ChatRoom anna = room(host, "anna");
+        ChatRoom family = room(host, "family");
+        model.setOpenRoom(room(host, "release"));
+        int unread = anna.getUnreadCount();
+
+        ChatRinging direct = host.annaRings();
+
+        assertSame(anna, direct.getRoom());
+        assertEquals(ChatRinging.Kind.INCOMING, direct.getKind());
+        assertSame(anna.getMembers().get(1), direct.getCaller());
+        assertSame(anna.getMessages().getLast(), direct.getRing());
+        assertInstanceOf(ChatContent.Ring.class, direct.getRing().getContent());
+        assertEquals(unread + 1, anna.getUnreadCount());
+        assertEquals(List.of(direct), model.getRingings());
+        assertTrue(host.getLog().get(0).endsWith("Anna rings Anna"), host.getLog().get(0));
+
+        model.setOpenRoom(family);
+        ChatRinging group = host.annaRings();
+        assertSame(family, group.getRoom());
+        assertEquals(0, family.getUnreadCount(), "the open room's ring is unread");
+        assertEquals(List.of(direct, group), model.getRingings());
+
+        host.advance(Duration.ofSeconds(29));
+        assertFalse(direct.isMissed(), "missed before 30 seconds");
+        host.advance(Duration.ofSeconds(1));
+        assertTrue(direct.isMissed());
+        assertTrue(group.isMissed());
+        assertTrue(host.getLog().get(0).endsWith("Nobody answered Anna's ring in Family"), host.getLog().get(0));
+    }
+
+    @Test
+    @DisplayName("the reader's answers reach the ring and take the ringing out: coming and not now under the reader,"
+            + " a missed one dropped; an answered ring does not turn missed")
+    void theReaderAnswers() {
+        ChatShowcaseViewModel host = new ChatShowcaseViewModel(START);
+        ChatModel model = host.getModel();
+        ChatPerson me = model.getMe();
+        model.setOpenRoom(room(host, "release"));
+        ChatRinging first = host.annaRings();
+        ChatRinging second = host.annaRings();
+        ChatRinging third = host.annaRings();
+
+        host.answerRing(first, ChatRingAnswer.COMING);
+        assertEquals(Map.of(me, ChatRingAnswer.COMING), first.getRing().getRingAnswers());
+        assertTrue(host.getLog().get(0).endsWith("Lena is coming to Anna's ring in Anna"), host.getLog().get(0));
+        host.answerRing(second, ChatRingAnswer.NOT_NOW);
+        assertEquals(Map.of(me, ChatRingAnswer.NOT_NOW), second.getRing().getRingAnswers());
+        assertTrue(host.getLog().get(0).endsWith("Lena: not now to Anna's ring in Anna"), host.getLog().get(0));
+        assertEquals(List.of(third), model.getRingings());
+
+        host.advance(Duration.ofSeconds(30));
+        assertFalse(first.isMissed(), "an answered ring turned missed");
+        assertTrue(third.isMissed());
+        host.answerRing(third, null);
+        assertEquals(List.of(), model.getRingings());
+        assertEquals(Map.of(), third.getRing().getRingAnswers());
+        assertTrue(host.getLog().get(0).endsWith("Dropped Anna's missed ring in Anna"), host.getLog().get(0));
     }
 
     @Test

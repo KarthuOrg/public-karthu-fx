@@ -25,6 +25,7 @@ import org.karthu.fx.chat.ChatReaction;
 import org.karthu.fx.chat.ChatReply;
 import org.karthu.fx.chat.ChatReplyTo;
 import org.karthu.fx.chat.ChatRingAnswer;
+import org.karthu.fx.chat.ChatRinging;
 import org.karthu.fx.chat.ChatRoom;
 import org.karthu.fx.chat.ChatRoomKind;
 import org.karthu.fx.chat.ChatSaveMode;
@@ -72,6 +73,8 @@ public class ChatShowcaseViewModel {
     private static final Duration REACTING = Duration.ofSeconds(3);
     /** How long after the reader's ring arrives another member answers it. */
     private static final Duration COMING = Duration.ofSeconds(3);
+    /** How long a ring rings for the reader before the backend makes it missed: two minutes in a real application. */
+    private static final Duration RING_TIME = Duration.ofSeconds(30);
 
     /** How long the backend waits between two tries to connect, and why it lost the connection. */
     private static final Duration RECONNECT_PAUSE = Duration.ofSeconds(30);
@@ -881,6 +884,59 @@ public class ChatShowcaseViewModel {
         if (room.getOutgoingRing() != null) {
             room.setOutgoingRing(null);
             log("Ended the ring in " + room.getTitle());
+        }
+    }
+
+    /**
+     * Anna rings the reader, the page's button <i>Anna rings</i>: in the open room while she is one of its members and
+     * it has no notice, else in her direct conversation. Her ring arrives as her ring message, which counts as unread
+     * unless the reader sees the room, and rings for the reader as an incoming ringing of the model, until the reader
+     * answers it or after {@linkplain #RING_TIME 30 seconds} the backend makes it missed.
+     *
+     * @return the ringing
+     */
+    public ChatRinging annaRings() {
+        ChatPerson anna = sample.anna;
+        ChatRoom open = model.getOpenRoom();
+        ChatRoom room = open != null && open.getMembers().contains(anna) && open.getNotice() == null ? open
+                : room("anna");
+        ChatMessage ring = new ChatMessage(nextNumber(room), anna, now, new ChatContent.Ring());
+        room.getMessages().add(ring);
+        if (inBackground.get() || room != model.getOpenRoom()) {
+            room.setUnreadCount(room.getUnreadCount() + 1);
+        }
+        ChatRinging ringing = new ChatRinging(room, ring, anna, ChatRinging.Kind.INCOMING, null);
+        model.getRingings().add(ringing);
+        log("Anna rings " + room.getTitle());
+        later(RING_TIME, () -> {
+            if (model.getRingings().contains(ringing) && !ringing.isMissed()) {
+                ringing.setMissed(true);
+                log("Nobody answered Anna's ring in " + room.getTitle());
+            }
+        });
+        return ringing;
+    }
+
+    /**
+     * Takes the reader's answer to what rings, the chat view's {@code onRingAnswer}: the ringing leaves the model, and
+     * the backend puts the reader's answer to the ring under the reader, as the others' devices show it; null drops a
+     * missed ringing, and stopped, the answer of the reader's own other device, shows nothing.
+     *
+     * @param ringing the ringing
+     * @param answer  the reader's answer, null for a missed ringing the reader drops
+     */
+    public void answerRing(ChatRinging ringing, ChatRingAnswer answer) {
+        model.getRingings().remove(ringing);
+        String whose = ringing.getCaller().getDisplayName() + "'s";
+        String where = " ring in " + ringing.getRoom().getTitle();
+        String me = model.getMe().getDisplayName();
+        if (answer == null) {
+            log("Dropped " + whose + " missed" + where);
+        } else if (answer == ChatRingAnswer.STOPPED) {
+            log("Stopped " + whose + where + " on this device");
+        } else {
+            ringing.getRing().getRingAnswers().put(model.getMe(), answer);
+            log(me + (answer == ChatRingAnswer.COMING ? " is coming to " : ": not now to ") + whose + where);
         }
     }
 

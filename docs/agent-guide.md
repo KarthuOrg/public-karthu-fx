@@ -51,7 +51,7 @@ Only these packages are API. Anything else in the jar is internal and not export
 | `org.karthu.fx.markdown` | `MarkdownView` and what an application plugs into it |
 | `org.karthu.fx.command` | `CommandRegistry`, `Command`, `Shortcut`, the `ShortcutsDialog` and `ShortcutsEditor` (from 1.1.0-RC2) |
 | `org.karthu.fx.sidebar` | `SideBar`, `SideBarTab`, `NavigationTree`, `OpenMode`, `SideBarContent` (from 1.1.0-RC2), `SideBarAction` (from 1.1.0-RC3) |
-| `org.karthu.fx.chat` | `ChatList`, `ChatView` and their `ChatModel` of people, rooms, messages and files (from 1.1.0-RC3) |
+| `org.karthu.fx.chat` | `ChatList`, `ChatView`, `ChatRingBar` and their `ChatModel` of people, rooms, messages and files (from 1.1.0-RC3) |
 | `org.karthu.fx.dialog` | `CustomDialog` |
 | `org.karthu.fx.settings` | settings dialog and its model |
 | `org.karthu.fx.components` | `ToggleSwitch`, `TwinColumnSelector`, `KeyValueEditor` |
@@ -198,6 +198,10 @@ Keep these; most mistakes come from breaking one of them.
       send into the room; while `onRing` is not set the bell is gone.
     - `onEndRing`: end the reader's ring that runs in the room, the room's `outgoingRing`, in the
       backend. The view calls it from the bell while it reads *End ring*.
+    - `onRingAnswer`: take the ringing out of the model's `ringings` and send the reader's answer
+      to the backend by its id; null drops a missed ringing and sends nothing (rule 36). The view
+      calls it from the `ChatRingBar`'s buttons, and when the reader opens a room in which
+      something rings.
 24. **A room's `files` holds every file of the room, the same `ChatFile` objects as its loaded
     messages.** Fill it from the backend, also with the files of messages not loaded, add the file
     of a new message and take out a deleted one's; never put a copy there, so that a transfer and
@@ -295,6 +299,15 @@ Keep these; most mistakes come from breaking one of them.
     Fill the message's `ringAnswers` as its reactions: `put` a person's answer by
     `ChatRingAnswer.byId`, and ignore an id it does not know. Keep no rule of your own about
     ringing again: the view holds the bell for 30 seconds after a ring the reader rang there.
+36. **What rings for the reader is the model's `ringings`, and the application keeps the rules.**
+    When the backend delivers a ring of someone else, add a `ChatRinging` of the room, the ring's
+    message and its caller, `Kind.INCOMING`, at the end of `model.getRingings()`; a ring of the
+    reader's from another device is `Kind.OWN` with that device's name, and one from this device
+    rings nothing here. When the time the application gives a ring is up, set the incoming
+    ringing `missed`; take a ringing out when the reader answered it (`onRingAnswer`), dropped a
+    missed one (null), or its caller ended or deleted the ring. Place a `ChatRingBar` made for the
+    view above the whole window, where it stays in view; it shows a row per ringing by itself and
+    is hidden while none rings.
 
 ## 3. Which component for what
 
@@ -331,6 +344,7 @@ Keep these; most mistakes come from breaking one of them.
 | Header buttons, menu items or the focus of a panel's own content | `SideBarContent` |
 | A chat's conversations in the reader's folders, with unread counts, in a side bar tab | `ChatList` on a `ChatModel` |
 | One conversation of a chat: messages as Markdown, the input, files and their transfers, the files of one send as one entry, the search, who is typing, ringing the conversation | `ChatView` on the same `ChatModel` |
+| What rings for the reader, *Anna is ringing* with *Go to chat* and *Not now*, above the whole window | `ChatRingBar` made for the `ChatView` |
 | Light, dark or the operating system's colour scheme | `ThemeManager.setAppearance(Appearance)` |
 | A colour of the application's own, in both schemes | a token of its own under `.root:light` and `.root:dark`; in code `ThemeManager.colorSchemeProperty()` |
 | Window position and size kept between runs, wholly on a screen, and the size before maximizing for *Restore* | `WindowState.forContent` (from 1.1.0-RC3) for a new window, `fittedToScreens` (from 1.1.0-RC3) and `applyTo`, `WindowStateTracker` (from 1.1.0-RC3); `ConfigService` to store it |
@@ -1410,14 +1424,28 @@ private static ChatMessage chatMessage(TextMessage delivered) {
 ### Ringing
 
 ```java
+window.setTop(new ChatRingBar(view));
 view.setOnRing(room -> backend.ring(room));
 view.setOnEndRing(room -> backend.endRing(room));
+view.setOnRingAnswer((ringing, answer) -> {
+    model.getRingings().remove(ringing);
+    if (answer != null) {
+        backend.answerRing(ringing.getRing(), answer.getId());
+    }
+});
 backend.setOnRing((room, delivered) -> {
     ChatMessage ring = new ChatMessage(delivered.number(), delivered.caller(), delivered.sentAt(),
             new ChatContent.Ring());
     room.getMessages().add(ring);
-    if (delivered.caller().getId().equals(model.getMe().getId())) {
-        room.setOutgoingRing(ring);
+    if (!delivered.caller().getId().equals(model.getMe().getId())) {
+        model.getRingings().add(new ChatRinging(room, ring, delivered.caller(),
+                ChatRinging.Kind.INCOMING, null));
+        return;
+    }
+    room.setOutgoingRing(ring);
+    if (delivered.device() != null) {
+        model.getRingings().add(new ChatRinging(room, ring, delivered.caller(), ChatRinging.Kind.OWN,
+                delivered.device()));
     }
 });
 backend.setOnRingAnswer((ring, person, id) -> {
@@ -1426,20 +1454,29 @@ backend.setOnRingAnswer((ring, person, id) -> {
         ring.getRingAnswers().put(person, answer);
     }
 });
-backend.setOnRingEnded((room, ring) -> {
+backend.setOnRingEnded((room, ring, timeUp) -> {
     if (room.getOutgoingRing() == ring) {
         room.setOutgoingRing(null);
+    }
+    for (ChatRinging ringing : List.copyOf(model.getRingings())) {
+        if (ringing.getRing() == ring && timeUp && ringing.getKind() == ChatRinging.Kind.INCOMING) {
+            ringing.setMissed(true);
+        } else if (ringing.getRing() == ring) {
+            model.getRingings().remove(ringing);
+        }
     }
 });
 ```
 
-- From 1.1.0-RC3 on. `backend` delivers a ring as any message, with its number, its caller and
-  its time, a person's answer to a ring by its id (`coming`, `not-now` or `stopped`), and the end
-  of a ring, on the JavaFX Application Thread.
+- From 1.1.0-RC3 on. `window` is the application's `BorderPane` around everything, the chat
+  among it. `backend` delivers a ring as any message, with its number, its caller, its time and,
+  for a ring of the reader's from another device, that device's name; a person's answer to a ring
+  by its id (`coming`, `not-now` or `stopped`); and the end of a ring, with whether its time is up,
+  on the JavaFX Application Thread. How long a ring rings is the backend's rule.
 - The reader rings by the bell in the header, before the gear, or the command *Ring*: the view
   hands `onRing` the room and waits for the stage. The ring arrives back as the reader's ring
   message; it is the reader's when its caller has the reader's id, also when the reader rang on
-  another device.
+  another device, which then rings here too.
 - While `outgoingRing` is set the bell shows a crossed bell and reads *End ring*, which goes to
   `onEndRing`; the backend reports the end, and the sample sets `outgoingRing` back to null.
   After a ring the reader rang there the bell rests for 30 seconds.
@@ -1449,6 +1486,14 @@ backend.setOnRingEnded((room, ring) -> {
   for the reader's own ring, through `onDelete`; it takes no reply and no reaction, and the
   search passes over it. The texts are `ChatTexts.ringText`, `endRingText`, `ringLineText`,
   `ringLineYouText`, `ringLineAccessibleText` and the `ringAnswer...Text`s.
+- The bar shows a row per ringing, in the order of `ringings`, with the caller's avatar: *Anna is
+  ringing*, in a group *Anna is ringing in Family*, with *Go to chat* and *Not now*; *You are
+  ringing from PC* with *Stop*; a missed one as *Missed: Anna rang at 14:03* with *Go to chat* and a
+  close button. *Go to chat* opens the room and answers `COMING`, *Not now* `NOT_NOW`, *Stop*
+  `STOPPED`, and a missed one's buttons hand on null. Opening a room in the list answers its
+  ringings too, `COMING` or `STOPPED`, null for a missed one, but not one of the room that was open
+  when it came. The view changes no list: `onRingAnswer` takes the ringing out. The texts are the
+  `ChatTexts.ringBar...Text`s.
 
 ### Controls
 

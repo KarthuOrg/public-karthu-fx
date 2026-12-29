@@ -692,15 +692,16 @@ dependency.
 Package `org.karthu.fx.chat` (from 1.1.0-RC3): a chat in which people talk to each other, in two
 components on one model. `ChatList` shows the reader's conversations and is made to lie in a side
 bar's tab; `ChatView` shows one conversation as cards, others' messages on the left and the
-reader's own on the right, each rendered as Markdown. The backend stays the host's: the components
+reader's own on the right, each rendered as Markdown. Beside them, `ChatRingBar`, made for a view,
+shows what rings for the reader above the whole window. The backend stays the host's: the components
 show what the host puts into the model and report what the reader does through handlers. No new
 dependency.
 
 - **The model.** One `ChatModel` per window, given to the constructor of each component: the reader
   (`me`, a `ChatPerson`), the rooms (`ChatRoom`, of a `ChatRoomKind`: `DIRECT`, `GROUP` or
   `PERSONAL`), the open room, the connection (`ChatConnection`), the reader's switch `showMeOnline`,
-  the layout of the list's folders (`ChatLayout`), the reader's storage use and limit, and the texts
-  (`ChatTexts`). A room holds its members, those writing in it right now (`typing`), the messages
+  the layout of the list's folders (`ChatLayout`), the reader's storage use and limit, what rings for
+  the reader now (`ringings`, a `ChatRinging` each), and the texts (`ChatTexts`). A room holds its members, those writing in it right now (`typing`), the messages
   the host has loaded (`ChatMessage`, oldest first, and `hasOlder` while there are more), each with
   its content (`ChatContent`: a `Text` of Markdown, a `Secret` or a `Ring`, none while the device
   cannot read it), the message it answers (`replyTo`, a `ChatReplyTo`), the reactions people gave it
@@ -1073,6 +1074,26 @@ dependency.
   Its context menu offers *Delete* alone while the reader may delete the ring, and none otherwise:
   no reply, no reaction, no copy. The search passes over it, and a deleted ring shows as a
   deleted message.
+- **Being rung** (from 1.1.0-RC3). What rings for the reader now is the model's `ringings`, which
+  the host fills in the order the ringings began: a `ChatRinging` of the room, the ring's message,
+  its caller, its kind, `INCOMING` when someone rings the reader or `OWN` when the reader rang from
+  another device, where it comes from, that device's name, and `missed`, which the host sets once
+  the time it gives a ring is up. A `ChatRingBar` made for the view, which the host places above
+  its whole window, is hidden and takes no room while the list is empty, and shows a row per
+  ringing, one under the other, with the caller's avatar: *Anna is ringing*, in a group *Anna is
+  ringing in Family* (`ringBarText`, `ringBarGroupText`), with *Go to chat* and *Not now*; *You
+  are ringing from PC* (`ringBarOwnText`, `ringBarOwnUnnamedText` without a device's name) with
+  *Stop* alone; a missed one as *Missed: Anna rang at 14:03* (`ringBarMissedText`) with *Go to
+  chat* and a close button. A running ringing shows in the accent colour, a missed one in the
+  secondary text colour, and a screen reader hears each button with its row, *Not now, Anna is
+  ringing* (`ringBarAccessibleText`). Every answer goes to `onRingAnswer`, a
+  `BiConsumer<ChatRinging, ChatRingAnswer>`: *Go to chat* opens the room in the view and hands on
+  `COMING`, *Not now* `NOT_NOW`, *Stop* `STOPPED`. Opening a room in any other way, in the list or
+  by the host, answers `COMING` for each incoming ringing of it and `STOPPED` for each own one, as
+  the reader comes to it; a ringing of the room that was open when it came stays until the reader
+  answers it or opens the room again. For a missed ringing, *Go to chat*, opening its room and the
+  close button hand on null, which drops it. The view changes no list: the host takes a ringing
+  out once it is answered, dropped, ended or deleted.
 - **The connection.** While the model's `connection` is not `CONNECTED` (reconnecting with the next
   try, not connected, waiting for the admin's confirmation, or stopped), a notice above the input
   says so with the reason, and the input is disabled, keeping what the reader typed. Sending files
@@ -1245,6 +1266,9 @@ dependency.
   | `onTyping` | `BiConsumer<ChatRoom, Boolean>` | the reader starts writing in the open room (`true`), every 3 seconds while writing on (`true`), and stops (`false`), given the room; not for a send, in the personal room or while *Show me online* is off |
   | `onReact` | `BiConsumer<ChatMessage, ChatReaction>` | the reader gives, changes or takes back their reaction by a chip, the bar beside the bubble or the context menu, given the message and the new reaction, null when taken back; the host writes the map |
   | `onReply` | `Function<ChatReply, CompletionStage<?>>` | the reader sends a text or a secret while a reply is open, in place of `onSend` or `onSendSecret`, given the room, the content and the original; while it is set the bar beside the bubble offers ↩ and the context menus *Reply* |
+  | `onRing` | `Function<ChatRoom, CompletionStage<?>>` | the reader rings the open room by the bell in the header or the command *Ring*; while it is set the bell shows |
+  | `onEndRing` | `Consumer<ChatRoom>` | the reader ends their ring that runs in the open room, by the bell while it reads *End ring* |
+  | `onRingAnswer` | `BiConsumer<ChatRinging, ChatRingAnswer>` | the reader answers what rings in the `ChatRingBar`, or opens a room in which something rings, given the ringing and `COMING`, `NOT_NOW` or `STOPPED`, null for a missed one the reader drops |
 
 - **Dialogs.** The delete confirmation, the list's dialog for a folder's name and the questions of
   `Confirm` and `AskName` are `CustomDialog`s; the room's settings, the dialog of `AskPersons` and
@@ -1267,8 +1291,8 @@ dependency.
   colour (`-fx-chat-avatar-on-light-text-color`, `-fx-chat-avatar-on-dark-text-color`); null keeps
   the automatic colour. The reactions' icons and the text of a reply's quote and of the reply bar
   have tokens of their own too (`-fx-chat-reaction-heart-color`, `-fx-chat-reaction-thumbs-color`,
-  `-fx-chat-quote-text-color`). The style classes (`chat-list`, `chat-view` and their parts) are listed
-  in [`STYLEGUIDE.md`](../STYLEGUIDE.md) (*Chat list and chat view*).
+  `-fx-chat-quote-text-color`). The style classes (`chat-list`, `chat-view`, `chat-ring-bar` and
+  their parts) are listed in [`STYLEGUIDE.md`](../STYLEGUIDE.md) (*Chat list and chat view*).
 - **In the showcase.** The *Chat* page in the *Components* group: an example window with the chat
   list in a side bar tab, whose badge sums the unread counts, and the chat view beside it, open on
   *Release 1.1*, a long conversation with code and files whose older messages load as the reader
@@ -1289,8 +1313,11 @@ dependency.
   arrives on the simulated clock. A message in the open conversation comes after its writer typed
   for 2 seconds of the simulated clock, in the room's `typing`, which shows the bubble of who is
   typing; the files that come every fourth time instead
-  come at once, without typing. The view's commands are in the window's command
-  registry, which the *Shortcuts* page shares.
+  come at once, without typing. The bell rings a conversation, and its first other member answers
+  a few seconds later that they are coming. Above the example window lies the ring bar: the button
+  *Anna rings* has Anna ring the open conversation if she is in it, else hers, the bar's answers
+  reach the log, and after 30 seconds of the simulated clock her ring is missed. The view's
+  commands are in the window's command registry, which the *Shortcuts* page shares.
 
 ## Icons
 

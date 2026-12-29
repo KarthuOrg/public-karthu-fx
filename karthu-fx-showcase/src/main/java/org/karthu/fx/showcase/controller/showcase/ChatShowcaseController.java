@@ -21,6 +21,7 @@ import org.karthu.fx.chat.ChatFileSource;
 import org.karthu.fx.chat.ChatList;
 import org.karthu.fx.chat.ChatModel;
 import org.karthu.fx.chat.ChatPerson;
+import org.karthu.fx.chat.ChatRingBar;
 import org.karthu.fx.chat.ChatRoom;
 import org.karthu.fx.chat.ChatSound;
 import org.karthu.fx.chat.ChatView;
@@ -40,9 +41,9 @@ import java.time.Instant;
 
 /**
  * Showcase page of the chat: an example window with the chat list in a side bar tab and the chat view beside it, on
- * the model of a {@link ChatShowcaseViewModel simulated host}, which stands for the application and its backend. The
- * page wires the components as an application does: every handler of the view to the host, the tab's badge to the sum
- * of the rooms' unread counts, the view's commands to the window's registry. Switches drive the host, a log shows what
+ * the model of a {@link ChatShowcaseViewModel simulated host}, which stands for the application and its backend, and
+ * the ring bar above them. The page wires the components as an application does: every handler of the view to the
+ * host, the tab's badge to the sum of the rooms' unread counts, the view's commands to the window's registry. Switches drive the host, a log shows what
  * it did, and its simulated time runs while the page shows.
  */
 public class ChatShowcaseController {
@@ -69,6 +70,7 @@ public class ChatShowcaseController {
     @FXML private Button messageElsewhereButton;
     @FXML private Button messageHereButton;
     @FXML private Button fileFromAnotherDeviceButton;
+    @FXML private Button annaRingsButton;
     @FXML private ListView<String> logList;
 
     private final ChatShowcaseViewModel host = new ChatShowcaseViewModel(Instant.now());
@@ -85,6 +87,9 @@ public class ChatShowcaseController {
         model.getSounds().setAll(ChatSound.standard(model.getTexts()));
         exampleWindow.setLeft(sideBar(model));
         exampleWindow.setCenter(view);
+        // The bar of what rings for the reader lies above the whole window, as an application places it, so that it
+        // stays in view whatever the window shows.
+        exampleWindow.setTop(new ChatRingBar(view));
         setHandlers();
         model.getRooms().stream().filter(room -> room.getId().equals(FIRST_ROOM)).findFirst()
                 .ifPresent(model::setOpenRoom);
@@ -146,6 +151,7 @@ public class ChatShowcaseController {
         view.setOnReply(host::reply);
         view.setOnRing(host::ring);
         view.setOnEndRing(host::endRing);
+        view.setOnRingAnswer(host::answerRing);
         view.setOnOpenLink(host::openLink);
         view.getFileSources().add(new ChatFileSource("From my files...", this::fromMyFiles));
         list.getNewRoomPersons().setAll(host.getOthers());
@@ -221,5 +227,6 @@ public class ChatShowcaseController {
         messageElsewhereButton.setOnAction(event -> host.messageInAnotherRoom());
         messageHereButton.setOnAction(event -> host.messageInOpenRoom());
         fileFromAnotherDeviceButton.setOnAction(event -> host.fileFromAnotherDevice());
+        annaRingsButton.setOnAction(event -> host.annaRings());
     }
 }

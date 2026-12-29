@@ -9,6 +9,7 @@ import javafx.scene.Scene;
 import javafx.scene.control.Button;
 import javafx.scene.control.CheckBox;
 import javafx.scene.control.ComboBox;
+import javafx.scene.control.Label;
 import javafx.scene.control.ListView;
 import javafx.scene.control.MenuBar;
 import javafx.scene.control.ToggleButton;
@@ -28,6 +29,7 @@ import org.karthu.fx.chat.ChatFileSource;
 import org.karthu.fx.chat.ChatList;
 import org.karthu.fx.chat.ChatModel;
 import org.karthu.fx.chat.ChatPerson;
+import org.karthu.fx.chat.ChatRingBar;
 import org.karthu.fx.chat.ChatSound;
 import org.karthu.fx.chat.ChatView;
 import org.karthu.fx.command.Command;
@@ -262,6 +264,28 @@ class ChatShowcaseTest {
         for (String id : List.of("#messageHereButton", "#sampleFilesButton", "#fileFromAnotherDeviceButton")) {
             button(root, id);
         }
+    }
+
+    @Test
+    @DisplayName("the ring bar stands above the example window, hidden while nothing rings; Anna rings shows her row,"
+            + " and its Not now reaches the host, which takes the ringing out")
+    void theRingBarAboveTheWindow() throws IOException {
+        Parent root = layOut(load());
+        BorderPane window = assertInstanceOf(BorderPane.class, root.lookup("#exampleWindow"));
+        ChatRingBar bar = assertInstanceOf(ChatRingBar.class, window.getTop());
+        assertFalse(bar.isVisible(), "a bar while nothing rings");
+        assertNotNull(view(root).getOnRingAnswer(), "onRingAnswer");
+
+        button(root, "#annaRingsButton").fire();
+        layOut(root);
+        assertTrue(bar.isVisible(), "no bar while Anna rings");
+        assertEquals("Anna is ringing", ((Label) bar.lookup(".chat-ring-bar-text")).getText());
+
+        ((Button) bar.lookup(".chat-ring-bar-not-now")).fire();
+        layOut(root);
+        assertTrue(log(root).getItems().getFirst().endsWith("Lena: not now to Anna's ring in Anna"),
+                () -> "the log: " + log(root).getItems());
+        assertFalse(bar.isVisible(), "a bar after the answer");
     }
 
     // --- The page --------------------------------------------------------------------------------------------------

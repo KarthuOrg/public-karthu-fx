@@ -184,6 +184,26 @@ public final class ChatTexts {
             new SimpleStringProperty(this, "ringAnswerYouComingText", "You are coming");
     private final StringProperty ringAnswerYouNotNowText =
             new SimpleStringProperty(this, "ringAnswerYouNotNowText", "You: not now");
+    private final StringProperty ringBarText =
+            new SimpleStringProperty(this, "ringBarText", "{0} is ringing");
+    private final StringProperty ringBarGroupText =
+            new SimpleStringProperty(this, "ringBarGroupText", "{0} is ringing in {1}");
+    private final StringProperty ringBarOwnText =
+            new SimpleStringProperty(this, "ringBarOwnText", "You are ringing from {0}");
+    private final StringProperty ringBarOwnUnnamedText =
+            new SimpleStringProperty(this, "ringBarOwnUnnamedText", "You are ringing from another device");
+    private final StringProperty ringBarMissedText =
+            new SimpleStringProperty(this, "ringBarMissedText", "Missed: {0} rang at {1}");
+    private final StringProperty ringBarGoToChatText =
+            new SimpleStringProperty(this, "ringBarGoToChatText", "Go to chat");
+    private final StringProperty ringBarNotNowText =
+            new SimpleStringProperty(this, "ringBarNotNowText", "Not now");
+    private final StringProperty ringBarStopText =
+            new SimpleStringProperty(this, "ringBarStopText", "Stop");
+    private final StringProperty ringBarCloseText =
+            new SimpleStringProperty(this, "ringBarCloseText", "Close");
+    private final StringProperty ringBarAccessibleText =
+            new SimpleStringProperty(this, "ringBarAccessibleText", "{0}, {1}");
     private final StringProperty textModeText =
             new SimpleStringProperty(this, "textModeText", "Text");
     private final StringProperty codeModeText =
@@ -3795,6 +3815,315 @@ public final class ChatTexts {
      */
     public void setRingAnswerYouNotNowText(String text) {
         ringAnswerYouNotNowText.set(text);
+    }
+
+    /**
+     * The row of the ring bar while someone rings the reader in a direct conversation, <i>{0} is ringing</i> by
+     * default, {@code {0}} the caller's name.
+     *
+     * @return the property of the text
+     * @since 1.1.0-RC3
+     */
+    public StringProperty ringBarTextProperty() {
+        return ringBarText;
+    }
+
+    /**
+     * Returns the row of the ring bar while someone rings the reader in a direct conversation.
+     *
+     * @return the text
+     * @since 1.1.0-RC3
+     */
+    public String getRingBarText() {
+        return ringBarText.get();
+    }
+
+    /**
+     * Sets the row of the ring bar while someone rings the reader in a direct conversation.
+     *
+     * @param text the text
+     * @since 1.1.0-RC3
+     */
+    public void setRingBarText(String text) {
+        ringBarText.set(text);
+    }
+
+    /**
+     * The row of the ring bar while someone rings the reader in a group, <i>{0} is ringing in {1}</i> by default,
+     * {@code {0}} the caller's name and {@code {1}} the group's title.
+     *
+     * @return the property of the text
+     * @since 1.1.0-RC3
+     */
+    public StringProperty ringBarGroupTextProperty() {
+        return ringBarGroupText;
+    }
+
+    /**
+     * Returns the row of the ring bar while someone rings the reader in a group.
+     *
+     * @return the text
+     * @since 1.1.0-RC3
+     */
+    public String getRingBarGroupText() {
+        return ringBarGroupText.get();
+    }
+
+    /**
+     * Sets the row of the ring bar while someone rings the reader in a group.
+     *
+     * @param text the text
+     * @since 1.1.0-RC3
+     */
+    public void setRingBarGroupText(String text) {
+        ringBarGroupText.set(text);
+    }
+
+    /**
+     * The row of the ring bar while the reader rang from another device, <i>You are ringing from {0}</i> by default,
+     * {@code {0}} the device's name, the ringing's {@linkplain ChatRinging#getFrom() from}.
+     *
+     * @return the property of the text
+     * @since 1.1.0-RC3
+     */
+    public StringProperty ringBarOwnTextProperty() {
+        return ringBarOwnText;
+    }
+
+    /**
+     * Returns the row of the ring bar while the reader rang from another device.
+     *
+     * @return the text
+     * @since 1.1.0-RC3
+     */
+    public String getRingBarOwnText() {
+        return ringBarOwnText.get();
+    }
+
+    /**
+     * Sets the row of the ring bar while the reader rang from another device.
+     *
+     * @param text the text
+     * @since 1.1.0-RC3
+     */
+    public void setRingBarOwnText(String text) {
+        ringBarOwnText.set(text);
+    }
+
+    /**
+     * The row of the ring bar while the reader rang from another device the ringing names none of, <i>You are ringing
+     * from another device</i> by default.
+     *
+     * @return the property of the text
+     * @since 1.1.0-RC3
+     */
+    public StringProperty ringBarOwnUnnamedTextProperty() {
+        return ringBarOwnUnnamedText;
+    }
+
+    /**
+     * Returns the row of the ring bar while the reader rang from another device the ringing names none of.
+     *
+     * @return the text
+     * @since 1.1.0-RC3
+     */
+    public String getRingBarOwnUnnamedText() {
+        return ringBarOwnUnnamedText.get();
+    }
+
+    /**
+     * Sets the row of the ring bar while the reader rang from another device the ringing names none of.
+     *
+     * @param text the text
+     * @since 1.1.0-RC3
+     */
+    public void setRingBarOwnUnnamedText(String text) {
+        ringBarOwnUnnamedText.set(text);
+    }
+
+    /**
+     * The row of the ring bar for a missed ringing, <i>Missed: {0} rang at {1}</i> by default, {@code {0}} the caller's
+     * name and {@code {1}} the ring's time.
+     *
+     * @return the property of the text
+     * @since 1.1.0-RC3
+     */
+    public StringProperty ringBarMissedTextProperty() {
+        return ringBarMissedText;
+    }
+
+    /**
+     * Returns the row of the ring bar for a missed ringing.
+     *
+     * @return the text
+     * @since 1.1.0-RC3
+     */
+    public String getRingBarMissedText() {
+        return ringBarMissedText.get();
+    }
+
+    /**
+     * Sets the row of the ring bar for a missed ringing.
+     *
+     * @param text the text
+     * @since 1.1.0-RC3
+     */
+    public void setRingBarMissedText(String text) {
+        ringBarMissedText.set(text);
+    }
+
+    /**
+     * The button of the ring bar that opens the rung room, <i>Go to chat</i> by default, which answers that the reader
+     * is coming.
+     *
+     * @return the property of the text
+     * @since 1.1.0-RC3
+     */
+    public StringProperty ringBarGoToChatTextProperty() {
+        return ringBarGoToChatText;
+    }
+
+    /**
+     * Returns the button of the ring bar that opens the rung room.
+     *
+     * @return the text
+     * @since 1.1.0-RC3
+     */
+    public String getRingBarGoToChatText() {
+        return ringBarGoToChatText.get();
+    }
+
+    /**
+     * Sets the button of the ring bar that opens the rung room.
+     *
+     * @param text the text
+     * @since 1.1.0-RC3
+     */
+    public void setRingBarGoToChatText(String text) {
+        ringBarGoToChatText.set(text);
+    }
+
+    /**
+     * The button of the ring bar that answers that the reader cannot come now, <i>Not now</i> by default.
+     *
+     * @return the property of the text
+     * @since 1.1.0-RC3
+     */
+    public StringProperty ringBarNotNowTextProperty() {
+        return ringBarNotNowText;
+    }
+
+    /**
+     * Returns the button of the ring bar that answers that the reader cannot come now.
+     *
+     * @return the text
+     * @since 1.1.0-RC3
+     */
+    public String getRingBarNotNowText() {
+        return ringBarNotNowText.get();
+    }
+
+    /**
+     * Sets the button of the ring bar that answers that the reader cannot come now.
+     *
+     * @param text the text
+     * @since 1.1.0-RC3
+     */
+    public void setRingBarNotNowText(String text) {
+        ringBarNotNowText.set(text);
+    }
+
+    /**
+     * The button of the ring bar that stops the ringing of the reader's own ring from another device, <i>Stop</i> by
+     * default.
+     *
+     * @return the property of the text
+     * @since 1.1.0-RC3
+     */
+    public StringProperty ringBarStopTextProperty() {
+        return ringBarStopText;
+    }
+
+    /**
+     * Returns the button of the ring bar that stops the ringing of the reader's own ring.
+     *
+     * @return the text
+     * @since 1.1.0-RC3
+     */
+    public String getRingBarStopText() {
+        return ringBarStopText.get();
+    }
+
+    /**
+     * Sets the button of the ring bar that stops the ringing of the reader's own ring.
+     *
+     * @param text the text
+     * @since 1.1.0-RC3
+     */
+    public void setRingBarStopText(String text) {
+        ringBarStopText.set(text);
+    }
+
+    /**
+     * The tooltip of the close button of a missed ringing in the ring bar, <i>Close</i> by default, which drops it.
+     *
+     * @return the property of the text
+     * @since 1.1.0-RC3
+     */
+    public StringProperty ringBarCloseTextProperty() {
+        return ringBarCloseText;
+    }
+
+    /**
+     * Returns the tooltip of the close button of a missed ringing in the ring bar.
+     *
+     * @return the text
+     * @since 1.1.0-RC3
+     */
+    public String getRingBarCloseText() {
+        return ringBarCloseText.get();
+    }
+
+    /**
+     * Sets the tooltip of the close button of a missed ringing in the ring bar.
+     *
+     * @param text the text
+     * @since 1.1.0-RC3
+     */
+    public void setRingBarCloseText(String text) {
+        ringBarCloseText.set(text);
+    }
+
+    /**
+     * The accessible text of a button of the ring bar, <i>{0}, {1}</i> by default, {@code {0}} the button's text and
+     * {@code {1}} its row's, such as <i>Not now, Anna is ringing</i>, so that a screen reader tells the buttons of two
+     * rows apart.
+     *
+     * @return the property of the text
+     * @since 1.1.0-RC3
+     */
+    public StringProperty ringBarAccessibleTextProperty() {
+        return ringBarAccessibleText;
+    }
+
+    /**
+     * Returns the accessible text of a button of the ring bar.
+     *
+     * @return the text
+     * @since 1.1.0-RC3
+     */
+    public String getRingBarAccessibleText() {
+        return ringBarAccessibleText.get();
+    }
+
+    /**
+     * Sets the accessible text of a button of the ring bar.
+     *
+     * @param text the text
+     * @since 1.1.0-RC3
+     */
+    public void setRingBarAccessibleText(String text) {
+        ringBarAccessibleText.set(text);
     }
 
     // --- The input ---------------------------------------------------------------------------------------------------
