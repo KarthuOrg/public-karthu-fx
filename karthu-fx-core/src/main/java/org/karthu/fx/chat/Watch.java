@@ -16,7 +16,10 @@ import java.util.List;
 /**
  * Runs an action whenever one of the model's values, lists or maps it watches changes, through weak listeners: the
  * model, which lives as long as the host keeps it, never holds on to a card or a header that the view let go. The owner
- * keeps the watch, and {@link #clear()} stops watching, as when a card is given another message.
+ * keeps the watch, and {@link #clear()} stops watching, as when a card is given another message. A change of what it no
+ * longer watches runs nothing, also the one JavaFX still hands it when the watch stopped during that change, as when
+ * another listener of the same value gives the card another message or none: the action never meets the owner's state
+ * of after the change with the change of before.
  */
 final class Watch {
 
@@ -31,9 +34,21 @@ final class Watch {
     private final List<ObservableMap<?, ?>> maps = new ArrayList<>();
 
     Watch(Runnable action) {
-        valueListener = (observable, before, now) -> action.run();
-        listListener = change -> action.run();
-        mapListener = change -> action.run();
+        valueListener = (observable, before, now) -> {
+            if (watches(values, observable)) {
+                action.run();
+            }
+        };
+        listListener = change -> {
+            if (watches(lists, change.getList())) {
+                action.run();
+            }
+        };
+        mapListener = change -> {
+            if (watches(maps, change.getMap())) {
+                action.run();
+            }
+        };
         weakValueListener = new WeakChangeListener<>(valueListener);
         weakListListener = new WeakListChangeListener<>(listListener);
         weakMapListener = new WeakMapChangeListener<>(mapListener);
@@ -60,6 +75,16 @@ final class Watch {
     void map(ObservableMap<?, ?> map) {
         ((ObservableMap<Object, Object>) map).addListener(weakMapListener);
         maps.add(map);
+    }
+
+    /** Whether the watch watches an observable, by identity: one it watched before {@link #clear()} is no more. */
+    private static boolean watches(List<?> watched, Object observable) {
+        for (Object each : watched) {
+            if (each == observable) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /** Stops watching everything. */

@@ -43,6 +43,7 @@ import static org.karthu.fx.chat.ChatTestHost.laidOut;
 import static org.karthu.fx.chat.ChatTestHost.relayOut;
 import static org.karthu.fx.chat.ChatTestHost.sceneBounds;
 import static org.karthu.fx.chat.ChatTestHost.shown;
+import static org.karthu.fx.chat.ChatTestHost.uncaught;
 
 /**
  * Deleting a message in the chat view through its public interface, driven by a small test host in a themed scene that
@@ -392,6 +393,25 @@ class ChatViewDeletingTest {
         assertEquals(ChatTestHost.today(10, 15), hi.getDeletedAt());
         assertNull(trash(card), "no trash on a deleted message");
         assertEquals(List.of("Copy text"), entries(rightClick(avatar(card))));
+    }
+
+    @Test
+    @DisplayName("a host that takes a message out of the room as its deletion is set, from a listener of its own, leaves"
+            + " the view without a failure and without the card")
+    void hostTakesTheDeletedMessageAway() {
+        ChatTestHost host = new ChatTestHost();
+        ChatRoom room = host.direct(host.anna);
+        host.write(room, host.anna, "Lunch?");
+        ChatMessage hi = host.write(room, host.anna, "Hi Lena");
+        hi.deletedAtProperty().addListener((observable, before, deleted) -> room.getMessages().remove(hi));
+        host.model.setOpenRoom(room);
+        ChatView view = laidOut(host.view());
+
+        assertEquals(List.of(), uncaught(() -> {
+            hi.setDeletedAt(ChatTestHost.today(10, 15));
+            relayOut(view);
+        }), "the view failed as the host took the message away");
+        assertEquals(List.of("Lunch?"), ChatTestHost.cardTexts(view));
     }
 
     @Test

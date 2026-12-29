@@ -426,6 +426,24 @@ final class ChatTestHost {
     }
 
     /**
+     * Runs steps of a test on the JavaFX thread, where the test runs, and returns what a listener threw meanwhile, in
+     * order: JavaFX hands the exception of a listener to the thread's handler of uncaught exceptions and goes on with
+     * the next listener, so that the test would not see it otherwise.
+     */
+    static List<Throwable> uncaught(Runnable steps) {
+        Thread thread = Thread.currentThread();
+        Thread.UncaughtExceptionHandler before = thread.getUncaughtExceptionHandler();
+        List<Throwable> thrown = new ArrayList<>();
+        thread.setUncaughtExceptionHandler((failing, failure) -> thrown.add(failure));
+        try {
+            steps.run();
+        } finally {
+            thread.setUncaughtExceptionHandler(before);
+        }
+        return thrown;
+    }
+
+    /**
      * Runs what the view handed to the JavaFX thread and lays it out, as the turns and pulses after a change would: on
      * the JavaFX thread in a nested event loop, from another thread by waiting for the JavaFX thread.
      */

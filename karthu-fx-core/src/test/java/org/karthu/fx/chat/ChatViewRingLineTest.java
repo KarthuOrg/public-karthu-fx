@@ -25,6 +25,7 @@ import static org.karthu.fx.chat.ChatTestHost.sceneBounds;
 import static org.karthu.fx.chat.ChatTestHost.shown;
 import static org.karthu.fx.chat.ChatTestHost.shownNode;
 import static org.karthu.fx.chat.ChatTestHost.today;
+import static org.karthu.fx.chat.ChatTestHost.uncaught;
 import static org.karthu.fx.chat.ChatViewDeletingTest.button;
 import static org.karthu.fx.chat.ChatViewDeletingTest.confirmation;
 import static org.karthu.fx.chat.ChatViewDeletingTest.entries;
@@ -155,7 +156,7 @@ class ChatViewRingLineTest {
 
     @Test
     @DisplayName("a message the device could not read shows as a ring's line once the host gives it a ring, and a"
-            + " deleted ring shows as a deleted message")
+            + " deleted ring shows as a deleted message, and neither change fails in the view")
     void unreadableAndDeletedRings() {
         ChatTestHost host = new ChatTestHost();
         ChatRoom room = host.direct(host.anna);
@@ -164,13 +165,17 @@ class ChatViewRingLineTest {
         ChatView view = laidOut(host.view());
         assertEquals(List.of("This device cannot read this message yet."), ChatTestHost.cardTexts(view));
 
-        ring.setContent(new ChatContent.Ring());
-        relayOut(view);
+        assertEquals(List.of(), uncaught(() -> {
+            ring.setContent(new ChatContent.Ring());
+            relayOut(view);
+        }), "the view failed as the message turned into a ring");
         assertEquals(List.of(), ChatTestHost.cardTexts(view), "a ring on a card");
         assertEquals("Anna rang", text(ringLines(view).getFirst(), ".chat-ring-line-text"));
 
-        ring.setDeletedAt(today(9, 40));
-        relayOut(view);
+        assertEquals(List.of(), uncaught(() -> {
+            ring.setDeletedAt(today(9, 40));
+            relayOut(view);
+        }), "the view failed as the ring was deleted");
         assertEquals(List.of(), ringLines(view), "a deleted ring's line");
         assertEquals(List.of("Deleted at 09:40"), ChatTestHost.cardTexts(view));
     }
