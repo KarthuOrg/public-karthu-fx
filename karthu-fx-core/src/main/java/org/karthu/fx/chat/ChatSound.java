@@ -5,9 +5,10 @@ import java.util.List;
 import java.util.Objects;
 
 /**
- * A sound the chat plays when a message arrives: an id the host stores, a name the reader picks it by, and the source
- * a {@link ChatSoundPlayer} plays. The library ships eight of them ({@link #standard(ChatTexts)}), and a host that
- * has a sound of its own builds one from its own file:
+ * A sound the chat plays when a message arrives, or repeats while something rings for the reader: an id the host
+ * stores, a name the reader picks it by, and the source a {@link ChatSoundPlayer} plays. The library ships eight of
+ * them ({@link #standard(ChatTexts)}) and a ring tone ({@link #ring(ChatTexts)}), and a host that has a sound of its
+ * own builds one from its own file:
  * <pre>{@code
  * new ChatSound("fanfare", "Fanfare", getClass().getResource("fanfare.wav").toExternalForm());
  * }</pre>
@@ -73,6 +74,24 @@ public record ChatSound(String id, String name, String source) {
                 shipped("bell", texts.getBellSoundText()), shipped("bell-long", texts.getBellLongSoundText()),
                 shipped("knock", texts.getKnockSoundText()), shipped("knock-long", texts.getKnockLongSoundText()),
                 shipped("drop", texts.getDropSoundText()), shipped("drop-long", texts.getDropLongSoundText()));
+    }
+
+    /**
+     * The ring tone the library ships, which the model {@linkplain ChatModel#ringSoundProperty() repeats} while
+     * something rings for the reader: a classic telephone's ring, two short rattling bursts in about a second, a WAV
+     * file in the library's own jar. Its id is {@code ring}, and it is none of the {@linkplain #standard(ChatTexts)
+     * standard sounds}, so a room's notification sound is never the ring. It takes its name from the texts as they
+     * stand now.
+     *
+     * @param texts the texts the name comes from
+     * @return the ring tone
+     * @throws NullPointerException if the texts are null
+     * @throws IllegalStateException if the ring is missing from the library's own jar
+     * @since 1.1.0-RC3
+     */
+    public static ChatSound ring(ChatTexts texts) {
+        Objects.requireNonNull(texts, "texts");
+        return shipped("ring", texts.getRingSoundText());
     }
 
     /** Builds a sound of the library's own jar, whose file is {@code sounds/<id>.wav} beside this class. */

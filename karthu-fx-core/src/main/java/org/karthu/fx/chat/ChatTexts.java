@@ -390,6 +390,7 @@ public final class ChatTexts {
             new SimpleStringProperty(this, "knockLongSoundText", "Knock (long)");
     private final StringProperty dropLongSoundText =
             new SimpleStringProperty(this, "dropLongSoundText", "Drop (long)");
+    private final StringProperty ringSoundText = new SimpleStringProperty(this, "ringSoundText", "Ring");
     private final StringProperty notificationSoundText =
             new SimpleStringProperty(this, "notificationSoundText", "Notification sound");
     private final StringProperty noSoundText =
@@ -7097,6 +7098,37 @@ public final class ChatTexts {
      */
     public void setDropLongSoundText(String text) {
         dropLongSoundText.set(text);
+    }
+
+    /**
+     * The name of the shipped ring tone, a telephone's ring that repeats while something rings for the reader
+     * ({@link ChatSound#ring(ChatTexts)}), <i>Ring</i> by default.
+     *
+     * @return the property of the text
+     * @since 1.1.0-RC3
+     */
+    public StringProperty ringSoundTextProperty() {
+        return ringSoundText;
+    }
+
+    /**
+     * Returns the name of the shipped ring tone.
+     *
+     * @return the text
+     * @since 1.1.0-RC3
+     */
+    public String getRingSoundText() {
+        return ringSoundText.get();
+    }
+
+    /**
+     * Sets the name of the shipped ring tone.
+     *
+     * @param text the text
+     * @since 1.1.0-RC3
+     */
+    public void setRingSoundText(String text) {
+        ringSoundText.set(text);
     }
 
     /**

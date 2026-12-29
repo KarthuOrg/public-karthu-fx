@@ -314,6 +314,15 @@ someone who uses the library. The sections follow [Keep a Changelog](https://kee
   other way answers its ringings, but not those of the room that was open when they came; a missed
   ringing is dropped with null. The texts are the `ChatTexts.ringBar...Text`s, the style classes
   `chat-ring-bar` and `chat-ring-bar-row` (`:own`, `:missed`) with their parts.
+- Chat: the ring tone. While something rings for the reader that is not missed, the model is
+  connected and `ChatModel.ringMuted` is off, the model has its sound player repeat
+  `ChatModel.ringSound`, the shipped *Ring* (`ChatSound.ring(ChatTexts)`, two short rattling
+  bursts of a telephone, none of the standard sounds), at `ringVolume` (0.5) with a pause of 1.5
+  seconds, one repetition for all ringings. Meanwhile no notification sound plays, and an arriving
+  ring plays none. *All sounds off* and a room's *No sound* leave ringing alone. `ChatSoundPlayer`
+  gains `repeat(ChatSound, double, Duration)` and `stopRepeating()`, whose defaults play once and
+  do nothing; the standard player repeats until stopped, each play at most five seconds, and a
+  sound played meanwhile plays and the repetition goes on after it.
 - `WindowState.forContent`: the state of a new window from the size of its content, when nothing
   is kept. Content and a frame allowance of 16 by 40 that fit the primary screen's usable area
   open at that size in its middle; otherwise the window opens maximized there, *Restore* giving

@@ -7,10 +7,10 @@ import java.util.Objects;
 
 /**
  * What rings for the reader now: a ring in one of the reader's rooms, which the host puts into the model's
- * {@linkplain ChatModel#getRingings() ringings} while it rings on this device. It has its room, the ring's message, whose
- * content is a {@link ChatContent.Ring}, its caller, its {@linkplain Kind kind}, and where it comes from, the name of the
- * reader's other device for an {@linkplain Kind#OWN own} ringing. The {@link ChatRingBar} shows a row for each, and the
- * view hands what the reader does with one to its {@link ChatView#onRingAnswerProperty() onRingAnswer}.
+ * {@linkplain ChatModel#getRingings() ringings} while it rings on this device. It has its room, the ring's message,
+ * whose content is a {@link ChatContent.Ring}, its caller, its {@linkplain Kind kind}, and where it comes from, the
+ * name of the reader's other device for an {@linkplain Kind#OWN own} ringing. The {@link ChatRingBar} shows a row for
+ * each, and the view hands what the reader does with one to its {@link ChatView#onRingAnswerProperty() onRingAnswer}.
  *
  * <p>The host keeps the rules: how long a ring rings, and what ends it. Once its time is up, it sets the ringing
  * {@linkplain #missedProperty() missed}: the ringing then rings no longer, and the bar keeps it as <i>Missed: Anna

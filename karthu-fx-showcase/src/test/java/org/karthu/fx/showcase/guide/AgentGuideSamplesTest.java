@@ -69,6 +69,7 @@ import org.karthu.fx.chat.ChatRinging;
 import org.karthu.fx.chat.ChatRoom;
 import org.karthu.fx.chat.ChatRoomKind;
 import org.karthu.fx.chat.ChatSound;
+import org.karthu.fx.chat.ChatSoundPlayer;
 import org.karthu.fx.chat.ChatView;
 import org.karthu.fx.command.Command;
 import org.karthu.fx.command.CommandContext;
@@ -1285,8 +1286,28 @@ class AgentGuideSamplesTest {
             Scene scene = new Scene(window, 1100, 700);
             ThemeManager.apply(scene);
             model.setOpenRoom(direct);
+            List<String> tone = new ArrayList<>();
+            model.setSoundPlayer(new ChatSoundPlayer() {
+                @Override
+                public void play(ChatSound sound, double volume) {
+                    tone.add("play " + sound.id());
+                }
+
+                @Override
+                public void repeat(ChatSound sound, double volume, Duration pause) {
+                    tone.add("repeat " + sound.id() + " at " + volume + " every " + pause.toMillis() + " ms");
+                }
+
+                @Override
+                public void stopRepeating() {
+                    tone.add("stop");
+                }
+            });
 
             window.setTop(new ChatRingBar(view));
+            model.setRingVolume(storedRingVolume());
+            model.setRingMuted(storedRingMuted());
+            model.ringMutedProperty().addListener((observable, before, muted) -> storeRingMuted(muted));
             view.setOnRing(room -> backend.ring(room));
             view.setOnEndRing(room -> backend.endRing(room));
             view.setOnRingAnswer((ringing, answer) -> {
@@ -1364,10 +1385,12 @@ class AgentGuideSamplesTest {
             window.applyCss();
             window.layout();
             assertEquals("Anna is ringing", ((Label) bar.lookup(".chat-ring-bar-text")).getText());
+            assertEquals(List.of("repeat ring at 0.6 every 1500 ms"), tone);
             backend.ringEnded(direct, direct.getMessages().getLast(), true);
             window.applyCss();
             window.layout();
             assertTrue(model.getRingings().getFirst().isMissed(), "Anna's ring is not missed when its time is up");
+            assertEquals(List.of("repeat ring at 0.6 every 1500 ms", "stop"), tone);
             ((Button) bar.lookup(".chat-ring-bar-close")).fire();
             assertEquals(List.of(), model.getRingings());
 
@@ -1375,8 +1398,13 @@ class AgentGuideSamplesTest {
             window.applyCss();
             window.layout();
             assertEquals("You are ringing from PC", ((Label) bar.lookup(".chat-ring-bar-text")).getText());
+            model.setRingMuted(true);
+            assertEquals(List.of("repeat ring at 0.6 every 1500 ms", "stop", "repeat ring at 0.6 every 1500 ms",
+                    "stop"), tone);
+            assertTrue(bar.isVisible(), "no bar while ringing is muted");
             ((Button) bar.lookup(".chat-ring-bar-stop")).fire();
-            assertEquals(List.of("ring room-34", "end ring room-34", "answer ring 52 stopped"), backend.calls);
+            assertEquals(List.of("ring room-34", "end ring room-34", "ring muted true", "answer ring 52 stopped"),
+                    backend.calls);
             assertEquals(List.of(), model.getRingings());
             window.applyCss();
             window.layout();
@@ -1509,6 +1537,21 @@ class AgentGuideSamplesTest {
     /** Stands for the application's own storage of the chat list's layout. */
     private void storeChatLayout(ChatLayout layout) {
         backend.calls.add("layout " + layout.entries().size());
+    }
+
+    /** Stands for the application's own storage of the ring tone's volume: the default the first time. */
+    private static double storedRingVolume() {
+        return 0.6;
+    }
+
+    /** Stands for the application's own storage of the switch that mutes ringing: off the first time. */
+    private static boolean storedRingMuted() {
+        return false;
+    }
+
+    /** Stands for the application's own storage of the switch that mutes ringing. */
+    private void storeRingMuted(boolean muted) {
+        backend.calls.add("ring muted " + muted);
     }
 
     /** Stands for the application's own storage of the switch over every sound: on the first time. */

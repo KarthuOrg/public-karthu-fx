@@ -3,6 +3,7 @@ package org.karthu.fx.chat;
 import javafx.beans.binding.Bindings;
 import javafx.beans.value.ChangeListener;
 import javafx.beans.property.BooleanProperty;
+import javafx.beans.property.DoubleProperty;
 import javafx.beans.property.LongProperty;
 import javafx.beans.property.ObjectProperty;
 import javafx.beans.property.ReadOnlyBooleanProperty;
@@ -10,6 +11,7 @@ import javafx.beans.property.ReadOnlyBooleanWrapper;
 import javafx.beans.property.ReadOnlyIntegerProperty;
 import javafx.beans.property.ReadOnlyIntegerWrapper;
 import javafx.beans.property.SimpleBooleanProperty;
+import javafx.beans.property.SimpleDoubleProperty;
 import javafx.beans.property.SimpleLongProperty;
 import javafx.beans.property.SimpleObjectProperty;
 import javafx.collections.FXCollections;
@@ -115,6 +117,23 @@ public class ChatModel {
             };
     private final BooleanProperty soundsOff = new SimpleBooleanProperty(this, "soundsOff", false);
     private final ObservableList<ChatRinging> ringings = new NonNullList<>("ringings");
+    private final ObjectProperty<ChatSound> ringSound =
+            new SimpleObjectProperty<>(this, "ringSound", ChatSound.ring(texts)) {
+                @Override
+                public void set(ChatSound newSound) {
+                    super.set(Objects.requireNonNull(newSound, "ringSound"));
+                }
+            };
+    private final DoubleProperty ringVolume = new SimpleDoubleProperty(this, "ringVolume", 0.5) {
+        /** Keeps the volume within its range, whatever a host or a slider sets. */
+        @Override
+        public void set(double newVolume) {
+            super.set(Math.clamp(newVolume, 0.0, 1.0));
+        }
+    };
+    private final BooleanProperty ringMuted = new SimpleBooleanProperty(this, "ringMuted", false);
+    /** The one repetition of the ring sound for all that rings, made once the properties it watches are there. */
+    private final RingTone ringTone;
     /** The unread count each room last reported, from its second one on; a room not in it has reported none. */
     private final Map<ChatRoom, Integer> counts = new IdentityHashMap<>();
     /** What watches each room of the model for its unread count. */
@@ -131,6 +150,7 @@ public class ChatModel {
      */
     public ChatModel() {
         connected.bind(Bindings.createBooleanBinding(() -> getConnection().isConnected(), connection));
+        ringTone = new RingTone(this);
         rooms.addListener((ListChangeListener<ChatRoom>) change -> {
             while (change.next()) {
                 change.getRemoved().forEach(this::forget);
@@ -486,7 +506,7 @@ public class ChatModel {
      * The sounds the reader chooses from, empty by default, which the host fills, in the order the reader sees them:
      * the library's eight ({@link ChatSound#standard(ChatTexts)}), sounds of the host's own, or both. The list is the
      * switch of the whole feature: while it is empty nothing plays and the settings of a room offer no sound, so an
-     * application that wants none adds none.
+     * application that wants none adds none. The {@linkplain #ringSoundProperty() ring tone} needs none of them.
      *
      * <p>The first of the list plays for a room whose reader has chosen no
      * {@linkplain ChatRoom#notificationSoundProperty() sound of its own}.
@@ -532,8 +552,9 @@ public class ChatModel {
 
     /**
      * Whether every sound is off, false by default: the reader's one switch over all rooms, which the chat list shows
-     * while the model has sounds. While it is on nothing plays, whatever a room has chosen. The host stores it per
-     * device and sets it again at the start.
+     * while the model has sounds. While it is on no notification sound plays, whatever a room has chosen; the
+     * {@linkplain #ringSoundProperty() ring tone} has a switch of its own, {@link #ringMutedProperty() ringMuted}. The
+     * host stores it per device and sets it again at the start.
      *
      * @return the property of the switch
      * @since 1.1.0-RC3
@@ -581,6 +602,111 @@ public class ChatModel {
         return ringings;
     }
 
+    /**
+     * The ring tone, the {@linkplain ChatSound#ring(ChatTexts) shipped Ring} by default: what the model has the
+     * {@linkplain #soundPlayerProperty() player} {@linkplain ChatSoundPlayer#repeat(ChatSound, double, Duration)
+     * repeat}, with a pause of 1.5 seconds after each play, while a ringing of {@link #getRingings()} that is not
+     * missed is there, the model is connected and ringing is not {@linkplain #ringMutedProperty() muted}. One
+     * repetition rings for all ringings; it stops when none is left, the last turns missed, ringing is muted or the
+     * connection goes, and while it rings no notification sound plays. A ring that arrives makes no notification sound
+     * either: a rise of a room's unread count whose newest message by others is a ring plays none. Neither
+     * {@link #soundsOffProperty() soundsOff} nor a room's {@link ChatSound#NONE} touches ringing, and it needs no
+     * sounds in {@link #getSounds()}. {@link ChatSound#NONE} here rings nothing, as muted ringing does. A tone set
+     * while it rings rings at once. The host stores the reader's choice per device and sets it again at the start.
+     *
+     * @return the property of the ring tone, which refuses null with a {@link NullPointerException}
+     * @since 1.1.0-RC3
+     */
+    public final ObjectProperty<ChatSound> ringSoundProperty() {
+        return ringSound;
+    }
+
+    /**
+     * Returns the ring tone.
+     *
+     * @return the ring tone, never null
+     * @since 1.1.0-RC3
+     */
+    public final ChatSound getRingSound() {
+        return ringSound.get();
+    }
+
+    /**
+     * Sets the ring tone.
+     *
+     * @param sound the ring tone, {@link ChatSound#NONE} for silence
+     * @throws NullPointerException when the sound is null
+     * @since 1.1.0-RC3
+     */
+    public final void setRingSound(ChatSound sound) {
+        ringSound.set(sound);
+    }
+
+    /**
+     * How loud the {@linkplain #ringSoundProperty() ring tone} plays, from 0.0 for silent to 1.0 for the sound's own
+     * loudness, 0.5 by default. A value outside the range becomes the nearest one inside it, as a room's volume does;
+     * a volume set while it rings rings at once. The host stores it per device and sets it again at the start.
+     *
+     * @return the property of the volume
+     * @since 1.1.0-RC3
+     */
+    public final DoubleProperty ringVolumeProperty() {
+        return ringVolume;
+    }
+
+    /**
+     * Returns how loud the ring tone plays.
+     *
+     * @return the volume, from 0.0 to 1.0
+     * @since 1.1.0-RC3
+     */
+    public final double getRingVolume() {
+        return ringVolume.get();
+    }
+
+    /**
+     * Sets how loud the ring tone plays.
+     *
+     * @param volume the volume, from 0.0 to 1.0; a value outside the range becomes the nearest one inside it
+     * @since 1.1.0-RC3
+     */
+    public final void setRingVolume(double volume) {
+        ringVolume.set(volume);
+    }
+
+    /**
+     * Whether ringing is muted, false by default: the reader's switch of the {@linkplain #ringSoundProperty() ring
+     * tone} alone, apart from {@link #soundsOffProperty() soundsOff}. While it is on the tone stops at once and nothing
+     * rings; the {@link ChatRingBar} shows the ringings all the same, and the notification sounds play as without a
+     * ringing. The host stores it per device and sets it again at the start.
+     *
+     * @return the property of the switch
+     * @since 1.1.0-RC3
+     */
+    public final BooleanProperty ringMutedProperty() {
+        return ringMuted;
+    }
+
+    /**
+     * Returns whether ringing is muted.
+     *
+     * @return whether ringing is muted
+     * @since 1.1.0-RC3
+     */
+    public final boolean isRingMuted() {
+        return ringMuted.get();
+    }
+
+    /**
+     * Sets whether ringing is muted.
+     *
+     * @param muted whether ringing is muted
+     * @since 1.1.0-RC3
+     */
+    public final void setRingMuted(boolean muted) {
+        ringMuted.set(muted);
+    }
+
     /** The clock of the quiet period, the JavaFX application thread's unless a test replaced it. */
     ChatClock clock() {
         return clock;
@@ -625,9 +751,13 @@ public class ChatModel {
         }
     }
 
-    /** Plays a room's notification sound, unless anything keeps the model silent. */
+    /**
+     * Plays a room's notification sound, unless anything keeps the model silent: the quiet period, the connection, the
+     * switch, no sounds, the ring tone that rings, or a ring that arrived, which rings instead.
+     */
     private void playNotificationSound(ChatRoom room) {
-        if (quiet || !connected.get() || soundsOff.get() || sounds.isEmpty()) {
+        if (quiet || !connected.get() || soundsOff.get() || sounds.isEmpty() || ringTone.isRinging()
+                || newestByOthersIsRing(room)) {
             return;
         }
         ChatSound chosen = room.getNotificationSound();
@@ -639,10 +769,30 @@ public class ChatModel {
         try {
             soundPlayer.get().play(chosen == null ? sounds.getFirst() : chosen, room.getVolume());
         } catch (RuntimeException | LinkageError failure) {
-            if (!playerLogged) {
-                playerLogged = true;
-                log.warn("The chat's sound player failed; the chat goes on without the sound.", failure);
+            playerFailed(failure);
+        }
+    }
+
+    /**
+     * Whether the room's newest message by others that is not deleted, the one its unread count rose for, is a ring:
+     * a ring makes no notification sound.
+     */
+    private boolean newestByOthersIsRing(ChatRoom room) {
+        ChatPerson reader = getMe();
+        for (ChatMessage message : room.getMessages().reversed()) {
+            boolean own = reader != null && reader.getId().equals(message.getAuthor().getId());
+            if (!own && message.getDeletedAt() == null) {
+                return message.getContent() instanceof ChatContent.Ring;
             }
+        }
+        return false;
+    }
+
+    /** Logs the first failure of the sound player in a program run; the chat goes on without the sound. */
+    void playerFailed(Throwable failure) {
+        if (!playerLogged) {
+            playerLogged = true;
+            log.warn("The chat's sound player failed; the chat goes on without the sound.", failure);
         }
     }
 }

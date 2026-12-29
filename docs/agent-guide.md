@@ -307,7 +307,8 @@ Keep these; most mistakes come from breaking one of them.
     ringing `missed`; take a ringing out when the reader answered it (`onRingAnswer`), dropped a
     missed one (null), or its caller ended or deleted the ring. Place a `ChatRingBar` made for the
     view above the whole window, where it stays in view; it shows a row per ringing by itself and
-    is hidden while none rings.
+    is hidden while none rings. The model rings the ring tone while a ringing is not missed; give
+    the reader the switch `ringMuted` and store it per device.
 
 ## 3. Which component for what
 
@@ -1425,6 +1426,9 @@ private static ChatMessage chatMessage(TextMessage delivered) {
 
 ```java
 window.setTop(new ChatRingBar(view));
+model.setRingVolume(storedRingVolume());
+model.setRingMuted(storedRingMuted());
+model.ringMutedProperty().addListener((observable, before, muted) -> storeRingMuted(muted));
 view.setOnRing(room -> backend.ring(room));
 view.setOnEndRing(room -> backend.endRing(room));
 view.setOnRingAnswer((ringing, answer) -> {
@@ -1494,6 +1498,14 @@ backend.setOnRingEnded((room, ring, timeUp) -> {
   ringings too, `COMING` or `STOPPED`, null for a missed one, but not one of the room that was open
   when it came. The view changes no list: `onRingAnswer` takes the ringing out. The texts are the
   `ChatTexts.ringBar...Text`s.
+- The model rings by itself while a ringing that is not missed is there, connected and not muted:
+  it has the sound player repeat `ringSound`, the shipped *Ring* (`ChatSound.ring(texts)`) unless
+  set, at `ringVolume` with a pause of 1.5 seconds, one repetition for all ringings, and no
+  notification sound plays meanwhile, nor for an arriving ring. `soundsOff`, a room's
+  `ChatSound.NONE` and empty `getSounds()` leave ringing alone; `ringMuted` is its own switch,
+  which stops the tone and leaves the bar. Store `ringMuted`, `ringVolume` and `ringSound` (by its
+  id) per device as the other sound settings. A player of the application's own overrides
+  `repeat` and `stopRepeating`, or it rings once.
 
 ### Controls
 

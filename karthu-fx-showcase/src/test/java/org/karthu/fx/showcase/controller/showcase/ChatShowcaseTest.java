@@ -288,6 +288,20 @@ class ChatShowcaseTest {
         assertFalse(bar.isVisible(), "a bar after the answer");
     }
 
+    @Test
+    @DisplayName("the switch Ringing muted mutes the model's ring tone and follows it")
+    void theSwitchThatMutesRinging() throws IOException {
+        Parent root = layOut(load());
+        ChatModel model = view(root).getModel();
+        CheckBox muted = assertInstanceOf(CheckBox.class, root.lookup("#ringMutedSwitch"));
+        assertFalse(muted.isSelected());
+
+        muted.fire();
+        assertTrue(model.isRingMuted());
+        model.setRingMuted(false);
+        assertFalse(muted.isSelected());
+    }
+
     // --- The page --------------------------------------------------------------------------------------------------
 
     /** Loads the page. */

@@ -247,6 +247,9 @@ public class ChatShowcaseViewModel {
         // The reader's one switch over every chat, which the host stores per device as it stores the save setting.
         model.soundsOffProperty().addListener((observable, before, off) ->
                 log("Stored the switch of the sounds: " + (off ? "every sound off" : "sounds on")));
+        // Ringing has a switch of its own, which the host stores per device too; the ring tone is the shipped Ring.
+        model.ringMutedProperty().addListener((observable, before, muted) ->
+                log("Stored the switch of ringing: " + (muted ? "muted" : "on")));
         // The folders the reader makes and moves, the host stores account-wide.
         model.layoutProperty().addListener(observable -> log("Stored the layout of the folders"));
         // The reader shows as online while the backend has a connection and the reader's switch is on.

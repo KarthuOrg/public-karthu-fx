@@ -43,8 +43,8 @@ import java.time.Instant;
  * Showcase page of the chat: an example window with the chat list in a side bar tab and the chat view beside it, on
  * the model of a {@link ChatShowcaseViewModel simulated host}, which stands for the application and its backend, and
  * the ring bar above them. The page wires the components as an application does: every handler of the view to the
- * host, the tab's badge to the sum of the rooms' unread counts, the view's commands to the window's registry. Switches drive the host, a log shows what
- * it did, and its simulated time runs while the page shows.
+ * host, the tab's badge to the sum of the rooms' unread counts, the view's commands to the window's registry.
+ * Switches drive the host, a log shows what it did, and its simulated time runs while the page shows.
  */
 public class ChatShowcaseController {
 
@@ -71,6 +71,7 @@ public class ChatShowcaseController {
     @FXML private Button messageHereButton;
     @FXML private Button fileFromAnotherDeviceButton;
     @FXML private Button annaRingsButton;
+    @FXML private CheckBox ringMutedSwitch;
     @FXML private ListView<String> logList;
 
     private final ChatShowcaseViewModel host = new ChatShowcaseViewModel(Instant.now());
@@ -228,5 +229,6 @@ public class ChatShowcaseController {
         messageHereButton.setOnAction(event -> host.messageInOpenRoom());
         fileFromAnotherDeviceButton.setOnAction(event -> host.fileFromAnotherDevice());
         annaRingsButton.setOnAction(event -> host.annaRings());
+        ringMutedSwitch.selectedProperty().bindBidirectional(host.getModel().ringMutedProperty());
     }
 }

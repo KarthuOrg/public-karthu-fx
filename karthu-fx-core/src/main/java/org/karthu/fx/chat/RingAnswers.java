@@ -72,7 +72,7 @@ final class RingAnswers {
         }
     }
 
-    /** The answer of the reader who comes to a ringing's room: coming, stopped for an own one, null for a missed one. */
+    /** The answer of the reader who comes to a ringing's room: coming, stopped for an own one, null for a missed. */
     private static ChatRingAnswer coming(ChatRinging ringing) {
         if (ringing.isMissed()) {
             return null;

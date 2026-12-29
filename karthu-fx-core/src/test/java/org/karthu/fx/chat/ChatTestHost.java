@@ -62,6 +62,8 @@ final class ChatTestHost {
 
     ChatTestHost() {
         model.setMe(me);
+        // No test of the chat makes a sound: a ringing would have the standard player ring.
+        model.setSoundPlayer((sound, volume) -> { });
     }
 
     /** Starts the JavaFX toolkit once for the test run, as every class of the chat's tests needs it. */

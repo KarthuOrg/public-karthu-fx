@@ -12,6 +12,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
@@ -61,6 +62,37 @@ class ChatRingBarTest {
         assertEquals("Anna is ringing", shownText(rows.getFirst(), ".chat-ring-bar-text"));
         assertEquals("A", shownText(avatar(rows.getFirst()), ".chat-initials"));
         assertEquals(List.of("Go to chat", "Not now"), buttons(rows.getFirst()));
+    }
+
+    @Test
+    @DisplayName("with ringing muted the bar shows what rings all the same, silently")
+    void mutedRingingShowsTheBar() {
+        ChatTestHost host = new ChatTestHost();
+        List<String> played = new ArrayList<>();
+        host.model.setSoundPlayer(new ChatSoundPlayer() {
+            @Override
+            public void play(ChatSound sound, double volume) {
+                played.add("play " + sound.id());
+            }
+
+            @Override
+            public void repeat(ChatSound sound, double volume, Duration pause) {
+                played.add("repeat " + sound.id());
+            }
+        });
+        host.model.setRingMuted(true);
+        ChatRoom room = host.direct(host.anna);
+        ChatView view = host.view();
+        ChatRingBar bar = laidOut(new ChatRingBar(view), view);
+
+        host.incoming(room, host.anna);
+        relayOut(bar);
+
+        assertTrue(bar.isVisible(), "no bar while ringing is muted");
+        assertEquals(List.of("Go to chat", "Not now"), buttons(rows(bar).getFirst()));
+        assertEquals(List.of(), played);
+        host.model.setRingMuted(false);
+        assertEquals(List.of("repeat ring"), played);
     }
 
     @Test

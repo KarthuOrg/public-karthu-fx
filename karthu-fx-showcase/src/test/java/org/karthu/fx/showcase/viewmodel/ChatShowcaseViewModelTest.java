@@ -24,6 +24,8 @@ import org.karthu.fx.chat.ChatRinging;
 import org.karthu.fx.chat.ChatRoom;
 import org.karthu.fx.chat.ChatRoomKind;
 import org.karthu.fx.chat.ChatSaveMode;
+import org.karthu.fx.chat.ChatSound;
+import org.karthu.fx.chat.ChatSoundPlayer;
 import org.karthu.fx.chat.ChatTransfer;
 
 import java.io.IOException;
@@ -1176,6 +1178,7 @@ class ChatShowcaseViewModelTest {
     void annaRings() {
         ChatShowcaseViewModel host = new ChatShowcaseViewModel(START);
         ChatModel model = host.getModel();
+        model.setSoundPlayer((sound, volume) -> { });
         ChatRoom anna = room(host, "anna");
         ChatRoom family = room(host, "family");
         model.setOpenRoom(room(host, "release"));
@@ -1212,6 +1215,7 @@ class ChatShowcaseViewModelTest {
     void theReaderAnswers() {
         ChatShowcaseViewModel host = new ChatShowcaseViewModel(START);
         ChatModel model = host.getModel();
+        model.setSoundPlayer((sound, volume) -> { });
         ChatPerson me = model.getMe();
         model.setOpenRoom(room(host, "release"));
         ChatRinging first = host.annaRings();
@@ -1233,6 +1237,44 @@ class ChatShowcaseViewModelTest {
         assertEquals(List.of(), model.getRingings());
         assertEquals(Map.of(), third.getRing().getRingAnswers());
         assertTrue(host.getLog().get(0).endsWith("Dropped Anna's missed ring in Anna"), host.getLog().get(0));
+    }
+
+    @Test
+    @DisplayName("Anna's ring rings the shipped ring tone until it is missed, and the switch that mutes ringing"
+            + " silences it, which the host stores")
+    void theRingTone() {
+        ChatShowcaseViewModel host = new ChatShowcaseViewModel(START);
+        ChatModel model = host.getModel();
+        List<String> calls = new ArrayList<>();
+        model.setSoundPlayer(new ChatSoundPlayer() {
+            @Override
+            public void play(ChatSound sound, double volume) {
+                calls.add("play " + sound.id());
+            }
+
+            @Override
+            public void repeat(ChatSound sound, double volume, Duration pause) {
+                calls.add("repeat " + sound.id() + " at " + volume);
+            }
+
+            @Override
+            public void stopRepeating() {
+                calls.add("stop");
+            }
+        });
+        model.setOpenRoom(room(host, "release"));
+
+        host.annaRings();
+        assertEquals(List.of("repeat ring at 0.5"), calls);
+
+        model.setRingMuted(true);
+        assertEquals(List.of("repeat ring at 0.5", "stop"), calls);
+        assertTrue(host.getLog().get(0).endsWith("Stored the switch of ringing: muted"), host.getLog().get(0));
+        model.setRingMuted(false);
+        assertTrue(host.getLog().get(0).endsWith("Stored the switch of ringing: on"), host.getLog().get(0));
+
+        host.advance(Duration.ofSeconds(30));
+        assertEquals(List.of("repeat ring at 0.5", "stop", "repeat ring at 0.5", "stop"), calls);
     }
 
     @Test

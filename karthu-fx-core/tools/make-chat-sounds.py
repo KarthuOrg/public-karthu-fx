@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generates the chat's notification sounds: four short ones and a long version of each.
+"""Generates the chat's sounds: four short ones, a long version of each, and the ring tone.
 
 The sounds karthu-fx ships are made here and not taken from anywhere, so that the library carries
 no foreign licence. Run this script with any Python 3 of the last years, it needs the standard
@@ -7,16 +7,19 @@ library alone, and it writes the same bytes every time:
 
     python3 karthu-fx-core/tools/make-chat-sounds.py
 
-It writes ping.wav, bell.wav, knock.wav and drop.wav, and their long versions ping-long.wav,
-bell-long.wav, knock-long.wav and drop-long.wav, into
+It writes ping.wav, bell.wav, knock.wav and drop.wav, their long versions ping-long.wav,
+bell-long.wav, knock-long.wav and drop-long.wav, and the ring tone ring.wav, into
 
     karthu-fx-core/src/main/resources/org/karthu/fx/chat/sounds
 
 beside the Java classes of the chat, as the theme keeps its stylesheets beside its own. Each file
 is mono, 16 bit, 22050 frames a second, which is plenty for a notification and keeps every short
-file under 30 KB and every long one under 150 KB. A long version plays its short sound twice in
-a row, three times a second apart, like a telephone, for a reader who would miss one short
-sound. Changing a sound here changes the file in the repository: commit both.
+file under 30 KB, every long one under 150 KB and the ring under 50 KB. A long version plays its
+short sound twice in a row, three times a second apart, like a telephone, for a reader who would
+miss one short sound. The ring is a classic telephone's: two bells struck in turn by a hammer,
+in two short rattling bursts, about a second in all, which the chat repeats with a pause while
+something rings for the reader. Changing a sound here changes the file in the repository: commit
+both.
 """
 
 import math
@@ -39,6 +42,15 @@ REPEAT_PERIOD = 1.0
 
 REPEATS = 3
 """How often a long version plays its sound twice."""
+
+RING_STRIKES = 20
+"""How often a second the telephone's hammer strikes its two bells, in turn."""
+
+RING_BURST = 0.4
+"""The seconds one burst of the ring rattles."""
+
+RING_GAP = 0.2
+"""The seconds between the ring's two bursts."""
 
 OUTPUT = os.path.join(os.path.dirname(os.path.abspath(__file__)),
                       "..", "src", "main", "resources", "org", "karthu", "fx", "chat", "sounds")
@@ -98,6 +110,17 @@ def long_version(sound, gap):
     return long_sound
 
 
+def at(seconds, sound):
+    """The sound, starting the given seconds late."""
+    return [0.0] * int(RATE * seconds) + sound
+
+
+def rattle(bells, start):
+    """One burst of the ring: the hammer strikes the bells in turn, RING_STRIKES a second for RING_BURST seconds."""
+    strikes = int(RING_BURST * RING_STRIKES)
+    return mixed(*(at(start + strike / RING_STRIKES, bells[strike % len(bells)]) for strike in range(strikes)))
+
+
 def faded(sound):
     """Fades both ends, so that the sound neither starts nor stops with a click."""
     fade = max(1, int(RATE * FADE_SECONDS))
@@ -141,6 +164,10 @@ def main():
     written("bell-long.wav", long_version(bell, 0.30))
     written("knock-long.wav", long_version(knock, 0.20))
     written("drop-long.wav", long_version(drop, 0.25))
+    # The ring: two small bells a third apart, each with a bright partial, that ring on into the next strike.
+    bells = (mixed(sine(1180, 0.12, 0.06), sine(2950, 0.08, 0.02)),
+             mixed(sine(1420, 0.12, 0.06), sine(3550, 0.08, 0.02)))
+    written("ring.wav", mixed(rattle(bells, 0.0), rattle(bells, RING_BURST + RING_GAP)))
 
 
 if __name__ == "__main__":

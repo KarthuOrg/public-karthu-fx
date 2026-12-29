@@ -9,6 +9,8 @@ import java.net.URI;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 import java.nio.charset.StandardCharsets;
+import java.time.Duration;
+import java.util.ArrayList;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -82,6 +84,40 @@ class ChatSoundTest {
             assertTrue(longSeconds > 2.0 && longSeconds < 3.5, longSound.id() + " plays " + longSeconds + " s");
             assertTrue(longSeconds > 3 * shortSeconds, longSound.id() + " is no long version of " + shortSound.id());
         }
+    }
+
+    @Test
+    @DisplayName("the shipped ring is a WAV file in the jar of about a second, named by the texts, and none of the"
+            + " standard sounds")
+    void theShippedRing() throws IOException {
+        ChatTexts texts = new ChatTexts();
+
+        ChatSound ring = ChatSound.ring(texts);
+
+        assertEquals("ring", ring.id());
+        assertEquals("Ring", ring.name());
+        texts.setRingSoundText("Telefon");
+        assertEquals("Telefon", ChatSound.ring(texts).name());
+        byte[] bytes = bytes(ring);
+        assertArrayBegins(RIFF, bytes, "the ring is no RIFF WAVE file");
+        double seconds = seconds(bytes);
+        assertTrue(seconds > 0.8 && seconds < 1.3, "the ring plays " + seconds + " s");
+        assertTrue(bytes.length < 80_000, "the ring is too large for the jar: " + bytes.length + " bytes");
+        assertFalse(ChatSound.standard(texts).stream().anyMatch(sound -> sound.id().equals("ring")),
+                "the ring is a standard sound");
+    }
+
+    @Test
+    @DisplayName("a player of one method plays a repeated sound once and has nothing to stop")
+    void aPlayerOfOneMethodRingsOnce() {
+        List<String> played = new ArrayList<>();
+        ChatSoundPlayer player = (sound, volume) -> played.add(sound.id() + " at " + volume);
+        ChatSound ring = ChatSound.ring(new ChatTexts());
+
+        player.repeat(ring, 0.7, Duration.ofMillis(1500));
+        player.stopRepeating();
+
+        assertEquals(List.of("ring at 0.7"), played);
     }
 
     @Test

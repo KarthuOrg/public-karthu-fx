@@ -20,6 +20,11 @@ import java.util.function.Function;
  * room's settings. A sound of the host's own that lasts longer, such as a whole song a reader chose as a notification,
  * stops after that time, since a notification only has to be heard.
  *
+ * <p>It repeats a sound, while something rings for the reader, by watching its clip: every {@link #POLL} it looks
+ * whether the clip still plays, and once it ended, by itself or after {@link #LONGEST}, it waits for the pause and
+ * plays the sound again. A sound played meanwhile takes the clip's place, and the repetition waits for its end
+ * instead.
+ *
  * <p>A missing {@code javafx.media} is the end of its sound: the module cannot arrive while the application runs, so
  * it logs one line and stays silent from then on. Any other failure, a source it cannot read or a system whose sound
  * is busy, it logs once and then swallows, since the next sound may well play.
@@ -30,6 +35,9 @@ final class StandardChatSoundPlayer implements ChatSoundPlayer {
 
     /** How long a sound plays at most. */
     static final Duration LONGEST = Duration.ofSeconds(5);
+
+    /** How often the player looks whether the sound of a repetition still plays. */
+    static final Duration POLL = Duration.ofMillis(100);
 
     /**
      * The one standard player, which {@link ChatSoundPlayer#standard()} gives. Its loader is a lambda rather than a
@@ -50,6 +58,13 @@ final class StandardChatSoundPlayer implements ChatSoundPlayer {
 
         /** Stops the sound, wherever it is. */
         void stop();
+
+        /**
+         * Whether the sound plays at the moment: from its start until its end or its stop.
+         *
+         * @return true while the sound plays
+         */
+        boolean isPlaying();
     }
 
     /** Loads the clip of a source. */
@@ -64,6 +79,13 @@ final class StandardChatSoundPlayer implements ChatSoundPlayer {
     private Clip playing;
     /** Cancels the end of the clip that plays at the moment. */
     private Runnable cancelEnd = () -> { };
+
+    /** The repetition that runs, null while none. */
+    private Repetition repetition;
+    /** The clip the repetition played last, which its end stops. */
+    private Clip repeated;
+    /** Cancels the next look at the clip, or the next play of the repetition, whichever waits. */
+    private Runnable cancelNext = () -> { };
 
     /** Whether the media module is missing, after which no sound of this run can play. */
     private volatile boolean silent;
@@ -104,6 +126,65 @@ final class StandardChatSoundPlayer implements ChatSoundPlayer {
                 log.warn("The chat could not play a sound.", failure);
             }
         }
+        if (repetition != null) {
+            follow();
+        }
+    }
+
+    @Override
+    public void repeat(ChatSound sound, double volume, Duration pause) {
+        stopRepeating();
+        repetition = new Repetition(sound, volume, pause.isNegative() ? Duration.ZERO : pause);
+        playRepetition();
+    }
+
+    @Override
+    public void stopRepeating() {
+        if (repetition == null) {
+            return;
+        }
+        repetition = null;
+        cancelNext.run();
+        cancelNext = () -> { };
+        if (playing != null && playing == repeated) {
+            stopPlaying();
+        }
+        repeated = null;
+    }
+
+    /** Plays the repetition's sound once more, unless the repetition stopped or no sound can play. */
+    private void playRepetition() {
+        Repetition now = repetition;
+        if (now == null || silent) {
+            return;
+        }
+        play(now.sound(), now.volume());
+        repeated = playing;
+    }
+
+    /** Looks at the clip that plays in a moment, for the end after which the repetition pauses. */
+    private void follow() {
+        cancelNext.run();
+        cancelNext = clock.after(POLL, this::look);
+    }
+
+    /**
+     * Looks whether the clip still plays: while it does, again in a moment; once it ended, the player forgets it and
+     * plays the repetition's sound again after the pause.
+     */
+    private void look() {
+        Repetition now = repetition;
+        if (now == null) {
+            return;
+        }
+        if (playing != null && playing.isPlaying()) {
+            cancelNext = clock.after(POLL, this::look);
+            return;
+        }
+        cancelEnd.run();
+        cancelEnd = () -> { };
+        playing = null;
+        cancelNext = clock.after(now.pause(), this::playRepetition);
     }
 
     /** Stops the sound that plays at the moment, if any, and forgets its end. */
@@ -119,6 +200,10 @@ final class StandardChatSoundPlayer implements ChatSoundPlayer {
 
     /** A clip and the source it was loaded from. */
     private record Loaded(String source, Clip clip) {
+    }
+
+    /** A sound repeated with its volume and the pause after each play. */
+    private record Repetition(ChatSound sound, double volume, Duration pause) {
     }
 
     /** A clip of JavaFX's media, the only class of the player that touches the media module. */
@@ -138,6 +223,11 @@ final class StandardChatSoundPlayer implements ChatSoundPlayer {
         @Override
         public void stop() {
             clip.stop();
+        }
+
+        @Override
+        public boolean isPlaying() {
+            return clip.isPlaying();
         }
     }
 }

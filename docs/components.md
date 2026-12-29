@@ -701,7 +701,8 @@ dependency.
   (`me`, a `ChatPerson`), the rooms (`ChatRoom`, of a `ChatRoomKind`: `DIRECT`, `GROUP` or
   `PERSONAL`), the open room, the connection (`ChatConnection`), the reader's switch `showMeOnline`,
   the layout of the list's folders (`ChatLayout`), the reader's storage use and limit, what rings for
-  the reader now (`ringings`, a `ChatRinging` each), and the texts (`ChatTexts`). A room holds its members, those writing in it right now (`typing`), the messages
+  the reader now (`ringings`, a `ChatRinging` each) with the ring tone (`ringSound`, `ringVolume`,
+  `ringMuted`), and the texts (`ChatTexts`). A room holds its members, those writing in it right now (`typing`), the messages
   the host has loaded (`ChatMessage`, oldest first, and `hasOlder` while there are more), each with
   its content (`ChatContent`: a `Text` of Markdown, a `Secret` or a `Ring`, none while the device
   cannot read it), the message it answers (`replyTo`, a `ChatReplyTo`), the reactions people gave it
@@ -793,7 +794,10 @@ dependency.
   The standard player plays one sound at a time, for at most five seconds: a sound that starts
   stops the one still playing, and a longer file, such as a song a reader chose, stops after five
   seconds. It keeps one clip per sound id, so a sound whose file changed under its id is loaded
-  anew and the clip before it let go.
+  anew and the clip before it let go. While the model rings, the standard player repeats the ring
+  tone, each play still at most five seconds, then the pause; a sound that plays meanwhile, such as
+  one tried out in the settings, plays in its place, and the repetition goes on after it and the
+  pause.
 - **In a side bar.** `ChatList` is a `SideBarContent`: its header buttons are the folder button and
   the tree's *Expand all* and *Collapse all*; `focusContent()` puts the focus on the open room's
   row, `focusSearch()` into the search field; it has no menu items. The host puts it in a
@@ -1094,6 +1098,20 @@ dependency.
   answers it or opens the room again. For a missed ringing, *Go to chat*, opening its room and the
   close button hand on null, which drops it. The view changes no list: the host takes a ringing
   out once it is answered, dropped, ended or deleted.
+- **The ring tone** (from 1.1.0-RC3). While a ringing that is not missed is in `ringings`, the model
+  is connected and `ringMuted` is off, the model has its sound player repeat `ringSound` at
+  `ringVolume`, with a pause of 1.5 seconds after each play: one repetition for all ringings,
+  which stops when none is left, the last turns missed, ringing is muted or the connection goes,
+  and takes a new tone, volume or player at once. The tone is the shipped *Ring* unless the host
+  sets another (`ChatSound.ring(ChatTexts)`, named by `ringSoundText`), a classic telephone's two
+  short rattling bursts in about a second, which is none of the standard sounds; `ChatSound.NONE`
+  rings nothing. While it rings no notification sound plays, and a rise of a room's unread count
+  whose newest message by others is a ring plays none, so a ring is never also a notification.
+  Neither *All sounds off* nor a room's *No sound* touches ringing, and it needs no sounds in
+  `sounds`. `ringMuted`, the reader's switch for ringing alone, stops the tone at once and leaves
+  the bar and the notification sounds as they are; the host stores it, the tone and the volume per
+  device. `ChatSoundPlayer` repeats through two methods with defaults, `repeat(sound, volume,
+  pause)` and `stopRepeating()`: a player of the host's own that overrides neither rings once.
 - **The connection.** While the model's `connection` is not `CONNECTED` (reconnecting with the next
   try, not connected, waiting for the admin's confirmation, or stopped), a notice above the input
   says so with the reason, and the input is disabled, keeping what the reader typed. Sending files
@@ -1316,7 +1334,8 @@ dependency.
   come at once, without typing. The bell rings a conversation, and its first other member answers
   a few seconds later that they are coming. Above the example window lies the ring bar: the button
   *Anna rings* has Anna ring the open conversation if she is in it, else hers, the bar's answers
-  reach the log, and after 30 seconds of the simulated clock her ring is missed. The view's
+  reach the log, and after 30 seconds of the simulated clock her ring is missed. While she rings,
+  the shipped ring tone repeats, and the switch *Ringing muted* silences it. The view's
   commands are in the window's command registry, which the *Shortcuts* page shares.
 
 ## Icons
