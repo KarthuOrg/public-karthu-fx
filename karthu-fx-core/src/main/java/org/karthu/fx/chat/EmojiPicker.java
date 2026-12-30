@@ -4,6 +4,7 @@ import javafx.beans.InvalidationListener;
 import javafx.geometry.Bounds;
 import javafx.geometry.Orientation;
 import javafx.geometry.Pos;
+import javafx.scene.AccessibleRole;
 import javafx.scene.Node;
 import javafx.scene.Scene;
 import javafx.scene.control.ContentDisplay;
@@ -16,7 +17,6 @@ import javafx.scene.control.Skin;
 import javafx.scene.control.Skinnable;
 import javafx.scene.control.TextField;
 import javafx.scene.control.skin.ListViewSkin;
-import javafx.scene.control.skin.VirtualFlow;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
 import javafx.scene.input.MouseButton;
@@ -34,6 +34,8 @@ import org.karthu.fx.markdown.emoji.EmojiSet;
 import org.karthu.fx.markdown.emoji.SvgDrawing;
 import org.karthu.fx.markdown.emoji.SystemEmojis;
 
+import java.util.List;
+import java.util.Locale;
 import java.util.function.Consumer;
 
 /**
@@ -49,12 +51,18 @@ import java.util.function.Consumer;
  * the view's tests, the list is open without a popup, and the keys and clicks reach the search field and the list
  * where the tests fire them.
  *
+ * <p><b>The search.</b> The list keeps the emojis the field's trimmed text finds, in their order: those one of whose
+ * names, or one of whose smileys, contains it, case ignored. A name counts with its colons, so that {@code :roc} and
+ * {@code rocket:} find <i>rocket</i>. An empty search keeps all. After every change of the search the first hit is
+ * marked; without a hit the list says so, and Enter does nothing.
+ *
  * <p><b>Keys and mouse.</b> The caret stays in the search field: Up and Down move the mark, Enter chooses the marked
  * emoji, Escape closes the list. A click on a row marks it, a double click chooses its emoji. Choosing closes the list
  * and hands the emoji to the input.
  *
- * <p><b>Size.</b> The list is as wide as its widest row, so that no row is cut off, and as tall as {@value #ROWS} rows,
- * scrolling beyond: its skin measures the rows as the theme draws them.
+ * <p><b>Size.</b> The list is as wide as the widest row of every emoji, so that no row is cut off, and as tall as
+ * {@value #ROWS} rows, scrolling beyond, also while the search narrows it: its skin measures the rows as the theme
+ * draws them.
  */
 final class EmojiPicker {
 
@@ -74,11 +82,13 @@ final class EmojiPicker {
     private Window watched;
     /** Whether the list is open, see the class comment. */
     private boolean opened;
+    /** The emojis the list offers while it is open, in its order: what the search narrows. */
+    private List<Emoji> offered = List.of();
 
     /**
      * Makes the picker, closed.
      *
-     * @param texts   the chat's texts, of which the search field's prompt
+     * @param texts   the chat's texts, of which the search field's prompt and the list's text without a hit
      * @param chooser what choosing an emoji does, once the list closed: the input inserts its character
      */
     EmojiPicker(ChatTexts texts, Consumer<Emoji> chooser) {
@@ -86,9 +96,14 @@ final class EmojiPicker {
         search.getStyleClass().add("chat-emoji-search");
         search.promptTextProperty().bind(texts.emojiSearchPromptTextProperty());
         search.addEventFilter(KeyEvent.KEY_PRESSED, this::keyPressed);
+        search.textProperty().addListener((observable, before, now) -> showHits());
         list.getStyleClass().add("chat-emoji-list");
         list.setSkin(rows);
         list.setCellFactory(view -> new Row());
+        Label noneFound = new Label();
+        noneFound.getStyleClass().add("chat-emoji-none-found");
+        noneFound.textProperty().bind(texts.noEmojiFoundTextProperty());
+        list.setPlaceholder(noneFound);
         // A click marks a row and leaves the caret in the search field.
         list.setFocusTraversable(false);
         VBox pane = new VBox(search, list);
@@ -169,9 +184,9 @@ final class EmojiPicker {
      * @param anchor the node the list opens above: the smiley
      */
     void open(Node anchor) {
-        list.getItems().setAll(EmojiSet.standard().emojis());
+        offered = EmojiSet.standard().emojis();
         search.clear();
-        mark(0);
+        showHits();
         opened = true;
         if (isInShownWindow(anchor)) {
             Bounds bounds = anchor.localToScreen(anchor.getLayoutBounds());
@@ -211,6 +226,34 @@ final class EmojiPicker {
             watched.yProperty().removeListener(moved);
             watched = null;
         }
+    }
+
+    /** Shows the offered emojis the search finds, the first marked. */
+    private void showHits() {
+        String searched = search.getText().strip().toLowerCase(Locale.ROOT);
+        list.getItems().setAll(offered.stream().filter(emoji -> matches(emoji, searched)).toList());
+        if (!list.getItems().isEmpty()) {
+            mark(0);
+        }
+    }
+
+    /**
+     * Whether one of an emoji's names, or one of its smileys, contains the search, in lower case. A name counts with
+     * its colons, so that a search with a colon at its start or its end finds the name it starts or ends, as
+     * {@code :roc} and {@code rocket:} find <i>rocket</i>.
+     */
+    private static boolean matches(Emoji emoji, String searched) {
+        for (String name : emoji.names()) {
+            if ((":" + name + ":").toLowerCase(Locale.ROOT).contains(searched)) {
+                return true;
+            }
+        }
+        for (String smiley : emoji.typedForms()) {
+            if (smiley.toLowerCase(Locale.ROOT).contains(searched)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /** Marks a row and scrolls the list as far as it takes to show the row whole. */
@@ -322,23 +365,34 @@ final class EmojiPicker {
     }
 
     /**
-     * The list's skin: as wide as its widest row beside the scroll bar, so that every row shows whole, and as tall as
-     * {@value #ROWS} rows, where a list view would ask for 400 pixels and a width of its height. The sizes are the
-     * rows' own, measured by the list's flow, so they follow the theme's padding and font.
+     * The list's skin: as wide as the widest row of every emoji beside the scroll bar, so that every row shows whole,
+     * and as tall as {@value #ROWS} rows, where a list view would ask for 400 pixels and a width of its height. The
+     * sizes hold while the search narrows the list, also without a hit, so that the popup keeps the size it opened
+     * with. They are the rows' own, measured with a row of the list's kind that the theme styles as the list's rows,
+     * so they follow the theme's padding and font.
      */
-    private static final class RowsSkin extends ListViewSkin<Emoji> {
+    private final class RowsSkin extends ListViewSkin<Emoji> {
+
+        /**
+         * The row every emoji's row is measured with: hidden beside the flow, where the theme's rules for the list's
+         * rows reach it, and out of the layout and of what a screen reader hears, as the flow's own measuring row.
+         */
+        private final Row measuring = new Row();
 
         private RowsSkin(ListView<Emoji> list) {
             super(list);
+            measuring.setVisible(false);
+            measuring.setManaged(false);
+            measuring.setAccessibleRole(AccessibleRole.NODE);
+            getChildren().add(measuring);
         }
 
         @Override
         protected double computePrefWidth(double height, double topInset, double rightInset, double bottomInset,
                                           double leftInset) {
-            VirtualFlow<ListCell<Emoji>> flow = getVirtualFlow();
             double widest = 0;
-            for (int i = 0; i < getSkinnable().getItems().size(); i++) {
-                widest = Math.max(widest, flow.getCell(i).prefWidth(-1));
+            for (Emoji emoji : EmojiSet.standard().emojis()) {
+                widest = Math.max(widest, measured(emoji).prefWidth(-1));
             }
             return leftInset + Math.ceil(widest) + scrollBarWidth() + rightInset;
         }
@@ -346,9 +400,15 @@ final class EmojiPicker {
         @Override
         protected double computePrefHeight(double width, double topInset, double rightInset, double bottomInset,
                                            double leftInset) {
-            double row = getSkinnable().getItems().isEmpty() ? 0
-                    : getVirtualFlow().getCell(0).getLayoutBounds().getHeight();
+            double row = measured(EmojiSet.standard().emojis().getFirst()).prefHeight(-1);
             return topInset + ROWS * row + bottomInset;
+        }
+
+        /** The measuring row, showing an emoji and styled. */
+        private Row measured(Emoji emoji) {
+            measuring.updateItem(emoji, false);
+            measuring.applyCss();
+            return measuring;
         }
 
         /** Scrolls the list as far as it takes to show a row whole, where the list's own scrollTo puts it on top. */

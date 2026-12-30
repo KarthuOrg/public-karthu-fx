@@ -258,14 +258,17 @@ import java.util.function.Function;
  *
  * <p><b>The emoji picker.</b> The smiley right of the paperclip, <i>Emoji</i>, opens a list of every emoji the view
  * draws above it, in the order of the library's list: a search field on top, <i>Search emojis</i>, with the caret in
- * it, and a row per emoji with its drawing, its names in colons and its smileys, the first row marked. Up and Down
- * move the mark, Enter inserts the marked emoji, a double click the clicked one, and a single click only marks.
- * Inserting puts the emoji's own character into the text area in place of the selection, or at the caret, the caret
- * behind it, as typing would, so the draft, {@code onTyping} and the send button follow; the list closes and the
- * text area has the focus. Escape, a click outside the list, the window moving and the window losing the focus close
- * it without inserting, and so does a second click on the smiley. The smiley is on in <i>Text</i> and <i>Code</i>,
- * off in <i>Secret</i> and with the rest of the input's row while the input is off. The host leaves the picker out
- * with {@link #emojiPickerProperty() emojiPicker}: the smiley then is not shown. With the view's commands
+ * it, and a row per emoji with its drawing, its names in colons and its smileys, the first row marked. The search
+ * keeps the emojis one of whose names, or one of whose smileys, contains the field's trimmed text, case ignored, in
+ * the list's order; a name counts with its colons, so that {@code :roc} finds <i>rocket</i>. After every change of
+ * the search the first hit is marked; without a hit the list says <i>No emoji found</i>. Up and Down move the mark,
+ * Enter inserts the marked emoji, a double click the clicked one, and a single click only marks. Inserting puts the
+ * emoji's own character into the text area in place of the selection, or at the caret, the caret behind it, as typing
+ * would, so the draft, {@code onTyping} and the send button follow; the list closes and the text area has the focus.
+ * Escape, a click outside the list, the window moving and the window losing the focus close it without inserting, and
+ * so does a second click on the smiley. The smiley is on in <i>Text</i> and <i>Code</i>, off in <i>Secret</i> and with
+ * the rest of the input's row while the input is off. The host leaves the picker out with
+ * {@link #emojiPickerProperty() emojiPicker}: the smiley then is not shown. With the view's commands
  * {@linkplain #registerCommands registered}, <i>Insert emoji</i> on Ctrl+Shift+E opens the list from the keyboard and
  * closes it again, and the smiley's tooltip names the key, <i>Emoji (Ctrl+Shift+E)</i>.
  *
@@ -800,7 +803,8 @@ import java.util.function.Function;
  *       {@code combo-box-popup}, so it takes the theme's look of a combo box's list, holding the pane
  *       {@code chat-emoji-picker-pane} of the search field {@code chat-emoji-search} over the list
  *       {@code chat-emoji-list}, whose rows {@code chat-emoji-row} each hold the emoji's drawing
- *       {@code markdown-emoji}, the label {@code chat-emoji-names} and the label {@code chat-emoji-smileys};</li>
+ *       {@code markdown-emoji}, the label {@code chat-emoji-names} and the label {@code chat-emoji-smileys}, and
+ *       which shows the label {@code chat-emoji-none-found} while the search finds nothing;</li>
  *   <li>{@code chat-attachments} the strip of the files attached to the input, above its text, shown while a file is
  *       attached, {@code :disabled} while the input is and on <i>Secret</i>, holding the head
  *       {@code chat-attachments-head} of the icon {@code chat-attachments-icon}, the label

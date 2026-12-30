@@ -348,12 +348,13 @@ someone who uses the library. The sections follow [Keep a Changelog](https://kee
   default. The set and how to add to it: `docs/emojis.md`.
 - `ChatView`: a reply's quote and the reply bar show the emojis as the messages do, never cut in two.
 - `ChatView`: an emoji picker. The smiley right of the paperclip opens a list of every emoji of
-  `docs/emojis.md` above it, each with its drawing, its names and its smileys; Enter or a double
-  click puts the emoji's character into the text at the caret, as typed. With `registerCommands`,
-  *Insert emoji* (`<prefix>.emoji`, `ChatTexts.insertEmojiCommandText`) on Ctrl+Shift+E opens it
-  from the keyboard, its key in the window's list of keys and in the smiley's tooltip. It is off
-  in *Secret*; `emojiPicker`, on by default, leaves it out. Its texts are `ChatTexts.emojiText` and
-  `emojiSearchPromptText`.
+  `docs/emojis.md` above it, each with its drawing, its names and its smileys; its search keeps
+  the emojis a part of whose names or smileys it is, case ignored, `:roc` finding `:rocket:`, and
+  Enter or a double click puts the emoji's character into the text at the caret, as typed. With
+  `registerCommands`, *Insert emoji* (`<prefix>.emoji`, `ChatTexts.insertEmojiCommandText`) on
+  Ctrl+Shift+E opens it from the keyboard, its key in the window's list of keys and in the smiley's
+  tooltip. It is off in *Secret*; `emojiPicker`, on by default, leaves it out. Its texts are
+  `ChatTexts.emojiText`, `emojiSearchPromptText` and `noEmojiFoundText`.
 
 ### Changed
 

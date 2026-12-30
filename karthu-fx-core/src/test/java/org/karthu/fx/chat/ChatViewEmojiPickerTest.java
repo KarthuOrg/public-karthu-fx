@@ -158,22 +158,27 @@ class ChatViewEmojiPickerTest {
     }
 
     @Test
-    @DisplayName("the smiley's tooltip and accessible text and the search field's prompt are the model's texts, and"
-            + " follow a change")
+    @DisplayName("the smiley's tooltip and accessible text, the search field's prompt and the list's text without a"
+            + " hit are the model's texts, and follow a change")
     void texts() {
         ChatTestHost host = new ChatTestHost();
         ChatView view = openView(host);
         ChatTexts texts = host.model.getTexts();
         assertEquals("Emoji", texts.getEmojiText());
         assertEquals("Search emojis", texts.getEmojiSearchPromptText());
+        assertEquals("No emoji found", texts.getNoEmojiFoundText());
 
         texts.setEmojiText("Emoji einfügen");
         texts.emojiSearchPromptTextProperty().set("Emojis suchen");
+        texts.setNoEmojiFoundText("Kein Emoji gefunden");
         emojiButton(view).fire();
+        searchFor(view, "zebra");
+        layOutPicker(view);
 
         assertEquals("Emoji einfügen", emojiButton(view).getTooltip().getText());
         assertEquals("Emoji einfügen", emojiButton(view).getAccessibleText());
         assertEquals("Emojis suchen", search(view).getPromptText());
+        assertEquals("Kein Emoji gefunden", shownText(list(view), ".placeholder .label"));
     }
 
     // --- The switch --------------------------------------------------------------------------------------------------
@@ -294,6 +299,172 @@ class ChatViewEmojiPickerTest {
         }
         assertEquals(List.of(), cut, () -> "cut off at " + list.getWidth() + " px");
         assertTrue(list.getWidth() < 400, () -> "wider than its rows: " + list.getWidth());
+    }
+
+    // --- The search --------------------------------------------------------------------------------------------------
+
+    @Test
+    @DisplayName("the search keeps the emojis one of whose names contains it, upper and lower case ignored, in the"
+            + " list's order")
+    void searchFindsAPartOfAName() {
+        ChatView view = openView(new ChatTestHost());
+        emojiButton(view).fire();
+
+        searchFor(view, "sm");
+        assertEquals(List.of("slightly_smiling_face", "smiley", "smile"), shownNames(view), "sm");
+
+        clearSearch(view);
+        searchFor(view, "Rocket");
+        assertEquals(List.of("rocket"), shownNames(view), "Rocket");
+
+        clearSearch(view);
+        searchFor(view, "FACE");
+        assertEquals(List.of("slightly_smiling_face", "neutral_face", "slightly_frowning_face"), shownNames(view),
+                "FACE");
+
+        clearSearch(view);
+        searchFor(view, "thumbs");
+        assertEquals(List.of("+1", "-1"), shownNames(view), "a second name");
+    }
+
+    @Test
+    @DisplayName("the search finds an emoji by a part of one of its smileys, case ignored")
+    void searchFindsASmiley() {
+        ChatView view = openView(new ChatTestHost());
+        emojiButton(view).fire();
+
+        searchFor(view, ":-)");
+        assertEquals(List.of("slightly_smiling_face"), shownNames(view), ":-)");
+
+        clearSearch(view);
+        searchFor(view, "<3");
+        assertEquals(List.of("heart"), shownNames(view), "<3");
+
+        clearSearch(view);
+        searchFor(view, "-d");
+        assertEquals(List.of("grinning"), shownNames(view), "-d of :-D");
+    }
+
+    @Test
+    @DisplayName("colons at the start and the end of the search count for a name as part of it: :roc and rocket: find"
+            + " the rocket, :smile: the smile and not the smiley, and :p the tongue's smiley and the name pout")
+    void searchWithColons() {
+        ChatView view = openView(new ChatTestHost());
+        emojiButton(view).fire();
+
+        for (String searched : List.of(":roc", "rocket:", ":rocket:", "  :ROC  ")) {
+            clearSearch(view);
+            searchFor(view, searched);
+            assertEquals(List.of("rocket"), shownNames(view), searched);
+        }
+
+        clearSearch(view);
+        searchFor(view, ":smile:");
+        assertEquals(List.of("smile"), shownNames(view), ":smile:");
+
+        clearSearch(view);
+        searchFor(view, ":p");
+        assertEquals(List.of("stuck_out_tongue", "rage"), shownNames(view), ":p");
+
+        clearSearch(view);
+        searchFor(view, "ing:");
+        assertEquals(List.of("grinning", "laughing", "thinking", "warning"), shownNames(view), "ing:");
+    }
+
+    @Test
+    @DisplayName("an empty or blank search shows every emoji again, and the list opens again with an empty search")
+    void emptySearchShowsAll() {
+        ChatView view = openView(new ChatTestHost());
+        emojiButton(view).fire();
+        searchFor(view, "roc");
+
+        clearSearch(view);
+        assertEquals(EmojiSet.standard().emojis(), list(view).getItems(), "after the search is deleted");
+
+        searchFor(view, "   ");
+        assertEquals(EmojiSet.standard().emojis(), list(view).getItems(), "a blank search");
+
+        clearSearch(view);
+        searchFor(view, "fire");
+        key(view, KeyCode.ESCAPE);
+        emojiButton(view).fire();
+
+        assertEquals("", search(view).getText(), "the search when the list opens again");
+        assertEquals(EmojiSet.standard().emojis(), list(view).getItems(), "the rows when the list opens again");
+        assertEquals(0, marked(view));
+    }
+
+    @Test
+    @DisplayName("after every change of the search the first hit is marked, so Enter takes the best hit at once")
+    void firstHitMarkedAfterEveryChange() {
+        ChatView view = openView(new ChatTestHost());
+        emojiButton(view).fire();
+        key(view, KeyCode.DOWN);
+        key(view, KeyCode.DOWN);
+
+        searchFor(view, "s");
+        assertEquals(0, marked(view), "after s");
+        key(view, KeyCode.DOWN);
+        assertEquals(1, marked(view));
+        searchFor(view, "m");
+        assertEquals(0, marked(view), "after sm");
+        key(view, KeyCode.DOWN);
+        clearSearch(view);
+        assertEquals(0, marked(view), "after the search is deleted");
+
+        searchFor(view, ":roc");
+        key(view, KeyCode.ENTER);
+
+        assertEquals("🚀", input(view).getText(), "the rocket not inserted");
+        assertFalse(picker(view).isOpen());
+    }
+
+    @Test
+    @DisplayName("without a hit the list shows No emoji found, and Enter inserts nothing and leaves the list open")
+    void noHit() {
+        ChatView view = openView(new ChatTestHost());
+        type(view, "Hi");
+        emojiButton(view).fire();
+
+        searchFor(view, "zebra");
+        layOutPicker(view);
+
+        assertEquals(List.of(), shownNames(view));
+        assertEquals("No emoji found", shownText(list(view), ".placeholder .label"));
+        assertEquals(textFill(shownNode(view, ".chat-input-hint")),
+                textFill(shownNode(list(view), ".chat-emoji-none-found")), "not in the muted text colour");
+        key(view, KeyCode.ENTER);
+        key(view, KeyCode.DOWN);
+        key(view, KeyCode.ENTER);
+        assertEquals("Hi", input(view).getText(), "Enter inserted");
+        assertTrue(picker(view).isOpen(), "Enter closed the list");
+
+        clearSearch(view);
+        layOutPicker(view);
+
+        assertNull(shownNode(list(view), ".placeholder"), "No emoji found with every emoji shown");
+        assertEquals(0, marked(view));
+    }
+
+    @Test
+    @DisplayName("the list keeps its width and its height while the search narrows it, also without a hit, so that"
+            + " the popup stays as it opened")
+    void sizeStaysWhileSearching() {
+        ChatView view = openView(new ChatTestHost());
+        emojiButton(view).fire();
+        layOutPicker(view);
+        ListView<Emoji> list = list(view);
+        double width = list.getWidth();
+        double height = list.getHeight();
+
+        for (String searched : List.of("x", "rocket", "zebra")) {
+            clearSearch(view);
+            searchFor(view, searched);
+            layOutPicker(view);
+
+            assertEquals(width, list.getWidth(), 0.5, () -> "the width with " + searched);
+            assertEquals(height, list.getHeight(), 0.5, () -> "the height with " + searched);
+        }
     }
 
     // --- Keys and mouse ----------------------------------------------------------------------------------------------
@@ -622,6 +793,27 @@ class ChatViewEmojiPickerTest {
             classes.addAll(at.getStyleClass());
         }
         return classes;
+    }
+
+    /** Types a text into the search field behind what it holds, a character at a time, as the reader's keys do. */
+    static void searchFor(ChatView view, String text) {
+        TextField field = search(view);
+        text.codePoints().forEach(character -> {
+            field.end();
+            field.replaceSelection(Character.toString(character));
+        });
+    }
+
+    /** Deletes the search field's text, as the reader does with Ctrl+A and Backspace. */
+    static void clearSearch(ChatView view) {
+        TextField field = search(view);
+        field.selectAll();
+        field.deleteText(field.getSelection());
+    }
+
+    /** The first names of the emojis the list shows, in its order. */
+    static List<String> shownNames(ChatView view) {
+        return list(view).getItems().stream().map(emoji -> emoji.names().getFirst()).toList();
     }
 
     /** Presses a key without modifiers in the search field, where the caret is while the list is open. */

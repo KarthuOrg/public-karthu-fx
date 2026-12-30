@@ -236,6 +236,8 @@ public final class ChatTexts {
             new SimpleStringProperty(this, "insertEmojiCommandText", "Insert emoji");
     private final StringProperty emojiSearchPromptText =
             new SimpleStringProperty(this, "emojiSearchPromptText", "Search emojis");
+    private final StringProperty noEmojiFoundText =
+            new SimpleStringProperty(this, "noEmojiFoundText", "No emoji found");
     private final StringProperty attachFilesText =
             new SimpleStringProperty(this, "attachFilesText", "Attach files");
     private final StringProperty attachFilesTitleText =
@@ -4750,6 +4752,36 @@ public final class ChatTexts {
      */
     public void setEmojiSearchPromptText(String text) {
         emojiSearchPromptText.set(text);
+    }
+
+    /**
+     * What the list of the emojis says while its search finds none, <i>No emoji found</i> by default.
+     *
+     * @return the property of the text
+     * @since 1.1.0-RC3
+     */
+    public StringProperty noEmojiFoundTextProperty() {
+        return noEmojiFoundText;
+    }
+
+    /**
+     * Returns what the list of the emojis says while its search finds none.
+     *
+     * @return the text
+     * @since 1.1.0-RC3
+     */
+    public String getNoEmojiFoundText() {
+        return noEmojiFoundText.get();
+    }
+
+    /**
+     * Sets what the list of the emojis says while its search finds none.
+     *
+     * @param text the text
+     * @since 1.1.0-RC3
+     */
+    public void setNoEmojiFoundText(String text) {
+        noEmojiFoundText.set(text);
     }
 
     // --- Files -------------------------------------------------------------------------------------------------------

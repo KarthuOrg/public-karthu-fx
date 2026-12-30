@@ -1532,6 +1532,9 @@ view.setEmojiPicker(false);
 - From 1.1.0-RC3 on. Every `ChatView` has the picker from the start: the smiley right of the
   paperclip opens a list of every emoji of [`emojis.md`](emojis.md) above it, with a search field,
   and the reader's choice goes into the text at the caret as the emoji's own character, as typed.
+  The search keeps the emojis one of whose names or smileys contains it, case ignored, a name
+  with its colons (`:roc` finds `:rocket:`, `:-)` the slightly smiling face); a new emoji in the
+  list is found by its names and smileys without a line of code.
   The application does nothing for it: the inserted emoji reaches `onSend` in the text, and
   `onTyping` and the room's draft follow as for a key.
 - `setEmojiPicker(false)` leaves it out, for an application without emojis: the smiley is not
@@ -1540,8 +1543,9 @@ view.setEmojiPicker(false);
   list from the keyboard, and the smiley's tooltip names the key, *Emoji (Ctrl+Shift+E)*; the reader
   changes the key in the window's list of keys. Its name is `ChatTexts.insertEmojiCommandText`.
 - The smiley is off in *Secret*: no emoji goes into a secret.
-- The texts are `ChatTexts.emojiText`, the smiley's tooltip and accessible text, and
-  `emojiSearchPromptText`, the search field's prompt.
+- The texts are `ChatTexts.emojiText`, the smiley's tooltip and accessible text,
+  `emojiSearchPromptText`, the search field's prompt, and `noEmojiFoundText`, what the list says
+  while the search finds nothing.
 
 ### Controls
 

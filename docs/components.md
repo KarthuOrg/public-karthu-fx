@@ -869,7 +869,14 @@ dependency.
   [`emojis.md`](emojis.md): a search field on top (*Search emojis*, `emojiSearchPromptText`) with
   the caret in it, and a row per emoji with its drawing, its names in colons and its smileys in the
   muted text colour, the first row marked. The list is as wide as its widest row and as tall as 8
-  rows, scrolling beyond, in the theme's look of a combo box's list. Up and Down move the mark and
+  rows, scrolling beyond, in the theme's look of a combo box's list, and keeps that size while the
+  search narrows it. The search keeps the emojis one of whose names or smileys contains the
+  field's trimmed text, case ignored, in the list's order: `sm` finds *smile* and *smiley*, `:-)`
+  the slightly smiling face. A name counts with its colons, so `:roc` and `rocket:` find
+  *rocket*, as typed in a message. An empty search shows every emoji; after every change of the
+  search the first hit is marked, so Enter takes the best hit at once. Without a hit the list says
+  *No emoji found* (`noEmojiFoundText`) and Enter does nothing; the list opens again with an empty
+  search. Up and Down move the mark and
   leave the caret in the field, Enter inserts the marked emoji, a double click the clicked one; a
   single click only marks. Inserting puts the emoji's own character, not its name, into the text
   in place of the selection or at the caret, the caret behind it, as a key would: the room's

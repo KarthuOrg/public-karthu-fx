@@ -1177,7 +1177,8 @@ The room's settings, the connection's notice and the input:
 | `chat-emoji-picker` | the list of the emojis above the smiley, a popup that also carries `combo-box-popup`, so the theme's popup list draws its rows; styled in a scene of its own, outside `chat-view` | — |
 | `chat-emoji-picker-pane` | its content, a `VBox`: the search field over the list | a 1px `-fx-control-border` frame on `-fx-field-color`, radius 3, padding 6, spacing 6 |
 | `chat-emoji-search` | the search field on top, a `TextField` with *Search emojis* as its prompt, the caret in it while the list is open | the theme's text field |
-| `chat-emoji-list` | the rows, a `ListView`, not focus traversable, as wide as its widest row and as tall as 8 rows, scrolling beyond (set in code) | transparent, no frame of its own; its rows the theme's popup list rows |
+| `chat-emoji-list` | the rows, a `ListView`, not focus traversable, the emojis the search finds; as wide as the widest row of every emoji and as tall as 8 rows, scrolling beyond, also while the search narrows it (set in code) | transparent, no frame of its own; its rows the theme's popup list rows |
+| `chat-emoji-none-found` | the list's placeholder while the search finds nothing, *No emoji found*, a `Label` | the theme's list placeholder, `-fx-text-secondary-color` |
 | `chat-emoji-row` | a row, a `ListCell`: the drawing (`markdown-emoji`), the names, the smileys at its end; the emoji's name, its first name with spaces, as its accessible text; `:selected` while marked | the theme's popup list row, padding `4 8`, spacing 8 (set in code) |
 | `chat-emoji-names` | the emoji's names in colons, *:laughing: :satisfied:*, a `Label` | `-fx-text-color`, `-fx-selection-text-color` while the row is marked |
 | `chat-emoji-smileys` | the emoji's typed smileys, *:-) :)*, a `Label`, empty for an emoji without any | `-fx-text-secondary-color`, `-fx-selection-text-color` while the row is marked |
