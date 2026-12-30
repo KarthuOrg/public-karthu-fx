@@ -474,6 +474,110 @@ class ChatViewEmojiPickerTest {
         }
     }
 
+    // --- The view's convert switches ---------------------------------------------------------------------------------
+
+    @Test
+    @DisplayName("while the view's convertSmileys is off a row leaves out its smileys, as a typed one would stay as"
+            + " typed; the drawing, the names and what a screen reader hears stay, and every row shows whole")
+    void rowsWithoutSmileysWhileTheyStayAsTyped() {
+        ChatView view = openView(new ChatTestHost());
+        view.setConvertSmileys(false);
+        emojiButton(view).fire();
+        layOutPicker(view);
+
+        ListCell<Emoji> smiling = row(view, 0);
+        assertEquals("🙂", ((EmojiNode) shownNode(smiling, ".markdown-emoji")).text());
+        assertEquals(":slightly_smiling_face:", shownText(smiling, ".chat-emoji-names"));
+        assertNull(shownNode(smiling, ".chat-emoji-smileys"), "the smileys shown");
+        assertEquals("slightly smiling face", smiling.getAccessibleText());
+        assertFitsItsRows(view, "without the smileys");
+    }
+
+    @Test
+    @DisplayName("while the view's convertEmojiNames is off a row shows the emoji's names without colons, as a typed"
+            + " name would stay as typed; the drawing, the smileys and what a screen reader hears stay, and every row"
+            + " shows whole")
+    void rowsWithNamesWithoutColonsWhileTheyStayAsTyped() {
+        ChatView view = openView(new ChatTestHost());
+        view.setConvertEmojiNames(false);
+        emojiButton(view).fire();
+        layOutPicker(view);
+
+        ListCell<Emoji> smiling = row(view, 0);
+        assertEquals("🙂", ((EmojiNode) shownNode(smiling, ".markdown-emoji")).text());
+        assertEquals("slightly_smiling_face", shownText(smiling, ".chat-emoji-names"));
+        assertEquals(":-) :)", shownText(smiling, ".chat-emoji-smileys"));
+        assertEquals("slightly smiling face", smiling.getAccessibleText());
+        assertEquals("laughing satisfied", shownText(row(view, 4), ".chat-emoji-names"), "two names");
+        assertEquals("laughing", row(view, 4).getAccessibleText());
+        assertFitsItsRows(view, "without the colons");
+    }
+
+    @Test
+    @DisplayName("a change of a convert switch shows in the rows at once, also while the list is open, which then takes"
+            + " the width of its widest row as the rows show; the search and the mark stay")
+    void switchChangedWhileTheListIsOpen() {
+        ChatView view = openView(new ChatTestHost());
+        emojiButton(view).fire();
+        searchFor(view, "s");
+        key(view, KeyCode.DOWN);
+        clearSearch(view);
+        key(view, KeyCode.DOWN);
+        layOutPicker(view);
+        ListView<Emoji> list = list(view);
+        double width = list.getWidth();
+
+        view.setConvertSmileys(false);
+        layOutPicker(view);
+
+        assertNull(shownNode(row(view, 0), ".chat-emoji-smileys"), "the smileys after convertSmileys went off");
+        assertTrue(list.getWidth() < width - 10, () -> "as wide as with the smileys: " + list.getWidth());
+        assertFitsItsRows(view, "after convertSmileys went off");
+        double withoutSmileys = list.getWidth();
+
+        view.setConvertEmojiNames(false);
+        list.scrollTo(0);
+        layOutPicker(view);
+
+        assertEquals("slightly_smiling_face", shownText(row(view, 0), ".chat-emoji-names"),
+                "the names after convertEmojiNames went off");
+        assertTrue(list.getWidth() < withoutSmileys - 5, () -> "as wide as with the colons: " + list.getWidth());
+        assertFitsItsRows(view, "after convertEmojiNames went off");
+
+        view.setConvertSmileys(true);
+        view.convertEmojiNamesProperty().set(true);
+        list.scrollTo(0);
+        layOutPicker(view);
+
+        assertEquals(":slightly_smiling_face:", shownText(row(view, 0), ".chat-emoji-names"));
+        assertEquals(":-) :)", shownText(row(view, 0), ".chat-emoji-smileys"));
+        assertEquals(width, list.getWidth(), 0.5, "the width with both on again");
+        assertTrue(picker(view).isOpen(), "the list closed");
+        assertEquals(1, marked(view), "the mark moved");
+        assertEquals(EmojiSet.standard().emojis(), list.getItems());
+    }
+
+    @Test
+    @DisplayName("with both convert switches off the search still finds an emoji by a part of its smileys and by its"
+            + " name with colons")
+    void searchWithTheSwitchesOff() {
+        ChatView view = openView(new ChatTestHost());
+        view.setConvertSmileys(false);
+        view.setConvertEmojiNames(false);
+        emojiButton(view).fire();
+
+        searchFor(view, ":-)");
+        assertEquals(List.of("slightly_smiling_face"), shownNames(view), ":-)");
+        clearSearch(view);
+        searchFor(view, "<3");
+        assertEquals(List.of("heart"), shownNames(view), "<3");
+        for (String searched : List.of(":roc", "rocket:", "roc")) {
+            clearSearch(view);
+            searchFor(view, searched);
+            assertEquals(List.of("rocket"), shownNames(view), searched);
+        }
+    }
+
     // --- The recently used -------------------------------------------------------------------------------------------
 
     private static final String ROCKET = "🚀";
@@ -640,7 +744,8 @@ class ChatViewEmojiPickerTest {
 
     @Test
     @DisplayName("the picker keeps at most 8 recently used emojis in the model's list: a new one in front takes the"
-            + " last one's place, also of a list the host filled longer")
+            + " last one's place, also of a list the host filled longer, which even the one in front already cuts to"
+            + " 8, in one change the host hears")
     void insertingKeepsAtMostEight() {
         ChatTestHost host = new ChatTestHost();
         ObservableList<String> recent = host.model.getRecentEmojis();
@@ -657,6 +762,14 @@ class ChatViewEmojiPickerTest {
         searchFor(view, "x");
         key(view, KeyCode.ENTER);
         assertEquals(List.of(X, ROCKET, FIRE, HEART, STAR, TADA, BULB, LOCK), recent, "after the x");
+
+        recent.setAll(ROCKET, FIRE, HEART, STAR, TADA, BULB, LOCK, X, WARNING, FOX);
+        List<List<String>> told = new ArrayList<>();
+        recent.addListener((ListChangeListener<String>) change -> told.add(List.copyOf(change.getList())));
+        emojiButton(view).fire();
+        key(view, KeyCode.ENTER);
+        assertEquals(List.of(ROCKET, FIRE, HEART, STAR, TADA, BULB, LOCK, X), recent, "after the rocket in front");
+        assertEquals(List.of(List.of(ROCKET, FIRE, HEART, STAR, TADA, BULB, LOCK, X)), told, "what the host heard");
     }
 
     @Test
@@ -1037,7 +1150,8 @@ class ChatViewEmojiPickerTest {
 
     @Test
     @DisplayName("in a shown window the list is as wide as its widest row, in Dark and in Light: every row's names and"
-            + " smileys show whole beside the scroll bar, and no horizontal scroll bar shows")
+            + " smileys show whole beside the scroll bar, and no horizontal scroll bar shows; the popup narrows with"
+            + " the rows when a convert switch changes while it is open")
     void fitsItsRowsInAShownWindow() {
         for (Appearance appearance : List.of(Appearance.DARK, Appearance.LIGHT)) {
             ThemeManager.setAppearance(appearance);
@@ -1046,10 +1160,26 @@ class ChatViewEmojiPickerTest {
             window.setScene(view.getScene());
             window.show();
             try {
+                // The window placed: its first moves would close the list again.
+                waitUntil(window::isFocused, "the window never had the focus");
+                pulses();
                 emojiButton(view).fire();
                 pulses();
+                Window popup = search(view).getScene().getWindow();
+                assertTrue(popup.isShowing(), "no popup");
 
                 assertFitsItsRows(view, appearance + "");
+
+                double popupWidth = popup.getWidth();
+                view.setConvertSmileys(false);
+                pulses();
+
+                assertTrue(popup.isShowing(), "the popup closed");
+                assertFitsItsRows(view, appearance + " without the smileys");
+                assertTrue(popup.getWidth() < popupWidth - 10, () -> "the popup as wide as with the smileys: "
+                        + popup.getWidth());
+                assertEquals(search(view).getScene().getRoot().prefWidth(-1), popup.getWidth(), 1,
+                        "the popup not as wide as the list");
             } finally {
                 window.hide();
                 ThemeManager.setAppearance(Appearance.DARK);
@@ -1071,8 +1201,9 @@ class ChatViewEmojiPickerTest {
     }
 
     /**
-     * Asserts that the open list shows each of its rows whole: every row's names and smileys, scrolled into sight, end
-     * left of the vertical scroll bar and are not cut off, and no horizontal scroll bar shows.
+     * Asserts that the open list shows each of its rows whole: every row's names and smileys, as far as it shows them,
+     * scrolled into sight, end left of the vertical scroll bar and are not cut off, no horizontal scroll bar shows, and
+     * the list is as wide as its widest row beside the scroll bar.
      */
     static void assertFitsItsRows(ChatView view, String where) {
         ListView<Emoji> list = list(view);
@@ -1089,6 +1220,10 @@ class ChatViewEmojiPickerTest {
             double right = list.sceneToLocal(vertical.localToScene(vertical.getLayoutBounds())).getMinX();
             for (String part : List.of(".chat-emoji-names", ".chat-emoji-smileys")) {
                 Label label = (Label) shownNode(row(view, index), part);
+                if (label == null) {
+                    // A row leaves out its smileys while the view does not convert them.
+                    continue;
+                }
                 double end = list.sceneToLocal(label.localToScene(label.getLayoutBounds())).getMaxX();
                 if (label.isTextTruncated() || label.getWidth() < label.prefWidth(-1) - 0.5 || end > right + 0.5) {
                     cut.add(label.getText());

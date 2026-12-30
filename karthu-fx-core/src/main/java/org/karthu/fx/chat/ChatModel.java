@@ -732,9 +732,10 @@ public class ChatModel {
      *
      * <p>The {@link ChatView}'s emoji picker writes the list: an emoji the reader inserts goes to its front, out of its
      * place further back if it was there, and the list keeps at most 8, the last one dropping out, all in one change
-     * of the list; an emoji in front already changes nothing. When the picker opens, it shows the emojis of the list
-     * that the emoji set holds on top, in the list's order, each once, at most 8, and a character it does not hold
-     * shows no row; a change of the list shows the next time the picker opens.
+     * of the list. An emoji in front already leaves a list of at most 8 as it is, but cuts a longer one the host filled
+     * to its first 8, in one change too. When the picker opens, it shows the emojis of the list that the emoji set
+     * holds on top, in the list's order, each once, at most 8, and a character it does not hold shows no row; a change
+     * of the list shows the next time the picker opens.
      *
      * @return the live list of the characters, which the host fills
      * @since 1.1.0-RC3

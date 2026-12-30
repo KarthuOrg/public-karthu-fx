@@ -870,36 +870,39 @@ dependency.
   `ChatTexts.emojiText`) opens a list of every emoji the chat draws above it: a search field on top
   (*Search emojis*, `emojiSearchPromptText`) with the caret in it, and a row per emoji with its
   drawing, its names in colons and its smileys in the muted text colour, the first row marked. The
-  emojis the reader inserted last stand first, the latest on top, at most 8, a thin line under
-  them, then the others in the order of [`emojis.md`](emojis.md), each emoji once. They come from
-  the model's `getRecentEmojis()`, the emojis' characters, which the picker writes and the
-  application keeps: an inserted emoji goes to its front, out of its place further back, and the
-  list keeps at most 8. A character the emoji list does not hold stays in it but shows no row, and
-  a change of the list shows the next time the picker opens. The list is as wide as its widest row
-  and as tall as 8 rows, scrolling beyond, in the theme's look of a combo box's list, and keeps
-  that size while the search narrows it. The search keeps the emojis one of whose names or smileys
-  contains the field's trimmed text, case ignored, in the list's order, the recently used first
-  with the line while other hits follow: `sm` finds *smile* and *smiley*, `:-)` the slightly
-  smiling face. A name counts with its colons, so `:roc` and `rocket:` find *rocket*, as typed in
-  a message. An empty search shows every emoji; after every change of the search the first hit is
-  marked, so Enter takes the best hit at once. Without a hit the list says *No emoji found*
-  (`noEmojiFoundText`) and Enter does nothing; the list opens again with an empty search. Up and
-  Down move the mark, over the line as from one row to the next, and leave the caret in the field;
-  Enter inserts the marked emoji, a double click the clicked one; a single click only marks. A
-  screen reader hears the marked emoji's name: the search field's accessible help follows the mark.
-  Inserting puts the emoji's own character, not its name, into the text in place of the selection
-  or at the caret, the caret behind it, as a key would: the room's draft, `onTyping` and the send
-  button follow, the list closes and the text has the focus. The text area shows the character as
-  the system's font draws it; the sent message shows the drawing. Escape, a click outside the
-  list, the window moving and the window losing the focus close it without inserting, and so does
-  a second click on the smiley. The smiley is on in *Text* and *Code*, also with a reply open, off
-  in *Secret* and with the rest of the row while the input is off. On by default;
-  `setEmojiPicker(false)` leaves the smiley out, without taking room in the row. With the view's commands registered, *Insert emoji* on Ctrl+Shift+E opens the list from the
-  keyboard and closes an open one; it is disabled while the smiley could not open the list (no room
-  open, a notice in the input's place, the tab *Files*, *Secret*, the input off, the switch off),
-  the reader changes its key in the window's list of keys, and the smiley's tooltip names it,
-  *Emoji (Ctrl+Shift+E)*. Its name is `ChatTexts.insertEmojiCommandText`. Without the commands the
-  smiley alone opens the list.
+  rows show what typed turns into the emoji: while `convertSmileys` is off a row leaves out its
+  smileys, and while `convertEmojiNames` is off it shows the names without colons; a change shows at
+  once, also in the open list, which takes the width of its rows as they show. The emojis the reader
+  inserted last stand first, the latest on top, at most 8, a thin line under them, then the others
+  in the order of [`emojis.md`](emojis.md), each emoji once. They come from the model's
+  `getRecentEmojis()`, the emojis' characters, which the picker writes and the application keeps: an
+  inserted emoji goes to its front, out of its place further back, and the list keeps at most 8. A
+  character the emoji list does not hold stays in it but shows no row, and a change of the list
+  shows the next time the picker opens. The list is as wide as its widest row and as tall as 8 rows,
+  scrolling beyond, in the theme's look of a combo box's list, and keeps that size while the search
+  narrows it. The search keeps the emojis one of whose names or smileys contains the field's trimmed
+  text, case ignored, whatever the rows show, in the list's order, the recently used first with the
+  line while other hits follow: `sm` finds *smile* and *smiley*, `:-)` the slightly smiling face. A
+  name counts with its colons, so `:roc` and `rocket:` find *rocket*, as typed in a message. An
+  empty search shows every emoji; after every change of the search the first hit is marked, so Enter
+  takes the best hit at once. Without a hit the list says *No emoji found* (`noEmojiFoundText`) and
+  Enter does nothing; the list opens again with an empty search. Up and Down move the mark, over the
+  line as from one row to the next, and leave the caret in the field; Enter inserts the marked
+  emoji, a double click the clicked one; a single click only marks. A screen reader hears the marked
+  emoji's name: the search field's accessible help follows the mark. Inserting puts the emoji's own
+  character, not its name, into the text in place of the selection or at the caret, the caret behind
+  it, as a key would: the room's draft, `onTyping` and the send button follow, the list closes and
+  the text has the focus. The text area shows the character as the system's font draws it; the sent
+  message shows the drawing. Escape, a click outside the list, the window moving and the window
+  losing the focus close it without inserting, and so does a second click on the smiley. The smiley
+  is on in *Text* and *Code*, also with a reply open, off in *Secret* and with the rest of the row
+  while the input is off. On by default; `setEmojiPicker(false)` leaves the smiley out, without
+  taking room in the row. With the view's commands registered, *Insert emoji* on Ctrl+Shift+E opens
+  the list from the keyboard and closes an open one; it is disabled while the smiley could not open
+  the list (no room open, a notice in the input's place, the tab *Files*, *Secret*, the input off,
+  the switch off), the reader changes its key in the window's list of keys, and the smiley's tooltip
+  names it, *Emoji (Ctrl+Shift+E)*. Its name is `ChatTexts.insertEmojiCommandText`. Without the
+  commands the smiley alone opens the list.
 - **Writing a secret.** While the host sets `onSendSecret`, the switch offers a third mode,
   *Secret*; without it the mode is not there, and taking the handler away turns the input back to
   *Text*. In *Secret* the input holds a field for the label, one line, in which a pasted line break

@@ -1,6 +1,7 @@
 package org.karthu.fx.chat;
 
 import javafx.beans.InvalidationListener;
+import javafx.beans.value.ChangeListener;
 import javafx.collections.ObservableList;
 import javafx.css.PseudoClass;
 import javafx.geometry.Bounds;
@@ -46,9 +47,12 @@ import java.util.function.Consumer;
 
 /**
  * The list of the emojis above the input's smiley: a search field on top and below it a row per emoji of the library's
- * set, each with the emoji's drawing, its names in colons and its smileys. It lies in a popup in the theme's popup list
- * look (the popup carries {@code combo-box-popup}, the style class of a combo box's popup, so the theme's rules for
- * {@code .combo-box-popup .list-view} draw the rows) and the picker's own {@code chat-emoji-picker}.
+ * set, each with the emoji's drawing, its names in colons and its smileys, as the view converts them typed: without
+ * the smileys while the view's {@code convertSmileys} is false, the names without colons while its
+ * {@code convertEmojiNames} is; a change of either shows at once, also while the list is open. It lies in a popup in
+ * the theme's popup list look (the popup carries {@code combo-box-popup}, the style class of a combo box's popup, so
+ * the theme's rules for {@code .combo-box-popup .list-view} draw the rows) and the picker's own
+ * {@code chat-emoji-picker}.
  *
  * <p><b>Open.</b> The list is open from {@link #open(Node)} to {@link #close()}, or until the popup hides by itself
  * (a click outside it, the window losing the focus); moving the window closes it too. It opens with the search field
@@ -63,9 +67,9 @@ import java.util.function.Consumer;
  * it at the front of the model's list, out of its place further back, and keeps at most {@value #RECENT} there.
  *
  * <p><b>The search.</b> The list keeps the emojis the field's trimmed text finds, in their order: those one of whose
- * names, or one of whose smileys, contains it, case ignored. A name counts with its colons, so that {@code :roc} and
- * {@code rocket:} find <i>rocket</i>. An empty search keeps all. After every change of the search the first hit is
- * marked; without a hit the list says so, and Enter does nothing.
+ * names, or one of whose smileys, contains it, case ignored, whatever the rows show. A name counts with its colons, so
+ * that {@code :roc} and {@code rocket:} find <i>rocket</i>. An empty search keeps all. After every change of the
+ * search the first hit is marked; without a hit the list says so, and Enter does nothing.
  *
  * <p><b>Keys and mouse.</b> The caret stays in the search field: Up and Down move the mark, Enter chooses the marked
  * emoji, Escape closes the list. A click on a row marks it, a double click chooses its emoji. Choosing closes the list
@@ -75,7 +79,8 @@ import java.util.function.Consumer;
  * <p><b>Size.</b> The list is as wide as the widest row of every emoji beside its scroll bar, so that no row is cut
  * off and no horizontal scroll bar shows, and as tall as {@value #ROWS} rows, scrolling beyond, the row with the line
  * under it among them while the recently used stand on top: its skin measures the rows as the theme draws them. The
- * size is taken when the list opens and holds while the search narrows it.
+ * size is taken when the list opens and holds while the search narrows it; a change of the view's convert switches
+ * measures the rows again as they show then.
  */
 final class EmojiPicker {
 
@@ -93,6 +98,8 @@ final class EmojiPicker {
     private final RowsSkin rows = new RowsSkin(list);
     private final PopupControl popup = new PopupControl();
     private final Consumer<Emoji> chooser;
+    /** The view whose input the picker serves, whose convert switches say how the rows show an emoji. */
+    private final ChatView view;
     /** The model's recently used emojis, the characters of the latest first, which the host fills. */
     private final ObservableList<String> recent;
     /** Closes the list when the window it opened in moves. */
@@ -114,20 +121,30 @@ final class EmojiPicker {
     /**
      * Makes the picker, closed.
      *
-     * @param texts   the chat's texts, of which the search field's prompt and the list's text without a hit
-     * @param recent  the model's recently used emojis, which stand on top of the list
+     * @param view    the view whose input the picker serves: its texts, its convert switches and its model's recently
+     *                used emojis, which stand on top of the list
      * @param chooser what choosing an emoji does, once the list closed: the input inserts its character
      */
-    EmojiPicker(ChatTexts texts, ObservableList<String> recent, Consumer<Emoji> chooser) {
+    EmojiPicker(ChatView view, Consumer<Emoji> chooser) {
         this.chooser = chooser;
-        this.recent = recent;
+        this.view = view;
+        this.recent = view.getModel().getRecentEmojis();
+        ChatTexts texts = view.texts();
         search.getStyleClass().add("chat-emoji-search");
         search.promptTextProperty().bind(texts.emojiSearchPromptTextProperty());
         search.addEventFilter(KeyEvent.KEY_PRESSED, this::keyPressed);
         search.textProperty().addListener((observable, before, now) -> showHits());
         list.getStyleClass().add("chat-emoji-list");
         list.setSkin(rows);
-        list.setCellFactory(view -> new Row());
+        list.setCellFactory(cells -> new Row());
+        // The rows show an emoji's smileys and names as the view converts them typed, also while the list is open.
+        ChangeListener<Boolean> converted = (observable, before, now) -> {
+            list.refresh();
+            // The width is measured with a row of its own, outside the list's layout.
+            list.requestLayout();
+        };
+        view.convertSmileysProperty().addListener(converted);
+        view.convertEmojiNamesProperty().addListener(converted);
         Label noneFound = new Label();
         noneFound.getStyleClass().add("chat-emoji-none-found");
         noneFound.textProperty().bind(texts.noEmojiFoundTextProperty());
@@ -381,8 +398,9 @@ final class EmojiPicker {
 
     /**
      * Puts an emoji's character at the front of the model's recently used, out of its places further back, and keeps
-     * at most {@value #RECENT} of them, in one change of the list for the host to store; nothing changes for the one
-     * in front. A character the set does not hold keeps its place among the others.
+     * at most {@value #RECENT} of them, in one change of the list for the host to store. The one in front already
+     * changes nothing in a list of at most {@value #RECENT}, but cuts a longer one the host filled to its first
+     * {@value #RECENT}. A character the set does not hold keeps its place among the others.
      */
     private void remember(String character) {
         List<String> remembered = new ArrayList<>(RECENT);
@@ -448,9 +466,14 @@ final class EmojiPicker {
                 setAccessibleText(null);
                 return;
             }
-            names.setText(":" + String.join(": :", emoji.names()) + ":");
-            smileys.setText(String.join(" ", emoji.typedForms()));
-            line.getChildren().setAll(drawing(emoji), names, room, smileys);
+            names.setText(view.isConvertEmojiNames() ? ":" + String.join(": :", emoji.names()) + ":"
+                    : String.join(" ", emoji.names()));
+            if (view.isConvertSmileys()) {
+                smileys.setText(String.join(" ", emoji.typedForms()));
+                line.getChildren().setAll(drawing(emoji), names, room, smileys);
+            } else {
+                line.getChildren().setAll(drawing(emoji), names);
+            }
             setGraphic(line);
             setAccessibleText(emoji.accessibleText());
         }

@@ -204,7 +204,7 @@ final class ChatInput extends VBox {
         this.view = view;
         this.texts = view.texts();
         typing = new ReaderTyping(view);
-        emojiPicker = new EmojiPicker(texts, view.getModel().getRecentEmojis(), this::insertEmoji);
+        emojiPicker = new EmojiPicker(view, this::insertEmoji);
         off = sending.or(view.getModel().connectedProperty().not());
         getStyleClass().add("chat-input");
         strip = new AttachmentStrip(texts, view.groupTileLimitProperty(), text::requestFocus,
