@@ -1457,6 +1457,51 @@ class AgentGuideSamplesTest {
         });
     }
 
+    @Test
+    @DisplayName("Emoji picker: the host fills the recently used emojis at start and stores every change the picker"
+            + " makes")
+    void chatRecentEmojis() throws Exception {
+        onFxThread(() -> {
+            ChatModel model = new ChatModel();
+            ChatPerson lena = new ChatPerson("lena", "Lena");
+            ChatPerson anna = new ChatPerson("anna", "Anna");
+            model.setMe(lena);
+            ChatRoom direct = new ChatRoom("room-36", ChatRoomKind.DIRECT, "Anna");
+            direct.getMembers().addAll(lena, anna);
+            model.getRooms().add(direct);
+            model.setOpenRoom(direct);
+
+            ObservableList<String> recentEmojis = model.getRecentEmojis();
+            recentEmojis.setAll(storedRecentEmojis());
+            InvalidationListener keepRecentEmojis = observable -> storeRecentEmojis(List.copyOf(recentEmojis));
+            recentEmojis.addListener(keepRecentEmojis);
+            ChatView view = new ChatView(model);
+
+            assertEquals(List.of("\uD83D\uDE80", "\u2764\uFE0F"), model.getRecentEmojis(), "the stored emojis");
+            assertTrue(view.isEmojiPicker(), "the picker off");
+            assertEquals(List.of(), keptRecentEmojis, "the start stored the list");
+
+            // As the picker does when the reader inserts the fire: at the front, in one change.
+            recentEmojis.setAll("\uD83D\uDD25", "\uD83D\uDE80", "\u2764\uFE0F");
+
+            assertEquals(List.of(List.of("\uD83D\uDD25", "\uD83D\uDE80", "\u2764\uFE0F")), keptRecentEmojis,
+                    "the change not stored");
+        });
+    }
+
+    /** Stands for the application's own storage of the recently used emojis: a rocket and a heart. */
+    private static List<String> storedRecentEmojis() {
+        return List.of("\uD83D\uDE80", "\u2764\uFE0F");
+    }
+
+    /** What the application stored of the recently used emojis, by {@link #storeRecentEmojis(List)}, in order. */
+    private final List<List<String>> keptRecentEmojis = new ArrayList<>();
+
+    /** Stands for the application's own storage of the recently used emojis, per device. */
+    private void storeRecentEmojis(List<String> characters) {
+        keptRecentEmojis.add(characters);
+    }
+
     private static ChatMessage chatMessage(TextMessage delivered) {
         ChatMessage message = new ChatMessage(delivered.number(), delivered.author(), delivered.sentAt(),
                 new ChatContent.Text(delivered.markdown()));

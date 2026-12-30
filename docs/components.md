@@ -703,7 +703,8 @@ dependency.
   `PERSONAL`), the open room, the connection (`ChatConnection`), the reader's switch `showMeOnline`,
   the layout of the list's folders (`ChatLayout`), the reader's storage use and limit, what rings for
   the reader now (`ringings`, a `ChatRinging` each) with the ring tone (`ringSound`, `ringVolume`,
-  `ringMuted`), and the texts (`ChatTexts`). A room holds its members, those writing in it right now (`typing`), the messages
+  `ringMuted`), the emojis the reader inserted last (`recentEmojis`), and the texts (`ChatTexts`).
+  A room holds its members, those writing in it right now (`typing`), the messages
   the host has loaded (`ChatMessage`, oldest first, and `hasOlder` while there are more), each with
   its content (`ChatContent`: a `Text` of Markdown, a `Secret` or a `Ring`, none while the device
   cannot read it), the message it answers (`replyTo`, a `ChatReplyTo`), the reactions people gave it
@@ -724,10 +725,11 @@ dependency.
   and no type.
 - **Who writes what.** The host creates the model objects, one per person, room, message and file,
   and sets their properties from its backend, on the JavaFX Application Thread only. The components
-  write three properties of the model and two of a room: the list the open room (`openRoom`), which
-  the host listens to, to mark the room read in its backend, `showMeOnline`, which it sends to its
-  backend, and `layout`, which it stores; the view a room's `saveMode` and `saveFolder`, which the
-  host stores per device and sets again at the start. The components store nothing and never copy a
+  write three properties of the model, one list of it and two properties of a room: the list the
+  open room (`openRoom`), which the host listens to, to mark the room read in its backend,
+  `showMeOnline`, which it sends to its backend, and `layout`, which it stores; the view a room's
+  `saveMode` and `saveFolder`, and the model's `getRecentEmojis()`, which the host stores per
+  device and sets again at the start. The components store nothing and never copy a
   model object: they show the host's objects and hand the same objects back to the handlers. They
   follow every change of the model at once and hold on to it only weakly, so the model never keeps a
   component the host let go.
@@ -865,28 +867,33 @@ dependency.
   keys hides first, then the switch shows its icons only, each mode's text in its tooltip; the
   paperclip, the smiley and the send button always stay whole.
 - **The emoji picker** (from 1.1.0-RC3). The smiley right of the paperclip (*Emoji*,
-  `ChatTexts.emojiText`) opens a list of every emoji the chat draws above it, in the order of
-  [`emojis.md`](emojis.md): a search field on top (*Search emojis*, `emojiSearchPromptText`) with
-  the caret in it, and a row per emoji with its drawing, its names in colons and its smileys in the
-  muted text colour, the first row marked. The list is as wide as its widest row and as tall as 8
-  rows, scrolling beyond, in the theme's look of a combo box's list, and keeps that size while the
-  search narrows it. The search keeps the emojis one of whose names or smileys contains the
-  field's trimmed text, case ignored, in the list's order: `sm` finds *smile* and *smiley*, `:-)`
-  the slightly smiling face. A name counts with its colons, so `:roc` and `rocket:` find
-  *rocket*, as typed in a message. An empty search shows every emoji; after every change of the
-  search the first hit is marked, so Enter takes the best hit at once. Without a hit the list says
-  *No emoji found* (`noEmojiFoundText`) and Enter does nothing; the list opens again with an empty
-  search. Up and Down move the mark and
-  leave the caret in the field, Enter inserts the marked emoji, a double click the clicked one; a
-  single click only marks. Inserting puts the emoji's own character, not its name, into the text
-  in place of the selection or at the caret, the caret behind it, as a key would: the room's
-  draft, `onTyping` and the send button follow, the list closes and the text has the focus. The
-  text area shows the character as the system's font draws it; the sent message shows the drawing.
-  Escape, a click outside the list, the window moving and the window losing the focus close it
-  without inserting, and so does a second click on the smiley. The smiley is on in *Text* and
-  *Code*, also with a reply open, off in *Secret* and with the rest of the row while the input is
-  off. On by default; `setEmojiPicker(false)` leaves the smiley out, without taking room in the
-  row. With the view's commands registered, *Insert emoji* on Ctrl+Shift+E opens the list from the
+  `ChatTexts.emojiText`) opens a list of every emoji the chat draws above it: a search field on top
+  (*Search emojis*, `emojiSearchPromptText`) with the caret in it, and a row per emoji with its
+  drawing, its names in colons and its smileys in the muted text colour, the first row marked. The
+  emojis the reader inserted last stand first, the latest on top, at most 8, a thin line under
+  them, then the others in the order of [`emojis.md`](emojis.md), each emoji once. They come from
+  the model's `getRecentEmojis()`, the emojis' characters, which the picker writes and the
+  application keeps: an inserted emoji goes to its front, out of its place further back, and the
+  list keeps at most 8. A character the emoji list does not hold stays in it but shows no row, and
+  a change of the list shows the next time the picker opens. The list is as wide as its widest row
+  and as tall as 8 rows, scrolling beyond, in the theme's look of a combo box's list, and keeps
+  that size while the search narrows it. The search keeps the emojis one of whose names or smileys
+  contains the field's trimmed text, case ignored, in the list's order, the recently used first
+  with the line while other hits follow: `sm` finds *smile* and *smiley*, `:-)` the slightly
+  smiling face. A name counts with its colons, so `:roc` and `rocket:` find *rocket*, as typed in
+  a message. An empty search shows every emoji; after every change of the search the first hit is
+  marked, so Enter takes the best hit at once. Without a hit the list says *No emoji found*
+  (`noEmojiFoundText`) and Enter does nothing; the list opens again with an empty search. Up and
+  Down move the mark, over the line as from one row to the next, and leave the caret in the field;
+  Enter inserts the marked emoji, a double click the clicked one; a single click only marks.
+  Inserting puts the emoji's own character, not its name, into the text in place of the selection
+  or at the caret, the caret behind it, as a key would: the room's draft, `onTyping` and the send
+  button follow, the list closes and the text has the focus. The text area shows the character as
+  the system's font draws it; the sent message shows the drawing. Escape, a click outside the
+  list, the window moving and the window losing the focus close it without inserting, and so does
+  a second click on the smiley. The smiley is on in *Text* and *Code*, also with a reply open, off
+  in *Secret* and with the rest of the row while the input is off. On by default;
+  `setEmojiPicker(false)` leaves the smiley out, without taking room in the row. With the view's commands registered, *Insert emoji* on Ctrl+Shift+E opens the list from the
   keyboard and closes an open one; it is disabled while the smiley could not open the list (no room
   open, a notice in the input's place, the tab *Files*, *Secret*, the input off, the switch off),
   the reader changes its key in the window's list of keys, and the smiley's tooltip names it,

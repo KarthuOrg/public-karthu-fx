@@ -5849,6 +5849,13 @@ Text {
     -fx-fill: -fx-selection-text-color;
 }
 
+/* The thin line under the recently used emojis on top of the picker's
+ * list, while other rows follow: the bottom of the last one's border. */
+.chat-emoji-picker .chat-emoji-row:last-recent {
+    -fx-border-color: -fx-control-border;
+    -fx-border-width: 0 0 1 0;
+}
+
 /* The files attached to the input (chat-attachments): a strip above the
  * text in a frame of the control border, its head of the paperclip icon
  * and the title in bold, over the tiles of a group's card on the canvas

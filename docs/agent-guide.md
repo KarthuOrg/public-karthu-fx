@@ -148,7 +148,7 @@ Keep these; most mistakes come from breaking one of them.
     `showMeOnline` (send it), `layout` (store it for the account and set it again at start,
     `ChatLayout.EMPTY` the first time; to file new rooms of a kind into a folder of their own, set
     `layout.withUnplacedRoomsIn(name, ids)` when it is not the same layout, and store it as the
-    reader's change), the model's `soundsOff` and a room's `saveMode`,
+    reader's change), the model's `soundsOff` and `getRecentEmojis()` and a room's `saveMode`,
     `saveFolder`, `notificationSound` and `volume` (store them for the device and set them again at
     start).
 23. **Each handler of the `ChatView` is an action the application does in its backend, and the
@@ -1525,6 +1525,16 @@ backend.setOnRingEnded((room, ring, timeUp) -> {
 ### Emoji picker
 
 ```java
+ObservableList<String> recentEmojis = model.getRecentEmojis();
+recentEmojis.setAll(storedRecentEmojis());
+InvalidationListener keepRecentEmojis = observable -> storeRecentEmojis(List.copyOf(recentEmojis));
+recentEmojis.addListener(keepRecentEmojis);
+ChatView view = new ChatView(model);
+```
+
+An application without emojis leaves the picker out:
+
+```java
 ChatView view = new ChatView(model);
 view.setEmojiPicker(false);
 ```
@@ -1534,9 +1544,15 @@ view.setEmojiPicker(false);
   and the reader's choice goes into the text at the caret as the emoji's own character, as typed.
   The search keeps the emojis one of whose names or smileys contains it, case ignored, a name
   with its colons (`:roc` finds `:rocket:`, `:-)` the slightly smiling face); a new emoji in the
-  list is found by its names and smileys without a line of code.
-  The application does nothing for it: the inserted emoji reaches `onSend` in the text, and
-  `onTyping` and the room's draft follow as for a key.
+  list is found by its names and smileys without a line of code. The inserted emoji reaches
+  `onSend` in the text, and `onTyping` and the room's draft follow as for a key.
+- The emojis the reader inserted last stand on top of the list, the latest first, at most 8, a
+  thin line under them. They are the model's `getRecentEmojis()`, the emojis' own characters
+  (`"\uD83D\uDE80"`, not `rocket`), which the picker writes: an inserted emoji goes to the front,
+  out of its place further back, and the list keeps at most 8, in one change per emoji. The
+  library never stores the list: fill it at start with what the application stored (per device,
+  as `soundsOff`) and store every change, as above. A character the emoji list does not hold
+  stays in the list but shows no row; a change shows the next time the picker opens.
 - `setEmojiPicker(false)` leaves it out, for an application without emojis: the smiley is not
   shown and takes no room in the row, and an open list closes. A change shows at once.
 - With the view's commands registered (see *Chat* above), *Insert emoji* on Ctrl+Shift+E opens the

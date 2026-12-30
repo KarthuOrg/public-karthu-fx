@@ -57,7 +57,9 @@ import java.util.Set;
  *
  * <p>The {@link ChatView} writes two properties of a room: its {@linkplain ChatRoom#saveModeProperty() save mode} and
  * {@linkplain ChatRoom#saveFolderProperty() save folder}, from the room's settings and after a save into a folder the
- * reader chose, which the host listens to, to store them per device.
+ * reader chose, which the host listens to, to store them per device. It writes one list of the model too: the
+ * {@linkplain #getRecentEmojis() recently used emojis}, which its emoji picker changes with every emoji the reader
+ * inserts, and which the host fills at the start and listens to, to store it per device.
  *
  * @since 1.1.0-RC3
  */
@@ -135,6 +137,7 @@ public class ChatModel {
         }
     };
     private final BooleanProperty ringMuted = new SimpleBooleanProperty(this, "ringMuted", false);
+    private final ObservableList<String> recentEmojis = new NonNullList<>("recently used emojis");
     /** The one repetition of the ring sound for all that rings, made once the properties it watches are there. */
     private final RingTone ringTone;
     /** The unread count each room last reported, from its second one on; a room not in it has reported none. */
@@ -715,6 +718,29 @@ public class ChatModel {
      */
     public final void setRingMuted(boolean muted) {
         ringMuted.set(muted);
+    }
+
+    // --- The recently used emojis ------------------------------------------------------------------------------------
+
+    /**
+     * Returns the emojis the reader used last, the latest first, empty by default: each as the emoji's own character,
+     * as a message's text holds it, of one code point or more. The host fills the list at the start with what it
+     * stored and watches it to store every change, per device, as it stores {@link #soundsOffProperty() soundsOff};
+     * the library never stores it itself. The list holds characters, not names, so that an emoji the library renames
+     * keeps its place, and a character the library's emoji set does not hold stays in it. The list refuses a null
+     * character with a {@link NullPointerException}.
+     *
+     * <p>The {@link ChatView}'s emoji picker writes the list: an emoji the reader inserts goes to its front, out of its
+     * place further back if it was there, and the list keeps at most 8, the last one dropping out, all in one change
+     * of the list; an emoji in front already changes nothing. When the picker opens, it shows the emojis of the list
+     * that the emoji set holds on top, in the list's order, each once, at most 8, and a character it does not hold
+     * shows no row; a change of the list shows the next time the picker opens.
+     *
+     * @return the live list of the characters, which the host fills
+     * @since 1.1.0-RC3
+     */
+    public final ObservableList<String> getRecentEmojis() {
+        return recentEmojis;
     }
 
     /** The clock of the quiet period, the JavaFX application thread's unless a test replaced it. */

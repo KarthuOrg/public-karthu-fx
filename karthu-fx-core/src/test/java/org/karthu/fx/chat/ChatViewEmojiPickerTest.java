@@ -1,6 +1,8 @@
 package org.karthu.fx.chat;
 
 import javafx.application.Platform;
+import javafx.collections.ListChangeListener;
+import javafx.collections.ObservableList;
 import javafx.event.Event;
 import javafx.event.EventType;
 import javafx.geometry.Bounds;
@@ -18,8 +20,11 @@ import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
 import javafx.scene.input.MouseButton;
 import javafx.scene.input.MouseEvent;
+import javafx.scene.layout.BorderStroke;
+import javafx.scene.layout.BorderWidths;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.StackPane;
+import javafx.scene.paint.Color;
 import javafx.scene.paint.Paint;
 import javafx.scene.robot.Robot;
 import javafx.scene.text.Text;
@@ -467,6 +472,219 @@ class ChatViewEmojiPickerTest {
         }
     }
 
+    // --- The recently used -------------------------------------------------------------------------------------------
+
+    private static final String ROCKET = "🚀";
+    private static final String HEART = "❤️";
+    private static final String FIRE = "🔥";
+    private static final String SMILE = "😄";
+    private static final String STAR = "⭐";
+    private static final String TADA = "🎉";
+    private static final String BULB = "💡";
+    private static final String LOCK = "🔒";
+    private static final String X = "❌";
+    private static final String WARNING = "⚠️";
+    /** A fox, which the library's emoji set does not hold. */
+    private static final String FOX = "🦊";
+
+    @Test
+    @DisplayName("the emojis of the model's recently used stand first, in its order, a thin line under the last, then"
+            + " the others in the list's order, none twice; the line is no row, Down goes from the last on top to the"
+            + " first below it")
+    void recentlyUsedOnTop() {
+        ChatTestHost host = new ChatTestHost();
+        host.model.getRecentEmojis().setAll(ROCKET, HEART);
+        ChatView view = openView(host);
+
+        emojiButton(view).fire();
+        layOutPicker(view);
+
+        List<String> names = shownNames(view);
+        assertEquals(List.of("rocket", "heart", "slightly_smiling_face", "grinning"), names.subList(0, 4));
+        assertEquals(setNamesWithout("rocket", "heart"), names.subList(2, names.size()), "the others");
+        assertEquals(List.of(1), linesUnder(view), "the line under the heart");
+
+        key(view, KeyCode.DOWN);
+        key(view, KeyCode.DOWN);
+        key(view, KeyCode.ENTER);
+
+        assertEquals("🙂", input(view).getText(), "the slightly smiling face after the line");
+    }
+
+    @Test
+    @DisplayName("without recently used emojis the list has no line; a character the set does not hold stays in the"
+            + " model's list and shows no row")
+    void noLineWithoutRecentlyUsed() {
+        ChatTestHost host = new ChatTestHost();
+        ChatView view = openView(host);
+        emojiButton(view).fire();
+        layOutPicker(view);
+
+        assertEquals(EmojiSet.standard().emojis(), list(view).getItems());
+        assertEquals(List.of(), linesUnder(view), "a line without recently used emojis");
+
+        key(view, KeyCode.ESCAPE);
+        host.model.getRecentEmojis().setAll(FOX);
+        emojiButton(view).fire();
+        layOutPicker(view);
+
+        assertEquals(EmojiSet.standard().emojis(), list(view).getItems(), "a row for the fox");
+        assertEquals(List.of(), linesUnder(view), "a line for the fox");
+
+        key(view, KeyCode.ESCAPE);
+        host.model.getRecentEmojis().setAll(FOX, ROCKET);
+        emojiButton(view).fire();
+        layOutPicker(view);
+
+        assertEquals("rocket", shownNames(view).getFirst());
+        assertEquals(setNamesWithout("rocket"), shownNames(view).subList(1, list(view).getItems().size()));
+        assertEquals(List.of(0), linesUnder(view));
+        assertEquals(List.of(FOX, ROCKET), host.model.getRecentEmojis(), "the model's list changed");
+    }
+
+    @Test
+    @DisplayName("at most 8 recently used emojis stand on top, the first 8 of the model's list that the set holds, each"
+            + " once; one further back stands at its place among the others")
+    void atMostEightOnTop() {
+        ChatTestHost host = new ChatTestHost();
+        host.model.getRecentEmojis().setAll(ROCKET, FIRE, ROCKET, FOX, HEART, STAR, TADA, BULB, LOCK, X, WARNING);
+        ChatView view = openView(host);
+
+        emojiButton(view).fire();
+        layOutPicker(view);
+
+        List<String> names = shownNames(view);
+        List<String> onTop = List.of("rocket", "fire", "heart", "star", "tada", "bulb", "lock", "x");
+        assertEquals(onTop, names.subList(0, 8));
+        assertEquals(setNamesWithout(onTop.toArray(String[]::new)), names.subList(8, names.size()), "the others");
+        assertTrue(names.subList(8, names.size()).contains("warning"), "the ninth not among the others");
+        assertEquals(List.of(7), linesUnder(view));
+    }
+
+    @Test
+    @DisplayName("among the search's hits the recently used stand first, with the line while other hits follow, so"
+            + " Enter takes the reader's usual one")
+    void searchKeepsTheRecentlyUsedFirst() {
+        ChatTestHost host = new ChatTestHost();
+        host.model.getRecentEmojis().setAll(ROCKET, SMILE);
+        ChatView view = openView(host);
+        emojiButton(view).fire();
+
+        searchFor(view, "sm");
+        layOutPicker(view);
+        assertEquals(List.of("smile", "slightly_smiling_face", "smiley"), shownNames(view), "sm");
+        assertEquals(List.of(0), linesUnder(view), "the line with sm");
+
+        clearSearch(view);
+        searchFor(view, "ro");
+        layOutPicker(view);
+        assertEquals(List.of("rocket", "slightly_frowning_face"), shownNames(view), "ro");
+        assertEquals(List.of(0), linesUnder(view), "the line with ro");
+        searchFor(view, "c");
+        layOutPicker(view);
+        assertEquals(List.of("rocket"), shownNames(view), "roc");
+        assertEquals(List.of(), linesUnder(view), "a line under the only hit");
+
+        clearSearch(view);
+        searchFor(view, "smiley");
+        layOutPicker(view);
+        assertEquals(List.of("smiley"), shownNames(view), "smiley");
+        assertEquals(List.of(), linesUnder(view), "a line without a recently used hit");
+
+        clearSearch(view);
+        searchFor(view, "e");
+        layOutPicker(view);
+        assertEquals(List.of("rocket", "smile", "slightly_smiling_face"), shownNames(view).subList(0, 3), "e");
+        assertEquals(List.of(1), linesUnder(view), "the line with e");
+
+        clearSearch(view);
+        searchFor(view, "sm");
+        key(view, KeyCode.ENTER);
+        assertEquals(SMILE, input(view).getText(), "the usual smile not inserted");
+    }
+
+    @Test
+    @DisplayName("an inserted emoji goes to the front of the model's recently used, out of its place further back, a"
+            + " character the set does not hold staying, in one change the host hears; one in front already changes"
+            + " nothing")
+    void insertingPutsTheEmojiInFront() {
+        ChatTestHost host = new ChatTestHost();
+        ObservableList<String> recent = host.model.getRecentEmojis();
+        recent.setAll(ROCKET, FOX, HEART);
+        List<List<String>> told = new ArrayList<>();
+        recent.addListener((ListChangeListener<String>) change -> told.add(List.copyOf(change.getList())));
+        ChatView view = openView(host);
+
+        emojiButton(view).fire();
+        searchFor(view, "fire");
+        key(view, KeyCode.ENTER);
+        assertEquals(List.of(FIRE, ROCKET, FOX, HEART), recent, "after the fire");
+
+        emojiButton(view).fire();
+        assertEquals(List.of("fire", "rocket", "heart"), shownNames(view).subList(0, 3));
+        key(view, KeyCode.DOWN);
+        key(view, KeyCode.DOWN);
+        key(view, KeyCode.ENTER);
+        assertEquals(List.of(HEART, FIRE, ROCKET, FOX), recent, "after the heart");
+
+        emojiButton(view).fire();
+        key(view, KeyCode.ENTER);
+        assertEquals(List.of(HEART, FIRE, ROCKET, FOX), recent, "after the heart in front");
+
+        assertEquals(FIRE + HEART + HEART, input(view).getText());
+        assertEquals(List.of(List.of(FIRE, ROCKET, FOX, HEART), List.of(HEART, FIRE, ROCKET, FOX)), told,
+                "what the host heard");
+    }
+
+    @Test
+    @DisplayName("the picker keeps at most 8 recently used emojis in the model's list: a new one in front takes the"
+            + " last one's place, also of a list the host filled longer")
+    void insertingKeepsAtMostEight() {
+        ChatTestHost host = new ChatTestHost();
+        ObservableList<String> recent = host.model.getRecentEmojis();
+        recent.setAll(ROCKET, FIRE, HEART, STAR, TADA, BULB, LOCK, X);
+        ChatView view = openView(host);
+
+        emojiButton(view).fire();
+        searchFor(view, ":smile:");
+        key(view, KeyCode.ENTER);
+        assertEquals(List.of(SMILE, ROCKET, FIRE, HEART, STAR, TADA, BULB, LOCK), recent, "after the smile");
+
+        recent.setAll(ROCKET, FIRE, HEART, STAR, TADA, BULB, LOCK, X, WARNING, FOX);
+        emojiButton(view).fire();
+        searchFor(view, "x");
+        key(view, KeyCode.ENTER);
+        assertEquals(List.of(X, ROCKET, FIRE, HEART, STAR, TADA, BULB, LOCK), recent, "after the x");
+    }
+
+    @Test
+    @DisplayName("a change of the model's recently used shows the next time the list opens, and leaves the open list"
+            + " as it is")
+    void changeShowsWhenTheListOpensNext() {
+        ChatTestHost host = new ChatTestHost();
+        ChatView view = openView(host);
+        emojiButton(view).fire();
+
+        host.model.getRecentEmojis().setAll(FIRE);
+
+        assertEquals(EmojiSet.standard().emojis(), list(view).getItems(), "the open list changed");
+
+        key(view, KeyCode.ESCAPE);
+        emojiButton(view).fire();
+        layOutPicker(view);
+
+        assertEquals("fire", shownNames(view).getFirst());
+        assertEquals(List.of(0), linesUnder(view));
+
+        key(view, KeyCode.ESCAPE);
+        host.model.getRecentEmojis().clear();
+        emojiButton(view).fire();
+        layOutPicker(view);
+
+        assertEquals(EmojiSet.standard().emojis(), list(view).getItems(), "after the host emptied the list");
+        assertEquals(List.of(), linesUnder(view));
+    }
+
     // --- Keys and mouse ----------------------------------------------------------------------------------------------
 
     @Test
@@ -814,6 +1032,37 @@ class ChatViewEmojiPickerTest {
     /** The first names of the emojis the list shows, in its order. */
     static List<String> shownNames(ChatView view) {
         return list(view).getItems().stream().map(emoji -> emoji.names().getFirst()).toList();
+    }
+
+    /** The first names of the library's set, in its order, but for the ones given. */
+    static List<String> setNamesWithout(String... names) {
+        List<String> left = List.of(names);
+        return EmojiSet.standard().emojis().stream().map(emoji -> emoji.names().getFirst())
+                .filter(name -> !left.contains(name)).toList();
+    }
+
+    /**
+     * The indexes of the rows the list shows with a thin line under them, in order, once laid out: a stroke at the
+     * bottom of the row's border, and none at its other sides.
+     */
+    @SuppressWarnings("unchecked")
+    static List<Integer> linesUnder(ChatView view) {
+        List<Integer> lines = new ArrayList<>();
+        for (Node node : list(view).lookupAll(".chat-emoji-row")) {
+            ListCell<Emoji> row = (ListCell<Emoji>) node;
+            if (ChatTestHost.shown(row, list(view)) && !row.isEmpty() && row.getBorder() != null) {
+                for (BorderStroke stroke : row.getBorder().getStrokes()) {
+                    BorderWidths widths = stroke.getWidths();
+                    if (widths.getBottom() > 0 && stroke.getBottomStroke() != Color.TRANSPARENT) {
+                        assertEquals(List.of(0.0, 0.0, 1.0, 0.0), List.of(widths.getTop(), widths.getRight(),
+                                widths.getBottom(), widths.getLeft()), "not a thin line under the row");
+                        lines.add(row.getIndex());
+                    }
+                }
+            }
+        }
+        lines.sort(null);
+        return lines;
     }
 
     /** Presses a key without modifiers in the search field, where the caret is while the list is open. */

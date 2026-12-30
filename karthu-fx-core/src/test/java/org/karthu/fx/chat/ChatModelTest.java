@@ -1,5 +1,6 @@
 package org.karthu.fx.chat;
 
+import javafx.collections.ListChangeListener;
 import javafx.collections.ObservableMap;
 import javafx.scene.paint.Color;
 import org.junit.jupiter.api.DisplayName;
@@ -626,5 +627,49 @@ class ChatModelTest {
         assertThrows(NullPointerException.class, () -> room.getRoomActions().add(null));
         assertEquals(List.of(), room.getMemberLines());
         assertEquals(List.of(), room.getRoomActions());
+    }
+
+    @Test
+    @DisplayName("a model starts without recently used emojis, in a list that stays the same for the host to fill")
+    void modelStartsWithoutRecentEmojis() {
+        ChatModel model = new ChatModel();
+
+        assertEquals(List.of(), model.getRecentEmojis());
+        assertSame(model.getRecentEmojis(), model.getRecentEmojis());
+    }
+
+    @Test
+    @DisplayName("the recently used emojis keep the characters the host sets, in its order, also ones of several code"
+            + " points and ones the emoji set does not hold, and tell the host of every change")
+    void recentEmojisKeepWhatTheHostSets() {
+        String rocket = "\uD83D\uDE80";
+        String heart = "\u2764\uFE0F";
+        String fox = "\uD83E\uDD8A";
+        String thumbsUp = "\uD83D\uDC4D";
+        String grinning = "\uD83D\uDE00";
+        ChatModel model = new ChatModel();
+        List<List<String>> told = new ArrayList<>();
+        model.getRecentEmojis().addListener(
+                (ListChangeListener<String>) change -> told.add(List.copyOf(change.getList())));
+
+        model.getRecentEmojis().setAll(rocket, heart, fox, thumbsUp);
+        model.getRecentEmojis().add(0, grinning);
+
+        assertEquals(List.of(grinning, rocket, heart, fox, thumbsUp), model.getRecentEmojis());
+        assertEquals(List.of(List.of(rocket, heart, fox, thumbsUp), List.of(grinning, rocket, heart, fox, thumbsUp)),
+                told);
+    }
+
+    @Test
+    @DisplayName("the recently used emojis refuse a null character and stay as they were")
+    void recentEmojisRefuseNull() {
+        String rocket = "\uD83D\uDE80";
+        ChatModel model = new ChatModel();
+        model.getRecentEmojis().add(rocket);
+
+        assertThrows(NullPointerException.class, () -> model.getRecentEmojis().add(null));
+        assertThrows(NullPointerException.class, () -> model.getRecentEmojis().setAll("\u2764\uFE0F", null));
+        assertThrows(NullPointerException.class, () -> model.getRecentEmojis().set(0, null));
+        assertEquals(List.of(rocket), model.getRecentEmojis());
     }
 }
