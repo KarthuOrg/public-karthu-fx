@@ -1424,6 +1424,39 @@ class AgentGuideSamplesTest {
         });
     }
 
+    @Test
+    @DisplayName("Emoji picker: on from the start, the smiley right of the paperclip; the switch takes it out of the"
+            + " row")
+    void chatEmojiPicker() throws Exception {
+        onFxThread(() -> {
+            ChatModel model = new ChatModel();
+            ChatPerson lena = new ChatPerson("lena", "Lena");
+            ChatPerson anna = new ChatPerson("anna", "Anna");
+            model.setMe(lena);
+            ChatRoom direct = new ChatRoom("room-35", ChatRoomKind.DIRECT, "Anna");
+            direct.getMembers().addAll(lena, anna);
+            model.getRooms().add(direct);
+            model.setOpenRoom(direct);
+            ChatView view = new ChatView(model);
+            BorderPane window = new BorderPane(view);
+            Scene scene = new Scene(window, 1100, 700);
+            ThemeManager.apply(scene);
+            window.applyCss();
+            window.layout();
+            Node smiley = view.lookup(".chat-emoji");
+            assertTrue(view.isEmojiPicker(), "the picker off by default");
+            assertTrue(smiley.isVisible(), "no smiley by default");
+            assertEquals("Emoji", ((Button) smiley).getTooltip().getText());
+
+            view.setEmojiPicker(false);
+            window.applyCss();
+            window.layout();
+
+            assertFalse(smiley.isVisible(), "the smiley shows with the switch off");
+            assertFalse(smiley.isManaged(), "the smiley takes room with the switch off");
+        });
+    }
+
     private static ChatMessage chatMessage(TextMessage delivered) {
         ChatMessage message = new ChatMessage(delivered.number(), delivered.author(), delivered.sentAt(),
                 new ChatContent.Text(delivered.markdown()));

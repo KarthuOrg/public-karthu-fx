@@ -1,5 +1,6 @@
 package org.karthu.fx.chat;
 
+import javafx.beans.InvalidationListener;
 import javafx.beans.binding.Bindings;
 import javafx.beans.binding.BooleanBinding;
 import javafx.beans.property.BooleanProperty;
@@ -33,6 +34,7 @@ import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
 import org.karthu.fx.font.MonospaceFont;
+import org.karthu.fx.markdown.emoji.Emoji;
 import org.kordamp.ikonli.bootstrapicons.BootstrapIcons;
 import org.kordamp.ikonli.javafx.FontIcon;
 
@@ -61,7 +63,8 @@ import java.util.regex.Pattern;
  * <i>Sending ...</i> while the host's stage runs, why the text was not sent, or what a paste left out or why it
  * attached nothing, which goes as the reader changes the text; and a row of the switch <i>Text</i> /
  * <i>Code</i> / <i>Secret</i>, the choice of the code's language while the switch is on <i>Code</i>, the trim switch
- * while it is on <i>Secret</i>, the hint that tells the keys, the paperclip and the send button.
+ * while it is on <i>Secret</i>, the hint that tells the keys, the paperclip, the smiley that opens the list of the
+ * emojis ({@link EmojiPicker}) and the send button.
  *
  * <p>In <i>Secret</i>, offered while the view's {@code onSendSecret} is set, a {@link SecretInput}, the secret's label,
  * one line, and its value, masked, with the eye beside it, takes the text area's place; Enter sends from both,
@@ -157,6 +160,8 @@ final class ChatInput extends VBox {
     private final ComboBox<String> language = new ComboBox<>();
     private final Label hint = new Label();
     private final Button sendButton = new Button();
+    /** The smiley right of the paperclip, above which the list of the emojis opens. */
+    private final Button emojiButton = new Button();
     /** Chooses the first language again when the host takes the chosen one out of the view's languages. */
     private final ListChangeListener<String> languagesListener = change -> keepALanguage();
     /** The title of the open room, for the prompt. */
@@ -189,11 +194,14 @@ final class ChatInput extends VBox {
     private final ReplyBar replyBar;
     /** Watches whether the open reply's original is deleted, which closes the reply. */
     private final Watch replyWatch = new Watch(this::replyChanged);
+    /** The list of the emojis above the smiley. */
+    private final EmojiPicker emojiPicker;
 
     ChatInput(ChatView view) {
         this.view = view;
         this.texts = view.texts();
         typing = new ReaderTyping(view);
+        emojiPicker = new EmojiPicker(texts, this::insertEmoji);
         off = sending.or(view.getModel().connectedProperty().not());
         getStyleClass().add("chat-input");
         strip = new AttachmentStrip(texts, view.groupTileLimitProperty(), text::requestFocus,
@@ -294,6 +302,14 @@ final class ChatInput extends VBox {
      */
     void attach(Collection<Path> files) {
         strip.add(files);
+    }
+
+    /**
+     * The list of the emojis the smiley opens. Package-private: the tests' seam, since the list shows as a popup only
+     * in a shown window; it is no part of the API.
+     */
+    EmojiPicker emojiPicker() {
+        return emojiPicker;
     }
 
     /** The bar above the input while a reply is open in the shown room, which the view places above the input. */
@@ -435,9 +451,9 @@ final class ChatInput extends VBox {
 
     /**
      * The row under the text: the switch <i>Text</i> / <i>Code</i> / <i>Secret</i>, the choice of the language while
-     * the switch is on <i>Code</i> or the trim switch while it is on <i>Secret</i>, the hint, the paperclip and the send
-     * button at the row's end; in a narrow chat the hint hides, then the switch shows its icons only ({@link
-     * InputTools}).
+     * the switch is on <i>Code</i> or the trim switch while it is on <i>Secret</i>, the hint, the paperclip, the smiley
+     * and the send button at the row's end; in a narrow chat the hint hides, then the switch shows its icons only
+     * ({@link InputTools}).
      */
     private HBox tools() {
         language.getStyleClass().add("chat-language");
@@ -466,7 +482,7 @@ final class ChatInput extends VBox {
         trimSwitch.visibleProperty().bind(secretMode.selectedProperty());
         trimSwitch.managedProperty().bind(trimSwitch.visibleProperty());
         HBox tools = new InputTools(hint, List.of(textMode, codeMode, secretMode), modeSwitch(), language, trimSwitch,
-                hint, paperclip(), grow, sendButton());
+                hint, paperclip(), emojiButton(), grow, sendButton());
         tools.getStyleClass().add("chat-input-tools");
         tools.setAlignment(Pos.CENTER_LEFT);
         tools.disableProperty().bind(off);
@@ -542,6 +558,41 @@ final class ChatInput extends VBox {
         paperclip.disableProperty().bind(view.onSendFilesProperty().isNull());
         paperclip.setOnAction(event -> view.fileAttaching().paperclip(paperclip));
         return paperclip;
+    }
+
+    /**
+     * The smiley right of the paperclip, which opens the list of the emojis above it and closes it again: an icon
+     * button out of the tab order, as the paperclip, shown while the view's switch is on, and off on <i>Secret</i>
+     * and with the row while the input is off. The open list closes once the smiley is hidden or off.
+     */
+    private Button emojiButton() {
+        Button smiley = emojiButton;
+        ChatFx.iconButton(smiley, "chat-emoji", BootstrapIcons.EMOJI_SMILE, texts.emojiTextProperty())
+                .getStyleClass().add("chat-emoji-icon");
+        // No emoji goes into a secret, nor into a password by mistake.
+        smiley.disableProperty().bind(secretMode.selectedProperty());
+        smiley.visibleProperty().bind(view.emojiPickerProperty());
+        smiley.managedProperty().bind(smiley.visibleProperty());
+        smiley.setOnAction(event -> emojiPicker.toggle(smiley));
+        // The list goes with the smiley: with the view's switch off, on Secret and while the row is off.
+        InvalidationListener gone = observable -> {
+            if (!smiley.isVisible() || smiley.isDisabled()) {
+                emojiPicker.close();
+            }
+        };
+        smiley.visibleProperty().addListener(gone);
+        smiley.disabledProperty().addListener(gone);
+        return smiley;
+    }
+
+    /**
+     * Inserts an emoji chosen in the list as typed: its character in place of the text area's selection, or at its
+     * caret, the caret behind it, and the text area takes the focus. The text changes as by a key, so the room's
+     * draft, the reader's typing and the send button follow.
+     */
+    private void insertEmoji(Emoji emoji) {
+        text.replaceSelection(emoji.character());
+        text.requestFocus();
     }
 
     /** What the empty input says: to whom the reader writes, and in Code in which language. */

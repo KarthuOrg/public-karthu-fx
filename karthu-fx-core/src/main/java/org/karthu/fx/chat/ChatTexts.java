@@ -231,6 +231,9 @@ public final class ChatTexts {
             new SimpleStringProperty(this, "sendingText", "Sending ...");
     private final StringProperty notSentText =
             new SimpleStringProperty(this, "notSentText", "Not sent: {0}");
+    private final StringProperty emojiText = new SimpleStringProperty(this, "emojiText", "Emoji");
+    private final StringProperty emojiSearchPromptText =
+            new SimpleStringProperty(this, "emojiSearchPromptText", "Search emojis");
     private final StringProperty attachFilesText =
             new SimpleStringProperty(this, "attachFilesText", "Attach files");
     private final StringProperty attachFilesTitleText =
@@ -4650,6 +4653,70 @@ public final class ChatTexts {
      */
     public void setNotSentText(String text) {
         notSentText.set(text);
+    }
+
+    // --- The emoji picker --------------------------------------------------------------------------------------------
+
+    /**
+     * The tooltip and accessible text of the smiley beside the paperclip, which opens the list of the emojis,
+     * <i>Emoji</i> by default.
+     *
+     * @return the property of the text
+     * @since 1.1.0-RC3
+     */
+    public StringProperty emojiTextProperty() {
+        return emojiText;
+    }
+
+    /**
+     * Returns the tooltip and accessible text of the smiley beside the paperclip.
+     *
+     * @return the text
+     * @since 1.1.0-RC3
+     */
+    public String getEmojiText() {
+        return emojiText.get();
+    }
+
+    /**
+     * Sets the tooltip and accessible text of the smiley beside the paperclip.
+     *
+     * @param text the text
+     * @since 1.1.0-RC3
+     */
+    public void setEmojiText(String text) {
+        emojiText.set(text);
+    }
+
+    /**
+     * The prompt of the search field on top of the list of the emojis, also what a screen reader hears of the empty
+     * field, <i>Search emojis</i> by default.
+     *
+     * @return the property of the text
+     * @since 1.1.0-RC3
+     */
+    public StringProperty emojiSearchPromptTextProperty() {
+        return emojiSearchPromptText;
+    }
+
+    /**
+     * Returns the prompt of the search field on top of the list of the emojis.
+     *
+     * @return the text
+     * @since 1.1.0-RC3
+     */
+    public String getEmojiSearchPromptText() {
+        return emojiSearchPromptText.get();
+    }
+
+    /**
+     * Sets the prompt of the search field on top of the list of the emojis.
+     *
+     * @param text the text
+     * @since 1.1.0-RC3
+     */
+    public void setEmojiSearchPromptText(String text) {
+        emojiSearchPromptText.set(text);
     }
 
     // --- Files -------------------------------------------------------------------------------------------------------

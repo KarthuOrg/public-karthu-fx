@@ -863,7 +863,23 @@ dependency.
   (`ChatTexts.inputUndoText` to `inputSelectAllText`), its *Paste* pasting as Ctrl+V does (see
   *Files*). The row under the input cuts off none of its texts: in a narrow chat the hint of the
   keys hides first, then the switch shows its icons only, each mode's text in its tooltip; the
-  paperclip and the send button always stay whole.
+  paperclip, the smiley and the send button always stay whole.
+- **The emoji picker** (from 1.1.0-RC3). The smiley right of the paperclip (*Emoji*,
+  `ChatTexts.emojiText`) opens a list of every emoji the chat draws above it, in the order of
+  [`emojis.md`](emojis.md): a search field on top (*Search emojis*, `emojiSearchPromptText`) with
+  the caret in it, and a row per emoji with its drawing, its names in colons and its smileys in the
+  muted text colour, the first row marked. The list is as wide as its widest row and as tall as 8
+  rows, scrolling beyond, in the theme's look of a combo box's list. Up and Down move the mark and
+  leave the caret in the field, Enter inserts the marked emoji, a double click the clicked one; a
+  single click only marks. Inserting puts the emoji's own character, not its name, into the text
+  in place of the selection or at the caret, the caret behind it, as a key would: the room's
+  draft, `onTyping` and the send button follow, the list closes and the text has the focus. The
+  text area shows the character as the system's font draws it; the sent message shows the drawing.
+  Escape, a click outside the list, the window moving and the window losing the focus close it
+  without inserting, and so does a second click on the smiley. The smiley is on in *Text* and
+  *Code*, also with a reply open, off in *Secret* and with the rest of the row while the input is
+  off. On by default; `setEmojiPicker(false)` leaves the smiley out, without taking room in the
+  row.
 - **Writing a secret.** While the host sets `onSendSecret`, the switch offers a third mode,
   *Secret*; without it the mode is not there, and taking the handler away turns the input back to
   *Text*. In *Secret* the input holds a field for the label, one line, in which a pasted line break

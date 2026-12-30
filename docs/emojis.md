@@ -2,9 +2,11 @@
 
 `MarkdownView` shows the emojis of this list as drawings of its own, the same on every system, and so
 do the messages of a `ChatView`, the quotes of its replies and its reply bar. How they behave in a
-text is described in [`components.md`](components.md), *Markdown*. This page lists them and says how
-to change a drawing or add an emoji. No programming is needed for either: a drawing is an SVG file,
-and a text file lists them.
+text is described in [`components.md`](components.md), *Markdown*. The emoji picker of a
+`ChatView`'s input offers every emoji of this list, in its order, with its drawing, its names and
+its smileys (from 1.1.0-RC3, [`components.md`](components.md), *Chat*): an emoji added here shows up
+there too. This page lists them and says how to change a drawing or add an emoji. No programming is
+needed for either: a drawing is an SVG file, and a text file lists them.
 
 ## The set
 
@@ -76,7 +78,8 @@ space, a punctuation mark or nothing beside it.
 2. **Name the file after it**: without `U+`, in small letters, several codes joined by a hyphen.
    `U+1F680` becomes `1f680.svg`, and `U+2764 U+FE0F` becomes `2764-fe0f.svg`.
 3. **Draw it** in the style below and put the file beside the others.
-4. **Add its line to `emojis.txt`**, at the place where it belongs among the others:
+4. **Add its line to `emojis.txt`**, at the place where it belongs among the others, which is its
+   place in the chat's emoji picker too:
 
    ```
    1f680.svg       rocket

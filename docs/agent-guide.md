@@ -351,7 +351,7 @@ Keep these; most mistakes come from breaking one of them.
 | A tree of the application's entries with a search field, to open one, in a side bar or alone | `NavigationTree<T>` |
 | Header buttons, menu items or the focus of a panel's own content | `SideBarContent` |
 | A chat's conversations in the reader's folders, with unread counts, in a side bar tab | `ChatList` on a `ChatModel` |
-| One conversation of a chat: messages as Markdown, the input, files and their transfers, the files of one send as one entry, the search, who is typing, ringing the conversation | `ChatView` on the same `ChatModel` |
+| One conversation of a chat: messages as Markdown, the input with its emoji picker, files and their transfers, the files of one send as one entry, the search, who is typing, ringing the conversation | `ChatView` on the same `ChatModel` |
 | What rings for the reader, *Anna is ringing* with *Go to chat* and *Not now*, above the whole window | `ChatRingBar` made for the `ChatView` |
 | Light, dark or the operating system's colour scheme | `ThemeManager.setAppearance(Appearance)` |
 | A colour of the application's own, in both schemes | a token of its own under `.root:light` and `.root:dark`; in code `ThemeManager.colorSchemeProperty()` |
@@ -1520,6 +1520,24 @@ backend.setOnRingEnded((room, ring, timeUp) -> {
   player of the application's own overrides `repeat` and `stopRepeating`, or it rings once: its
   `repeat` of the sound that repeats keeps the repetition and takes the new volume from the next
   play, and its `stopRepeating` stops the repetition's own play, not a sound played meanwhile.
+
+### Emoji picker
+
+```java
+ChatView view = new ChatView(model);
+view.setEmojiPicker(false);
+```
+
+- From 1.1.0-RC3 on. Every `ChatView` has the picker from the start: the smiley right of the
+  paperclip opens a list of every emoji of [`emojis.md`](emojis.md) above it, with a search field,
+  and the reader's choice goes into the text at the caret as the emoji's own character, as typed.
+  The application does nothing for it: the inserted emoji reaches `onSend` in the text, and
+  `onTyping` and the room's draft follow as for a key.
+- `setEmojiPicker(false)` leaves it out, for an application without emojis: the smiley is not
+  shown and takes no room in the row, and an open list closes. A change shows at once.
+- The smiley is off in *Secret*: no emoji goes into a secret.
+- The texts are `ChatTexts.emojiText`, the smiley's tooltip and accessible text, and
+  `emojiSearchPromptText`, the search field's prompt.
 
 ### Controls
 

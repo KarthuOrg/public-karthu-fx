@@ -347,6 +347,11 @@ someone who uses the library. The sections follow [Keep a Changelog](https://kee
   such as `:-)` (`convertSmileys`) and a name such as `:rocket:` (`convertEmojiNames`), both on by
   default. The set and how to add to it: `docs/emojis.md`.
 - `ChatView`: a reply's quote and the reply bar show the emojis as the messages do, never cut in two.
+- `ChatView`: an emoji picker. The smiley right of the paperclip opens a list of every emoji of
+  `docs/emojis.md` above it, each with its drawing, its names and its smileys; Enter or a double
+  click puts the emoji's character into the text at the caret, as typed. It is off in *Secret*;
+  `emojiPicker`, on by default, leaves it out. Its texts are `ChatTexts.emojiText` and
+  `emojiSearchPromptText`.
 
 ### Changed
 

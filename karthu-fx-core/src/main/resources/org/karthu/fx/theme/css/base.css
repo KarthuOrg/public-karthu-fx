@@ -5813,6 +5813,42 @@ Text {
     -fx-icon-color: -fx-accent-color;
 }
 
+.chat-view .chat-emoji .chat-emoji-icon {
+    -fx-icon-size: 16;
+    -fx-icon-color: -fx-text-secondary-color;
+}
+
+.chat-view .chat-emoji:hover .chat-emoji-icon {
+    -fx-icon-color: -fx-accent-color;
+}
+
+/* The emoji picker above the smiley (chat-emoji-picker): a popup that is
+ * also combo-box-popup, so the theme's popup list draws its rows; its
+ * pane holds the search field over the list in the list's frame. A popup
+ * is styled in a scene of its own, outside .chat-view. The list's rule for
+ * every text of a cell (.list-view .list-cell .text) fills the names, so
+ * the smileys set the fill of their .text. */
+.chat-emoji-picker .chat-emoji-picker-pane {
+    -fx-background-color: -fx-control-border, -fx-field-color;
+    -fx-background-insets: 0, 1;
+    -fx-background-radius: 3;
+    -fx-padding: 6;
+    -fx-spacing: 6;
+}
+
+.chat-emoji-picker .chat-emoji-list {
+    -fx-background-color: transparent;
+    -fx-background-insets: 0;
+}
+
+.chat-emoji-picker .chat-emoji-smileys .text {
+    -fx-fill: -fx-text-secondary-color;
+}
+
+.chat-emoji-picker .chat-emoji-row:selected .chat-emoji-smileys .text {
+    -fx-fill: -fx-selection-text-color;
+}
+
 /* The files attached to the input (chat-attachments): a strip above the
  * text in a frame of the control border, its head of the paperclip icon
  * and the title in bold, over the tiles of a group's card on the canvas

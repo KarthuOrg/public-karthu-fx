@@ -1,0 +1,693 @@
+package org.karthu.fx.chat;
+
+import javafx.application.Platform;
+import javafx.event.Event;
+import javafx.event.EventType;
+import javafx.geometry.Bounds;
+import javafx.geometry.Orientation;
+import javafx.scene.Node;
+import javafx.scene.Scene;
+import javafx.scene.control.Button;
+import javafx.scene.control.Label;
+import javafx.scene.control.ListCell;
+import javafx.scene.control.ListView;
+import javafx.scene.control.ScrollBar;
+import javafx.scene.control.TextArea;
+import javafx.scene.control.TextField;
+import javafx.scene.input.KeyCode;
+import javafx.scene.input.KeyEvent;
+import javafx.scene.input.MouseButton;
+import javafx.scene.input.MouseEvent;
+import javafx.scene.layout.HBox;
+import javafx.scene.layout.StackPane;
+import javafx.scene.paint.Paint;
+import javafx.scene.robot.Robot;
+import javafx.scene.text.Text;
+import javafx.stage.Stage;
+import javafx.stage.Window;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.karthu.fx.chat.ChatViewInputTest.Sends;
+import org.karthu.fx.chat.ChatViewTypingInputTest.Typings;
+import org.karthu.fx.markdown.emoji.Emoji;
+import org.karthu.fx.markdown.emoji.EmojiNode;
+import org.karthu.fx.markdown.emoji.EmojiSet;
+import org.karthu.fx.theme.ThemeManager;
+import org.kordamp.ikonli.bootstrapicons.BootstrapIcons;
+import org.kordamp.ikonli.javafx.FontIcon;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.TimeUnit;
+import java.util.function.BooleanSupplier;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.fail;
+import static org.karthu.fx.chat.ChatTestHost.laidOut;
+import static org.karthu.fx.chat.ChatTestHost.relayOut;
+import static org.karthu.fx.chat.ChatTestHost.sceneBounds;
+import static org.karthu.fx.chat.ChatTestHost.settle;
+import static org.karthu.fx.chat.ChatTestHost.shownNode;
+import static org.karthu.fx.chat.ChatTestHost.shownText;
+import static org.karthu.fx.chat.ChatViewInputTest.codeMode;
+import static org.karthu.fx.chat.ChatViewInputTest.input;
+import static org.karthu.fx.chat.ChatViewInputTest.press;
+import static org.karthu.fx.chat.ChatViewInputTest.sendButton;
+import static org.karthu.fx.chat.ChatViewInputTest.textMode;
+import static org.karthu.fx.chat.ChatViewInputTest.type;
+import static org.karthu.fx.chat.ChatViewReplyingTest.replyButton;
+import static org.karthu.fx.chat.ChatViewReplyingTest.replyTitle;
+import static org.karthu.fx.chat.ChatViewSecretInputTest.secretMode;
+
+/**
+ * The emoji picker of the chat view's input through its public interface, driven by a small test host in a themed
+ * scene that is never shown: the smiley right of the paperclip, the list it opens with every emoji of the library's
+ * set, the keys and the mouse in the list, and the emoji's character going into the text at the caret. No window
+ * shows, so the list never shows as a popup: the tests operate its search field and its list through the picker's
+ * seam for tests, as the reader's keys and clicks reach them.
+ */
+@ExtendWith(OnFxThread.class)
+class ChatViewEmojiPickerTest {
+
+    @BeforeAll
+    static void initToolkit() throws InterruptedException {
+        ChatTestHost.startToolkit();
+        // Some tests show a window and close it again: the toolkit must not end with it, as the tests after need it.
+        Platform.setImplicitExit(false);
+    }
+
+    // --- The button --------------------------------------------------------------------------------------------------
+
+    @Test
+    @DisplayName("the smiley stands right of the paperclip, before the room up to the send button: an icon button out"
+            + " of the tab order, Bootstrap's smiley, Emoji its tooltip and its accessible text")
+    void buttonRightOfThePaperclip() {
+        ChatView view = openView(new ChatTestHost());
+        Button smiley = emojiButton(view);
+        Node paperclip = shownNode(view, ".chat-attach");
+        List<Node> row = ((HBox) shownNode(view, ".chat-input-tools")).getChildren();
+
+        assertEquals(row.indexOf(paperclip) + 1, row.indexOf(smiley), "right of the paperclip");
+        assertSame(sendButton(view), row.getLast());
+        assertEquals(row.size() - 3, row.indexOf(smiley), "the room up to the send button after it");
+        assertTrue(sceneBounds(smiley).getMinX() >= sceneBounds(paperclip).getMaxX(), "left of the paperclip");
+        assertTrue(smiley.getStyleClass().contains("icon-button"));
+        assertFalse(smiley.isFocusTraversable(), "in the tab order");
+        assertEquals(BootstrapIcons.EMOJI_SMILE, ((FontIcon) smiley.getGraphic()).getIconCode());
+        assertTrue(smiley.getGraphic().getStyleClass().contains("chat-emoji-icon"));
+        assertEquals("Emoji", smiley.getTooltip().getText());
+        assertEquals("Emoji", smiley.getAccessibleText());
+    }
+
+    @Test
+    @DisplayName("the smiley is on in Text and in Code, and off in Secret, where no emoji goes into a password")
+    void onInTextAndCodeOffInSecret() {
+        ChatView view = openView(new ChatTestHost());
+        view.setOnSendSecret((room, secret) -> new CompletableFuture<>());
+        relayOut(view);
+
+        assertFalse(emojiButton(view).isDisabled(), "off in Text");
+        codeMode(view).setSelected(true);
+        assertFalse(emojiButton(view).isDisabled(), "off in Code");
+        secretMode(view).setSelected(true);
+        assertTrue(emojiButton(view).isDisabled(), "on in Secret");
+        textMode(view).setSelected(true);
+        assertFalse(emojiButton(view).isDisabled(), "off in Text again");
+    }
+
+    @Test
+    @DisplayName("the smiley is off with the rest of the row while the input is, without the connection and while a"
+            + " text is sent, and not there while the room has a notice in the input's place or no room is open")
+    void offWithTheRow() {
+        ChatTestHost host = new ChatTestHost();
+        ChatRoom room = host.direct(host.anna);
+        host.model.setOpenRoom(room);
+        ChatView view = laidOut(host.view());
+        Sends sends = new Sends(view);
+
+        host.model.setConnection(ChatConnection.notConnected());
+        relayOut(view);
+        assertTrue(emojiButton(view).isDisabled(), "on without the connection");
+        host.model.setConnection(ChatConnection.connected());
+        relayOut(view);
+        assertFalse(emojiButton(view).isDisabled(), "off with the connection back");
+
+        type(view, "Hello");
+        press(view, KeyCode.ENTER);
+        assertTrue(emojiButton(view).isDisabled(), "on while the text is sent");
+        sends.last().stage().complete(null);
+        settle(view);
+        assertFalse(emojiButton(view).isDisabled(), "off once the text is sent");
+
+        room.setNotice(new ChatNotice("You left this conversation."));
+        relayOut(view);
+        assertNull(shownNode(view, ".chat-emoji"), "a smiley beside the notice");
+        room.setNotice(null);
+        host.model.setOpenRoom(null);
+        relayOut(view);
+        assertNull(shownNode(view, ".chat-emoji"), "a smiley without an open room");
+    }
+
+    @Test
+    @DisplayName("the smiley's tooltip and accessible text and the search field's prompt are the model's texts, and"
+            + " follow a change")
+    void texts() {
+        ChatTestHost host = new ChatTestHost();
+        ChatView view = openView(host);
+        ChatTexts texts = host.model.getTexts();
+        assertEquals("Emoji", texts.getEmojiText());
+        assertEquals("Search emojis", texts.getEmojiSearchPromptText());
+
+        texts.setEmojiText("Emoji einfügen");
+        texts.emojiSearchPromptTextProperty().set("Emojis suchen");
+        emojiButton(view).fire();
+
+        assertEquals("Emoji einfügen", emojiButton(view).getTooltip().getText());
+        assertEquals("Emoji einfügen", emojiButton(view).getAccessibleText());
+        assertEquals("Emojis suchen", search(view).getPromptText());
+    }
+
+    // --- The switch --------------------------------------------------------------------------------------------------
+
+    @Test
+    @DisplayName("the view's emojiPicker is on by default; off, the smiley is gone and takes no room in the row, and on"
+            + " again it is back")
+    void switchHidesTheButton() {
+        ChatView view = openView(new ChatTestHost());
+        HBox tools = (HBox) shownNode(view, ".chat-input-tools");
+        double withSmiley = tools.prefWidth(-1);
+        double smiley = emojiButton(view).getWidth();
+        assertTrue(view.isEmojiPicker(), "off by default");
+
+        view.setEmojiPicker(false);
+        relayOut(view);
+
+        assertNull(shownNode(view, ".chat-emoji"), "a smiley with the switch off");
+        assertEquals(withSmiley - smiley - tools.getSpacing(), tools.prefWidth(-1), 0.5, "room for the smiley");
+
+        view.emojiPickerProperty().set(true);
+        relayOut(view);
+
+        assertNotNull(emojiButton(view));
+        assertEquals(withSmiley, tools.prefWidth(-1), 0.5);
+    }
+
+    // --- The list ----------------------------------------------------------------------------------------------------
+
+    @Test
+    @DisplayName("a click on the smiley opens the list, a search field on top with the prompt Search emojis and below"
+            + " a row per emoji of the library's set, in the set's order; a second click closes it")
+    void clickOpensTheList() {
+        ChatView view = openView(new ChatTestHost());
+        assertFalse(picker(view).isOpen(), "open at the start");
+
+        emojiButton(view).fire();
+
+        assertTrue(picker(view).isOpen(), "closed after a click");
+        assertEquals("Search emojis", search(view).getPromptText());
+        assertEquals(EmojiSet.standard().emojis(), list(view).getItems());
+        assertEquals(List.of("slightly_smiling_face"), list(view).getItems().getFirst().names(), "the first row");
+
+        emojiButton(view).fire();
+
+        assertFalse(picker(view).isOpen(), "open after a second click");
+    }
+
+    @Test
+    @DisplayName("the list opens with the first row marked, also when it opens again after another row was marked")
+    void opensWithTheFirstRowMarked() {
+        ChatView view = openView(new ChatTestHost());
+
+        emojiButton(view).fire();
+
+        assertEquals(0, list(view).getSelectionModel().getSelectedIndex());
+
+        list(view).getSelectionModel().select(3);
+        emojiButton(view).fire();
+        emojiButton(view).fire();
+
+        assertEquals(0, list(view).getSelectionModel().getSelectedIndex(), "the mark stayed where it was");
+    }
+
+    @Test
+    @DisplayName("a row shows the emoji's drawing, its names in colons and its smileys; a screen reader hears the"
+            + " emoji's name")
+    void rowShowsTheDrawingTheNamesAndTheSmileys() {
+        ChatView view = openView(new ChatTestHost());
+        emojiButton(view).fire();
+        layOutPicker(view);
+
+        ListCell<Emoji> smiling = row(view, 0);
+        EmojiNode drawing = (EmojiNode) shownNode(smiling, ".markdown-emoji");
+        assertEquals("🙂", drawing.text());
+        assertEquals(":slightly_smiling_face:", shownText(smiling, ".chat-emoji-names"));
+        assertEquals(":-) :)", shownText(smiling, ".chat-emoji-smileys"));
+        assertEquals("slightly smiling face", smiling.getAccessibleText());
+
+        ListCell<Emoji> laughing = row(view, 4);
+        assertEquals("😆", ((EmojiNode) shownNode(laughing, ".markdown-emoji")).text());
+        assertEquals(":laughing: :satisfied:", shownText(laughing, ".chat-emoji-names"));
+        assertEquals("", shownText(laughing, ".chat-emoji-smileys"), "smileys of an emoji without any");
+        assertEquals("laughing", laughing.getAccessibleText());
+    }
+
+    @Test
+    @DisplayName("the list has the theme's popup list look and a style class of its own, the smileys in the muted text"
+            + " colour; it is as wide as its widest row, which shows whole, and as tall as 8 rows, scrolling beyond")
+    void listLook() {
+        ChatView view = openView(new ChatTestHost());
+        emojiButton(view).fire();
+        layOutPicker(view);
+        ListView<Emoji> list = list(view);
+
+        assertTrue(styleClassesUpFrom(list).containsAll(List.of("combo-box-popup", "chat-emoji-picker")),
+                () -> "the popup's look: " + styleClassesUpFrom(list));
+        Paint muted = textFill(shownNode(view, ".chat-input-hint"));
+        assertEquals(muted, textFill(shownNode(row(view, 1), ".chat-emoji-smileys")), "the smileys");
+        assertNotEquals(muted, textFill(shownNode(row(view, 1), ".chat-emoji-names")), "the names");
+        assertNotEquals(muted, textFill(shownNode(row(view, 0), ".chat-emoji-smileys")), "the marked row's smileys");
+        double rowHeight = row(view, 0).getHeight();
+        assertEquals(8 * rowHeight, list.getHeight(), 1.5, "8 rows tall");
+        ScrollBar bar = (ScrollBar) list.lookupAll(".scroll-bar").stream()
+                .filter(node -> ((ScrollBar) node).getOrientation() == Orientation.VERTICAL)
+                .findFirst().orElseGet(() -> fail("no scroll bar"));
+        assertTrue(bar.isVisible(), "the list does not scroll");
+        List<String> cut = new ArrayList<>();
+        for (int index = 0; index < list.getItems().size(); index++) {
+            list.scrollTo(index);
+            layOutPicker(view);
+            for (String part : List.of(".chat-emoji-names", ".chat-emoji-smileys")) {
+                Label label = (Label) shownNode(row(view, index), part);
+                if (label.isTextTruncated() || label.getWidth() < label.prefWidth(-1) - 0.5) {
+                    cut.add(label.getText());
+                }
+            }
+        }
+        assertEquals(List.of(), cut, () -> "cut off at " + list.getWidth() + " px");
+        assertTrue(list.getWidth() < 400, () -> "wider than its rows: " + list.getWidth());
+    }
+
+    // --- Keys and mouse ----------------------------------------------------------------------------------------------
+
+    @Test
+    @DisplayName("Down and Up in the search field move the mark, from the first row to the last and no further, and"
+            + " the marked row stays in sight")
+    void arrowsMoveTheMark() {
+        ChatView view = openView(new ChatTestHost());
+        emojiButton(view).fire();
+        layOutPicker(view);
+        int last = list(view).getItems().size() - 1;
+
+        key(view, KeyCode.UP);
+        assertEquals(0, marked(view), "above the first row");
+        key(view, KeyCode.DOWN);
+        key(view, KeyCode.DOWN);
+        key(view, KeyCode.UP);
+        assertEquals(1, marked(view));
+
+        for (int step = 0; step < last + 3; step++) {
+            key(view, KeyCode.DOWN);
+        }
+        layOutPicker(view);
+        assertEquals(last, marked(view), "below the last row");
+        assertInSight(view, last);
+
+        for (int step = 0; step < 10; step++) {
+            key(view, KeyCode.UP);
+        }
+        layOutPicker(view);
+        assertEquals(last - 10, marked(view));
+        assertInSight(view, last - 10);
+    }
+
+    @Test
+    @DisplayName("Enter inserts the marked emoji's character at the caret, the caret behind it; the list closes and"
+            + " the text area has the focus")
+    void enterInsertsAtTheCaret() {
+        ChatView view = openView(new ChatTestHost());
+        TextArea input = input(view);
+        input.setText("Good morning");
+        input.positionCaret(4);
+        view.lookup(".chat-messages").requestFocus();
+        emojiButton(view).fire();
+
+        key(view, KeyCode.DOWN);
+        key(view, KeyCode.ENTER);
+
+        assertEquals("Good\uD83D\uDE00 morning", input.getText(), "the grinning face at the caret");
+        assertEquals(6, input.getCaretPosition(), "the caret not behind the emoji");
+        assertFalse(picker(view).isOpen(), "the list stayed open");
+        assertSame(input, view.getScene().getFocusOwner(), "the focus not in the text area");
+    }
+
+    @Test
+    @DisplayName("the emoji replaces the text the reader selected, the caret behind it")
+    void replacesTheSelection() {
+        ChatView view = openView(new ChatTestHost());
+        TextArea input = input(view);
+        input.setText("I like it");
+        input.selectRange(6, 2);
+        emojiButton(view).fire();
+
+        key(view, KeyCode.ENTER);
+
+        assertEquals("I \uD83D\uDE42 it", input.getText(), "the slightly smiling face over like");
+        assertEquals(4, input.getCaretPosition());
+        assertEquals(0, input.getSelection().getLength(), "a selection left");
+    }
+
+    @Test
+    @DisplayName("Escape closes the list without inserting")
+    void escapeClosesWithoutInserting() {
+        ChatView view = openView(new ChatTestHost());
+        type(view, "Hi");
+        emojiButton(view).fire();
+        key(view, KeyCode.DOWN);
+
+        key(view, KeyCode.ESCAPE);
+
+        assertFalse(picker(view).isOpen(), "the list stayed open");
+        assertEquals("Hi", input(view).getText());
+    }
+
+    @Test
+    @DisplayName("a single click on a row only marks it; a double click inserts its emoji and closes the list, the"
+            + " focus in the text area")
+    void clickMarksDoubleClickInserts() {
+        ChatView view = openView(new ChatTestHost());
+        TextArea input = input(view);
+        emojiButton(view).fire();
+        layOutPicker(view);
+
+        clickRow(view, 3, 1);
+
+        assertEquals(3, marked(view), "the smile not marked");
+        assertTrue(picker(view).isOpen(), "a single click closed the list");
+        assertEquals("", input.getText(), "a single click inserted");
+
+        clickRow(view, 5, 2);
+
+        assertEquals("\uD83D\uDE0A", input.getText(), "the blushing face not inserted");
+        assertFalse(picker(view).isOpen(), "the list stayed open");
+        assertSame(input, view.getScene().getFocusOwner(), "the focus not in the text area");
+    }
+
+    // --- Inserting ---------------------------------------------------------------------------------------------------
+
+    @Test
+    @DisplayName("an inserted emoji counts as typed: the send button is on, onTyping hears the reader write, and the"
+            + " room's draft keeps it while another room is open")
+    void insertedAsTyped() {
+        ChatTestHost host = new ChatTestHost();
+        ChatRoom anna = host.direct(host.anna);
+        ChatRoom ben = host.direct(host.ben);
+        host.model.setShowMeOnline(true);
+        host.model.setOpenRoom(anna);
+        ChatView view = laidOut(host.view());
+        new Sends(view);
+        TestClock.on(view);
+        Typings typings = new Typings(view);
+        assertTrue(sendButton(view).isDisabled(), "the send button on for an empty input");
+
+        emojiButton(view).fire();
+        key(view, KeyCode.ENTER);
+
+        assertFalse(sendButton(view).isDisabled(), "the send button off with an emoji");
+        assertEquals(List.of(ChatViewTypingInputTest.typing(anna)), typings.calls());
+        host.model.setOpenRoom(ben);
+        relayOut(view);
+        assertEquals("", input(view).getText(), "the emoji in Ben's room");
+        host.model.setOpenRoom(anna);
+        relayOut(view);
+        assertEquals("\uD83D\uDE42", input(view).getText(), "the draft lost the emoji");
+    }
+
+    @Test
+    @DisplayName("in Code and with a reply open the emoji goes into the text as in Text; Escape in the list leaves the"
+            + " reply open")
+    void inCodeAndInAReply() {
+        ChatTestHost host = new ChatTestHost();
+        ChatRoom room = host.direct(host.anna);
+        host.write(room, host.anna, "How was the trip?");
+        host.model.setOpenRoom(room);
+        ChatView view = laidOut(host.view());
+        new Sends(view);
+        view.setOnReply(reply -> new CompletableFuture<>());
+        relayOut(view);
+
+        codeMode(view).setSelected(true);
+        type(view, "// done ");
+        emojiButton(view).fire();
+        key(view, KeyCode.ENTER);
+        assertEquals("// done \uD83D\uDE42", input(view).getText(), "in Code");
+
+        textMode(view).setSelected(true);
+        replyButton(view, "How was the trip?").fire();
+        relayOut(view);
+        input(view).setText("Great ");
+        input(view).end();
+        emojiButton(view).fire();
+        key(view, KeyCode.ESCAPE);
+        emojiButton(view).fire();
+        key(view, KeyCode.DOWN);
+        key(view, KeyCode.ENTER);
+
+        assertEquals("Great \uD83D\uDE00", input(view).getText(), "in a reply");
+        assertEquals("Reply to Anna", replyTitle(view), "the reply closed");
+    }
+
+    // --- Closing -----------------------------------------------------------------------------------------------------
+
+    @Test
+    @DisplayName("the list closes without inserting when the view's switch goes off, and when the smiley goes off with"
+            + " the row, as without the connection")
+    void closesWhenTheSmileyGoes() {
+        ChatTestHost host = new ChatTestHost();
+        host.model.setOpenRoom(host.direct(host.anna));
+        ChatView view = laidOut(host.view());
+        new Sends(view);
+
+        emojiButton(view).fire();
+        view.setEmojiPicker(false);
+
+        assertFalse(picker(view).isOpen(), "open with the switch off");
+
+        view.setEmojiPicker(true);
+        relayOut(view);
+        emojiButton(view).fire();
+        host.model.setConnection(ChatConnection.notConnected());
+
+        assertFalse(picker(view).isOpen(), "open without the connection");
+        assertEquals("", input(view).getText());
+    }
+
+    // --- In a shown window -------------------------------------------------------------------------------------------
+
+    @Test
+    @DisplayName("in a shown window the list is a popup above the smiley, its left edge at the smiley's, the caret in"
+            + " its search field, which keeps it while Down and a click mark a row; the window moving closes it")
+    void popupAboveTheSmiley() {
+        ChatView view = openView(new ChatTestHost());
+        Stage window = new Stage();
+        window.setScene(view.getScene());
+        window.show();
+        try {
+            Button smiley = emojiButton(view);
+            smiley.fire();
+            Window popup = search(view).getScene().getWindow();
+
+            assertTrue(popup.isShowing(), "no popup");
+            Bounds button = smiley.localToScreen(smiley.getLayoutBounds());
+            assertEquals(button.getMinY(), popup.getY() + popup.getHeight(), 1, "not above the smiley");
+            assertEquals(button.getMinX(), popup.getX(), 1, "not at the smiley's left edge");
+            assertSame(search(view), search(view).getScene().getFocusOwner(), "the caret not in the search field");
+            key(view, KeyCode.DOWN);
+            clickRow(view, 4, 1);
+            assertEquals(4, marked(view));
+            assertSame(search(view), search(view).getScene().getFocusOwner(), "the caret left the search field");
+
+            window.setX(window.getX() + 40);
+
+            assertFalse(picker(view).isOpen(), "open after the window moved");
+            assertFalse(popup.isShowing(), "the popup stayed");
+            assertEquals("", input(view).getText());
+        } finally {
+            window.hide();
+        }
+    }
+
+    @Test
+    @DisplayName("in a shown window the list closes without inserting when the window loses the focus")
+    void closesWhenTheWindowLosesTheFocus() {
+        ChatView view = openView(new ChatTestHost());
+        Stage window = new Stage();
+        window.setScene(view.getScene());
+        Stage other = new Stage();
+        other.setScene(new Scene(new StackPane(), 200, 100));
+        window.show();
+        try {
+            waitUntil(window::isFocused, "the window never had the focus");
+            emojiButton(view).fire();
+            assertTrue(picker(view).isOpen());
+
+            other.show();
+            other.requestFocus();
+            waitUntil(() -> !picker(view).isOpen(), "open after the window lost the focus");
+
+            assertEquals("", input(view).getText());
+        } finally {
+            other.hide();
+            window.hide();
+        }
+    }
+
+    @Test
+    @DisplayName("in a shown window a click outside the list closes it without inserting")
+    void clickOutsideCloses() {
+        ChatView view = openView(new ChatTestHost());
+        Stage window = new Stage();
+        window.setScene(view.getScene());
+        window.show();
+        try {
+            waitUntil(window::isFocused, "the window never had the focus");
+            emojiButton(view).fire();
+            Bounds conversation = view.lookup(".chat-messages").localToScreen(
+                    view.lookup(".chat-messages").getLayoutBounds());
+            Robot robot = new Robot();
+
+            robot.mouseMove(conversation.getMaxX() - 20, conversation.getMinY() + 20);
+            robot.mouseClick(MouseButton.PRIMARY);
+            waitUntil(() -> !picker(view).isOpen(), "open after a click outside");
+
+            assertEquals("", input(view).getText());
+        } finally {
+            window.hide();
+        }
+    }
+
+    // --- Helpers -----------------------------------------------------------------------------------------------------
+
+    /** A view of a direct conversation with Anna, open and laid out, that sends through {@code onSend}. */
+    private static ChatView openView(ChatTestHost host) {
+        host.model.setOpenRoom(host.direct(host.anna));
+        ChatView view = laidOut(host.view());
+        new Sends(view);
+        relayOut(view);
+        return view;
+    }
+
+    /** The smiley in the input's row, as it shows. */
+    static Button emojiButton(ChatView view) {
+        return shownNode(view, ".chat-emoji") instanceof Button smiley ? smiley : fail("no smiley shown");
+    }
+
+    /** The list of the emojis, through the input's seam for tests: it shows as a popup only in a shown window. */
+    static EmojiPicker picker(ChatView view) {
+        return view.input().emojiPicker();
+    }
+
+    /** The search field on top of the list. */
+    static TextField search(ChatView view) {
+        return picker(view).search();
+    }
+
+    /** The list's rows. */
+    static ListView<Emoji> list(ChatView view) {
+        return picker(view).list();
+    }
+
+    /**
+     * Styles and lays out the open list as its popup would: a shown popup takes its owner's stylesheets, so without a
+     * window the test gives them to it.
+     */
+    static void layOutPicker(ChatView view) {
+        Scene scene = list(view).getScene();
+        ThemeManager.apply(scene);
+        relayOut(scene.getRoot());
+    }
+
+    /** The style classes of a node and of every parent up to its scene's root, a popup's among them. */
+    static List<String> styleClassesUpFrom(Node node) {
+        List<String> classes = new ArrayList<>();
+        for (Node at = node; at != null; at = at.getParent()) {
+            classes.addAll(at.getStyleClass());
+        }
+        return classes;
+    }
+
+    /** Presses a key without modifiers in the search field, where the caret is while the list is open. */
+    static void key(ChatView view, KeyCode code) {
+        Event.fireEvent(search(view), new KeyEvent(KeyEvent.KEY_PRESSED, "", "", code, false, false, false, false));
+    }
+
+    /**
+     * Clicks the row of an index in its middle as JavaFX delivers it, a press, a release and a click, once, or twice
+     * for a double click, the second time with the click count 2.
+     */
+    static void clickRow(ChatView view, int index, int clicks) {
+        ListCell<Emoji> row = row(view, index);
+        Bounds bounds = sceneBounds(row);
+        double x = bounds.getCenterX();
+        double y = bounds.getCenterY();
+        for (int count = 1; count <= clicks; count++) {
+            for (EventType<MouseEvent> type : List.of(MouseEvent.MOUSE_PRESSED, MouseEvent.MOUSE_RELEASED,
+                    MouseEvent.MOUSE_CLICKED)) {
+                Event.fireEvent(row, new MouseEvent(type, x, y, x, y, MouseButton.PRIMARY, count, false, false,
+                        false, false, type == MouseEvent.MOUSE_PRESSED, false, false, false, false, true, null));
+            }
+        }
+    }
+
+    /**
+     * Lets the toolkit run, its events from the window system too, until a condition holds, for up to 5 seconds, as
+     * a change of the focus between windows comes in later.
+     */
+    static void waitUntil(BooleanSupplier condition, String failure) {
+        long end = System.nanoTime() + TimeUnit.SECONDS.toNanos(5);
+        while (!condition.getAsBoolean()) {
+            if (System.nanoTime() > end) {
+                fail(failure);
+            }
+            ChatTestHost.fxEvents();
+        }
+    }
+
+    /** The index of the marked row. */
+    static int marked(ChatView view) {
+        return list(view).getSelectionModel().getSelectedIndex();
+    }
+
+    /** Asserts that the row of an index lies whole inside the list, once laid out. */
+    static void assertInSight(ChatView view, int index) {
+        Bounds list = sceneBounds(list(view));
+        Bounds row = sceneBounds(row(view, index));
+        assertTrue(row.getMinY() >= list.getMinY() - 0.5 && row.getMaxY() <= list.getMaxY() + 0.5,
+                () -> "row " + index + " at " + row + " out of the list at " + list);
+    }
+
+    /** The colour a label's text shows in: its text's fill, which the theme sets inside a list's cell. */
+    static Paint textFill(Node label) {
+        return ((Text) label.lookup(".text")).getFill();
+    }
+
+    /** The row of the list that shows the item of an index, once the list is laid out. */
+    @SuppressWarnings("unchecked")
+    static ListCell<Emoji> row(ChatView view, int index) {
+        for (Node node : list(view).lookupAll(".chat-emoji-row")) {
+            ListCell<Emoji> cell = (ListCell<Emoji>) node;
+            if (cell.isVisible() && cell.getIndex() == index) {
+                return cell;
+            }
+        }
+        return fail("no row of " + index + " shown");
+    }
+}

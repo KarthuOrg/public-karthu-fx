@@ -256,6 +256,17 @@ import java.util.function.Function;
  * with the switch, the attached files, a stage that runs and the line under the input, and another room opens with its
  * own; a stage's outcome goes to the room the text was sent in.
  *
+ * <p><b>The emoji picker.</b> The smiley right of the paperclip, <i>Emoji</i>, opens a list of every emoji the view
+ * draws above it, in the order of the library's list: a search field on top, <i>Search emojis</i>, with the caret in
+ * it, and a row per emoji with its drawing, its names in colons and its smileys, the first row marked. Up and Down
+ * move the mark, Enter inserts the marked emoji, a double click the clicked one, and a single click only marks.
+ * Inserting puts the emoji's own character into the text area in place of the selection, or at the caret, the caret
+ * behind it, as typing would, so the draft, {@code onTyping} and the send button follow; the list closes and the
+ * text area has the focus. Escape, a click outside the list, the window moving and the window losing the focus close
+ * it without inserting, and so does a second click on the smiley. The smiley is on in <i>Text</i> and <i>Code</i>,
+ * off in <i>Secret</i> and with the rest of the input's row while the input is off. The host leaves the picker out
+ * with {@link #emojiPickerProperty() emojiPicker}: the smiley then is not shown.
+ *
  * <p>While the host sets {@link #onSendSecretProperty() onSendSecret}, the switch offers <i>Secret</i>: the input then
  * holds a field for the secret's label, one line, and a masked field of several lines for its value, one dot per
  * character, its line breaks kept, with an eye that shows the plain text for editing. The value never goes to the
@@ -780,8 +791,14 @@ import java.util.function.Function;
  *       offers <i>Secret</i>, with the toggle buttons {@code chat-mode-text}, {@code chat-mode-code} and
  *       {@code chat-mode-secret}, the choice of the language {@code chat-language}, the trim switch
  *       {@code chat-secret-trim}, the hint {@code chat-input-hint}, the paperclip {@code chat-attach}, an
- *       {@code icon-button} with the icon {@code chat-attach-icon}, and the send button {@code chat-send}, an
+ *       {@code icon-button} with the icon {@code chat-attach-icon}, the smiley {@code chat-emoji}, an
+ *       {@code icon-button} with the icon {@code chat-emoji-icon}, and the send button {@code chat-send}, an
  *       {@code icon-button} with the icon {@code chat-send-icon};</li>
+ *   <li>{@code chat-emoji-picker} the list of the emojis above the smiley, a popup that is also
+ *       {@code combo-box-popup}, so it takes the theme's look of a combo box's list, holding the pane
+ *       {@code chat-emoji-picker-pane} of the search field {@code chat-emoji-search} over the list
+ *       {@code chat-emoji-list}, whose rows {@code chat-emoji-row} each hold the emoji's drawing
+ *       {@code markdown-emoji}, the label {@code chat-emoji-names} and the label {@code chat-emoji-smileys};</li>
  *   <li>{@code chat-attachments} the strip of the files attached to the input, above its text, shown while a file is
  *       attached, {@code :disabled} while the input is and on <i>Secret</i>, holding the head
  *       {@code chat-attachments-head} of the icon {@code chat-attachments-icon}, the label
@@ -862,6 +879,7 @@ public class ChatView extends StackPane {
     private final ObservableList<String> codeLanguages = FXCollections.observableArrayList(CODE_LANGUAGES);
     private final BooleanProperty convertSmileys = new SimpleBooleanProperty(this, "convertSmileys", true);
     private final BooleanProperty convertEmojiNames = new SimpleBooleanProperty(this, "convertEmojiNames", true);
+    private final BooleanProperty emojiPicker = new SimpleBooleanProperty(this, "emojiPicker", true);
     // How long Show keeps a secret revealed and after how long a copied secret leaves the clipboard: set refuses a time
     // that is not above zero. Line comments, as the properties' documentation is their methods'.
     private final ObjectProperty<Duration> secretShowTime = new SecretTime("secretShowTime", SECRET_SHOW_TIME);
@@ -1847,6 +1865,39 @@ public class ChatView extends StackPane {
      */
     public final void setConvertEmojiNames(boolean convert) {
         convertEmojiNames.set(convert);
+    }
+
+    /**
+     * Whether the input offers the emoji picker, true by default: the smiley right of the paperclip, which opens the
+     * list of every emoji the view draws above it, and puts the chosen emoji's character into the text at the caret.
+     * While false the smiley is not shown and takes no room in the input's row, and an open list closes. A change
+     * shows at once.
+     *
+     * @return the property of the emoji picker
+     * @since 1.1.0-RC3
+     */
+    public final BooleanProperty emojiPickerProperty() {
+        return emojiPicker;
+    }
+
+    /**
+     * Returns whether the input offers the emoji picker.
+     *
+     * @return true, the default, while it does; false while the smiley is not shown
+     * @since 1.1.0-RC3
+     */
+    public final boolean isEmojiPicker() {
+        return emojiPicker.get();
+    }
+
+    /**
+     * Offers the emoji picker in the input or leaves it out, see {@link #emojiPickerProperty()}.
+     *
+     * @param offered true to show the smiley right of the paperclip
+     * @since 1.1.0-RC3
+     */
+    public final void setEmojiPicker(boolean offered) {
+        emojiPicker.set(offered);
     }
 
     /** Which typed emojis the messages' texts have now, for the parts of the view that read a text by themselves. */

@@ -595,7 +595,7 @@ class ChatViewInputTest {
 
     @Test
     @DisplayName("in a chat of 580 px the tools row cuts off no text in any mode: the hint gives way first, the switch"
-            + " keeps its words, and the send button and the paperclip stay whole")
+            + " keeps its words, and the send button, the paperclip and the smiley stay whole")
     void toolsRowInANarrowChat() {
         ChatView view = toolsAt(580);
 
@@ -697,8 +697,8 @@ class ChatViewInputTest {
     }
 
     /**
-     * Asserts that no text of the tools row is cut off, the hint either whole or hidden, and that the send button and
-     * the paperclip lie whole in the row.
+     * Asserts that no text of the tools row is cut off, the hint either whole or hidden, and that the send button, the
+     * paperclip and the smiley lie whole in the row.
      */
     private static void assertNothingCutOff(ChatView view, String mode) {
         Region tools = (Region) shownNode(view, ".chat-input-tools");
@@ -709,7 +709,7 @@ class ChatViewInputTest {
             }
         }
         assertEquals(List.of(), cut, () -> "cut off in " + mode + " at " + tools.getWidth() + " px");
-        for (String selector : List.of(".chat-send", ".chat-attach")) {
+        for (String selector : List.of(".chat-send", ".chat-attach", ".chat-emoji")) {
             Region button = (Region) shownNode(tools, selector);
             assertNotNull(button, () -> selector + " in " + mode);
             assertEquals(button.prefWidth(-1), button.getWidth(), 0.5, () -> selector + " shrunk in " + mode);
