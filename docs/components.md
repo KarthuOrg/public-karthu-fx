@@ -879,7 +879,12 @@ dependency.
   without inserting, and so does a second click on the smiley. The smiley is on in *Text* and
   *Code*, also with a reply open, off in *Secret* and with the rest of the row while the input is
   off. On by default; `setEmojiPicker(false)` leaves the smiley out, without taking room in the
-  row.
+  row. With the view's commands registered, *Insert emoji* on Ctrl+Shift+E opens the list from the
+  keyboard and closes an open one; it is disabled while the smiley could not open the list (no room
+  open, a notice in the input's place, the tab *Files*, *Secret*, the input off, the switch off),
+  the reader changes its key in the window's list of keys, and the smiley's tooltip names it,
+  *Emoji (Ctrl+Shift+E)*. Its name is `ChatTexts.insertEmojiCommandText`. Without the commands the
+  smiley alone opens the list.
 - **Writing a secret.** While the host sets `onSendSecret`, the switch offers a third mode,
   *Secret*; without it the mode is not there, and taking the handler away turns the input back to
   *Text*. In *Secret* the input holds a field for the label, one line, in which a pasted line break
@@ -1261,8 +1266,9 @@ dependency.
   placeholder.
 - **Search and the tabs.** `registerCommands(registry, group, idPrefix)` adds the view's commands to
   the application's `CommandRegistry`, in a context of the view's own: *Search in conversation* on
-  Ctrl+F, *Show Chat tab* on Ctrl+Shift+1 and *Show Files tab* on Ctrl+Shift+2. The keys the view
-  handles itself follow as fixed commands, which the keys dialog shows: *Send* on Enter, *New
+  Ctrl+F, *Show Chat tab* on Ctrl+Shift+1, *Show Files tab* on Ctrl+Shift+2 and *Insert emoji*
+  (`<prefix>.emoji`) on Ctrl+Shift+E, which opens the emoji picker (see the input). The keys the
+  view handles itself follow as fixed commands, which the keys dialog shows: *Send* on Enter, *New
   line* on Shift+Enter, *Remove all* on Escape, *Remove* on Delete and *Paste the other content* on
   Ctrl+Shift+V in a context of the input, *Open context menu* on Shift+F10, and *Older match*,
   *Newer match* and *Close the search* on Enter, Shift+Enter and Escape in a context of the

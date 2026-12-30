@@ -33,6 +33,7 @@ import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
+import org.karthu.fx.command.Command;
 import org.karthu.fx.font.MonospaceFont;
 import org.karthu.fx.markdown.emoji.Emoji;
 import org.kordamp.ikonli.bootstrapicons.BootstrapIcons;
@@ -196,6 +197,8 @@ final class ChatInput extends VBox {
     private final Watch replyWatch = new Watch(this::replyChanged);
     /** The list of the emojis above the smiley. */
     private final EmojiPicker emojiPicker;
+    /** Whether the smiley could open the list: it shows and is on, in an input that shows. */
+    private final BooleanBinding emojiOffered;
 
     ChatInput(ChatView view) {
         this.view = view;
@@ -222,6 +225,7 @@ final class ChatInput extends VBox {
         secretInput.managedProperty().bind(secretInput.visibleProperty());
         secretInput.disableProperty().bind(off);
         getChildren().addAll(strip, text, secretInput, status(), tools());
+        emojiOffered = visibleProperty().and(emojiButton.visibleProperty()).and(emojiButton.disabledProperty().not());
         text.promptTextProperty().bind(Bindings.createStringBinding(this::prompt, roomTitle,
                 codeMode.selectedProperty(), language.valueProperty(), texts.textPromptTextProperty(),
                 texts.codePromptTextProperty()));
@@ -310,6 +314,33 @@ final class ChatInput extends VBox {
      */
     EmojiPicker emojiPicker() {
         return emojiPicker;
+    }
+
+    /**
+     * Opens the list of the emojis above the smiley, or closes the open list, as a click on the smiley does: the view's
+     * command <i>Insert emoji</i>.
+     */
+    void toggleEmojiPicker() {
+        emojiPicker.toggle(emojiButton);
+    }
+
+    /**
+     * Whether the smiley could open the list of the emojis now, which the view's command <i>Insert emoji</i> is enabled
+     * by: while the input shows, so with a room open, on the tab <i>Chat</i> and without a notice in its place, and the
+     * smiley shows, with the view's switch on, and is on, not on <i>Secret</i> nor while the input is off.
+     */
+    BooleanBinding emojiPickerOffered() {
+        return emojiOffered;
+    }
+
+    /**
+     * Names the key of the view's command <i>Insert emoji</i> in the smiley's tooltip, <i>Emoji (Ctrl+Shift+E)</i>, as
+     * the tabs' tooltips name theirs, following a change of the key and of the text; the text alone while the command
+     * has no key. The accessible text stays the text.
+     */
+    void nameEmojiKey(Command command) {
+        emojiButton.getTooltip().textProperty()
+                .bind(ChatFx.withKey(texts.emojiTextProperty(), command.shortcutDisplayTextProperty()));
     }
 
     /** The bar above the input while a reply is open in the shown room, which the view places above the input. */

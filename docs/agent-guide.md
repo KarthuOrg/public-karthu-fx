@@ -1152,8 +1152,9 @@ Command lockCommand = registry.addCommand(registry.addGroup("window", "Window"),
   lock action there.
 - The list and the view share the model: a click on a row opens its room in the view. The view's
   commands hold while the focus is in it: Ctrl+F searches the conversation, Ctrl+Shift+1 and
-  Ctrl+Shift+2 show the tabs *Chat* and *Files*. The keys it handles itself (Enter, Shift+Enter,
-  Escape, Delete, Ctrl+Shift+V, Shift+F10) it adds as fixed commands, so do not add them again;
+  Ctrl+Shift+2 show the tabs *Chat* and *Files*, Ctrl+Shift+E (*Insert emoji*, `chat.emoji`) opens
+  the emoji picker. The keys it handles itself (Enter, Shift+Enter, Escape, Delete, Ctrl+Shift+V,
+  Shift+F10) it adds as fixed commands, so do not add them again;
   the list adds its Shift+F10 the same way, with a prefix of its own. Register them once, before the registry gets
   the user's keys back with `setChangedShortcuts`.
 - A room's `saveMode` and `saveFolder` are the reader's per device: store them when they change, as
@@ -1535,6 +1536,9 @@ view.setEmojiPicker(false);
   `onTyping` and the room's draft follow as for a key.
 - `setEmojiPicker(false)` leaves it out, for an application without emojis: the smiley is not
   shown and takes no room in the row, and an open list closes. A change shows at once.
+- With the view's commands registered (see *Chat* above), *Insert emoji* on Ctrl+Shift+E opens the
+  list from the keyboard, and the smiley's tooltip names the key, *Emoji (Ctrl+Shift+E)*; the reader
+  changes the key in the window's list of keys. Its name is `ChatTexts.insertEmojiCommandText`.
 - The smiley is off in *Secret*: no emoji goes into a secret.
 - The texts are `ChatTexts.emojiText`, the smiley's tooltip and accessible text, and
   `emojiSearchPromptText`, the search field's prompt.

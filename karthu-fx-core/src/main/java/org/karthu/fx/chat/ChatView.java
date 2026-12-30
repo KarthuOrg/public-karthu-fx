@@ -265,7 +265,9 @@ import java.util.function.Function;
  * text area has the focus. Escape, a click outside the list, the window moving and the window losing the focus close
  * it without inserting, and so does a second click on the smiley. The smiley is on in <i>Text</i> and <i>Code</i>,
  * off in <i>Secret</i> and with the rest of the input's row while the input is off. The host leaves the picker out
- * with {@link #emojiPickerProperty() emojiPicker}: the smiley then is not shown.
+ * with {@link #emojiPickerProperty() emojiPicker}: the smiley then is not shown. With the view's commands
+ * {@linkplain #registerCommands registered}, <i>Insert emoji</i> on Ctrl+Shift+E opens the list from the keyboard and
+ * closes it again, and the smiley's tooltip names the key, <i>Emoji (Ctrl+Shift+E)</i>.
  *
  * <p>While the host sets {@link #onSendSecretProperty() onSendSecret}, the switch offers <i>Secret</i>: the input then
  * holds a field for the secret's label, one line, and a masked field of several lines for its value, one dot per
@@ -1238,6 +1240,11 @@ public class ChatView extends StackPane {
      *   <li><i>Ring</i>, {@code <prefix>.ring}, without a key: it rings the open room as the bell in the header does.
      *       It is enabled while the bell would ring: not while no room is open or the bell is gone, nor while the
      *       reader's ring runs there and the bell reads <i>End ring</i>, nor in the 30 seconds after it.</li>
+     *   <li><i>Insert emoji</i>, {@code <prefix>.emoji}, on Ctrl+Shift+E: it opens the list of the emojis above the
+     *       input's smiley, as a click on the smiley does, and closes an open one. It is disabled while the smiley
+     *       could not open it: while no room is open, while the room's notice takes the input's place, on the tab
+     *       <i>Files</i>, on <i>Secret</i>, while the input is off and while
+     *       {@link #emojiPickerProperty() emojiPicker} is false.</li>
      * </ul>
      * The keys the view handles itself follow as fixed commands without an action
      * ({@link CommandRegistry#addFixedCommand}), so that the window's list of keys shows them and finds a clash with
@@ -1250,9 +1257,11 @@ public class ChatView extends StackPane {
      * {@code <prefix>.search.older}, on Enter, <i>Newer match</i>, {@code <prefix>.search.newer}, on Shift+Enter and
      * <i>Close the search</i>, {@code <prefix>.search.close}, on Escape, in a context of the search's bar,
      * {@code <prefix>.searchbar}. The tabs' tooltips name the keys of their commands, <i>Files (Ctrl+Shift+2)</i>, and
-     * the search's arrows and the input's hint the keys of the fixed commands, <i>Older match (&crarr;)</i>.
-     * The names follow the model's texts, such as {@linkplain ChatTexts#searchCommandTextProperty() Search in
-     * conversation}, {@linkplain ChatTexts#newLineCommandTextProperty() New line} and
+     * so does the smiley's, <i>Emoji (Ctrl+Shift+E)</i>, and the search's arrows and the input's hint the keys of the
+     * fixed commands, <i>Older match (&crarr;)</i>. The names follow the model's texts, such as
+     * {@linkplain ChatTexts#searchCommandTextProperty() Search in conversation},
+     * {@linkplain ChatTexts#insertEmojiCommandTextProperty() Insert emoji},
+     * {@linkplain ChatTexts#newLineCommandTextProperty() New line} and
      * {@linkplain ChatTexts#commandContextTextProperty() Chat}. The registry's rules hold as for any command: one
      * registry per window, and the keys the user changed come back through
      * {@link CommandRegistry#setChangedShortcuts(java.util.Map)}, after the view's commands are registered. Without a

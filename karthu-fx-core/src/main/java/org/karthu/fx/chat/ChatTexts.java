@@ -232,6 +232,8 @@ public final class ChatTexts {
     private final StringProperty notSentText =
             new SimpleStringProperty(this, "notSentText", "Not sent: {0}");
     private final StringProperty emojiText = new SimpleStringProperty(this, "emojiText", "Emoji");
+    private final StringProperty insertEmojiCommandText =
+            new SimpleStringProperty(this, "insertEmojiCommandText", "Insert emoji");
     private final StringProperty emojiSearchPromptText =
             new SimpleStringProperty(this, "emojiSearchPromptText", "Search emojis");
     private final StringProperty attachFilesText =
@@ -4686,6 +4688,37 @@ public final class ChatTexts {
      */
     public void setEmojiText(String text) {
         emojiText.set(text);
+    }
+
+    /**
+     * The name of the view's command that opens the list of the emojis, and closes an open one, <i>Insert emoji</i> by
+     * default, as the window's list of keys shows it (see {@link ChatView#registerCommands}).
+     *
+     * @return the property of the text
+     * @since 1.1.0-RC3
+     */
+    public StringProperty insertEmojiCommandTextProperty() {
+        return insertEmojiCommandText;
+    }
+
+    /**
+     * Returns the name of the command that opens the list of the emojis.
+     *
+     * @return the text
+     * @since 1.1.0-RC3
+     */
+    public String getInsertEmojiCommandText() {
+        return insertEmojiCommandText.get();
+    }
+
+    /**
+     * Sets the name of the command that opens the list of the emojis.
+     *
+     * @param text the text
+     * @since 1.1.0-RC3
+     */
+    public void setInsertEmojiCommandText(String text) {
+        insertEmojiCommandText.set(text);
     }
 
     /**
