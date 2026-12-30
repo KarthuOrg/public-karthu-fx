@@ -8,7 +8,6 @@ import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.control.TextArea;
 import javafx.scene.input.KeyCode;
-import javafx.scene.input.KeyEvent;
 import javafx.scene.layout.Region;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.DisplayName;
@@ -24,7 +23,6 @@ import org.karthu.fx.markdown.MarkdownView;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Set;
 import java.util.concurrent.CompletableFuture;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -38,8 +36,8 @@ import static org.karthu.fx.chat.ChatTestHost.card;
 import static org.karthu.fx.chat.ChatTestHost.cardText;
 import static org.karthu.fx.chat.ChatTestHost.cards;
 import static org.karthu.fx.chat.ChatTestHost.command;
-import static org.karthu.fx.chat.ChatTestHost.fxEvents;
 import static org.karthu.fx.chat.ChatTestHost.laidOut;
+import static org.karthu.fx.chat.ChatTestHost.pressKey;
 import static org.karthu.fx.chat.ChatTestHost.relayOut;
 import static org.karthu.fx.chat.ChatTestHost.sceneBounds;
 import static org.karthu.fx.chat.ChatTestHost.settle;
@@ -93,12 +91,12 @@ class ChatViewSearchTest {
         assertFalse(searchShown(view), "the search shows before Ctrl+F");
 
         input(view).requestFocus();
-        press(view.getScene(), KeyCode.F, Shortcut.Modifier.CTRL);
+        pressKey(view.getScene(), KeyCode.F, Shortcut.Modifier.CTRL);
 
         assertTrue(searchShown(view), "Ctrl+F did not open the search");
         assertSame(field(view).getFocusTarget(), view.getScene().getFocusOwner(), "the focus not in the field");
 
-        press(view.getScene(), KeyCode.ESCAPE);
+        pressKey(view.getScene(), KeyCode.ESCAPE);
 
         assertFalse(searchShown(view), "Escape did not close the search");
         assertSame(input(view), view.getScene().getFocusOwner(), "the focus not back in the input");
@@ -200,7 +198,7 @@ class ChatViewSearchTest {
 
         input(view).requestFocus();
         ((TextArea) input(view)).setText("Hi");
-        press(view.getScene(), KeyCode.ENTER);
+        pressKey(view.getScene(), KeyCode.ENTER);
         assertEquals(List.of("Hi"), sent, "Enter did not send");
     }
 
@@ -226,7 +224,7 @@ class ChatViewSearchTest {
         field(view).getTextField().deselect();
         field(view).getTextField().positionCaret(2);
 
-        press(view.getScene(), KeyCode.F, Shortcut.Modifier.CTRL);
+        pressKey(view.getScene(), KeyCode.F, Shortcut.Modifier.CTRL);
 
         assertEquals("hello", field(view).getTextField().getSelectedText(), "the text not selected again");
         assertEquals("1 of 1", counter(view));
@@ -298,26 +296,26 @@ class ChatViewSearchTest {
         assertEquals("1 of 5", counter(view));
         assertMarked(view, "The `report` and the [report](https://example.org/report)", 1);
 
-        press(view.getScene(), KeyCode.ENTER);
+        pressKey(view.getScene(), KeyCode.ENTER);
         assertEquals("2 of 5", counter(view));
         assertMarked(view, "The `report` and the [report](https://example.org/report)", 0);
 
-        press(view.getScene(), KeyCode.ENTER);
+        pressKey(view.getScene(), KeyCode.ENTER);
         assertEquals("3 of 5", counter(view));
         assertFileNameMarked(view, "Report-2026.pdf");
 
-        press(view.getScene(), KeyCode.ENTER);
+        pressKey(view.getScene(), KeyCode.ENTER);
         assertEquals("4 of 5", counter(view));
         assertMarked(view, "Which report?", 0);
 
-        press(view.getScene(), KeyCode.ENTER);
+        pressKey(view.getScene(), KeyCode.ENTER);
         assertEquals("5 of 5", counter(view));
         assertMarked(view, "The **report is** due on Friday", 0);
 
-        press(view.getScene(), KeyCode.ENTER);
+        pressKey(view.getScene(), KeyCode.ENTER);
         assertEquals("1 of 5", counter(view), "Enter at the oldest hit of a room without older messages wraps");
 
-        press(view.getScene(), KeyCode.ENTER, Shortcut.Modifier.SHIFT);
+        pressKey(view.getScene(), KeyCode.ENTER, Shortcut.Modifier.SHIFT);
         assertEquals("5 of 5", counter(view), "Shift+Enter at the newest hit wraps");
 
         search(view, "report is due");
@@ -399,7 +397,7 @@ class ChatViewSearchTest {
 
         assertEquals("1 of 2", counter(view));
         assertMarked(view, "Router admin", 0);
-        press(view.getScene(), KeyCode.ENTER);
+        pressKey(view.getScene(), KeyCode.ENTER);
         assertEquals("2 of 2", counter(view));
         assertMarked(view, "The router is in the hall", 0);
 
@@ -425,7 +423,7 @@ class ChatViewSearchTest {
         search(view, "needle");
 
         assertEquals("1 of 2", counter(view), "an unreadable message found");
-        press(view.getScene(), KeyCode.ENTER);
+        pressKey(view.getScene(), KeyCode.ENTER);
         assertMarked(view, "A needle first", 0);
 
         host.write(room, host.anna, "A needle third");
@@ -534,14 +532,14 @@ class ChatViewSearchTest {
         settle(view);
         assertEquals(top, sceneBounds(card(view, "Message 42 with a needle")).getMinY(), 0.5, "not held in place");
 
-        press(view.getScene(), KeyCode.ENTER);
+        pressKey(view.getScene(), KeyCode.ENTER);
 
         assertEquals("2 of 3", counter(view));
         assertMarked(view, "Message 40 with a needle", 0);
         assertEquals(top, sceneBounds(card(view, "Message 42 with a needle")).getMinY(), 0.5,
                 "a hit in view scrolled the list");
 
-        press(view.getScene(), KeyCode.ENTER);
+        pressKey(view.getScene(), KeyCode.ENTER);
 
         assertEquals("3 of 3", counter(view));
         Region card = card(view, tall);
@@ -588,35 +586,35 @@ class ChatViewSearchTest {
         assertEquals("1 of 5", counter(view));
         assertMarked(view, "Plans for the weekend?", 0);
 
-        press(view.getScene(), KeyCode.ENTER);
+        pressKey(view.getScene(), KeyCode.ENTER);
         assertEquals("2 of 5", counter(view));
         assertMarked(view, "The plan for Friday", 0);
 
-        press(view.getScene(), KeyCode.ENTER);
+        pressKey(view.getScene(), KeyCode.ENTER);
         assertEquals("3 of 5", counter(view));
         assertTileMarked(view, "Floor plan.pdf");
 
-        press(view.getScene(), KeyCode.ENTER);
+        pressKey(view.getScene(), KeyCode.ENTER);
         assertEquals("4 of 5", counter(view));
         assertTileMarked(view, "Budget-plan.xlsx");
 
-        press(view.getScene(), KeyCode.ENTER, Shortcut.Modifier.SHIFT);
-        press(view.getScene(), KeyCode.ENTER, Shortcut.Modifier.SHIFT);
+        pressKey(view.getScene(), KeyCode.ENTER, Shortcut.Modifier.SHIFT);
+        pressKey(view.getScene(), KeyCode.ENTER, Shortcut.Modifier.SHIFT);
         assertEquals("2 of 5", counter(view));
         assertMarked(view, "The plan for Friday", 0);
         assertEquals(10, tiles(group(view, "10 files")).size(), "folded again when the search moved on");
 
-        press(view.getScene(), KeyCode.ENTER);
-        press(view.getScene(), KeyCode.ENTER);
-        press(view.getScene(), KeyCode.ENTER);
+        pressKey(view.getScene(), KeyCode.ENTER);
+        pressKey(view.getScene(), KeyCode.ENTER);
+        pressKey(view.getScene(), KeyCode.ENTER);
         assertEquals("5 of 5", counter(view));
         assertFileNameMarked(view, "Plan.pdf");
 
-        press(view.getScene(), KeyCode.ENTER, Shortcut.Modifier.SHIFT);
+        pressKey(view.getScene(), KeyCode.ENTER, Shortcut.Modifier.SHIFT);
         assertEquals("4 of 5", counter(view));
         assertTileMarked(view, "Budget-plan.xlsx");
 
-        press(view.getScene(), KeyCode.ESCAPE);
+        pressKey(view.getScene(), KeyCode.ESCAPE);
         settle(view);
 
         assertNoMarks(view);
@@ -673,7 +671,7 @@ class ChatViewSearchTest {
         assertFalse(shownButton(view, ".chat-search-stop"));
         assertTrue(shownButton(view, ".chat-search-older"), "no Search older messages at the oldest hit");
 
-        press(view.getScene(), KeyCode.ENTER, Shortcut.Modifier.SHIFT);
+        pressKey(view.getScene(), KeyCode.ENTER, Shortcut.Modifier.SHIFT);
 
         assertEquals("1 of 2", counter(view));
         assertFalse(shownButton(view, ".chat-search-older"), "Search older messages at a newer hit");
@@ -697,7 +695,7 @@ class ChatViewSearchTest {
         assertEquals("No matches", counter(view));
         assertTrue(shownButton(view, ".chat-search-older"), "nothing found offers no search in older messages");
 
-        press(view.getScene(), KeyCode.ENTER);
+        pressKey(view.getScene(), KeyCode.ENTER);
         settle(view);
 
         assertEquals(1, host.olderAsked.size(), "Enter without a hit did not search older messages");
@@ -845,7 +843,7 @@ class ChatViewSearchTest {
     private static void search(ChatView view, String text) {
         if (!searchShown(view)) {
             input(view).requestFocus();
-            press(view.getScene(), KeyCode.F, Shortcut.Modifier.CTRL);
+            pressKey(view.getScene(), KeyCode.F, Shortcut.Modifier.CTRL);
             settle(view);
         }
         field(view).setText(text);
@@ -984,17 +982,5 @@ class ChatViewSearchTest {
     /** The text area of the view's input. */
     private static Node input(ChatView view) {
         return view.lookup(".chat-input-text");
-    }
-
-    /** Presses a key where the platform sends it: on the node with the focus, and runs what it handed on. */
-    private static void press(Scene scene, KeyCode code, Shortcut.Modifier... modifiers) {
-        Node focusOwner = scene.getFocusOwner();
-        assertNotNull(focusOwner, "nothing has the focus");
-        Set<Shortcut.Modifier> down = Set.of(modifiers);
-        boolean ctrl = down.contains(Shortcut.Modifier.CTRL);
-        boolean mac = System.getProperty("os.name", "").startsWith("Mac");
-        focusOwner.fireEvent(new KeyEvent(KeyEvent.KEY_PRESSED, "", "", code, down.contains(Shortcut.Modifier.SHIFT),
-                ctrl && !mac, down.contains(Shortcut.Modifier.ALT), ctrl && mac));
-        fxEvents();
     }
 }

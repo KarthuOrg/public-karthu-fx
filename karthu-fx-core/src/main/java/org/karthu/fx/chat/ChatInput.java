@@ -198,7 +198,7 @@ final class ChatInput extends VBox {
     /** The list of the emojis above the smiley. */
     private final EmojiPicker emojiPicker;
     /** Whether the smiley could open the list: it shows and is on, in an input that shows. */
-    private final BooleanBinding emojiOffered;
+    private final BooleanBinding emojiPickerOffered;
 
     ChatInput(ChatView view) {
         this.view = view;
@@ -225,7 +225,8 @@ final class ChatInput extends VBox {
         secretInput.managedProperty().bind(secretInput.visibleProperty());
         secretInput.disableProperty().bind(off);
         getChildren().addAll(strip, text, secretInput, status(), tools());
-        emojiOffered = visibleProperty().and(emojiButton.visibleProperty()).and(emojiButton.disabledProperty().not());
+        emojiPickerOffered = visibleProperty().and(emojiButton.visibleProperty())
+                .and(emojiButton.disabledProperty().not());
         text.promptTextProperty().bind(Bindings.createStringBinding(this::prompt, roomTitle,
                 codeMode.selectedProperty(), language.valueProperty(), texts.textPromptTextProperty(),
                 texts.codePromptTextProperty()));
@@ -330,7 +331,7 @@ final class ChatInput extends VBox {
      * smiley shows, with the view's switch on, and is on, not on <i>Secret</i> nor while the input is off.
      */
     BooleanBinding emojiPickerOffered() {
-        return emojiOffered;
+        return emojiPickerOffered;
     }
 
     /**
@@ -606,13 +607,13 @@ final class ChatInput extends VBox {
         smiley.managedProperty().bind(smiley.visibleProperty());
         smiley.setOnAction(event -> emojiPicker.toggle(smiley));
         // The list goes with the smiley: with the view's switch off, on Secret and while the row is off.
-        InvalidationListener gone = observable -> {
+        InvalidationListener closeWithTheSmiley = observable -> {
             if (!smiley.isVisible() || smiley.isDisabled()) {
                 emojiPicker.close();
             }
         };
-        smiley.visibleProperty().addListener(gone);
-        smiley.disabledProperty().addListener(gone);
+        smiley.visibleProperty().addListener(closeWithTheSmiley);
+        smiley.disabledProperty().addListener(closeWithTheSmiley);
         return smiley;
     }
 

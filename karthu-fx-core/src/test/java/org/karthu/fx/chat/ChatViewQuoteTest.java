@@ -5,7 +5,6 @@ import javafx.geometry.Bounds;
 import javafx.scene.Node;
 import javafx.scene.control.Label;
 import javafx.scene.input.KeyCode;
-import javafx.scene.input.KeyEvent;
 import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.Region;
 import javafx.scene.paint.Paint;
@@ -15,6 +14,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.karthu.fx.command.CommandRegistry;
+import org.karthu.fx.command.Shortcut;
 import org.karthu.fx.form.SearchInput;
 import org.karthu.fx.markdown.emoji.EmojiNode;
 import org.kordamp.ikonli.Ikon;
@@ -35,6 +35,7 @@ import static org.karthu.fx.chat.ChatTestHost.avatarFill;
 import static org.karthu.fx.chat.ChatTestHost.card;
 import static org.karthu.fx.chat.ChatTestHost.laidOut;
 import static org.karthu.fx.chat.ChatTestHost.markdown;
+import static org.karthu.fx.chat.ChatTestHost.pressKey;
 import static org.karthu.fx.chat.ChatTestHost.relayOut;
 import static org.karthu.fx.chat.ChatTestHost.sceneBounds;
 import static org.karthu.fx.chat.ChatTestHost.settle;
@@ -453,9 +454,7 @@ class ChatViewQuoteTest {
         view.registerCommands(registry, registry.addGroup("chat", "Chat"), "chat");
         settle(view);
         view.lookup(".chat-input-text").requestFocus();
-        boolean mac = System.getProperty("os.name", "").startsWith("Mac");
-        view.getScene().getFocusOwner().fireEvent(new KeyEvent(KeyEvent.KEY_PRESSED, "", "", KeyCode.F, false,
-                !mac, false, mac));
+        pressKey(view, KeyCode.F, Shortcut.Modifier.CTRL);
         settle(view);
 
         ((SearchInput) view.lookup(".chat-search-field")).setText("packed");

@@ -15,7 +15,6 @@ import javafx.scene.control.TableRow;
 import javafx.scene.control.TableView;
 import javafx.scene.control.ToggleButton;
 import javafx.scene.input.KeyCode;
-import javafx.scene.input.KeyEvent;
 import javafx.scene.input.MouseButton;
 import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.Region;
@@ -40,7 +39,6 @@ import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
-import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -51,6 +49,7 @@ import static org.karthu.fx.chat.ChatTestHost.at;
 import static org.karthu.fx.chat.ChatTestHost.card;
 import static org.karthu.fx.chat.ChatTestHost.command;
 import static org.karthu.fx.chat.ChatTestHost.laidOut;
+import static org.karthu.fx.chat.ChatTestHost.pressKey;
 import static org.karthu.fx.chat.ChatTestHost.relayOut;
 import static org.karthu.fx.chat.ChatTestHost.shown;
 import static org.karthu.fx.chat.ChatTestHost.shownNode;
@@ -144,18 +143,18 @@ class ChatViewFilesTabTest {
         assertEquals("Chat (" + showChat.getShortcutDisplayText() + ")", tab(view, "Chat").getTooltip().getText());
 
         view.lookup(".chat-input-text").requestFocus();
-        press(view, KeyCode.DIGIT2, CTRL, SHIFT);
+        pressKey(view, KeyCode.DIGIT2, CTRL, SHIFT);
         assertTrue(filesShown(view));
         assertSame(search(view).getFocusTarget(), view.getScene().getFocusOwner(), "the focus in the files' search");
 
         search(view).setText("plan");
         tab(view, "Files").requestFocus();
-        press(view, KeyCode.F, CTRL);
+        pressKey(view, KeyCode.F, CTRL);
         assertSame(search(view).getFocusTarget(), view.getScene().getFocusOwner(), "Ctrl+F searches the files");
         assertEquals("plan", search(view).getTextField().getSelectedText());
         assertFalse(shown(view.lookup(".chat-search"), view), "the conversation's search stays closed");
 
-        press(view, KeyCode.DIGIT1, CTRL, SHIFT);
+        pressKey(view, KeyCode.DIGIT1, CTRL, SHIFT);
         assertTrue(conversationShown(view));
         assertSame(view.lookup(".chat-input-text"), view.getScene().getFocusOwner(), "the focus in the input");
 
@@ -762,18 +761,6 @@ class ChatViewFilesTabTest {
     /** A file the sender shared at the given time. */
     private static ChatFile fileAt(String name, long size, ChatPerson sender, Instant sharedAt) {
         return new ChatFile(name, size, "application/octet-stream", sender, sharedAt);
-    }
-
-    /** Presses a key where the platform sends it, on the node with the focus; Ctrl is the platform's shortcut key. */
-    private static void press(ChatView view, KeyCode code, Shortcut.Modifier... modifiers) {
-        Node focusOwner = view.getScene().getFocusOwner();
-        assertTrue(focusOwner != null, "nothing has the focus");
-        Set<Shortcut.Modifier> down = Set.of(modifiers);
-        boolean ctrl = down.contains(CTRL);
-        boolean mac = System.getProperty("os.name", "").startsWith("Mac");
-        focusOwner.fireEvent(new KeyEvent(KeyEvent.KEY_PRESSED, "", "", code, down.contains(SHIFT), ctrl && !mac,
-                down.contains(Shortcut.Modifier.ALT), ctrl && mac));
-        relayOut(view);
     }
 
     // --- What the view shows -----------------------------------------------------------------------------------------

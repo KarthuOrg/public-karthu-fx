@@ -38,11 +38,7 @@ import org.karthu.fx.markdown.emoji.EmojiSet;
 import org.karthu.fx.markdown.emoji.SvgDrawing;
 import org.karthu.fx.markdown.emoji.SystemEmojis;
 
-import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.List;
-import java.util.Locale;
-import java.util.Map;
 import java.util.function.Consumer;
 
 /**
@@ -61,10 +57,11 @@ import java.util.function.Consumer;
  * where the tests fire them.
  *
  * <p><b>The order.</b> The emojis of the model's recently used that the set holds stand first, in the model's order,
- * each once, at most {@value #RECENT}, with a thin line under the last while other rows follow (the row's
+ * each once, at most {@value EmojiOffer#RECENT}, with a thin line under the last while other rows follow (the row's
  * {@code :last-recent}, no row of its own, so the mark never stops at it), then the set's others in the set's order.
  * The order is taken when the list opens: a change of the model's list shows the next time. Choosing an emoji puts
- * it at the front of the model's list, out of its place further back, and keeps at most {@value #RECENT} there.
+ * it at the front of the model's list, out of its place further back, and keeps at most {@value EmojiOffer#RECENT}
+ * there. The rules of the order, the search and the model's list are the {@link EmojiOffer}'s.
  *
  * <p><b>The search.</b> The list keeps the emojis the field's trimmed text finds, in their order: those one of whose
  * names, or one of whose smileys, contains it, case ignored, whatever the rows show. A name counts with its colons, so
@@ -86,8 +83,6 @@ final class EmojiPicker {
 
     /** How many rows the list shows; more scroll. */
     private static final int ROWS = 8;
-    /** How many recently used emojis stand on top of the list at most. */
-    private static final int RECENT = 8;
     /** The last row of the recently used emojis on top while other rows follow, with the thin line under it. */
     private static final PseudoClass LAST_RECENT = PseudoClass.getPseudoClass("last-recent");
     /** The room between a row's drawing, its names and its smileys. */
@@ -109,14 +104,12 @@ final class EmojiPicker {
     /** Whether the list is open, see the class comment. */
     private boolean opened;
     /**
-     * The emojis the list offers while it is open, in its order, the recently used first: what the search narrows.
-     * Taken when the list opens, so that a change of the model's list shows the next time.
+     * The emojis the list offers while it is open, the recently used first: what the search narrows. Taken when the
+     * list opens, so that a change of the model's list shows the next time.
      */
-    private List<Emoji> offered = List.of();
-    /** How many of the offered emojis are recently used ones, on top. */
-    private int recentOffered;
-    /** The index of the row with the line under it, the last recently used one while other rows follow; -1 for none. */
-    private int lineUnder = -1;
+    private EmojiOffer offer = EmojiOffer.NONE;
+    /** The emojis the search finds of the offer, which the rows show, with the line under the recently used. */
+    private EmojiOffer hits = EmojiOffer.NONE;
 
     /**
      * Makes the picker, closed.
@@ -234,7 +227,7 @@ final class EmojiPicker {
      * @param anchor the node the list opens above: the smiley
      */
     void open(Node anchor) {
-        offer();
+        offer = EmojiOffer.of(EmojiSet.standard().emojis(), recent);
         search.clear();
         showHits();
         opened = true;
@@ -279,75 +272,16 @@ final class EmojiPicker {
     }
 
     /**
-     * Takes the emojis the list offers: those of the model's recently used that the set holds, in the model's order,
-     * each once, at most {@value #RECENT}, then the set's others in the set's order.
-     */
-    private void offer() {
-        List<Emoji> set = EmojiSet.standard().emojis();
-        Map<String, Emoji> byCharacter = new HashMap<>();
-        for (Emoji emoji : set) {
-            byCharacter.put(emoji.character(), emoji);
-        }
-        List<Emoji> order = new ArrayList<>(set.size());
-        for (String character : recent) {
-            Emoji emoji = byCharacter.get(character);
-            if (emoji != null && !order.contains(emoji)) {
-                order.add(emoji);
-                if (order.size() == RECENT) {
-                    break;
-                }
-            }
-        }
-        recentOffered = order.size();
-        for (Emoji emoji : set) {
-            if (!order.subList(0, recentOffered).contains(emoji)) {
-                order.add(emoji);
-            }
-        }
-        offered = List.copyOf(order);
-    }
-
-    /**
      * Shows the offered emojis the search finds, in their order, the line under the recently used ones while others
      * follow, the first marked.
      */
     private void showHits() {
-        String searched = search.getText().strip().toLowerCase(Locale.ROOT);
-        List<Emoji> hits = new ArrayList<>();
-        int recentHits = 0;
-        for (int i = 0; i < offered.size(); i++) {
-            if (matches(offered.get(i), searched)) {
-                hits.add(offered.get(i));
-                if (i < recentOffered) {
-                    recentHits++;
-                }
-            }
-        }
         // Before the rows change: they draw the line as they show their emoji.
-        lineUnder = recentHits > 0 && recentHits < hits.size() ? recentHits - 1 : -1;
-        list.getItems().setAll(hits);
-        if (!hits.isEmpty()) {
+        hits = offer.narrowedTo(search.getText());
+        list.getItems().setAll(hits.emojis());
+        if (!hits.emojis().isEmpty()) {
             mark(0);
         }
-    }
-
-    /**
-     * Whether one of an emoji's names, or one of its smileys, contains the search, in lower case. A name counts with
-     * its colons, so that a search with a colon at its start or its end finds the name it starts or ends, as
-     * {@code :roc} and {@code rocket:} find <i>rocket</i>.
-     */
-    private static boolean matches(Emoji emoji, String searched) {
-        for (String name : emoji.names()) {
-            if ((":" + name + ":").toLowerCase(Locale.ROOT).contains(searched)) {
-                return true;
-            }
-        }
-        for (String smiley : emoji.typedForms()) {
-            if (smiley.toLowerCase(Locale.ROOT).contains(searched)) {
-                return true;
-            }
-        }
-        return false;
     }
 
     /** Marks a row and scrolls the list as far as it takes to show the row whole. */
@@ -397,22 +331,11 @@ final class EmojiPicker {
     }
 
     /**
-     * Puts an emoji's character at the front of the model's recently used, out of its places further back, and keeps
-     * at most {@value #RECENT} of them, in one change of the list for the host to store. The one in front already
-     * changes nothing in a list of at most {@value #RECENT}, but cuts a longer one the host filled to its first
-     * {@value #RECENT}. A character the set does not hold keeps its place among the others.
+     * Puts an emoji's character at the front of the model's recently used, as {@link EmojiOffer#remembered} says, in
+     * one change of the list for the host to store, and none while that leaves the list as it is.
      */
     private void remember(String character) {
-        List<String> remembered = new ArrayList<>(RECENT);
-        remembered.add(character);
-        for (String used : recent) {
-            if (remembered.size() == RECENT) {
-                break;
-            }
-            if (!used.equals(character)) {
-                remembered.add(used);
-            }
-        }
+        List<String> remembered = EmojiOffer.remembered(character, recent);
         if (!remembered.equals(recent)) {
             recent.setAll(remembered);
         }
@@ -460,14 +383,14 @@ final class EmojiPicker {
         @Override
         protected void updateItem(Emoji emoji, boolean empty) {
             super.updateItem(emoji, empty);
-            pseudoClassStateChanged(LAST_RECENT, !empty && emoji != null && lineUnder >= 0 && getIndex() == lineUnder);
+            pseudoClassStateChanged(LAST_RECENT, !empty && emoji != null && hits.lineUnder(getIndex()));
             if (empty || emoji == null) {
                 setGraphic(null);
                 setAccessibleText(null);
                 return;
             }
-            names.setText(view.isConvertEmojiNames() ? ":" + String.join(": :", emoji.names()) + ":"
-                    : String.join(" ", emoji.names()));
+            names.setText(String.join(" ", view.isConvertEmojiNames()
+                    ? emoji.names().stream().map(EmojiOffer::colonForm).toList() : emoji.names()));
             if (view.isConvertSmileys()) {
                 smileys.setText(String.join(" ", emoji.typedForms()));
                 line.getChildren().setAll(drawing(emoji), names, room, smileys);
@@ -529,8 +452,7 @@ final class EmojiPicker {
             Emoji first = EmojiSet.standard().emojis().getFirst();
             double row = measured(first, false).prefHeight(-1);
             // The row with the line under it is as much taller as the line is thick; it is among the first rows.
-            double line = recentOffered > 0 && recentOffered < offered.size()
-                    ? measured(first, true).prefHeight(-1) - row : 0;
+            double line = offer.hasLine() ? measured(first, true).prefHeight(-1) - row : 0;
             return topInset + ROWS * row + line + bottomInset;
         }
 

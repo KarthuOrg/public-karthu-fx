@@ -7,6 +7,8 @@ import javafx.scene.Node;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
 import javafx.scene.control.Label;
+import javafx.scene.input.KeyCode;
+import javafx.scene.input.KeyEvent;
 import javafx.scene.input.MouseButton;
 import javafx.scene.input.MouseEvent;
 import javafx.scene.input.ScrollEvent;
@@ -18,6 +20,7 @@ import javafx.scene.paint.Paint;
 import javafx.scene.shape.Shape;
 import org.karthu.fx.command.Command;
 import org.karthu.fx.command.CommandRegistry;
+import org.karthu.fx.command.Shortcut;
 import org.karthu.fx.markdown.MarkdownView;
 import org.karthu.fx.theme.ThemeManager;
 
@@ -30,11 +33,13 @@ import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Set;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionStage;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.fail;
 
@@ -451,6 +456,29 @@ final class ChatTestHost {
         fxEvents();
         relayOut(view);
         fxEvents();
+        relayOut(view);
+    }
+
+    /**
+     * Presses a key where the scene hands it, on its node with the focus, with modifiers, Ctrl being the platform's
+     * shortcut key (Cmd on macOS), and runs what the press handed to the JavaFX thread. In a shown window the scene
+     * hands it to an open popup's focus owner first.
+     */
+    static void pressKey(Scene scene, KeyCode code, Shortcut.Modifier... modifiers) {
+        Node focusOwner = scene.getFocusOwner();
+        assertNotNull(focusOwner, "nothing has the focus");
+        Set<Shortcut.Modifier> down = Set.of(modifiers);
+        boolean ctrl = down.contains(Shortcut.Modifier.CTRL);
+        boolean mac = System.getProperty("os.name", "").startsWith("Mac");
+        Event.fireEvent(focusOwner, new KeyEvent(KeyEvent.KEY_PRESSED, "", "", code,
+                down.contains(Shortcut.Modifier.SHIFT), ctrl && !mac, down.contains(Shortcut.Modifier.ALT),
+                ctrl && mac));
+        fxEvents();
+    }
+
+    /** Presses a key where the view's scene hands it, as {@code pressKey} with its scene does, and lays it out. */
+    static void pressKey(ChatView view, KeyCode code, Shortcut.Modifier... modifiers) {
+        pressKey(view.getScene(), code, modifiers);
         relayOut(view);
     }
 

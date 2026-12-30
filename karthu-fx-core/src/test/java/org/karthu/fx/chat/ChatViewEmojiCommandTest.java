@@ -1,11 +1,8 @@
 package org.karthu.fx.chat;
 
 import javafx.application.Platform;
-import javafx.event.Event;
 import javafx.geometry.Bounds;
-import javafx.scene.Node;
 import javafx.scene.input.KeyCode;
-import javafx.scene.input.KeyEvent;
 import javafx.stage.Stage;
 import javafx.stage.Window;
 import org.junit.jupiter.api.BeforeAll;
@@ -21,18 +18,17 @@ import org.karthu.fx.command.Shortcut;
 
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 import java.util.concurrent.CompletableFuture;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.karthu.fx.chat.ChatTestHost.command;
 import static org.karthu.fx.chat.ChatTestHost.fxEvents;
 import static org.karthu.fx.chat.ChatTestHost.laidOut;
+import static org.karthu.fx.chat.ChatTestHost.pressKey;
 import static org.karthu.fx.chat.ChatTestHost.relayOut;
 import static org.karthu.fx.chat.ChatTestHost.settle;
 import static org.karthu.fx.chat.ChatViewEmojiPickerTest.emojiButton;
@@ -184,12 +180,12 @@ class ChatViewEmojiCommandTest {
         assertFalse(emoji.isDisabled(), "disabled with the input back");
 
         input(view).requestFocus();
-        press(view, KeyCode.DIGIT2, Shortcut.Modifier.CTRL, Shortcut.Modifier.SHIFT);
+        pressKey(view, KeyCode.DIGIT2, Shortcut.Modifier.CTRL, Shortcut.Modifier.SHIFT);
         assertTrue(emoji.isDisabled(), "enabled on the tab Files");
         pressEmojiKey(view);
         assertFalse(picker(view).isOpen(), "the key opened the list on the tab Files");
 
-        press(view, KeyCode.DIGIT1, Shortcut.Modifier.CTRL, Shortcut.Modifier.SHIFT);
+        pressKey(view, KeyCode.DIGIT1, Shortcut.Modifier.CTRL, Shortcut.Modifier.SHIFT);
         assertFalse(emoji.isDisabled(), "disabled on the tab Chat again");
         pressEmojiKey(view);
         assertTrue(picker(view).isOpen(), "the key did not open the list on the tab Chat");
@@ -251,7 +247,7 @@ class ChatViewEmojiCommandTest {
             Bounds smiley = emojiButton(view).localToScreen(emojiButton(view).getLayoutBounds());
             assertEquals(smiley.getMinY(), popup.getY() + popup.getHeight(), 1, "not above the smiley");
             assertSame(search(view), search(view).getScene().getFocusOwner(), "the caret not in the search field");
-            press(view, KeyCode.DOWN);
+            pressKey(view, KeyCode.DOWN);
             assertEquals(1, marked(view), "Down did not reach the search field");
 
             pressEmojiKey(view);
@@ -275,23 +271,6 @@ class ChatViewEmojiCommandTest {
 
     /** Presses Ctrl+Shift+E, the command's default key. */
     private static void pressEmojiKey(ChatView view) {
-        press(view, KeyCode.E, Shortcut.Modifier.CTRL, Shortcut.Modifier.SHIFT);
-    }
-
-    /**
-     * Presses a key where the scene hands it, on the node of the view's scene with the focus; Ctrl is the platform's
-     * shortcut key. In a shown window the scene hands it to an open popup's focus owner first.
-     */
-    private static void press(ChatView view, KeyCode code, Shortcut.Modifier... modifiers) {
-        Node focusOwner = view.getScene().getFocusOwner();
-        assertNotNull(focusOwner, "nothing has the focus");
-        Set<Shortcut.Modifier> down = Set.of(modifiers);
-        boolean ctrl = down.contains(Shortcut.Modifier.CTRL);
-        boolean mac = System.getProperty("os.name", "").startsWith("Mac");
-        Event.fireEvent(focusOwner, new KeyEvent(KeyEvent.KEY_PRESSED, "", "", code,
-                down.contains(Shortcut.Modifier.SHIFT), ctrl && !mac, down.contains(Shortcut.Modifier.ALT),
-                ctrl && mac));
-        fxEvents();
-        relayOut(view);
+        pressKey(view, KeyCode.E, Shortcut.Modifier.CTRL, Shortcut.Modifier.SHIFT);
     }
 }
