@@ -39,6 +39,7 @@ import org.karthu.fx.chat.ChatViewTypingInputTest.Typings;
 import org.karthu.fx.markdown.emoji.Emoji;
 import org.karthu.fx.markdown.emoji.EmojiNode;
 import org.karthu.fx.markdown.emoji.EmojiSet;
+import org.karthu.fx.theme.Appearance;
 import org.karthu.fx.theme.ThemeManager;
 import org.kordamp.ikonli.bootstrapicons.BootstrapIcons;
 import org.kordamp.ikonli.javafx.FontIcon;
@@ -685,6 +686,49 @@ class ChatViewEmojiPickerTest {
         assertEquals(List.of(), linesUnder(view));
     }
 
+    @Test
+    @DisplayName("with the recently used on top the list is as tall as its first 8 rows, the one with the line under"
+            + " it among them, which show whole, and keeps that height while the search narrows it, also to hits"
+            + " without the line; without them it is 8 rows tall again")
+    void eightRowsWholeWithTheLine() {
+        ChatTestHost host = new ChatTestHost();
+        ChatView view = openView(host);
+        emojiButton(view).fire();
+        layOutPicker(view);
+        ListView<Emoji> list = list(view);
+        double withoutLine = list.getHeight();
+        assertEquals(8 * row(view, 0).getHeight(), withoutLine, 0.5, "without the recently used");
+        key(view, KeyCode.ESCAPE);
+
+        host.model.getRecentEmojis().setAll(ROCKET, HEART);
+        emojiButton(view).fire();
+        layOutPicker(view);
+        assertEquals(List.of(1), linesUnder(view));
+
+        double rows = 0;
+        for (int index = 0; index < 8; index++) {
+            assertInSight(view, index);
+            rows += row(view, index).getHeight();
+        }
+        assertEquals(row(view, 0).getHeight() + 1, row(view, 1).getHeight(), 0.5, "the row with the line");
+        assertEquals(rows, list.getHeight(), 0.5, "not as tall as the first 8 rows");
+        double height = list.getHeight();
+
+        for (String searched : List.of("roc", "smile", "zebra")) {
+            clearSearch(view);
+            searchFor(view, searched);
+            layOutPicker(view);
+
+            assertEquals(height, list.getHeight(), 0.5, () -> "the height with " + searched);
+        }
+
+        key(view, KeyCode.ESCAPE);
+        host.model.getRecentEmojis().clear();
+        emojiButton(view).fire();
+        layOutPicker(view);
+        assertEquals(withoutLine, list.getHeight(), 0.5, "without the recently used again");
+    }
+
     // --- Keys and mouse ----------------------------------------------------------------------------------------------
 
     @Test
@@ -963,7 +1007,77 @@ class ChatViewEmojiPickerTest {
         }
     }
 
+    @Test
+    @DisplayName("in a shown window the list is as wide as its widest row, in Dark and in Light: every row's names and"
+            + " smileys show whole beside the scroll bar, and no horizontal scroll bar shows")
+    void fitsItsRowsInAShownWindow() {
+        for (Appearance appearance : List.of(Appearance.DARK, Appearance.LIGHT)) {
+            ThemeManager.setAppearance(appearance);
+            ChatView view = openView(new ChatTestHost());
+            Stage window = new Stage();
+            window.setScene(view.getScene());
+            window.show();
+            try {
+                emojiButton(view).fire();
+                pulses();
+
+                assertFitsItsRows(view, appearance + "");
+            } finally {
+                window.hide();
+                ThemeManager.setAppearance(Appearance.DARK);
+            }
+        }
+    }
+
     // --- Helpers -----------------------------------------------------------------------------------------------------
+
+    /**
+     * Lets the toolkit run its pulses for a moment, in which a shown window and its popups take their styles and their
+     * layout as on the screen.
+     */
+    static void pulses() {
+        long end = System.nanoTime() + TimeUnit.MILLISECONDS.toNanos(150);
+        while (System.nanoTime() < end) {
+            ChatTestHost.fxEvents();
+        }
+    }
+
+    /**
+     * Asserts that the open list shows each of its rows whole: every row's names and smileys, scrolled into sight, end
+     * left of the vertical scroll bar and are not cut off, and no horizontal scroll bar shows.
+     */
+    static void assertFitsItsRows(ChatView view, String where) {
+        ListView<Emoji> list = list(view);
+        assertFalse(scrollBar(list, Orientation.HORIZONTAL).isVisible(),
+                () -> where + ": a horizontal scroll bar at " + list.getWidth() + " px");
+        ScrollBar vertical = scrollBar(list, Orientation.VERTICAL);
+        assertTrue(vertical.isVisible(), where + ": the list does not scroll");
+        List<String> cut = new ArrayList<>();
+        double widest = 0;
+        for (int index = 0; index < list.getItems().size(); index++) {
+            list.scrollTo(index);
+            relayOut(list);
+            widest = Math.max(widest, row(view, index).prefWidth(-1));
+            double right = list.sceneToLocal(vertical.localToScene(vertical.getLayoutBounds())).getMinX();
+            for (String part : List.of(".chat-emoji-names", ".chat-emoji-smileys")) {
+                Label label = (Label) shownNode(row(view, index), part);
+                double end = list.sceneToLocal(label.localToScene(label.getLayoutBounds())).getMaxX();
+                if (label.isTextTruncated() || label.getWidth() < label.prefWidth(-1) - 0.5 || end > right + 0.5) {
+                    cut.add(label.getText());
+                }
+            }
+        }
+        assertEquals(List.of(), cut, () -> where + ": cut off at " + list.getWidth() + " px");
+        assertEquals(list.snappedLeftInset() + Math.ceil(widest) + vertical.getWidth() + list.snappedRightInset(),
+                list.getWidth(), 1, where + ": not as wide as the widest row beside the scroll bar");
+    }
+
+    /** The list's scroll bar of an orientation. */
+    static ScrollBar scrollBar(ListView<Emoji> list, Orientation orientation) {
+        return (ScrollBar) list.lookupAll(".scroll-bar").stream()
+                .filter(node -> ((ScrollBar) node).getOrientation() == orientation)
+                .findFirst().orElseGet(() -> fail("no scroll bar " + orientation));
+    }
 
     /** A view of a direct conversation with Anna, open and laid out, that sends through {@code onSend}. */
     private static ChatView openView(ChatTestHost host) {

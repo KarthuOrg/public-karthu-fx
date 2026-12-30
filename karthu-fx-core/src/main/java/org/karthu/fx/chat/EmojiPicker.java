@@ -70,9 +70,10 @@ import java.util.function.Consumer;
  * emoji, Escape closes the list. A click on a row marks it, a double click chooses its emoji. Choosing closes the list
  * and hands the emoji to the input.
  *
- * <p><b>Size.</b> The list is as wide as the widest row of every emoji, so that no row is cut off, and as tall as
- * {@value #ROWS} rows, scrolling beyond, also while the search narrows it: its skin measures the rows as the theme
- * draws them.
+ * <p><b>Size.</b> The list is as wide as the widest row of every emoji beside its scroll bar, so that no row is cut
+ * off and no horizontal scroll bar shows, and as tall as {@value #ROWS} rows, scrolling beyond, the row with the line
+ * under it among them while the recently used stand on top: its skin measures the rows as the theme draws them. The
+ * size is taken when the list opens and holds while the search narrows it.
  */
 final class EmojiPicker {
 
@@ -458,10 +459,11 @@ final class EmojiPicker {
 
     /**
      * The list's skin: as wide as the widest row of every emoji beside the scroll bar, so that every row shows whole,
-     * and as tall as {@value #ROWS} rows, where a list view would ask for 400 pixels and a width of its height. The
-     * sizes hold while the search narrows the list, also without a hit, so that the popup keeps the size it opened
-     * with. They are the rows' own, measured with a row of the list's kind that the theme styles as the list's rows,
-     * so they follow the theme's padding and font.
+     * and as tall as {@value #ROWS} rows, one of them with the line under it while the list opened with recently used
+     * emojis on top, where a list view would ask for 400 pixels and a width of its height. The sizes hold while the
+     * search narrows the list, also without a hit, so that the popup keeps the size it opened with. They are the rows'
+     * own, measured with a row of the list's kind that the theme styles as the list's rows, so they follow the theme's
+     * padding, font and line.
      */
     private final class RowsSkin extends ListViewSkin<Emoji> {
 
@@ -473,6 +475,8 @@ final class EmojiPicker {
 
         private RowsSkin(ListView<Emoji> list) {
             super(list);
+            // A row's skin measures it as wide as its content only in a list: outside one it would say 0 pixels.
+            measuring.updateListView(list);
             measuring.setVisible(false);
             measuring.setManaged(false);
             measuring.setAccessibleRole(AccessibleRole.NODE);
@@ -484,7 +488,7 @@ final class EmojiPicker {
                                           double leftInset) {
             double widest = 0;
             for (Emoji emoji : EmojiSet.standard().emojis()) {
-                widest = Math.max(widest, measured(emoji).prefWidth(-1));
+                widest = Math.max(widest, measured(emoji, false).prefWidth(-1));
             }
             return leftInset + Math.ceil(widest) + scrollBarWidth() + rightInset;
         }
@@ -492,13 +496,18 @@ final class EmojiPicker {
         @Override
         protected double computePrefHeight(double width, double topInset, double rightInset, double bottomInset,
                                            double leftInset) {
-            double row = measured(EmojiSet.standard().emojis().getFirst()).prefHeight(-1);
-            return topInset + ROWS * row + bottomInset;
+            Emoji first = EmojiSet.standard().emojis().getFirst();
+            double row = measured(first, false).prefHeight(-1);
+            // The row with the line under it is as much taller as the line is thick; it is among the first rows.
+            double line = recentOffered > 0 && recentOffered < offered.size()
+                    ? measured(first, true).prefHeight(-1) - row : 0;
+            return topInset + ROWS * row + line + bottomInset;
         }
 
-        /** The measuring row, showing an emoji and styled. */
-        private Row measured(Emoji emoji) {
+        /** The measuring row, showing an emoji, with or without the line under it, and styled. */
+        private Row measured(Emoji emoji, boolean withLine) {
             measuring.updateItem(emoji, false);
+            measuring.pseudoClassStateChanged(LAST_RECENT, withLine);
             measuring.applyCss();
             return measuring;
         }
