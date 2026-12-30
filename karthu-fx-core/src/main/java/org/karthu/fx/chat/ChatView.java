@@ -264,7 +264,8 @@ import java.util.function.Function;
  * smileys, contains the field's trimmed text, case ignored, in that order; a name counts with its colons, so that
  * {@code :roc} finds <i>rocket</i>. After every change of the search the first hit is marked; without a hit the list
  * says <i>No emoji found</i>. Up and Down move the mark, Enter inserts the marked emoji, a double click the clicked
- * one, and a single click only marks. Inserting puts the emoji's own character into the text area in place of the
+ * one, and a single click only marks; a screen reader hears the marked emoji's name, which the search field tells
+ * while the caret stays in it. Inserting puts the emoji's own character into the text area in place of the
  * selection, or at the caret, the caret behind it, as typing would, so the draft, {@code onTyping} and the send button
  * follow; the list closes and the text area has the focus. The emoji then goes to the front of the model's recently
  * used, which the host stores. Escape, a click outside the list, the window moving and the window losing the focus

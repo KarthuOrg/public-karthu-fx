@@ -885,7 +885,8 @@ dependency.
   marked, so Enter takes the best hit at once. Without a hit the list says *No emoji found*
   (`noEmojiFoundText`) and Enter does nothing; the list opens again with an empty search. Up and
   Down move the mark, over the line as from one row to the next, and leave the caret in the field;
-  Enter inserts the marked emoji, a double click the clicked one; a single click only marks.
+  Enter inserts the marked emoji, a double click the clicked one; a single click only marks. A
+  screen reader hears the marked emoji's name: the search field's accessible help follows the mark.
   Inserting puts the emoji's own character, not its name, into the text in place of the selection
   or at the caret, the caret behind it, as a key would: the room's draft, `onTyping` and the send
   button follow, the list closes and the text has the focus. The text area shows the character as

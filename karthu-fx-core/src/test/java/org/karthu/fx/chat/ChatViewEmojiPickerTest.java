@@ -7,6 +7,7 @@ import javafx.event.Event;
 import javafx.event.EventType;
 import javafx.geometry.Bounds;
 import javafx.geometry.Orientation;
+import javafx.scene.AccessibleAttribute;
 import javafx.scene.Node;
 import javafx.scene.Scene;
 import javafx.scene.control.Button;
@@ -832,6 +833,33 @@ class ChatViewEmojiPickerTest {
         assertEquals("\uD83D\uDE0A", input.getText(), "the blushing face not inserted");
         assertFalse(picker(view).isOpen(), "the list stayed open");
         assertSame(input, view.getScene().getFocusOwner(), "the focus not in the text area");
+    }
+
+    @Test
+    @DisplayName("a screen reader hears the marked emoji's name while the caret stays in the search field: the field's"
+            + " accessible help is the marked row's accessible text, following the keys, a click and the search, and"
+            + " none without a hit")
+    void screenReaderHearsTheMarkedEmoji() {
+        ChatView view = openView(new ChatTestHost());
+        emojiButton(view).fire();
+        layOutPicker(view);
+        TextField search = search(view);
+
+        assertEquals("slightly smiling face", search.queryAccessibleAttribute(AccessibleAttribute.HELP), "opened");
+        assertEquals(row(view, 0).getAccessibleText(), search.getAccessibleHelp());
+        key(view, KeyCode.DOWN);
+        assertEquals("grinning", search.queryAccessibleAttribute(AccessibleAttribute.HELP), "after Down");
+        clickRow(view, 4, 1);
+        assertEquals("laughing", search.queryAccessibleAttribute(AccessibleAttribute.HELP), "after a click");
+        assertEquals(row(view, 4).getAccessibleText(), search.getAccessibleHelp());
+        searchFor(view, ":roc");
+        assertEquals("rocket", search.queryAccessibleAttribute(AccessibleAttribute.HELP), "after :roc");
+        searchFor(view, "zebra");
+        assertNull(search.getAccessibleHelp(), "without a hit");
+        assertEquals("", search.queryAccessibleAttribute(AccessibleAttribute.HELP), "heard without a hit");
+        clearSearch(view);
+        assertEquals("slightly smiling face", search.queryAccessibleAttribute(AccessibleAttribute.HELP),
+                "with every emoji again");
     }
 
     // --- Inserting ---------------------------------------------------------------------------------------------------

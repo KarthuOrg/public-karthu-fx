@@ -6,6 +6,7 @@ import javafx.css.PseudoClass;
 import javafx.geometry.Bounds;
 import javafx.geometry.Orientation;
 import javafx.geometry.Pos;
+import javafx.scene.AccessibleAttribute;
 import javafx.scene.AccessibleRole;
 import javafx.scene.Node;
 import javafx.scene.Scene;
@@ -68,7 +69,8 @@ import java.util.function.Consumer;
  *
  * <p><b>Keys and mouse.</b> The caret stays in the search field: Up and Down move the mark, Enter chooses the marked
  * emoji, Escape closes the list. A click on a row marks it, a double click chooses its emoji. Choosing closes the list
- * and hands the emoji to the input.
+ * and hands the emoji to the input. Since the focus never leaves the search field, the field's accessible help is the
+ * marked row's accessible text, the emoji's name, and a change of the mark tells a screen reader so.
  *
  * <p><b>Size.</b> The list is as wide as the widest row of every emoji beside its scroll bar, so that no row is cut
  * off and no horizontal scroll bar shows, and as tall as {@value #ROWS} rows, scrolling beyond, the row with the line
@@ -132,6 +134,11 @@ final class EmojiPicker {
         list.setPlaceholder(noneFound);
         // A click marks a row and leaves the caret in the search field.
         list.setFocusTraversable(false);
+        // The caret stays in the search field, so the field tells a screen reader the marked row's emoji.
+        list.getSelectionModel().selectedItemProperty().addListener((observable, before, now) -> {
+            search.setAccessibleHelp(now == null ? null : now.accessibleText());
+            search.notifyAccessibleAttributeChanged(AccessibleAttribute.HELP);
+        });
         VBox pane = new VBox(search, list);
         pane.getStyleClass().add("chat-emoji-picker-pane");
         popup.getStyleClass().addAll("combo-box-popup", "chat-emoji-picker");
