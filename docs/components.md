@@ -74,6 +74,12 @@ and `drop.wav`, and their long versions `ping-long.wav`, `bell-long.wav`, `knock
   is added to a scene. At any other scale `scene.getRoot()` is a region of the library around the
   application's root, whose least and preferred sizes are that root's times the scale;
   `InterfaceScale.getRoot(scene)` is the application's own root at every scale.
+- **What the user drags at a scale** stays under the pointer: the side bar's edge, the text area's
+  grip and the picture of the image window, and in every themed window and its popups also JavaFX's
+  own dividers of a `SplitPane` and edges of a table's columns. JavaFX moves these two by the
+  scene's pixels, so while the scale is not 1.0 they, and nothing else, get the press and the drag
+  with their places in the scene divided by it. A filter, and every other handler, gets JavaFX's
+  event.
 - **In the showcase.** A *Light* / *Dark* / *System* switch at the right end of the toolbar, bound to
   the theme's choice, which starts in Dark, and beside it the list *Scale* of the steps, bound to the
   interface's scale.

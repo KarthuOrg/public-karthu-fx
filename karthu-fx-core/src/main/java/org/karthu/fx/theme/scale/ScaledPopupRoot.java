@@ -39,6 +39,7 @@ final class ScaledPopupRoot extends Pane {
         // JavaFX gives a popup's pane an empty background, so that the theme's colour of a root fills none.
         setBackground(original.getBackground());
         getChildren().addListener(this::childrenChanged);
+        SkinDrags.correctIn(this, this::scale);
     }
 
     /**

@@ -184,6 +184,7 @@ class InterfaceScaleWindowTest {
         hover(tooltip);
         scaleTo(1);
         assertFalse(onFxThread(tooltip::isShowing), "a change closes it");
+        leave();
     }
 
     @Test

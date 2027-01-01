@@ -13,6 +13,7 @@ import javafx.scene.input.ScrollEvent;
 import javafx.scene.layout.Region;
 import javafx.scene.shape.Rectangle;
 import javafx.stage.Window;
+import org.karthu.fx.theme.scale.SceneScale;
 
 /**
  * The image area of the full size window ({@code markdown-image-viewer}): one whole decoded image, fitted into the
@@ -210,15 +211,16 @@ final class ImageViewer extends Region {
     }
 
     /**
-     * The drag moves the image with the pointer, as far as it covers the area.
+     * The drag moves the image with the pointer, at the scale the interface shows at, as far as it covers the area.
      */
     private void dragged(MouseEvent event) {
         if (!dragging) {
             return;
         }
         event.consume();
-        imageX = dragImageX + event.getSceneX() - dragStartX;
-        imageY = dragImageY + event.getSceneY() - dragStartY;
+        double scale = SceneScale.of(this);
+        imageX = dragImageX + (event.getSceneX() - dragStartX) / scale;
+        imageY = dragImageY + (event.getSceneY() - dragStartY) / scale;
         requestLayout();
     }
 

@@ -16,7 +16,8 @@ import java.util.List;
  * to whole pixels, so a stage sized to its scene and a least size taken from the scene's root are right.
  *
  * <p>Every event of the scene passes this region on its way to the content, so a filter on it hears what happens in a
- * scaled scene, and nothing at 1.0, where there is no region.
+ * scaled scene, and nothing at 1.0, where there is no region. {@link SkinDrags} corrects the drags of JavaFX's own
+ * skins here.
  *
  * <p><b>The content stays the root to its stylesheets.</b> JavaFX gives a scene's root the style class {@code root}.
  * The region hands it on to the content and keeps none, so a rule on {@code .root}, such as a padding or a
@@ -45,6 +46,7 @@ final class ScaledRoot extends Region {
     ScaledRoot(Parent content, double scale) {
         this.content = content;
         getChildren().addListener(this::childrenChanged);
+        SkinDrags.correctIn(this, this::scale);
         setScale(scale);
         parentProperty().addListener(observable -> {
             if (getParent() != null) {

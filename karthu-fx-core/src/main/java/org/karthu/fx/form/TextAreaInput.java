@@ -25,6 +25,7 @@ import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.text.Text;
 import javafx.scene.text.TextBoundsType;
+import org.karthu.fx.theme.scale.SceneScale;
 import org.kordamp.ikonli.bootstrapicons.BootstrapIcons;
 import org.kordamp.ikonli.javafx.FontIcon;
 
@@ -427,16 +428,17 @@ public class TextAreaInput extends FieldShell implements FormInput<String> {
     }
 
     /**
-     * The grip dragged: the field takes the size the pointer moved to, its width within the room its parent gives and
-     * at least its minimum width, its height at least two rows.
+     * The grip dragged: the field takes the size the pointer moved to, at the scale the interface shows at, its width
+     * within the room its parent gives and at least its minimum width, its height at least two rows.
      */
     private void gripDragged(MouseEvent event) {
         if (drag == null || grip.isDisabled()) {
             return;
         }
         event.consume();
-        double width = drag.width() + event.getScreenX() - drag.screenX();
-        double height = drag.height() + event.getScreenY() - drag.screenY();
+        double scale = SceneScale.of(this);
+        double width = drag.width() + (event.getScreenX() - drag.screenX()) / scale;
+        double height = drag.height() + (event.getScreenY() - drag.screenY()) / scale;
         width = Math.max(minWidth(-1), Math.min(width, widthRoom()));
         height = Math.max(height, smallestHeight());
         userSize.set(new Dimension2D(snapSizeX(width), snapSizeY(height)));
