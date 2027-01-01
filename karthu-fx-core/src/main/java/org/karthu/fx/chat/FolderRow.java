@@ -99,7 +99,7 @@ final class FolderRow extends HBox {
     /** Shows the folder: its icon, its name, the sign while it is folded, and the unread sum. */
     private void fill() {
         boolean unfolded = item != null && item.isExpanded();
-        important.show(!unfolded && rooms.stream().anyMatch(room -> room.importantMessages().waitForReader(model)));
+        important.show(!unfolded && rooms.stream().anyMatch(room -> room.importantMessages().anyWaitsForReader(model)));
         if (folder == null) {
             title.show(null);
             unread.setVisible(false);

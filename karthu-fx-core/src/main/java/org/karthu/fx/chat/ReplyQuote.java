@@ -31,9 +31,9 @@ import java.util.List;
  * <p>The original is the message with the reply's number among the open room's loaded messages, else the original the
  * host set on the reply, else none, which the quote says without a name or a stripe colour: that the reply answers an
  * older message, or, once the room has nothing older, that the message was not found. A click on the quote jumps to the
- * original. The quote follows the
- * room's messages, the original's content, deletion and readability, its author's name and colour and the texts through
- * weak listeners until it shows another reply; a change of what it shows tells the card, which shows the quote anew.
+ * original. The quote follows the room's messages, the original's content, deletion and readability, its author's name
+ * and colour and the texts through weak listeners until it shows another reply; a change of what it shows tells the
+ * card, which shows the quote anew.
  */
 final class ReplyQuote extends HBox {
 
@@ -176,10 +176,11 @@ final class ReplyQuote extends HBox {
     }
 
     /**
-     * What a quote shows of an original, and the reply bar above the input too: <i>Message deleted</i> for a deleted
-     * one, the card's placeholder with the lock for an unreadable one, a file's name with its type's icon, a secret's
-     * label, or the secret's default text, with the lock, never its value, a ring as <i>Ring</i>
-     * ({@link ChatTexts#ringQuoteTextProperty()}) with the bell, and a text as the search reads it, without its marks.
+     * What a quote shows of an original, and the reply bar and the bar of the important messages, both above the input,
+     * of their message: <i>Message deleted</i> for a deleted one, the card's placeholder with the lock for one that
+     * cannot be read, a file's name with its type's icon, a secret's label, or the secret's default text, with the
+     * lock, never its value, a ring as <i>Ring</i> ({@link ChatTexts#ringQuoteTextProperty()}) with the bell, and a
+     * text as the search reads it, without its marks.
      * Emojis are drawn as the card draws them: in a text those typed with letters and marks too, as the view converts
      * them, in a label their own characters only. Everything else shows exactly as typed.
      */
@@ -206,7 +207,7 @@ final class ReplyQuote extends HBox {
     }
 
     /**
-     * Has a watch follow what {@link #shown(ChatView, ChatMessage)} reads of an original and of the view: its content,
+     * Has a watch follow what {@link #shown(ChatView, ChatMessage)} reads of a message and of the view: its content,
      * deletion and readability, the texts of a deleted, an unreadable original, a secret without a label and a ring,
      * and whether typed emojis are converted.
      */
@@ -218,16 +219,17 @@ final class ReplyQuote extends HBox {
     }
 
     /**
-     * What a quote shows of an original, and the reply bar its first line of.
+     * What a quote shows of an original and the bar of the important messages of its message, and the first line of it,
+     * which the reply bar shows and a screen reader hears at the bar of the important messages.
      *
-     * @param text        what the quote shows: the text, a code block's lines joined by line breaks
-     * @param firstLine   what the reply bar shows: the first line of the text, the whole of a text of one line
+     * @param text        the text, a code block's lines joined by line breaks
+     * @param firstLine   the first line of the text, the whole of a text of one line
      * @param drawsEmojis whether its emojis show as drawings, as a message's text shows them
      * @param icon        the icon of a secret, a file or an unreadable original, null for none
      */
     record Shown(String text, String firstLine, boolean drawsEmojis, Ikon icon) {
 
-        /** What shows of an original in one line exactly as it is, the same in the quote and the reply bar. */
+        /** What shows of a message in one line exactly as it is, everywhere the same. */
         static Shown line(String text, Ikon icon) {
             return new Shown(text, text, false, icon);
         }

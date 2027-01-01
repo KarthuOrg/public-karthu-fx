@@ -13,7 +13,9 @@ import java.time.LocalDate;
 import java.time.ZoneId;
 import java.time.ZonedDateTime;
 import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.List;
 import java.util.Locale;
 import java.util.StringJoiner;
 import java.util.regex.Matcher;
@@ -68,6 +70,30 @@ final class ChatFormat {
             filled = filled.replace("{" + i + "}", values[i] == null ? "" : values[i].toString());
         }
         return filled;
+    }
+
+    /**
+     * The names of people where a text lists them: the reader first, by the texts' word for the reader, then the others
+     * by their display names in the order given.
+     *
+     * @param model  the model, which knows the reader
+     * @param reader what the text calls the reader, such as <i>You</i>
+     */
+    static List<String> names(ChatModel model, List<ChatPerson> people, String reader) {
+        List<String> names = new ArrayList<>();
+        for (ChatPerson person : people) {
+            if (model.isReader(person)) {
+                names.addFirst(reader);
+            } else {
+                names.add(person.getDisplayName());
+            }
+        }
+        return names;
+    }
+
+    /** Names in one text, joined by commas. */
+    static String joined(List<String> names) {
+        return String.join(", ", names);
     }
 
     /**

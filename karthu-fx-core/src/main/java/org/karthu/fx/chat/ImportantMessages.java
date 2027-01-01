@@ -97,7 +97,7 @@ final class ImportantMessages {
     }
 
     /** Whether the reader was asked to read a message of the room and did not. */
-    boolean waitForReader(ChatModel model) {
+    boolean anyWaitsForReader(ChatModel model) {
         return all.get().stream().anyMatch(each -> waitsForReader(each, model));
     }
 

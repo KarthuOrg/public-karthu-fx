@@ -113,7 +113,7 @@ final class RoomRow extends HBox {
         presence.setVisible(false);
         unread.setVisible(false);
         mark.setVisible(false);
-        important.show(room != null && room.importantMessages().waitForReader(model));
+        important.show(room != null && room.importantMessages().anyWaitsForReader(model));
         if (room == null) {
             title.show(null);
             avatar.showPerson(null);

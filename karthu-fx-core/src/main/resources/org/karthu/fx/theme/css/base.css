@@ -4861,8 +4861,9 @@ Text {
     -fx-background-radius: 8;
 }
 
-/* The original's bubble for a moment after the jump from a reply's
-   quote (:flash): a 2px frame in the accent colour inside its edge. */
+/* A message's bubble for a moment after the jump to it from a reply's
+   quote or the bar of the important messages (:flash): a 2px frame in
+   the accent colour inside its edge. */
 .chat-view .chat-bubble:flash {
     -fx-background-color: -fx-accent-color, -fx-raised-color;
     -fx-background-insets: 0, 2;

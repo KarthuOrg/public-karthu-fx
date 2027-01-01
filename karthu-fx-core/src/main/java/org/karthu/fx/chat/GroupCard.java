@@ -127,7 +127,7 @@ final class GroupCard extends BubbleCard {
      * Follows the importance of the members, and whether and what the device reads of them, which bring the sign or
      * take it away.
      */
-    private final Watch importance = new Watch(this::importanceChanges);
+    private final Watch importanceWatch = new Watch(this::importanceChanges);
     /** The sign of an important group with who read it, below its tiles. */
     private final ImportanceSign sign;
     private final HBox head;
@@ -309,7 +309,7 @@ final class GroupCard extends BubbleCard {
     static List<MenuItem> markEntries(ChatView view, ConversationRow.Group row) {
         List<ChatMessage> messages = row.messages();
         return messages.isEmpty() || !view.canMarkImportant(messages.getFirst()) ? List.of()
-                : List.of(MessageActions.markEntry(view, messages.getFirst(), importance(view, row) != null));
+                : List.of(MessageActions.markEntry(view, messages.getFirst(), importanceOf(view, row) != null));
     }
 
     /** A menu entry with a text, on or off, that runs an action. */
@@ -419,7 +419,7 @@ final class GroupCard extends BubbleCard {
     void show(ConversationRow.Group group) {
         watch.clear();
         ticks.clear();
-        importance.clear();
+        importanceWatch.clear();
         row = group;
         if (group == null) {
             showPerson(null, null);
@@ -438,7 +438,8 @@ final class GroupCard extends BubbleCard {
             ticks.values(file.transferProperty(), file.savedToProperty());
             if (member instanceof ConversationRow.Message(ChatMessage message)) {
                 watch.values(message.deletedAtProperty());
-                importance.values(message.importanceProperty(), message.readableProperty(), message.contentProperty());
+                importanceWatch.values(message.importanceProperty(), message.readableProperty(),
+                        message.contentProperty());
             }
         }
         watch.values(view.groupTileLimitProperty(), texts.fileGroupSendingTextProperty(),
@@ -458,7 +459,7 @@ final class GroupCard extends BubbleCard {
      * The importance of a group, which one message of it carries for the whole: that of the first of its messages that
      * take answers ({@link ChatView#takesAnswers}), as a message's card shows the sign, and have one; null for none.
      */
-    private static ChatImportance importance(ChatView view, ConversationRow.Group row) {
+    private static ChatImportance importanceOf(ChatView view, ConversationRow.Group row) {
         return row.messages().stream().filter(view::takesAnswers).map(ChatMessage::getImportance)
                 .filter(Objects::nonNull).findFirst().orElse(null);
     }
@@ -473,7 +474,7 @@ final class GroupCard extends BubbleCard {
 
     /** Gives the sign the group's importance: not with every step of a transfer, which changes nothing of it. */
     private void showSign() {
-        sign.show(importance(view, row));
+        sign.show(importanceOf(view, row));
     }
 
     @Override

@@ -94,27 +94,17 @@ final class ReactionChips extends HBox {
         return getChildren().isEmpty();
     }
 
-    /** The people who gave the message the reaction, the reader first, then the others in the map's order. */
-    private List<ChatPerson> peopleOf(ChatMessage message, ChatReaction reaction) {
-        List<ChatPerson> people = new ArrayList<>();
-        for (Map.Entry<ChatPerson, ChatReaction> entry : message.getReactions().entrySet()) {
-            if (entry.getValue() == reaction) {
-                if (model.isReader(entry.getKey())) {
-                    people.addFirst(entry.getKey());
-                } else {
-                    people.add(entry.getKey());
-                }
-            }
-        }
-        return people;
+    /** The people who gave the message the reaction, in the map's order. */
+    private static List<ChatPerson> peopleOf(ChatMessage message, ChatReaction reaction) {
+        return message.getReactions().entrySet().stream().filter(entry -> entry.getValue() == reaction)
+                .map(Map.Entry::getKey).toList();
     }
 
     /**
-     * The chip of a reaction the people gave, the reader first among them; while the message offers reacting, a click
-     * on it reacts.
+     * The chip of a reaction the people gave; while the message offers reacting, a click on it reacts.
      */
     private Button chip(ChatMessage message, ChatReaction reaction, List<ChatPerson> people, boolean offered) {
-        boolean mine = model.isReader(people.getFirst());
+        boolean mine = people.stream().anyMatch(model::isReader);
         Label count = new Label(String.valueOf(people.size()));
         count.getStyleClass().add("chat-reaction-count");
         count.setMinWidth(USE_PREF_SIZE);
@@ -139,24 +129,21 @@ final class ReactionChips extends HBox {
     }
 
     /**
-     * Who gave a reaction, as its tooltip and accessible text name them: the reader as <i>you</i> and the others by
-     * their display names, at most ten, then <i>and 3 more</i> for the rest; the last two joined by the texts' word,
-     * the others by commas.
+     * Who gave a reaction, as its tooltip and accessible text name them: the reader first as <i>you</i>, then the
+     * others by their display names, at most ten in all, then <i>and 3 more</i> for the rest; the last two joined by
+     * the texts' word, the others by commas.
      */
     private String names(List<ChatPerson> people) {
-        List<String> named = new ArrayList<>();
-        for (ChatPerson person : people.subList(0, Math.min(people.size(), MOST_NAMES))) {
-            named.add(model.isReader(person) ? texts.getReactionYouText() : person.getDisplayName());
+        List<String> names = ChatFormat.names(model, people, texts.getReactionYouText());
+        if (names.size() > MOST_NAMES) {
+            return ChatFormat.joined(names.subList(0, MOST_NAMES)) + " "
+                    + ChatFormat.fill(texts.getReactionMoreText(), names.size() - MOST_NAMES);
         }
-        if (people.size() > named.size()) {
-            return String.join(", ", named) + " " + ChatFormat.fill(texts.getReactionMoreText(),
-                    people.size() - named.size());
+        if (names.size() == 1) {
+            return names.getFirst();
         }
-        if (named.size() == 1) {
-            return named.getFirst();
-        }
-        return ChatFormat.fill(texts.getReactionNamesText(), String.join(", ", named.subList(0, named.size() - 1)),
-                named.getLast());
+        return ChatFormat.fill(texts.getReactionNamesText(),
+                ChatFormat.joined(names.subList(0, names.size() - 1)), names.getLast());
     }
 
     /** The icon of a reaction in its colour: {@code chat-reaction-icon} and {@code chat-reaction-} with its id. */

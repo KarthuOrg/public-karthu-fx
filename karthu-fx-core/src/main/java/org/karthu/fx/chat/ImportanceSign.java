@@ -4,6 +4,7 @@ import javafx.beans.property.ReadOnlyStringProperty;
 import javafx.beans.property.ReadOnlyStringWrapper;
 import javafx.scene.control.Label;
 import javafx.scene.control.Tooltip;
+import org.kordamp.ikonli.Ikon;
 import org.kordamp.ikonli.bootstrapicons.BootstrapIcons;
 import org.kordamp.ikonli.javafx.FontIcon;
 
@@ -18,16 +19,20 @@ import java.util.Objects;
  * with nobody asked <i>Important</i> alone. Its tooltip names them, <i>Read by</i> and <i>Not yet</i>, each on a line
  * that is left out while it names nobody, the reader first as <i>You</i>, then the others in the order of the host's
  * list. Its accessible text is its text, its help the tooltip's, and the row of the message says both, for a reader
- * without a mouse ({@link #spokenProperty()}).
+ * without a mouse ({@link #spokenProperty()}). The bar of the important messages and the list's rows show the same
+ * exclamation sign ({@link #IKON}) without the rest.
  *
  * <p>The sign follows the people's names and the texts through weak listeners until it shows another importance; the
  * card gives it the importance anew when that changes, which changes the card's height.
  */
 final class ImportanceSign extends Label {
 
+    /** The exclamation sign that stands for what is important, wherever the chat shows it. */
+    static final Ikon IKON = BootstrapIcons.EXCLAMATION_CIRCLE_FILL;
+
     private final ChatModel model;
     private final ChatTexts texts;
-    private final Tooltip names = ChatFx.wrappingTooltip();
+    private final Tooltip tooltip = ChatFx.wrappingTooltip();
     /** Watches the people's names and the texts the sign shows. */
     private final Watch watch = new Watch(this::fill);
     /** What a screen reader says of the sign at the message's row, null while the sign shows nothing. */
@@ -42,9 +47,9 @@ final class ImportanceSign extends Label {
         setGraphic(icon("chat-important-icon"));
     }
 
-    /** The exclamation sign that stands for what is important, wherever the chat shows it. */
+    /** The exclamation sign with a style class of its place: here and in the bar of the important messages. */
     static FontIcon icon(String styleClass) {
-        FontIcon icon = FontIcon.of(BootstrapIcons.EXCLAMATION_CIRCLE_FILL);
+        FontIcon icon = FontIcon.of(IKON);
         icon.getStyleClass().add(styleClass);
         return icon;
     }
@@ -85,8 +90,8 @@ final class ImportanceSign extends Label {
         String people = lines.isEmpty() ? null : String.join("\n", lines);
         setText(text);
         setAccessibleText(text);
-        names.setText(people);
-        setTooltip(people == null ? null : names);
+        tooltip.setText(people);
+        setTooltip(people == null ? null : tooltip);
         setAccessibleHelp(people);
         List<String> parts = new ArrayList<>(lines);
         parts.addFirst(Objects.toString(text, ""));
@@ -117,16 +122,8 @@ final class ImportanceSign extends Label {
         return lines;
     }
 
-    /** The names of people, joined by commas: the reader first as <i>You</i>, then the others in their order. */
+    /** The names of people, all of them: the reader first as <i>You</i>, then the others in their order. */
     private String names(List<ChatPerson> people) {
-        List<String> names = new ArrayList<>();
-        for (ChatPerson person : people) {
-            if (model.isReader(person)) {
-                names.addFirst(texts.getImportantYouText());
-            } else {
-                names.add(person.getDisplayName());
-            }
-        }
-        return String.join(", ", names);
+        return ChatFormat.joined(ChatFormat.names(model, people, texts.getImportantYouText()));
     }
 }

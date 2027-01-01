@@ -765,10 +765,11 @@ dependency.
   while they are online; for a group the group symbol; for the personal conversation the reader's
   initials), the title, and the unread count as a badge while there is one. A title too long for a
   narrow side bar stays on one line, cut with an ellipsis, the row's tooltip showing the whole
-  title, and the badge keeps its count. A screen reader names a row by its whole title, the presence
-  and the count (*Anna, Online, 3 unread*). A press on a row, or a key that moves the selection,
-  opens its room: the list sets the model's open room, which the `ChatView` of the same model shows.
-  When the host opens a room, its row is selected and the folders above it unfold.
+  title, and the badge keeps its count. A screen reader names a row by its whole title, the sign of
+  important messages, the room's mark, the presence and the count (*Anna, Important messages,
+  Online, 3 unread*), each while the row shows it. A press on a row, or a key that moves the
+  selection, opens its room: the list sets the model's open room, which the `ChatView` of the same
+  model shows. When the host opens a room, its row is selected and the folders above it unfold.
 - **Folders.** The reader orders the rooms into folders of their own, folders in folders at any
   depth: by the folder button among the header buttons, by dragging a row before another row, into a
   folder or below the last row, and by the rows' context menus (*Move to folder*, *New folder...*,
@@ -1141,9 +1142,8 @@ dependency.
   text's menu after *Reply* and the reactions. On an important message it reads *Remove important
   mark* (`removeImportantMarkText`). A group of files offers both in its context menu, and in that
   of each of its tiles for the whole group, and hands on its first message that is not deleted,
-  which stands for the group. The view hands
-  `onMarkImportant` the message and whether it is to be important, asks nothing and changes nothing:
-  the host tells its backend and sets the importance.
+  which stands for the group. The view hands `onMarkImportant` the message and whether it is to be
+  important, asks nothing and changes nothing: the host tells its backend and sets the importance.
 - **The bar of the important messages** (from 1.1.0-RC3). While the open room holds an important
   message the reader was asked to read and did not, a bar in the accent of the theme stands between
   the messages and the input, above the reply bar; also where a room's notice takes the input's
@@ -1297,10 +1297,11 @@ dependency.
   the line of the file that goes now, and *Show all 22 files*, which unfolds the tiles in an area of
   at most three rows that scrolls. A tile offers what a file's card offers, and *Try again* also for
   a cancelled upload; the header *Cancel all*, *Retry the files not sent* and *Save all...*, which
-  asks for a folder once; the entry's context menu these and *Delete all*, which asks once, as
-  does the trash beside the sender's entry; a tile of the sender's sent file has a trash of its own
-  on its top left corner, which deletes as a message's trash does. Each
-  calls the view's handler of a single file once per file, so the host adds no handler. The host
+  asks for a folder once; the entry's context menu these, *Mark as important* for the whole group,
+  which a tile's menu offers too, and *Delete all*, which asks once, as does the trash beside the
+  sender's entry; a tile of the sender's sent file has a trash of its own on its top left corner,
+  which deletes as a message's trash does. Each but the mark, which the view hands on once, calls
+  the view's handler of a single file once per file, so the host adds no handler. The host
   counts a send as one unread message, the search marks a file's tile, and the tab *Files* keeps one
   row per file. Files without a group show one by one, as before.
 - **Saving.** With `onSave` set, every message's file offers *Save* while nothing moves. The room's
@@ -1350,9 +1351,10 @@ dependency.
   with it, while what the reader copied since stays. Nothing else changes, the drafts and the open
   room stay, and a call with nothing revealed or copied does nothing.
 - **Deleting and copying.** Every card has a context menu with *Copy text*, which copies the
-  message's Markdown, but for a secret, after the reactions while the message offers them. With `onDelete` set, the reader's own messages that are not
-  deleted offer *Delete* there and a trash beside the bubble; both ask *Delete this message for
-  everyone?*, with *Cancel* the default so that Enter never deletes, and hand the message to
+  message's Markdown, but for a secret, after *Reply*, the reactions and *Mark as important* while
+  the message offers them. With `onDelete` set, the reader's own messages that are not deleted offer
+  *Delete* there and a trash beside the bubble; both ask *Delete this message for everyone?*, with
+  *Cancel* the default so that Enter never deletes, and hand the message to
   `onDelete` once the reader confirms. Shift and a click on the trash hands it to `onDelete` at
   once, without the question, for a reader who clears several messages; the trash's tooltip says
   so in its second line (`ChatTexts.deleteAtOnceHintText`), and the context menu's *Delete* always
