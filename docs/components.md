@@ -487,7 +487,8 @@ the state of the buttons.
   once, before it shows, and nothing is taken out of it.
 - **Typed values.** `add` gives a `FormEntry<T>`, through which the application reads and sets the
   value: a text, the item of a choice, a `Boolean` for a switch, a `BigDecimal` for a number input,
-  and any other type through a `FormConverter`, of which a whole number and a `Path` are ready.
+  a `LocalDate` for a date input, and any other type through a `FormConverter`, of which a whole
+  number and a `Path` are ready.
   Nothing is the empty text, false or null, by the type, and a text that cannot be read gives null.
 - **Records.** `open(fill)` shows a record the application has, `openNew(fill)` one it does not have
   yet. Every field first goes back to the value its input had when it was added, then the function

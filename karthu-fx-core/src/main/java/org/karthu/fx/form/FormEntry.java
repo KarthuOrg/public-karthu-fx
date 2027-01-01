@@ -6,8 +6,8 @@ package org.karthu.fx.form;
  * sets the value through it.
  *
  * <p><b>Value.</b> The type is the input's own: a text for a {@link TextInput}, the items' type for a
- * {@link ComboInput}, {@code Boolean} for a {@link SwitchInput}, {@code BigDecimal} for a {@link NumberInput}, and any
- * other through a {@link FormConverter}. Nothing is the empty text for a text, off for a switch, and null for every
+ * {@link ComboInput}, {@code Boolean} for a {@link SwitchInput}, {@code BigDecimal} for a {@link NumberInput},
+ * {@code LocalDate} for a {@link DateInput}, and any other through a {@link FormConverter}. Nothing is the empty text for a text, off for a switch, and null for every
  * other type; a text that cannot be read as the entry's type gives null too.
  *
  * <p><b>Place.</b> A section has six columns. An entry takes as many as it was added with, in the order of the code,

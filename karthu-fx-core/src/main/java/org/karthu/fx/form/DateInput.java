@@ -196,7 +196,7 @@ public class DateInput extends FieldFrame implements FormInput<String> {
      * @return the text as a date, or empty
      */
     public Optional<LocalDate> toDate() {
-        return format.read(value.get());
+        return read(value.get());
     }
 
     /**
@@ -206,7 +206,28 @@ public class DateInput extends FieldFrame implements FormInput<String> {
      * @throws IllegalArgumentException if the year has no four digits: before the year 0 or after 9999
      */
     public void setDate(LocalDate date) {
-        value.set(date == null ? "" : format.write(date));
+        value.set(date == null ? "" : write(date));
+    }
+
+    /**
+     * Reads a text by the field's rule of what a date is, whatever the field holds.
+     *
+     * @param text the text
+     * @return the date, or nothing if the text is none
+     */
+    Optional<LocalDate> read(String text) {
+        return format.read(text);
+    }
+
+    /**
+     * Writes a date in the field's format, without setting it.
+     *
+     * @param date the date
+     * @return the text
+     * @throws IllegalArgumentException if the year has no four digits
+     */
+    String write(LocalDate date) {
+        return format.write(date);
     }
 
     // --- Format --------------------------------------------------------------------------------------
@@ -497,7 +518,7 @@ public class DateInput extends FieldFrame implements FormInput<String> {
     /** The user chose a day: the calendar closes, and the day goes into the field, where the focus is. */
     private void chooseDay(LocalDate day) {
         closeCalendar();
-        if (setValueByUser(value, format.write(day))) {
+        if (setValueByUser(value, write(day))) {
             getTextField().end();
         }
     }

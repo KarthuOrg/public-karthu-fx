@@ -5,6 +5,7 @@ import javafx.scene.control.Label;
 import javafx.scene.layout.VBox;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.util.Objects;
 import java.util.function.Consumer;
 
@@ -89,6 +90,25 @@ public final class FormSection {
     public FormEntry<BigDecimal> add(String label, int columns, NumberInput input) {
         Objects.requireNonNull(input, "input");
         return addEntry(label, columns, input, new NumberConverter(input));
+    }
+
+    /**
+     * Adds a field for a date. Its value is null while the text in the field is no date, and a date whose year has no
+     * four digits is none the field can show: {@link FormEntry#setValue(Object)} refuses it with an
+     * {@link IllegalArgumentException}. The form keeps the text of the field as it is written, so another
+     * {@linkplain DateInput#patternProperty() pattern} is set before a record is opened.
+     *
+     * @param label   the label, which names the field everywhere in the form
+     * @param columns how many of the six columns it takes, from 1 to 6
+     * @param input   the input, which belongs to the form from now on
+     * @return the entry, through which the application reads and sets the date
+     * @throws NullPointerException     when the label or the input is null
+     * @throws IllegalArgumentException when the number of columns is not one from 1 to 6, or the input is in a form or
+     *                                  another parent already
+     */
+    public FormEntry<LocalDate> add(String label, int columns, DateInput input) {
+        Objects.requireNonNull(input, "input");
+        return addEntry(label, columns, input, new DateConverter(input));
     }
 
     /**

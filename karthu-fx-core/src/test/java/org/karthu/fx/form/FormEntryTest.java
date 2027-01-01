@@ -6,6 +6,8 @@ import org.junit.jupiter.api.Test;
 
 import java.math.BigDecimal;
 import java.nio.file.Path;
+import java.time.LocalDate;
+import java.util.Locale;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -101,6 +103,34 @@ class FormEntryTest {
     }
 
     @Test
+    @DisplayName("a date is a LocalDate, written and read in the field's format, null for nothing and for a text that"
+            + " is none")
+    void date() {
+        DateInput input = new DateInput(Locale.forLanguageTag("de-CH"));
+        FormEntry<LocalDate> until = section.add("Until", 3, input);
+        assertNull(until.getValue());
+
+        until.setValue(LocalDate.of(2026, 1, 3));
+        assertEquals("03.01.2026", input.getValue());
+        assertEquals(LocalDate.of(2026, 1, 3), until.getValue());
+        input.setValue("2026-12-31");
+        assertEquals(LocalDate.of(2026, 12, 31), until.getValue());
+        for (String none : new String[] {"31.12.26", "30.2.2026", "tomorrow"}) {
+            input.setValue(none);
+            assertNull(until.getValue(), none);
+            assertNull(until.getTypedValue(), none);
+        }
+        until.setValue(null);
+        assertEquals("", input.getValue());
+
+        input.setPattern("d MMM yyyy");
+        until.setValue(LocalDate.of(2026, 5, 3));
+        assertEquals("3 Mai 2026", input.getValue(), "the format the field has now");
+        assertEquals(LocalDate.of(2026, 5, 3), until.getValue());
+        assertThrows(IllegalArgumentException.class, () -> until.setValue(LocalDate.of(10_000, 1, 1)));
+    }
+
+    @Test
     @DisplayName("the ready converter of a whole number reads what an int holds, and nothing else")
     void wholeNumber() {
         NumberInput input = new NumberInput();
@@ -174,6 +204,7 @@ class FormEntryTest {
         assertThrows(NullPointerException.class, () -> section.add(null, 2, new TextInput()));
         assertThrows(NullPointerException.class, () -> section.add("None", 2, (TextInput) null));
         assertThrows(NullPointerException.class, () -> section.add("None", 2, (NumberInput) null));
+        assertThrows(NullPointerException.class, () -> section.add("None", 2, (DateInput) null));
         assertThrows(NullPointerException.class, () -> section.add("None", 2, new TextInput(), null));
         assertThrows(NullPointerException.class, () -> form.addSection(null));
 

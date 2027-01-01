@@ -609,7 +609,8 @@ form.open(() -> {
   stored yet. `open` sets every field back to what its input held when it was added, so give an input
   its usual value before `add`, and set in the function what the record holds.
 - Keep the `FormEntry` of each field and read and set values through it, not through the input: it
-  has the type. `null` is nothing, and also a text that cannot be read as the type.
+  has the type, such as `LocalDate` for a `DateInput`. `null` is nothing, and also a text that cannot
+  be read as the type.
 - Read the entries in the save handler itself, on its thread, and only then hand the record to
   another thread. The stage may complete on any thread. Do not open the record again after saving:
   what was saved is the saved state already, and the reader may have typed on meanwhile.
