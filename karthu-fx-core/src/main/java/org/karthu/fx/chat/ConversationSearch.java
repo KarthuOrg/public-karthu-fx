@@ -13,6 +13,7 @@ import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
 import org.karthu.fx.form.SearchInput;
 import org.karthu.fx.form.search.PhraseQuery;
+import org.karthu.fx.markdown.parser.DocumentTexts;
 import org.karthu.fx.markdown.parser.TypedEmojis;
 import org.kordamp.ikonli.bootstrapicons.BootstrapIcons;
 
@@ -27,7 +28,7 @@ import java.util.WeakHashMap;
  * view's command and closed by Escape or its close button.
  *
  * <p>It searches the loaded messages' texts as their cards show them, without the Markdown's marks
- * ({@link SearchTexts}), a secret's label but never its value, and the names of their files, by the rule of a Markdown
+ * ({@link DocumentTexts}), a secret's label but never its value, and their files' names, by the rule of a Markdown
  * view's search: the search as one piece, case and accents ignored. A deleted message and one the device cannot read
  * have nothing to find. The hits are numbered from the newest: the last match of the newest message first, as a
  * conversation is read from the bottom; in a message its text's matches from the last, then its file name's. Enter goes
@@ -271,7 +272,7 @@ final class ConversationSearch {
         TypedEmojis typed = view.typedEmojis();
         Texts read = textsRead.get(message);
         if (read == null || !Objects.equals(read.markdown(), markdown) || !read.typed().equals(typed)) {
-            read = new Texts(markdown, typed, SearchTexts.of(markdown, typed));
+            read = new Texts(markdown, typed, DocumentTexts.of(markdown, typed));
             textsRead.put(message, read);
         }
         return read.texts();

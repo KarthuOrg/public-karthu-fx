@@ -1,43 +1,22 @@
-package org.karthu.fx.chat;
-
-import org.karthu.fx.markdown.parser.Block;
-import org.karthu.fx.markdown.parser.BlockQuote;
-import org.karthu.fx.markdown.parser.BulletList;
-import org.karthu.fx.markdown.parser.CodeBlock;
-import org.karthu.fx.markdown.parser.CodeSpan;
-import org.karthu.fx.markdown.parser.EmojiText;
-import org.karthu.fx.markdown.parser.Emphasis;
-import org.karthu.fx.markdown.parser.HardBreak;
-import org.karthu.fx.markdown.parser.Heading;
-import org.karthu.fx.markdown.parser.Image;
-import org.karthu.fx.markdown.parser.Inline;
-import org.karthu.fx.markdown.parser.Link;
-import org.karthu.fx.markdown.parser.ListItem;
-import org.karthu.fx.markdown.parser.MarkdownParser;
-import org.karthu.fx.markdown.parser.OrderedList;
-import org.karthu.fx.markdown.parser.Paragraph;
-import org.karthu.fx.markdown.parser.PlainText;
-import org.karthu.fx.markdown.parser.SoftBreak;
-import org.karthu.fx.markdown.parser.SourceBlock;
-import org.karthu.fx.markdown.parser.Strong;
-import org.karthu.fx.markdown.parser.Table;
-import org.karthu.fx.markdown.parser.ThematicBreak;
-import org.karthu.fx.markdown.parser.TypedEmojis;
+package org.karthu.fx.markdown.parser;
 
 import java.util.ArrayList;
 import java.util.List;
 
 /**
- * The texts of a message that a {@link org.karthu.fx.markdown.MarkdownView} searches, in the order of the document,
- * without the Markdown's marks: the text a heading, a paragraph, a list item or a quote shows, split where an inline
- * image stands, which no match spans; a code block's code without its last line feed and a source block's lines; a
- * table's header and body cells, each on its own, an image in a cell as its alt text. Not searched, as the view does
- * not: block images, link addresses, list markers. So the search counts in a message the matches its card's view marks,
- * without a view for each of the thousands of messages a room may have loaded.
+ * The texts of a Markdown document that a {@link org.karthu.fx.markdown.MarkdownView} searches, in the order of the
+ * document, without the Markdown's marks: the text a heading, a paragraph, a list item or a quote shows, split where
+ * an inline image stands, which no match spans; a code block's code without its last line feed and a source block's
+ * lines; a table's header and body cells, each on its own, an image in a cell as its alt text. Not searched, as the
+ * view does not: block images, link addresses, list markers.
+ *
+ * <p>For a caller that needs what a text says and no view of it: the chat's search counts in a message the matches its
+ * card's view marks, without a view for each of the thousands of messages a room may have loaded, and a screen reader
+ * hears the help of a form's field, which shows in a popup it does not read.
  */
-final class SearchTexts {
+public final class DocumentTexts {
 
-    private SearchTexts() {
+    private DocumentTexts() {
     }
 
     /**
@@ -47,7 +26,7 @@ final class SearchTexts {
      * @param typed    which typed emojis the text has, as its view converts them
      * @return the texts in the order of the document, none for no text
      */
-    static List<String> of(String markdown, TypedEmojis typed) {
+    public static List<String> of(String markdown, TypedEmojis typed) {
         if (markdown == null || markdown.isBlank()) {
             return new ArrayList<>();
         }
@@ -60,7 +39,7 @@ final class SearchTexts {
      * @param blocks the text's blocks
      * @return the texts in the order of the document, none for no blocks
      */
-    static List<String> of(List<Block> blocks) {
+    public static List<String> of(List<Block> blocks) {
         List<String> texts = new ArrayList<>();
         addBlocks(blocks, texts);
         return texts;

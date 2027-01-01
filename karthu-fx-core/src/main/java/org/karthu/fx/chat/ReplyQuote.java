@@ -11,6 +11,7 @@ import javafx.scene.layout.VBox;
 import javafx.scene.paint.Color;
 import org.karthu.fx.markdown.parser.Block;
 import org.karthu.fx.markdown.parser.CodeBlock;
+import org.karthu.fx.markdown.parser.DocumentTexts;
 import org.karthu.fx.markdown.parser.MarkdownParser;
 import org.karthu.fx.markdown.parser.SourceBlock;
 import org.karthu.fx.markdown.parser.TypedEmojis;
@@ -258,7 +259,7 @@ final class ReplyQuote extends HBox {
     static Shown plain(String markdown, TypedEmojis typed) {
         List<Block> blocks = MarkdownParser.parse(markdown, typed).blocks();
         List<String> lines = new ArrayList<>();
-        for (String piece : SearchTexts.of(blocks)) {
+        for (String piece : DocumentTexts.of(blocks)) {
             for (String line : piece.split("\\R")) {
                 if (!line.isBlank()) {
                     lines.add(line.strip());
