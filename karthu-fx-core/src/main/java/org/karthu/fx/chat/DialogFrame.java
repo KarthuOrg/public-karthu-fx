@@ -19,6 +19,7 @@ import javafx.stage.Stage;
 import javafx.stage.StageStyle;
 import javafx.stage.Window;
 import org.karthu.fx.theme.ThemeManager;
+import org.karthu.fx.theme.scale.DialogWindow;
 import org.kordamp.ikonli.Ikon;
 import org.kordamp.ikonli.javafx.FontIcon;
 
@@ -60,10 +61,7 @@ final class DialogFrame {
             if (owner instanceof Stage ownerStage) {
                 stage.getIcons().addAll(ownerStage.getIcons());
             }
-            stage.setOnShown(event -> {
-                stage.setX(owner.getX() + (owner.getWidth() - stage.getWidth()) / 2);
-                stage.setY(owner.getY() + (owner.getHeight() - stage.getHeight()) / 2);
-            });
+            stage.setOnShown(event -> DialogWindow.centre(stage, owner));
         }
         stage.titleProperty().bind(title);
         content = new VBox(spacing);

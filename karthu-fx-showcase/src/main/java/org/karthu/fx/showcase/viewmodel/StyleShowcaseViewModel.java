@@ -13,6 +13,7 @@ import javafx.scene.control.TreeItem;
 
 import org.kordamp.ikonli.Ikon;
 import org.kordamp.ikonli.bootstrapicons.BootstrapIcons;
+import org.karthu.fx.theme.InterfaceScale;
 
 import static org.karthu.fx.showcase.viewmodel.ShowcaseSection.EXAMPLES;
 import static org.karthu.fx.showcase.viewmodel.ShowcaseSection.JAVAFX;
@@ -20,7 +21,7 @@ import static org.karthu.fx.showcase.viewmodel.ShowcaseSection.KARTHU_FX;
 
 /**
  * ViewModel for the style showcase application: the pages, the navigation tree built over them, the text its search
- * matches, and the open page.
+ * matches, the open page, and the scales the toolbar offers.
  * <p>
  * The pages are one ordered list; their order is the display order inside a group and among a section's directly
  * attached pages. The tree is built from that list once, every heading unfolded. The view shows it in a navigation
@@ -143,6 +144,25 @@ public class StyleShowcaseViewModel {
         }
         text.append(' ').append(page.section().displayName());
         return text.toString();
+    }
+
+    /**
+     * The scales the user chooses from for the whole interface: the library's steps.
+     *
+     * @return the factors, the smallest first
+     */
+    public List<Double> getScales() {
+        return InterfaceScale.getSteps();
+    }
+
+    /**
+     * A scale as the user reads it, in percent.
+     *
+     * @param scale the factor, 1.0 for 100 %
+     * @return the text, such as <i>125 %</i>
+     */
+    public String scaleText(double scale) {
+        return Math.round(scale * 100) + " %";
     }
 
     public ObjectProperty<ShowcaseItem> selectedItemProperty() {

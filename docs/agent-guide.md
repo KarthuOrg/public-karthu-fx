@@ -46,7 +46,7 @@ Only these packages are API. Anything else in the jar is internal and not export
 
 | Package | Holds |
 |---|---|
-| `org.karthu.fx.theme` | `ThemeManager`, `Appearance` (from 1.1.0-RC2), `StageIcons` |
+| `org.karthu.fx.theme` | `ThemeManager`, `Appearance` (from 1.1.0-RC2), `InterfaceScale` (from 1.1.0-RC3), `StageIcons` |
 | `org.karthu.fx.form` | form inputs, the form row, search fields |
 | `org.karthu.fx.markdown` | `MarkdownView` and what an application plugs into it |
 | `org.karthu.fx.command` | `CommandRegistry`, `Command`, `Shortcut`, the `ShortcutsDialog` and `ShortcutsEditor` (from 1.1.0-RC2) |
@@ -338,6 +338,15 @@ Keep these; most mistakes come from breaking one of them.
     by themselves what the reader has to read, the bar above the input and the sign beside a room's
     title, from the loaded messages of the rooms, so set nothing else; load the pages up to a message
     that waits for the reader when the backend knows one further back.
+38. **Write every size at 100 % and let `InterfaceScale` scale the interface** (from 1.1.0-RC3).
+    It scales every themed window with its menus, lists, tooltips and dialogs; never change font
+    sizes or add a transform of your own for it. While the scale is not 1.0, `scene.getRoot()` is a
+    region of the library around your root: take your own root with `InterfaceScale.getRoot(scene)`
+    to cast it, disable it or set its sizes, and go on taking a window's least size from
+    `scene.getRoot()`, which is right at every scale. A size you set on a `Stage` is in pixels of
+    the screen: multiply it by `InterfaceScale.getScale()`. In a mouse handler, convert the event's
+    place with `sceneToLocal` of the node you lay out in, never use the scene's or the screen's
+    coordinates as sizes.
 
 ## 3. Which component for what
 
@@ -376,6 +385,7 @@ Keep these; most mistakes come from breaking one of them.
 | One conversation of a chat: messages as Markdown, the input with its emoji picker, files and their transfers, the files of one send as one entry, the search, who is typing, important messages and who read them, ringing the conversation | `ChatView` on the same `ChatModel` |
 | What rings for the reader, *Anna is ringing* with *Go to chat* and *Not now*, above the whole window | `ChatRingBar` made for the `ChatView` |
 | Light, dark or the operating system's colour scheme | `ThemeManager.setAppearance(Appearance)` |
+| A larger or smaller interface, by a setting and by Ctrl with plus, minus and 0 | `InterfaceScale.setScale`, `getSteps` and `registerCommands` (from 1.1.0-RC3) |
 | A colour of the application's own, in both schemes | a token of its own under `.root:light` and `.root:dark`; in code `ThemeManager.colorSchemeProperty()` |
 | Window position and size kept between runs, wholly on a screen, and the size before maximizing for *Restore* | `WindowState.forContent` (from 1.1.0-RC3) for a new window, `fittedToScreens` (from 1.1.0-RC3) and `applyTo`, `WindowStateTracker` (from 1.1.0-RC3); `ConfigService` to store it |
 | Opening a local file with its program, showing it in the file manager | `SystemFiles` |
@@ -514,6 +524,44 @@ private static void drawChart(Canvas chart, ColorScheme scheme) {
   by the `Appearance`: `SYSTEM` says nothing about the colours. The property lives as long as the
   application, so remove the listener when its window closes
   (`ThemeManager.colorSchemeProperty().removeListener(redraw)`), or it keeps the window's nodes.
+
+### Scale of the interface
+
+```java
+InterfaceScale.setScale(storedScale());
+VBox root = new VBox();
+Scene scene = new Scene(root, 1000, 700);
+ThemeManager.apply(scene);
+
+CommandRegistry registry = new CommandRegistry(scene);
+InterfaceScale.registerCommands(registry, registry.addGroup("view", "View"), "scale");
+
+ComboInput<Double> scale = new ComboInput<>();
+scale.getItems().setAll(InterfaceScale.getSteps());
+scale.setDisplayText(step -> Math.round(step * 100) + " %");
+scale.setValue(InterfaceScale.getScale());
+scale.valueProperty().addListener((observable, oldStep, newStep) -> InterfaceScale.setScale(newStep));
+ChangeListener<Number> follow = (observable, oldScale, newScale) -> {
+    scale.setValue(newScale.doubleValue());
+    storeScale(newScale.doubleValue());
+};
+InterfaceScale.scaleProperty().addListener(follow);
+```
+
+- From 1.1.0-RC3 on. One factor for the whole application, 1.0 for 100 %, limited to 0.5 to 3.0.
+  Every themed scene takes a change at once, open or not, and a scene themed later has it from the
+  start; a window keeps its size, and its content is laid out anew in it. An open menu, list or
+  tooltip closes at a change.
+- Set the stored scale before the first window is shown. `storedScale` and `storeScale` stand for
+  the application's own settings: the library keeps the scale only while the application runs.
+- `registerCommands` adds *Larger*, *Smaller* and *100 %*, ids `scale.larger`, `scale.smaller` and
+  `scale.reset`, to the window's registry; register them with the registry of every window. A
+  Markdown view with its zoom bar keeps the three keys for its document while it has the focus.
+  `larger()`, `smaller()` and `reset()` do the same from code.
+- `InterfaceScale.getRoot(scene)` is the root the application gave the scene, at every scale. A root
+  set at run time, as for a lock screen, is scaled too, and the one before can be set again.
+- The property lives as long as the application: remove the listener when its window closes
+  (`InterfaceScale.scaleProperty().removeListener(follow)`), or it keeps the window's nodes.
 
 ### A form row with validation
 
@@ -1739,6 +1787,8 @@ new SettingsDialog.Builder()
 - A colour of the application's own has a value in both schemes, under `.root:light` and
   `.root:dark`, and a colour set in code follows `ThemeManager.colorSchemeProperty()`.
 - No colour, font size or border is hardcoded where a token or a style class exists.
+- Nothing casts or resizes `scene.getRoot()`: the application's own root is
+  `InterfaceScale.getRoot(scene)`.
 - Form inputs sit in `FormField`s; required fields and wrong values produce a `FieldMessage`.
 - Numbers and paths are read with `toNumber()` and `toPath()`, and the empty case is handled.
 - Nothing from a package outside section 1 is imported.

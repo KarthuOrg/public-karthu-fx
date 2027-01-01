@@ -42,6 +42,7 @@ import javafx.stage.Window;
 import org.karthu.fx.form.PathFilter;
 import org.karthu.fx.form.PathInput;
 import org.karthu.fx.theme.ThemeManager;
+import org.karthu.fx.theme.scale.DialogWindow;
 
 /**
  * IntelliJ-style settings dialog with a TreeView for category navigation
@@ -170,22 +171,12 @@ public class SettingsDialog {
         ThemeManager.apply(scene);
 
         dialogStage.setScene(scene);
-        dialogStage.setMinWidth(builder.minWidth);
-        dialogStage.setMinHeight(builder.minHeight);
-        if (builder.prefWidth > 0) {
-            dialogStage.setWidth(builder.prefWidth);
-        }
-        if (builder.prefHeight > 0) {
-            dialogStage.setHeight(builder.prefHeight);
-        }
+        DialogWindow.size(dialogStage, builder.minWidth, builder.minHeight, builder.prefWidth, builder.prefHeight);
 
         // Center on owner
         if (builder.owner != null) {
             Window owner = builder.owner;
-            dialogStage.setOnShown(e -> {
-                dialogStage.setX(owner.getX() + (owner.getWidth() - dialogStage.getWidth()) / 2);
-                dialogStage.setY(owner.getY() + (owner.getHeight() - dialogStage.getHeight()) / 2);
-            });
+            dialogStage.setOnShown(e -> DialogWindow.centre(dialogStage, owner));
         }
 
         // Wire tree selection to content + breadcrumb
@@ -646,6 +637,9 @@ public class SettingsDialog {
         /**
          * Sets the minimum dialog size.
          *
+         * <p>At another {@linkplain org.karthu.fx.theme.InterfaceScale scale of the interface} than 100 % it is
+         * this size times the scale, at most as large as the screen.
+         *
          * @param width  the minimum width (default 600)
          * @param height the minimum height (default 400)
          * @return this builder
@@ -658,6 +652,9 @@ public class SettingsDialog {
 
         /**
          * Sets the preferred dialog size.
+         *
+         * <p>At another {@linkplain org.karthu.fx.theme.InterfaceScale scale of the interface} than 100 % the dialog
+         * opens at this size times the scale, at most as large as its screen.
          *
          * @param width  the preferred width (default 900); 0 or less keeps the size the content needs
          * @param height the preferred height (default 600); 0 or less keeps the size the content needs

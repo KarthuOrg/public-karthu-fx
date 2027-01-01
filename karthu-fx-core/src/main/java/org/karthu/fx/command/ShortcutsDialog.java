@@ -11,6 +11,7 @@ import javafx.stage.Stage;
 import javafx.stage.StageStyle;
 import javafx.stage.Window;
 import org.karthu.fx.theme.ThemeManager;
+import org.karthu.fx.theme.scale.DialogWindow;
 
 import java.util.Objects;
 
@@ -111,17 +112,11 @@ public final class ShortcutsDialog {
         Scene scene = new Scene(root);
         ThemeManager.apply(scene);
         stage.setScene(scene);
-        stage.setWidth(WIDTH);
-        stage.setHeight(HEIGHT);
-        stage.setMinWidth(MIN_WIDTH);
-        stage.setMinHeight(MIN_HEIGHT);
+        DialogWindow.size(stage, MIN_WIDTH, MIN_HEIGHT, WIDTH, HEIGHT);
         // Closing the window counts as Cancel.
         stage.setOnCloseRequest(event -> editor.discard());
         if (owner != null) {
-            stage.setOnShown(event -> {
-                stage.setX(owner.getX() + (owner.getWidth() - stage.getWidth()) / 2);
-                stage.setY(owner.getY() + (owner.getHeight() - stage.getHeight()) / 2);
-            });
+            stage.setOnShown(event -> DialogWindow.centre(stage, owner));
         }
     }
 

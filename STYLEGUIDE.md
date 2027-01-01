@@ -331,6 +331,9 @@ without a karthu-fx token has no place in the library.
 ---
 
 ## 3. Density / metrics
+Every size in this guide and in the stylesheets is written at 100 %. `InterfaceScale` scales the
+whole interface from there, 50 to 300 %: no rule names a second size for another scale.
+
 | Element | Value |
 |---|---|
 | Corner radius | `3px` (buttons, fields, cards) |
@@ -2057,6 +2060,10 @@ Rules in `base.css` under *Frame: binding*; tokens: `-fx-accent-tint-color` (add
   reports none). A change restyles every themed scene at once, shown or not, with its open
   popups, menus and tooltips. `ThemeManager.colorSchemeProperty()` holds the scheme in effect,
   System resolved, for colours an application sets in code.
+- The scale: `InterfaceScale` shows every themed scene and its popups at one factor, as a transform
+  around the application's root. Style rules, metrics and font sizes stay as they are at 100 %, and
+  the application's root keeps the style class `root`, so a rule on `.root` holds once at every
+  scale. The region the library puts around that root carries no style class.
 - Pseudo-classes `:light` and `:dark`: the root of every themed scene carries the one of the
   scheme in effect, also a root that replaces it, so an application gives a colour of its own a
   value per scheme as a token of its own (never an `-fx-` name), under `.root:light` and

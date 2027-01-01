@@ -59,8 +59,24 @@ and `drop.wav`, and their long versions `ping-long.wav`, `bell-long.wav`, `knock
   stylesheets.
 - **The title bar** stays as the operating system draws it, in both schemes: JavaFX does not colour
   it.
+- **The scale of the interface** (from 1.1.0-RC3). `InterfaceScale.setScale(double)` shows every
+  window the theme was applied to larger or smaller, with its menus, lists, tooltips and dialogs:
+  texts, icons, lines and spacing together, as a page in a web browser. 1.0 is 100 %, the range is
+  0.5 to 3.0, and `getSteps()` are the steps to offer: 50, 75, 100, 125, 150, 175, 200, 250 and
+  300 %. `larger()`, `smaller()` and `reset()` go from step to step, and
+  `registerCommands(registry, group, idPrefix)` adds them to an application's commands as *Larger*,
+  *Smaller* and *100 %* on Ctrl with plus, minus and 0, on the numeric keypad too. In a Markdown
+  view that shows its zoom bar these keys zoom the document. As with the scheme, the application
+  keeps the value and sets it before its first window shows.
+- **What a change of the scale does.** Every themed scene takes it at once and keeps its focus and
+  its selection; a window keeps its size and lays its content out in the room there is, and an open
+  menu, list or tooltip closes. Sizes in code and stylesheets stay written at 100 %. At 1.0 nothing
+  is added to a scene. At any other scale `scene.getRoot()` is a region of the library around the
+  application's root, whose least and preferred sizes are that root's times the scale;
+  `InterfaceScale.getRoot(scene)` is the application's own root at every scale.
 - **In the showcase.** A *Light* / *Dark* / *System* switch at the right end of the toolbar, bound to
-  the theme's choice, which starts in Dark.
+  the theme's choice, which starts in Dark, and beside it the list *Scale* of the steps, bound to the
+  interface's scale.
 
 ## Configuration
 

@@ -8,6 +8,7 @@ import javafx.fxml.FXML;
 import javafx.fxml.FXMLLoader;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
+import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
 import javafx.scene.control.ProgressBar;
 import javafx.scene.control.ScrollPane;
@@ -19,6 +20,7 @@ import javafx.scene.input.KeyCodeCombination;
 import javafx.scene.input.KeyCombination;
 import javafx.scene.input.KeyEvent;
 import javafx.scene.layout.StackPane;
+import javafx.util.StringConverter;
 
 import org.kordamp.ikonli.bootstrapicons.BootstrapIcons;
 
@@ -31,6 +33,7 @@ import org.karthu.fx.sidebar.OpenMode;
 import org.karthu.fx.sidebar.SideBar;
 import org.karthu.fx.sidebar.SideBarTab;
 import org.karthu.fx.theme.Appearance;
+import org.karthu.fx.theme.InterfaceScale;
 import org.karthu.fx.theme.ThemeManager;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -74,10 +77,17 @@ public class StyleShowcaseController {
     @FXML
     private ToggleButton systemScheme;
 
+    @FXML
+    private ComboBox<Double> interfaceScale;
+
     private final ToggleGroup schemes = new ToggleGroup();
 
     /** Shows a choice of the theme's scheme made elsewhere on the switch. Held here: the theme holds it weakly. */
     private final ChangeListener<Appearance> showChoice = (observable, oldChoice, newChoice) -> showScheme(newChoice);
+
+    /** Shows a scale set elsewhere in the list. Held here: the interface's scale holds it weakly. */
+    private final ChangeListener<Number> showScale =
+            (observable, oldScale, newScale) -> interfaceScale.setValue(newScale.doubleValue());
 
     /** The navigation: the sections, groups and pages, the content of the side bar's one tab. */
     private final NavigationTree<NavigationEntry> navigation = new NavigationTree<>();
@@ -151,6 +161,28 @@ public class StyleShowcaseController {
      */
     public void initViewModel(StyleShowcaseViewModel viewModel) {
         this.viewModel = viewModel;
+
+        // The scale of the interface, in both directions: a choice in the list is the scale of every window, and a
+        // scale set elsewhere shows in the list, one between two steps too.
+        interfaceScale.getItems().setAll(viewModel.getScales());
+        interfaceScale.setConverter(new StringConverter<>() {
+            @Override
+            public String toString(Double scale) {
+                return scale == null ? "" : viewModel.scaleText(scale);
+            }
+
+            @Override
+            public Double fromString(String text) {
+                throw new UnsupportedOperationException("the list is not editable");
+            }
+        });
+        interfaceScale.setValue(InterfaceScale.getScale());
+        interfaceScale.valueProperty().addListener((observable, oldScale, newScale) -> {
+            if (newScale != null) {
+                InterfaceScale.setScale(newScale);
+            }
+        });
+        InterfaceScale.scaleProperty().addListener(new WeakChangeListener<>(showScale));
 
         // A page row shows its icon and name, a section or group row its name. Selecting a page row opens the page; a
         // heading is handed over too and opens nothing, the open page stays.

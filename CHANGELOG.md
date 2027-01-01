@@ -373,6 +373,12 @@ someone who uses the library. The sections follow [Keep a Changelog](https://kee
   keyboard, its key in the window's list of keys and in the smiley's tooltip. It is off in *Secret*;
   `emojiPicker`, on by default, leaves it out. Its texts are `ChatTexts.emojiText`,
   `emojiSearchPromptText` and `noEmojiFoundText`.
+- `InterfaceScale`: one scale for the whole interface, from 50 to 300 %. Every window the theme was
+  applied to shows at it, with its menus, lists, tooltips and dialogs, and takes a change at once.
+  `setScale` sets it, `getSteps`, `larger`, `smaller` and `reset` go by steps, and
+  `registerCommands` adds *Larger*, *Smaller* and *100 %* to an application's commands on Ctrl with
+  plus, minus and 0. While the scale is not 1.0, `scene.getRoot()` is a region of the library, and
+  `InterfaceScale.getRoot(scene)` gives the application's own root. Without a scale nothing changes.
 
 ### Changed
 

@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 
+<?import javafx.scene.control.ComboBox?>
 <?import javafx.scene.control.Label?>
 <?import javafx.scene.control.Menu?>
 <?import javafx.scene.control.MenuBar?>
@@ -38,6 +39,9 @@
                     <ToggleButton fx:id="darkScheme" text="Dark"/>
                     <ToggleButton fx:id="systemScheme" text="System"/>
                 </HBox>
+                <!-- The scale of every window, bound to the interface's scale -->
+                <Label text="Scale"/>
+                <ComboBox fx:id="interfaceScale"/>
             </HBox>
         </VBox>
     </top>

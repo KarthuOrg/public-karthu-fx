@@ -24,6 +24,7 @@ import javafx.stage.WindowEvent;
 import org.kordamp.ikonli.bootstrapicons.BootstrapIcons;
 import org.kordamp.ikonli.javafx.FontIcon;
 import org.karthu.fx.theme.ThemeManager;
+import org.karthu.fx.theme.scale.DialogWindow;
 
 /**
  * Custom dialog system with theme and stage icon support.
@@ -180,22 +181,12 @@ public class CustomDialog {
         if (defaultButton != null) {
             defaultButton.requestFocus();
         }
-        dialogStage.setMinWidth(builder.minWidth);
-        dialogStage.setMinHeight(builder.minHeight);
-        if (builder.prefWidth > 0) {
-            dialogStage.setWidth(builder.prefWidth);
-        }
-        if (builder.prefHeight > 0) {
-            dialogStage.setHeight(builder.prefHeight);
-        }
+        DialogWindow.size(dialogStage, builder.minWidth, builder.minHeight, builder.prefWidth, builder.prefHeight);
 
         // Center on owner
         if (builder.owner != null) {
             Window owner = builder.owner;
-            dialogStage.setOnShown(e -> {
-                dialogStage.setX(owner.getX() + (owner.getWidth() - dialogStage.getWidth()) / 2);
-                dialogStage.setY(owner.getY() + (owner.getHeight() - dialogStage.getHeight()) / 2);
-            });
+            dialogStage.setOnShown(e -> DialogWindow.centre(dialogStage, owner));
         }
 
         // Handle input field enter key
@@ -724,6 +715,9 @@ public class CustomDialog {
         /**
          * Sets the minimum dialog size.
          *
+         * <p>At another {@linkplain org.karthu.fx.theme.InterfaceScale scale of the interface} than 100 % it is
+         * this size times the scale, at most as large as the screen.
+         *
          * @param width  the minimum width (default 400)
          * @param height the minimum height (default 200)
          * @return this builder
@@ -736,6 +730,9 @@ public class CustomDialog {
 
         /**
          * Sets the initial dialog size. A value of 0 or less keeps the size the content needs.
+         *
+         * <p>At another {@linkplain org.karthu.fx.theme.InterfaceScale scale of the interface} than 100 % the dialog
+         * opens at this size times the scale, at most as large as its screen.
          *
          * @param width  the initial width (default 0)
          * @param height the initial height (default 0)

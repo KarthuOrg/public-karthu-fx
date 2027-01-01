@@ -121,6 +121,7 @@ import org.karthu.fx.sidebar.SideBar;
 import org.karthu.fx.sidebar.SideBarAction;
 import org.karthu.fx.sidebar.SideBarTab;
 import org.karthu.fx.theme.Appearance;
+import org.karthu.fx.theme.InterfaceScale;
 import org.karthu.fx.theme.ThemeManager;
 import org.kordamp.ikonli.bootstrapicons.BootstrapIcons;
 import org.kordamp.ikonli.javafx.FontIcon;
@@ -264,6 +265,59 @@ class AgentGuideSamplesTest {
     /** Stands for the application's own storage of the scheme the user chose. */
     private void storeAppearance(String appearance) {
         keptAppearance = appearance;
+    }
+
+    @Test
+    @DisplayName("Scale: the stored one at start, a setting and the keys that change it, and the scene's own root")
+    void interfaceScale() throws Exception {
+        onFxThread(() -> {
+            try {
+                InterfaceScale.setScale(storedScale());
+                VBox root = new VBox();
+                Scene scene = new Scene(root, 1000, 700);
+                ThemeManager.apply(scene);
+
+                CommandRegistry registry = new CommandRegistry(scene);
+                InterfaceScale.registerCommands(registry, registry.addGroup("view", "View"), "scale");
+
+                ComboInput<Double> scale = new ComboInput<>();
+                scale.getItems().setAll(InterfaceScale.getSteps());
+                scale.setDisplayText(step -> Math.round(step * 100) + " %");
+                scale.setValue(InterfaceScale.getScale());
+                scale.valueProperty().addListener((observable, oldStep, newStep) -> InterfaceScale.setScale(newStep));
+                ChangeListener<Number> follow = (observable, oldScale, newScale) -> {
+                    scale.setValue(newScale.doubleValue());
+                    storeScale(newScale.doubleValue());
+                };
+                InterfaceScale.scaleProperty().addListener(follow);
+
+                assertSame(root, InterfaceScale.getRoot(scene));
+                assertEquals(List.of("scale.larger", "scale.smaller", "scale.reset"),
+                        registry.getCommands().stream().map(Command::getId).toList());
+                assertEquals(1.5, scale.getValue(), "the stored scale");
+                scale.setValue(2.0);
+                assertEquals(2.0, InterfaceScale.getScale(), "the user's choice holds");
+                InterfaceScale.larger();
+                assertEquals(2.5, scale.getValue(), "the setting follows a change made elsewhere");
+                assertEquals(2.5, keptScale, "the application kept the scale");
+                InterfaceScale.scaleProperty().removeListener(follow);
+            } finally {
+                InterfaceScale.reset();
+            }
+        });
+    }
+
+    /** Stands for the application's own storage of the scale the user chose. */
+    private static double storedScale() {
+        return 1.5;
+    }
+
+    /** What the application kept last, by {@link #storeScale(double)}. */
+    private double keptScale;
+
+    /** Stands for the application's own storage of the scale the user chose. */
+    private void storeScale(double scale) {
+        keptScale = scale;
     }
 
     /** The guide's sample of an application's own stylesheet: a colour of its own with a value per scheme. */
