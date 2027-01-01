@@ -1,5 +1,7 @@
 package org.karthu.fx.chat;
 
+import javafx.beans.property.ReadOnlyStringProperty;
+import javafx.beans.property.ReadOnlyStringWrapper;
 import javafx.scene.control.Label;
 import javafx.scene.control.Tooltip;
 import org.kordamp.ikonli.bootstrapicons.BootstrapIcons;
@@ -7,7 +9,7 @@ import org.kordamp.ikonli.javafx.FontIcon;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.StringJoiner;
+import java.util.Objects;
 
 /**
  * The sign of an important message in its bubble ({@code chat-important}), a message's or a group's, below the content
@@ -15,7 +17,8 @@ import java.util.StringJoiner;
  * read it, <i>Important · Read by 2 of 4</i>; with one person asked <i>Important</i>, then <i>Important · Read</i>,
  * with nobody asked <i>Important</i> alone. Its tooltip names them, <i>Read by</i> and <i>Not yet</i>, each on a line
  * that is left out while it names nobody, the reader first as <i>You</i>, then the others in the order of the host's
- * list. Its accessible text is its text, its help the tooltip's.
+ * list. Its accessible text is its text, its help the tooltip's, and the row of the message says both, for a reader
+ * without a mouse ({@link #spokenProperty()}).
  *
  * <p>The sign follows the people's names and the texts through weak listeners until it shows another importance; the
  * card gives it the importance anew when that changes, which changes the card's height.
@@ -27,6 +30,8 @@ final class ImportanceSign extends Label {
     private final Tooltip names = ChatFx.wrappingTooltip();
     /** Watches the people's names and the texts the sign shows. */
     private final Watch watch = new Watch(this::fill);
+    /** What a screen reader says of the sign at the message's row, null while the sign shows nothing. */
+    private final ReadOnlyStringWrapper spoken = new ReadOnlyStringWrapper(this, "spoken");
     /** The importance the sign shows, null for none. */
     private ChatImportance importance;
 
@@ -46,12 +51,16 @@ final class ImportanceSign extends Label {
 
     /** Shows an importance, or nothing for null. */
     void show(ChatImportance importance) {
+        if (importance == this.importance) {
+            return;
+        }
         watch.clear();
         this.importance = importance;
         if (importance != null) {
             watch.values(texts.importantTextProperty(), texts.importantReadTextProperty(),
                     texts.importantReadByTextProperty(), texts.importantReadByNamesTextProperty(),
-                    texts.importantNotYetNamesTextProperty(), texts.importantYouTextProperty());
+                    texts.importantNotYetNamesTextProperty(), texts.importantYouTextProperty(),
+                    texts.accessibleSeparatorTextProperty());
             importance.asked().forEach(person -> watch.values(person.displayNameProperty()));
         }
         fill();
@@ -62,14 +71,27 @@ final class ImportanceSign extends Label {
         return importance == null;
     }
 
+    /**
+     * What a screen reader says of the sign at the message's row: its text and the lines of its tooltip; null while the
+     * sign shows nothing.
+     */
+    ReadOnlyStringProperty spokenProperty() {
+        return spoken.getReadOnlyProperty();
+    }
+
     private void fill() {
         String text = importance == null ? null : text();
-        String people = importance == null ? "" : people();
+        List<String> lines = importance == null ? List.of() : people();
+        String people = lines.isEmpty() ? null : String.join("\n", lines);
         setText(text);
         setAccessibleText(text);
         names.setText(people);
-        setTooltip(people.isEmpty() ? null : names);
-        setAccessibleHelp(people.isEmpty() ? null : people);
+        setTooltip(people == null ? null : names);
+        setAccessibleHelp(people);
+        List<String> parts = new ArrayList<>(lines);
+        parts.addFirst(Objects.toString(text, ""));
+        spoken.set(importance == null ? null
+                : String.join(Objects.toString(texts.getAccessibleSeparatorText(), ""), parts));
     }
 
     /** What the sign says: a count with several people asked, whether the one read it, or that it is important. */
@@ -83,8 +105,8 @@ final class ImportanceSign extends Label {
     }
 
     /** Who read the message and who did not yet, a line each, without the line that names nobody. */
-    private String people() {
-        StringJoiner lines = new StringJoiner("\n");
+    private List<String> people() {
+        List<String> lines = new ArrayList<>();
         List<ChatPerson> waiting = importance.asked().stream().filter(person -> !importance.isReadBy(person)).toList();
         if (!importance.readBy().isEmpty()) {
             lines.add(ChatFormat.fill(texts.getImportantReadByNamesText(), names(importance.readBy())));
@@ -92,7 +114,7 @@ final class ImportanceSign extends Label {
         if (!waiting.isEmpty()) {
             lines.add(ChatFormat.fill(texts.getImportantNotYetNamesText(), names(waiting)));
         }
-        return lines.toString();
+        return lines;
     }
 
     /** The names of people, joined by commas: the reader first as <i>You</i>, then the others in their order. */

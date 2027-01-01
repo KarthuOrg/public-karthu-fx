@@ -254,6 +254,11 @@ final class MessageCard extends BubbleCard {
         requestLayout();
     }
 
+    @Override
+    ImportanceSign importanceSign() {
+        return sign;
+    }
+
     /** Gives the chips, the sign and the bar beside the bubble the message as it is now. */
     private void showFoot() {
         boolean takesAnswers = view.takesAnswers(message);

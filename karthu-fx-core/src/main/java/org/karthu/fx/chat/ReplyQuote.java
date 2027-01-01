@@ -250,26 +250,32 @@ final class ReplyQuote extends HBox {
     /**
      * A text as the quote shows it, without the Markdown's marks as the search reads it: its lines joined by spaces,
      * which wrap to two lines; a text that starts with code its first lines as they are. The first line is the text's
-     * first line that is not blank, as the reply bar shows it.
+     * first line that is not blank, as the reply bar shows it. A text that is empty without its marks, such as an image
+     * alone, shows the alternative texts of its images, and without one the first line of the Markdown as it is.
      *
      * @param markdown the text
      * @param typed    which emojis typed with letters and marks become emojis, none of them in code
      */
     static Shown plain(String markdown, TypedEmojis typed) {
         List<Block> blocks = MarkdownParser.parse(markdown, typed).blocks();
-        List<String> lines = new ArrayList<>();
-        for (String piece : SearchTexts.of(blocks)) {
-            for (String line : piece.split("\\R")) {
-                if (!line.isBlank()) {
-                    lines.add(line.strip());
-                }
-            }
+        List<String> lines = linesOf(SearchTexts.of(blocks));
+        if (lines.isEmpty()) {
+            lines = linesOf(SearchTexts.withImages(blocks));
+        }
+        if (lines.isEmpty()) {
+            List<String> written = linesOf(List.of(markdown));
+            return Shown.line(written.isEmpty() ? "" : written.getFirst(), null);
         }
         boolean code = !blocks.isEmpty() && (blocks.getFirst() instanceof CodeBlock
                 || blocks.getFirst() instanceof SourceBlock);
         String text = code ? String.join("\n", lines.subList(0, Math.min(LINES, lines.size())))
                 : String.join(" ", lines);
-        return new Shown(text, lines.isEmpty() ? "" : lines.getFirst(), true, null);
+        return new Shown(text, lines.getFirst(), true, null);
+    }
+
+    /** The lines of texts that are not blank, without the white space around them. */
+    private static List<String> linesOf(List<String> texts) {
+        return texts.stream().flatMap(String::lines).filter(line -> !line.isBlank()).map(String::strip).toList();
     }
 
     /** No wider than its most by its own text; the bubble's content may give it more. */

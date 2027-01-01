@@ -92,14 +92,15 @@ import java.util.function.Function;
  * The original is the message of the {@linkplain ChatReplyTo#number() number} among the room's loaded messages, else
  * the {@linkplain ChatReplyTo#original() original} the host's server sent along, so that a deletion shows at once and a
  * page of older messages that brings the original fills the quote in. The quote shows a text without its Markdown's
- * marks, as the search reads it, its lines joined and its emojis as the card shows them, never cut in two; of a code
- * block its first lines as typed; of a secret the lock and its label as the card shows it, never its value; of a file
- * its type's icon and its name; of a deleted original <i>Message deleted</i>, of an unreadable one the card's
- * placeholder, and without any original, neither loaded nor from the host, <i>Reply to an older message</i>, without a
- * name or a stripe colour, or <i>Message not found</i> once the room has nothing older. The room's state decides which:
- * a room loaded to its start says <i>Message not found</i> at once, and a quote turns to it when the room's first page
- * arrives, by a jump to the original or by the reader's own scrolling. A reply to a reply quotes only its own original.
- * A screen reader hears <i>Reply to Anna: ...</i>; the search does not count the quote's text.
+ * marks, as the search reads it, its lines joined and its emojis as the card shows them, never cut in two; of a text
+ * that is empty then, such as an image alone, the alternative texts of its images, without one the first line of the
+ * Markdown; of a code block its first lines as typed; of a secret the lock and its label as the card shows it, never
+ * its value; of a file its type's icon and its name; of a deleted original <i>Message deleted</i>, of an unreadable one
+ * the card's placeholder, and without any original, neither loaded nor from the host, <i>Reply to an older message</i>,
+ * without a name or a stripe colour, or <i>Message not found</i> once the room has nothing older. The room's state
+ * decides which: a room loaded to its start says <i>Message not found</i> at once, and a quote turns to it when the
+ * room's first page arrives, by a jump to the original or by the reader's own scrolling. A reply to a reply quotes only
+ * its own original. A screen reader hears <i>Reply to Anna: ...</i>; the search does not count the quote's text.
  *
  * <p>A click on the quote jumps to the original: its card comes into the middle of the list unless it is wholly in
  * view, and its bubble flashes for about 1.5 seconds. The list takes the focus with the original's row as the row the
@@ -157,27 +158,31 @@ import java.util.function.Function;
  * many of the people asked to read it did, <i>Important · Read by 2 of 4</i>; with one person asked <i>Important</i>,
  * then <i>Important · Read</i>, and with nobody left to ask <i>Important</i> alone. Its tooltip names them, <i>Read
  * by</i> and <i>Not yet</i>, each on a line, the reader first as <i>You</i>; a screen reader hears the sign's text and
- * the names. A group of files shows the sign for the whole group below its tiles, while one of its messages is
- * important. A deleted or unreadable message, a ring and the personal conversation show none. A change shows at once.
+ * the names at the sign and at the message's row. A group of files shows the sign for the whole group below its tiles,
+ * while one of its messages is important. A deleted or unreadable message, a ring and the personal conversation show
+ * none. A change shows at once.
  *
  * <p>The reader marks their own messages once the host has set {@link #onMarkImportantProperty() onMarkImportant}: a
  * message that is readable, not deleted and no ring, outside the personal conversation, while the reader may send into
  * the room. <i>Mark as important</i>, and for an important message <i>Remove important mark</i>, is the last button of
  * the bar beside the bubble and an entry of the context menus, after <i>Reply</i> and the reactions. A group of files
- * offers both in its context menu and hands on its first message that is not deleted, which stands for the group. The
- * view hands the message and whether it is to be important to {@code onMarkImportant} and changes nothing: the host
- * sets the message's importance.
+ * offers both in its context menu and in that of each of its tiles, and hands on its first message that is not deleted,
+ * which stands for the group. The view hands the message and whether it is to be important to {@code onMarkImportant}
+ * and changes nothing: the host sets the message's importance.
  *
  * <p>While the open room holds an important message the reader was asked to read and did not, a bar stands between the
  * messages and the input, above the reply bar, also where a notice takes the input's place, and not on the tab
  * <i>Files</i>. It shows one message, the oldest by its place in the conversation: its author, its time, its beginning
- * on one line, a file's name, how many files a group has, a secret's label or <i>Secret</i>, never its value, and
- * <i>1 of 3</i> while more wait. A click on it, or Enter or Space while it has the focus, jumps to the message as a
- * click on a quote does. Once the host has set {@link #onImportantReadProperty() onImportantRead}, <i>Mark as read</i>
- * beside it jumps too and hands the message to the handler, once for a double click; while the reader may not send, it
- * is disabled and the jump still works. The bar changes only as the host sets the message's importance, and then shows
- * the next one. It knows the {@linkplain ChatRoom#getMessages() loaded messages} of the room and no others: an important
- * message further back shows once the host has loaded it.
+ * on one line, a file's name, how many files of a group are there as on the group's card, <i>2 of 3 files</i>, a
+ * secret's label or <i>Secret</i>, never its value, and <i>1 of 3</i> while more wait. In a narrow view the beginning
+ * gives way first, then the author to a few letters. A click on it, or Enter or Space while it has the focus, jumps to
+ * the message as a click on a quote does. Once the host has set {@link #onImportantReadProperty() onImportantRead},
+ * <i>Mark as read</i> beside it jumps too and hands the message to the handler, once for a double click: a press counts
+ * once the bar has shown its message for half a second, so none reads a message that took the place a moment ago. While
+ * the reader may not send, it is disabled and the jump still works. A screen reader hears the message with its first
+ * line, and at <i>Mark as read</i> whose message it is. The bar changes only as the host sets the message's importance,
+ * and then shows the next one. It knows the {@linkplain ChatRoom#getMessages() loaded messages} of the room and no
+ * others: an important message further back shows once the host has loaded it.
  *
  * <p><b>Secrets.</b> A message whose {@linkplain ChatMessage#contentProperty() content} is a
  * {@link ChatContent.Secret}, such as a password, shows its label as plain text on one line, then <i>Show</i> and the
@@ -487,8 +492,9 @@ import java.util.function.Function;
  * offers for its file: <i>Cancel</i>, <i>Try again</i>, <i>Open</i>, <i>Show in folder</i>, <i>Save</i> and the close
  * button, each while it applies and the view has its handler, and <i>Try again</i> also for a cancelled upload, which
  * an upload's own card does not offer; the first of them as a button on the tile's corner while the pointer is on the
- * tile, all of them in the list's context menu at the tile, where the reader's own sent file also offers <i>Delete</i>,
- * which asks and deletes as a message's does. That file's tile also shows a trash on its top left corner while the
+ * tile, all of them in the list's context menu at the tile, where the group's <i>Mark as important</i> or <i>Remove
+ * important mark</i> follows while the group offers it, and the reader's own sent file also offers <i>Delete</i>, which
+ * asks and deletes as a message's does. That file's tile also shows a trash on its top left corner while the
  * pointer is on it, which deletes as a message's trash does, Shift and a click at once. A file not sent, failed or cancelled, stays in the group in red with
  * <i>Try again</i> and its close button until the host takes it out of the room's uploads. The buttons of the card and
  * its tiles stay out of the tab order: the tab <i>Files</i> holds every file for the keyboard. A deleted member stays
@@ -2372,7 +2378,8 @@ public class ChatView extends StackPane {
     /**
      * The handler of <i>Mark as read</i> in the bar of an important message the reader was asked to read, given the
      * host's message that carries the {@linkplain ChatMessage#importanceProperty() importance}; called on the JavaFX
-     * Application Thread, once for a double click, and only while the reader may send into the room. The view changes
+     * Application Thread, once for a double click, and only while the reader may send into the room and the bar has
+     * shown the message for half a second. The view changes
      * nothing by itself: the host tells its backend and sets a new importance with the reader among those who read it.
      * Until then the message stays in the bar, and another press hands it over again. Null, the default, leaves <i>Mark
      * as read</i> out; the bar stands without it.

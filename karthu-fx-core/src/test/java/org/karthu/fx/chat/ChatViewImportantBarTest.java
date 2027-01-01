@@ -13,6 +13,7 @@ import javafx.scene.layout.Region;
 import javafx.scene.paint.Color;
 import javafx.scene.text.Text;
 import javafx.stage.Stage;
+import javafx.stage.StageStyle;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -21,11 +22,13 @@ import org.karthu.fx.theme.Appearance;
 import org.karthu.fx.theme.ThemeManager;
 
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.stream.Collectors;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -38,6 +41,7 @@ import static org.karthu.fx.chat.ChatTestHost.settle;
 import static org.karthu.fx.chat.ChatTestHost.shownNode;
 import static org.karthu.fx.chat.ChatTestHost.today;
 import static org.karthu.fx.chat.ChatViewDeletingTest.mouseClick;
+import static org.karthu.fx.chat.ChatViewFileGroupsTest.group;
 import static org.karthu.fx.chat.ChatViewFilesTabTest.tab;
 import static org.karthu.fx.chat.ChatViewImportanceTest.asking;
 import static org.karthu.fx.chat.ChatViewImportanceTest.contrast;
@@ -180,6 +184,128 @@ class ChatViewImportantBarTest {
     }
 
     @Test
+    @DisplayName("an important message stays in the bar while the application sorts the room's messages and while the"
+            + " room holds it twice for a moment; it goes with its last place in the room")
+    void staysWhileTheMessagesAreSorted() {
+        ChatTestHost host = new ChatTestHost();
+        ChatRoom room = host.group("Family", host.anna, host.ben);
+        ChatMessage first = host.write(room, host.anna, "First");
+        ChatMessage second = host.write(room, host.ben, "Second");
+        ChatMessage third = host.write(room, host.anna, "Third");
+        first.setImportance(asking(host.me).readBy());
+        third.setImportance(asking(host.me).readBy());
+        room.getMessages().setAll(third, second, first);
+        host.model.setOpenRoom(room);
+        ChatView view = laidOut(readingView(host, new ArrayList<>()));
+
+        room.getMessages().sort(Comparator.comparingLong(ChatMessage::getNumber));
+        relayOut(view);
+        assertEquals("First", label(view, ".chat-important-bar-text"), "the sorting lost a message");
+        assertEquals("1 of 2", label(view, ".chat-important-bar-count"), "the sorting lost a message");
+
+        room.getMessages().add(first);
+        room.getMessages().removeLast();
+        relayOut(view);
+        assertEquals("First", label(view, ".chat-important-bar-text"), "the message is in the room once more");
+        first.setImportance(null);
+        first.setImportance(asking(host.me).readBy());
+        relayOut(view);
+        assertEquals("1 of 2", label(view, ".chat-important-bar-count"));
+
+        room.getMessages().remove(first);
+        relayOut(view);
+        assertEquals("Third", label(view, ".chat-important-bar-text"), "a message that left the room stays");
+        first.setImportance(asking(host.me, host.ben).readBy());
+        room.getMessages().clear();
+        relayOut(view);
+        assertNull(bar(view), "the bar of an empty room");
+    }
+
+    @Test
+    @DisplayName("a group of which files were deleted or are not there yet reads as on its card, 2 of 3 files, and"
+            + " stands where its card does, at its earliest message, whichever of its messages is important")
+    void readsAsTheGroupsCard() {
+        ChatTestHost host = new ChatTestHost();
+        ChatRoom room = host.group("Family", host.anna, host.ben);
+        ChatFileGroup photos = new ChatFileGroup("photos", 3);
+        ChatMessage first = host.share(room, host.anna, "a.jpg", today(10, 0), photos);
+        ChatMessage between = host.write(room, host.ben, "Nice!");
+        ChatMessage second = host.share(room, host.anna, "b.jpg", today(10, 5), photos);
+        second.setImportance(asking(host.me).readBy());
+        between.setImportance(asking(host.me).readBy());
+        host.model.setOpenRoom(room);
+        ChatView view = laidOut(readingView(host, new ArrayList<>()));
+        assertNotNull(group(view, "2 of 3 files"));
+        assertEquals("2 of 3 files", label(view, ".chat-important-bar-text"));
+        assertEquals("1 of 2", label(view, ".chat-important-bar-count"));
+
+        ChatMessage third = host.share(room, host.anna, "c.jpg", today(10, 6), photos);
+        relayOut(view);
+        assertEquals("3 files", label(view, ".chat-important-bar-text"), "the last file is there");
+
+        first.setDeletedAt(today(11, 0));
+        relayOut(view);
+        assertNotNull(group(view, "2 of 3 files"));
+        assertEquals("2 of 3 files", label(view, ".chat-important-bar-text"), "a deleted file counts");
+        room.getMessages().sort(Comparator.comparingLong(ChatMessage::getNumber).reversed());
+        room.getMessages().sort(Comparator.comparingLong(ChatMessage::getNumber));
+        relayOut(view);
+        assertEquals("2 of 3 files", label(view, ".chat-important-bar-text"), "the sorting lost a file");
+
+        room.getMessages().remove(first);
+        relayOut(view);
+        assertEquals("Nice!", label(view, ".chat-important-bar-text"), "the group's card stands below the text");
+        between.setImportance(null);
+        third.setDeletedAt(today(11, 0));
+        relayOut(view);
+        assertNotNull(group(view, "1 of 3 files"));
+        assertEquals("1 of 3 files", label(view, ".chat-important-bar-text"));
+    }
+
+    @Test
+    @DisplayName("a message whose plain text is empty shows the alternative text of its image, without one the first"
+            + " line of what was written")
+    void withoutAPlainText() {
+        ChatTestHost host = new ChatTestHost();
+        ChatRoom room = host.group("Family", host.anna, host.ben);
+        ChatMessage image = host.write(room, host.anna, "![The harbour at **noon**](harbour.png)", today(14, 3));
+        image.setImportance(asking(host.me).readBy());
+        host.model.setOpenRoom(room);
+        ChatView view = laidOut(readingView(host, new ArrayList<>()));
+        assertEquals("The harbour at noon", label(view, ".chat-important-bar-text"));
+        assertEquals("Important message from Anna at 14:03: The harbour at noon",
+                shownNode(bar(view), ".chat-important-bar-message").getAccessibleText());
+
+        image.setContent(ChatTestHost.text("\n![](harbour.png)\n\n![](bridge.png)"));
+        relayOut(view);
+        assertEquals("![](harbour.png)", label(view, ".chat-important-bar-text"));
+        image.setContent(ChatTestHost.text("  "));
+        relayOut(view);
+        assertEquals("", label(view, ".chat-important-bar-text"));
+    }
+
+    @Test
+    @DisplayName("once nothing waits for the reader, the bar holds nothing of the message it showed")
+    void holdsNothingOnceRead() {
+        ChatTestHost host = new ChatTestHost();
+        ChatRoom room = host.group("Family", host.anna, host.ben);
+        host.write(room, host.anna, "The train leaves at nine.").setImportance(asking(host.me).readBy());
+        host.write(room, host.anna, "Be early.").setImportance(asking(host.me).readBy());
+        host.model.setOpenRoom(room);
+        ChatView view = laidOut(readingView(host, new ArrayList<>()));
+        assertEquals("Anna", label(view, ".chat-important-bar-author"));
+
+        host.model.setOpenRoom(host.direct(host.ben));
+        relayOut(view);
+        for (String part : List.of("author", "time", "text", "count")) {
+            String text = ((Label) view.lookup(".chat-important-bar-" + part)).getText();
+            assertTrue(text == null || text.isEmpty(), () -> part + " still says " + text);
+        }
+        assertNull(view.lookup(".chat-important-bar-message").getAccessibleText());
+        assertNull(view.lookup(".chat-important-bar-read").getAccessibleText());
+    }
+
+    @Test
     @DisplayName("a file shows its name, a group of files its summary once however many of its messages are important, a"
             + " secret its label or Secret, never its value")
     void textByKind() {
@@ -205,7 +331,7 @@ class ChatViewImportantBarTest {
         assertNull(shownNode(bar(view), ".chat-important-bar-count"), "a group counts once per message");
         grouped.getFirst().setDeletedAt(today(11, 0));
         relayOut(view);
-        assertEquals("3 files", label(view, ".chat-important-bar-text"), "the group goes with its first message");
+        assertEquals("2 of 3 files", label(view, ".chat-important-bar-text"), "the group goes with its first message");
         grouped.forEach(message -> message.setImportance(null));
         labelled.setImportance(asking(host.me).readBy());
         relayOut(view);
@@ -261,11 +387,12 @@ class ChatViewImportantBarTest {
         ChatMessage second = written.get(20);
         first.setImportance(asking(host.me).readBy());
         second.setImportance(asking(host.me).readBy());
-        host.model.setOpenRoom(room);
         List<String> calls = new ArrayList<>();
         ChatView view = laidOut(readingView(host, calls));
         TestClock clock = TestClock.on(view);
+        host.model.setOpenRoom(room);
         settle(view);
+        clock.advanceSeconds(0.5);
 
         mouseClick(read(view), false);
         mouseClick(read(view), false);
@@ -279,7 +406,7 @@ class ChatViewImportantBarTest {
             calls.add("read " + message.getNumber());
             message.setImportance(asking(host.me).readBy(host.me));
         });
-        clock.advanceSeconds(3);
+        clock.advanceSeconds(0.5);
         mouseClick(read(view), false);
         relayOut(view);
         assertEquals("Message 20", label(view, ".chat-important-bar-text"));
@@ -287,12 +414,67 @@ class ChatViewImportantBarTest {
         assertEquals(List.of("read " + first.getNumber(), "read " + first.getNumber()), calls,
                 "the double click gave the next message as read");
 
-        clock.advanceSeconds(1);
+        clock.advanceSeconds(0.5);
         mouseClick(read(view), false);
         settle(view);
         assertEquals("read " + second.getNumber(), calls.getLast());
         assertNull(bar(view), "the bar stays with nothing left to read");
         assertFlashes(view, "Message 20");
+    }
+
+    @Test
+    @DisplayName("a press of Mark as read counts once the bar showed its message for half a second: not on one that"
+            + " slid under the pointer a moment ago, in a room just opened or back from the tab Files")
+    void aPressThatComesTooSoon() {
+        ChatTestHost host = new ChatTestHost();
+        ChatRoom family = host.group("Family", host.anna, host.ben);
+        ChatMessage train = host.write(family, host.anna, "The train");
+        train.setImportance(asking(host.me).readBy());
+        ChatRoom anna = host.direct(host.anna);
+        ChatMessage direct = host.write(anna, host.anna, "For Lena");
+        direct.setImportance(asking(host.me).readBy());
+        List<String> calls = new ArrayList<>();
+        ChatView view = laidOut(readingView(host, calls));
+        TestClock clock = TestClock.on(view);
+        host.model.setOpenRoom(family);
+        settle(view);
+
+        mouseClick(read(view), false);
+        clock.advanceSeconds(0.4);
+        mouseClick(read(view), false);
+        assertEquals(List.of(), calls, "a press in a room just opened");
+        assertNull(view.flashingProperty().get(), "a press that does not count jumps");
+
+        ChatMessage older = ChatTestHost.olderPage(family, List.of(host.ben), List.of("Older")).getFirst();
+        older.setImportance(asking(host.me).readBy());
+        family.getMessages().addFirst(older);
+        settle(view);
+        clock.advanceSeconds(0.4);
+        mouseClick(read(view), false);
+        assertEquals(List.of(), calls, "a press on a message that came under the pointer a moment ago");
+        clock.advanceSeconds(0.1);
+        mouseClick(read(view), false);
+        assertEquals(List.of("read " + older.getNumber()), calls);
+
+        host.model.setOpenRoom(anna);
+        settle(view);
+        clock.advanceSeconds(0.4);
+        mouseClick(read(view), false);
+        assertEquals(1, calls.size(), "a press in a room just switched to");
+        clock.advanceSeconds(0.1);
+        mouseClick(read(view), false);
+        assertEquals("read " + direct.getNumber(), calls.getLast());
+
+        clock.advanceSeconds(3);
+        tab(view, "Files").fire();
+        settle(view);
+        tab(view, "Chat").fire();
+        settle(view);
+        mouseClick(read(view), false);
+        assertEquals(2, calls.size(), "a press on the tab just shown again");
+        clock.advanceSeconds(0.5);
+        mouseClick(read(view), false);
+        assertEquals(3, calls.size());
     }
 
     @Test
@@ -386,7 +568,7 @@ class ChatViewImportantBarTest {
 
     @Test
     @DisplayName("in a shown window the bar stands between the messages and the input, above the reply bar, on one row"
-            + " across the view; in a narrow one the text and a long name are cut and the button stays whole")
+            + " across the view, with the button and the count whole also in a narrow one")
     void betweenTheMessagesAndTheInput() {
         ChatTestHost host = new ChatTestHost();
         host.anna.setDisplayName("Anna Katharina von und zu Hohenstein-Waldburg");
@@ -398,15 +580,14 @@ class ChatViewImportantBarTest {
         ChatView view = laidOut(readingView(host, new ArrayList<>()));
         view.setOnReply(reply -> null);
         view.reply(plan);
-        Stage window = new Stage();
+        Stage window = new Stage(StageStyle.UNDECORATED);
         window.setScene(view.getScene());
         window.show();
         try {
             settle(view);
             double height = bar(view).getHeight();
             for (double width : new double[] {900, 420}) {
-                window.setWidth(width);
-                settle(view);
+                resize(window, view, width);
                 Bounds bar = sceneBounds(bar(view));
                 assertEquals(sceneBounds(view.lookup(".chat-messages")).getMaxY(), bar.getMinY(), 1,
                         width + ": not below the messages");
@@ -419,9 +600,68 @@ class ChatViewImportantBarTest {
                 assertTrue(sceneBounds(read).getMaxX() <= bar.getMaxX(), width + ": the button outside the bar");
                 assertEquals("1 of 2", ((Text) shownNode(bar(view), ".chat-important-bar-count").lookup(".text"))
                         .getText(), width + ": the count is cut");
-                assertTrue(sceneBounds(shownNode(bar(view), ".chat-important-bar-text")).getWidth() > 80,
-                        width + ": no room for the text");
             }
+        } finally {
+            window.hide();
+        }
+    }
+
+    @Test
+    @DisplayName("in a narrow window the message's text gives way first, down to nothing, then its author to a few"
+            + " letters with an ellipsis, then a long button; the time of another day and the count stay whole")
+    void narrow() {
+        ChatTestHost host = new ChatTestHost();
+        host.anna.setDisplayName("Anna Katharina Hohenstein");
+        host.model.getTexts().setMarkImportantReadText("Als gelesen markieren");
+        ChatRoom room = host.group("Family", host.anna, host.ben);
+        host.write(room, host.anna, "The plan for the whole week. ".repeat(20), ChatTestHost.at(2026, 11, 28, 10, 45))
+                .setImportance(asking(host.me).readBy());
+        host.write(room, host.ben, "And mine").setImportance(asking(host.me).readBy());
+        host.model.setOpenRoom(room);
+        ChatView view = laidOut(readingView(host, new ArrayList<>()));
+        String when = label(view, ".chat-important-bar-time");
+        assertTrue(when.length() > "10:45".length(), "the time of another day without its day: " + when);
+        Stage window = new Stage(StageStyle.UNDECORATED);
+        window.setScene(view.getScene());
+        window.show();
+        try {
+            settle(view);
+            double height = bar(view).getHeight();
+            for (double width = 900; width >= 420; width -= 20) {
+                resize(window, view, width);
+                Region bar = bar(view);
+                String at = width + ": ";
+                assertEquals(height, bar.getHeight(), 0.5, at + "not on one row");
+                assertEquals(view.getScene().getWidth(), view.getWidth(), 0.5, at + "the bar makes the view wider");
+                Bounds author = sceneBounds(shownNode(bar, ".chat-important-bar-author"));
+                Bounds time = sceneBounds(shownNode(bar, ".chat-important-bar-time"));
+                Bounds count = sceneBounds(shownNode(bar, ".chat-important-bar-count"));
+                Bounds read = sceneBounds(read(view));
+                assertEquals(when, drawn(view, ".chat-important-bar-time"), at + "the time is cut");
+                assertEquals("1 of 2", drawn(view, ".chat-important-bar-count"), at + "the count is cut");
+                assertTrue(author.getWidth() >= 47.5, at + "the author is " + author.getWidth() + " wide");
+                Node text = shownNode(bar, ".chat-important-bar-text");
+                if (!drawn(view, ".chat-important-bar-author").equals("Anna Katharina Hohenstein")) {
+                    assertTrue(drawn(view, ".chat-important-bar-author").matches("A.*(\\.\\.\\.|…)"),
+                            at + "the author says " + drawn(view, ".chat-important-bar-author"));
+                    assertNull(text, at + "the author is cut before the text");
+                }
+                if (!drawn(view, ".chat-important-bar-read").equals("Als gelesen markieren")) {
+                    assertEquals(48, author.getWidth(), 1, at + "the button is cut before the author");
+                }
+                assertTrue(author.getMaxX() <= time.getMinX(), at + "the author runs into the time");
+                assertTrue(time.getMaxX() <= count.getMinX(), at + "the time runs into the count");
+                assertTrue(text == null || sceneBounds(text).getMaxX() <= count.getMinX(),
+                        at + "the text runs into the count");
+                assertTrue(count.getMaxX() <= read.getMinX(), at + "the count runs into the button");
+                assertTrue(read.getMaxX() <= sceneBounds(bar).getMaxX(), at + "the button outside the bar");
+                if (width == 900) {
+                    assertTrue(sceneBounds(text).getWidth() > 80, at + "no room for the text");
+                    assertEquals("Anna Katharina Hohenstein", drawn(view, ".chat-important-bar-author"));
+                }
+            }
+            assertNull(shownNode(bar(view), ".chat-important-bar-text"), "the test is not narrow enough");
+            assertTrue(sceneBounds(read(view)).getWidth() > 100, "no room for the button");
         } finally {
             window.hide();
         }
@@ -430,12 +670,13 @@ class ChatViewImportantBarTest {
     // --- The keyboard, a screen reader and the theme -----------------------------------------------------------------
 
     @Test
-    @DisplayName("the text and the button take the focus with Tab, and a screen reader hears the message at both; the"
-            + " texts are the chat's")
+    @DisplayName("the text and the button take the focus with Tab; a screen reader hears the message's first line at the"
+            + " text, and at the button whose message it marks; the texts are the chat's")
     void keyboardAndScreenReader() {
         ChatTestHost host = new ChatTestHost();
         ChatRoom room = host.group("Family", host.anna, host.ben);
-        host.write(room, host.anna, "The train leaves at nine.", today(14, 3)).setImportance(asking(host.me).readBy());
+        host.write(room, host.anna, "The train leaves at **nine**.\n\nBe there early.", today(14, 3))
+                .setImportance(asking(host.me).readBy());
         host.write(room, host.anna, "Be early.").setImportance(asking(host.me).readBy());
         host.model.setOpenRoom(room);
         ChatView view = laidOut(readingView(host, new ArrayList<>()));
@@ -445,8 +686,7 @@ class ChatViewImportantBarTest {
         press(message, KeyCode.TAB);
         assertSame(read(view), view.getScene().getFocusOwner(), "Tab does not go on to the button");
         assertEquals("Important message from Anna at 14:03: The train leaves at nine.", message.getAccessibleText());
-        assertEquals("Mark as read, Important message from Anna at 14:03: The train leaves at nine.",
-                read(view).getAccessibleText());
+        assertEquals("Mark as read, Anna", read(view).getAccessibleText());
 
         ChatTexts texts = host.model.getTexts();
         texts.setMarkImportantReadText("Gelesen");
@@ -456,6 +696,7 @@ class ChatViewImportantBarTest {
         assertEquals("Gelesen", read(view).getText());
         assertEquals("1 von 2", label(view, ".chat-important-bar-count"));
         assertEquals("Wichtig, Anna, 14:03: The train leaves at nine.", message.getAccessibleText());
+        assertEquals("Gelesen, Anna", read(view).getAccessibleText());
     }
 
     @Test
@@ -517,6 +758,21 @@ class ChatViewImportantBarTest {
     /** The whole text of a label of the bar. */
     private static String label(ChatView view, String selector) {
         return ((Label) shownNode(bar(view), selector)).getText();
+    }
+
+    /** Gives a window without a frame a width, and waits for the view to have it: the platform sets it in its time. */
+    private static void resize(Stage window, ChatView view, double width) {
+        window.setWidth(width);
+        for (int turn = 0; turn < 200 && Math.abs(view.getScene().getWidth() - width) > 0.5; turn++) {
+            settle(view);
+        }
+        settle(view);
+        assertEquals(width, view.getScene().getWidth(), 0.5, "the window did not get its width");
+    }
+
+    /** What a label of the bar draws, cut off with an ellipsis where it has no room. */
+    private static String drawn(ChatView view, String selector) {
+        return ((Text) shownNode(bar(view), selector).lookup(".text")).getText();
     }
 
     /** Every text the bar draws, joined. */

@@ -1039,10 +1039,11 @@ dependency.
   original fills the quote in; a reader at the end of the conversation keeps the newest message
   whole in view meanwhile. The quote shows a text without its Markdown's marks, as the search reads
   it, its lines joined, and its emojis as the card shows them, typed ones included unless
-  `convertSmileys` and `convertEmojiNames` are off, an emoji never cut in two; of a code block its
-  first lines as typed; of a secret the lock and its label as the card shows it, or *Secret* without
-  one, never its value; of a file its type's icon and its name; of a ring the bell and *Ring*
-  (`ringQuoteText`); of a deleted original
+  `convertSmileys` and `convertEmojiNames` are off, an emoji never cut in two; of a text that is
+  empty then, such as an image alone, the alternative texts of its images, without one the first
+  line of the Markdown; of a code block its first lines as typed; of a secret the lock and its label
+  as the card shows it, or *Secret* without one, never its value; of a file its type's icon and its
+  name; of a ring the bell and *Ring* (`ringQuoteText`); of a deleted original
   *Message deleted* (`quoteDeletedText`), of an unreadable one the card's placeholder; and without
   any original *Reply to an older message* (`quoteOlderText`), without a name or a stripe colour, or
   *Message not found* (`quoteNotFoundText`) once the room has nothing older. The room's state
@@ -1130,15 +1131,17 @@ dependency.
   *Important* (`importantText`), then *Important · Read* (`importantReadText`); and with nobody left
   to ask *Important* alone. Its tooltip lists *Read by* and *Not yet* with the names, the reader
   first as *You* (`importantReadByNamesText`, `importantNotYetNamesText`, `importantYouText`), and a
-  screen reader hears the sign's text and the names. A group of files shows one sign below its
-  tiles, for the first of its messages not deleted that holds an importance. A deleted or unreadable
-  message, a ring and the personal conversation show none, whatever the message holds.
+  screen reader hears the sign's text and the names, at the sign and at the message's row, so that no
+  mouse is needed. A group of files shows one sign below its tiles, for the first of its messages
+  not deleted that holds an importance. A deleted or unreadable message, a ring and the personal
+  conversation show none, whatever the message holds.
 - **Marking a message as important** (from 1.1.0-RC3). The reader marks their own messages once the
   host sets `onMarkImportant`, by the rule of reacting: *Mark as important* (`markImportantText`) is
   the last button of the bar beside the bubble, and an entry of the card's context menu and of its
   text's menu after *Reply* and the reactions. On an important message it reads *Remove important
-  mark* (`removeImportantMarkText`). A group of files offers both in its context menu and hands on
-  its first message that is not deleted, which stands for the group. The view hands
+  mark* (`removeImportantMarkText`). A group of files offers both in its context menu, and in that
+  of each of its tiles for the whole group, and hands on its first message that is not deleted,
+  which stands for the group. The view hands
   `onMarkImportant` the message and whether it is to be important, asks nothing and changes nothing:
   the host tells its backend and sets the importance.
 - **The bar of the important messages** (from 1.1.0-RC3). While the open room holds an important
@@ -1147,19 +1150,26 @@ dependency.
   place, and not on the tab *Files*. It is one row for one message, the oldest by its place in the
   conversation: the exclamation sign, the author, the time, the message's beginning on one line, *1
   of 3* (`importantCountText`) while more wait, and *Mark as read* (`markImportantReadText`). A file
-  shows its name, a group how many files it has, a secret its label or *Secret*, never its value. A
-  click on the message, or Enter or Space on it, jumps to it as a click on a quote does. *Mark as
-  read* jumps too and hands the message to `onImportantRead`, once for a double click; without the
+  shows its name, a group what its card says, *3 files* or *2 of 3 files* while fewer are there, a
+  secret its label or *Secret*, never its value, and a text what its quote shows. A group stands
+  where its card does, at its earliest message. In a narrow view the beginning gives way first, down
+  to nothing, then the author to a few letters, then the button; the time and the count stay whole.
+  A click on the message, or Enter or Space on it, jumps to it as a click on a quote does. *Mark as
+  read* jumps too and hands the message to `onImportantRead`, once for a double click: a press
+  counts once the bar has shown its message for half a second, and for the same message again half a
+  second after the last, so no press reads a message that took the place a moment ago. Without the
   handler the button is gone. While the reader may not send, the button is disabled and the jump
   still works. The bar changes only when the host gives the message as read, a new importance with
   the reader in `readBy`, and then shows the next one. Both parts are in the tab order, and a screen
-  reader hears *Important message from Anna at 09:02: ...* (`importantBarAccessibleText`). The view
+  reader hears *Important message from Anna at 09:02: ...* (`importantBarAccessibleText`) with the
+  message's first line, and at the button *Mark as read, Anna*. The view
   derives all of it from the room's loaded messages and knows no others, so a host whose backend
   knows of an important message further back loads the pages up to it.
 - **Important messages in the list** (from 1.1.0-RC3). A conversation's row in the `ChatList` shows
   the exclamation sign beside its title while the room holds a message the reader has to read, and a
   folded folder while one of its conversations does, at any depth. Its tooltip and a screen reader
-  say *Important messages* (`importantMessagesText`), as in *Family, Important messages, 2 unread*.
+  say *Important messages* (`importantMessagesText`), as in *Family, Important messages, 2 unread*;
+  without that text the sign shows alone.
   The unread number is apart from it and stays as the host sets it. The list derives the sign from
   the rooms' loaded messages, so the host sets nothing.
 - **Ringing** (from 1.1.0-RC3). The reader rings a conversation to call its people to it. While the

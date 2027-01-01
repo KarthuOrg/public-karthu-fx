@@ -240,9 +240,10 @@ someone who uses the library. The sections follow [Keep a Changelog](https://kee
 - `ChatReplyTo` and `ChatMessage.replyTo`: the message a reply answers, by its number and, where
   the application's server sends it along, the original itself. `ChatView` shows a quote of the
   original at the top of the reply's bubble: a stripe in the author's avatar colour, the author's
-  name and up to two lines of the original, cut off with an ellipsis, a secret by its label and a
-  file by its name, never a secret's value. The original loaded in the room wins over the
-  application's copy, so a deletion shows at once and a page of older messages fills a quote in;
+  name and up to two lines of the original, cut off with an ellipsis, a secret by its label, a
+  file by its name and an image alone by its alternative text, never a secret's value. The original
+  loaded in the room wins over the application's copy, so a deletion shows at once and a page of
+  older messages fills a quote in;
   without either it says *Reply to an older message*. Read as *Reply to Anna: ...*, not counted by
   the search. The texts are `ChatTexts.quoteDeletedText`, `quoteOlderText` and
   `quoteAccessibleText`, the style classes `chat-quote` and its parts, the text's colour the theme
@@ -294,12 +295,12 @@ someone who uses the library. The sections follow [Keep a Changelog](https://kee
   with one person asked *Important* and then *Important · Read*, and who read it and who did not yet
   in its tooltip. `ChatView.onMarkImportant` offers *Mark as important*, and *Remove important mark*
   on an important message, at the reader's own messages in the bar beside the bubble and in the
-  context menus, a group of files in its menu, while the reader may send; it gets the message and
-  whether it is to be important. While a message waits for the reader to read it, a bar above the
-  input shows the oldest one, a click on it jumps to it, and *Mark as read* hands it to
-  `ChatView.onImportantRead`; the conversation's row in the `ChatList`, or the folded folder it lies
-  in, shows an exclamation sign beside its title, with the tooltip *Important messages*, apart from
-  the unread number. The view changes nothing by itself, and a mark raises no unread count. The
+  context menus, a group of files in its menu and in its tiles', while the reader may send; it gets
+  the message and whether it is to be important. While a message waits for the reader to read it, a
+  bar above the input shows the oldest one, a click on it jumps to it, and *Mark as read* hands it
+  to `ChatView.onImportantRead`; the conversation's row in the `ChatList`, or the folded folder it
+  lies in, shows an exclamation sign beside its title, with the tooltip *Important messages*, apart
+  from the unread number. The view changes nothing by itself, and a mark raises no unread count. The
   texts are the `ChatTexts.important...Text`s, `markImportantText`, `removeImportantMarkText` and
   `markImportantReadText`, the style classes `chat-important` with its `chat-important-icon`,
   `chat-message-bar-important-icon`, `chat-important-bar` and its parts, and `chat-list-important`.

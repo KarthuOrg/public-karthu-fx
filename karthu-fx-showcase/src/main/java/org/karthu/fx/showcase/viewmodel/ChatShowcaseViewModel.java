@@ -1226,6 +1226,26 @@ public class ChatShowcaseViewModel {
     }
 
     /**
+     * Gives the importance a deleted message carried for its group of files to the group's first message that is left;
+     * without one, or outside a group, it stays with the deleted message, where it counts no more.
+     */
+    private void passImportanceOn(ChatRoom room, ChatMessage deleted) {
+        ChatImportance importance = deleted.getImportance();
+        ChatFileGroup group = deleted.getFile() == null ? null : deleted.getFile().getGroup();
+        if (importance == null || group == null) {
+            return;
+        }
+        room.getMessages().stream()
+                .filter(other -> other.getDeletedAt() == null && other.getFile() != null
+                        && group.equals(other.getFile().getGroup()))
+                .findFirst()
+                .ifPresent(left -> {
+                    deleted.setImportance(null);
+                    readOn(room, left, importance);
+                });
+    }
+
+    /**
      * Anna marks one of her messages as important, the page's button <i>Anna marks a message</i>: in the open room while
      * she is one of its members and it has no notice, else in her direct conversation, as with
      * {@linkplain #annaRings() her ring}. It is her newest loaded message that is not important yet, so the next press
@@ -1294,7 +1314,8 @@ public class ChatShowcaseViewModel {
     /**
      * Deletes the reader's message for everyone, the chat view's {@code onDelete}: it stays as a placeholder with the
      * time of its deletion, its file leaves the room's files, a file of the reader's frees its storage, and a ring of
-     * the reader's that runs ends.
+     * the reader's that runs ends. An importance it carried for its group of files goes to the group's first message
+     * that is left, and the others read on.
      *
      * @param message the message
      */
@@ -1309,6 +1330,7 @@ public class ChatShowcaseViewModel {
                 if (room.getOutgoingRing() == message) {
                     room.setOutgoingRing(null);
                 }
+                passImportanceOn(room, message);
                 log("Deleted a message in " + room.getTitle());
             }
         }

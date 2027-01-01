@@ -201,8 +201,9 @@ Keep these; most mistakes come from breaking one of them.
     - `onImportantRead`: tell the backend that the reader read the important message, and set its new
       `importance` with the reader in `readBy` once the backend reports it (rule 37); until then the
       message stays in the bar above the input. The view calls it from *Mark as read* in that bar,
-      once for a double click, while the reader may send into the room; a message handed over twice
-      is read once. While `onImportantRead` is not set the button is gone.
+      once for a double click and only once the bar has shown the message for half a second, while
+      the reader may send into the room; a message handed over twice is read once. While
+      `onImportantRead` is not set the button is gone.
     - `onRing`: ring the room in the backend and let the ring arrive as the reader's ring message
       (rule 35); the stage it returns is the sending's, and a failed one leaves the bell as it was.
       The view calls it from the bell in the header and the command *Ring*, while the reader may

@@ -1160,6 +1160,43 @@ class ChatShowcaseViewModelTest {
     }
 
     @Test
+    @DisplayName("deleting the message that carries the importance of a group of files gives it to the group's first"
+            + " message that is left, with who read it, and the others read on; the last one takes it along")
+    void deletingTheImportantMessageOfAGroup(@TempDir Path folder) throws IOException {
+        ChatShowcaseViewModel host = new ChatShowcaseViewModel(START);
+        host.transferSpeedProperty().set(ChatShowcaseViewModel.TransferSpeed.FAST);
+        ChatRoom family = room(host, "family");
+        host.sendFiles(family, List.of(sized(folder.resolve("a.txt"), 1_000), sized(folder.resolve("b.txt"), 1_000),
+                sized(folder.resolve("c.txt"), 1_000)));
+        ChatFileGroup sent = family.getUploads().getFirst().getGroup();
+        for (int step = 0; step < 100 && !family.getUploads().isEmpty(); step++) {
+            host.advance(Duration.ofMillis(250));
+        }
+        List<ChatMessage> group = family.getMessages().stream()
+                .filter(message -> message.getFile() != null && sent.equals(message.getFile().getGroup())).toList();
+        ChatMessage first = group.get(0);
+        ChatMessage second = group.get(1);
+        ChatMessage third = group.get(2);
+
+        host.markImportant(first, true);
+        host.advance(Duration.ofSeconds(3));
+        assertEquals(List.of("anna"), ids(first.getImportance().readBy()));
+        host.delete(third);
+        assertEquals(List.of("anna"), ids(first.getImportance().readBy()), "another message of the group was deleted");
+
+        host.delete(first);
+        assertNull(first.getImportance(), "two messages carry the group's importance");
+        assertEquals(List.of("anna"), ids(second.getImportance().readBy()));
+        assertEquals(List.of("anna", "carl", "emil", "frida"), ids(second.getImportance().asked()));
+        host.advance(Duration.ofSeconds(3));
+        assertEquals(List.of("anna", "carl"), ids(second.getImportance().readBy()), "the others do not read on");
+
+        host.delete(second);
+        host.advance(Duration.ofSeconds(3));
+        assertNull(third.getImportance(), "a deleted message got the importance");
+    }
+
+    @Test
     @DisplayName("Anna marks her newest message in the open room she is in, else in her direct conversation, and with"
             + " the next press an older one; the others are asked to read it, and the host gives it as read a moment"
             + " after the reader does")

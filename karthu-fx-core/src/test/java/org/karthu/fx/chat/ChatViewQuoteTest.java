@@ -336,6 +336,25 @@ class ChatViewQuoteTest {
     }
 
     @Test
+    @DisplayName("a quote of a text whose plain text is empty shows the alternative text of its images, without one the"
+            + " first line of what was written as it is")
+    void quoteOfAnImage() {
+        ChatTestHost host = new ChatTestHost();
+        ChatRoom room = host.direct(host.anna);
+        ChatMessage harbour = host.write(room, host.anna, "![The harbour](harbour.png)\n\n> ![and *ships*](ships.png)");
+        ChatMessage nameless = host.write(room, host.anna, "\n![](a_b_c.png) \n\n![](bridge.png)");
+        host.write(room, host.me, "Lovely.").setReplyTo(new ChatReplyTo(harbour));
+        host.write(room, host.me, "Which one?").setReplyTo(new ChatReplyTo(nameless));
+        host.model.setOpenRoom(room);
+        ChatView view = laidOut(host.view(), 800, 900);
+
+        assertQuote(view, "Lovely.", "The harbour and ships", null);
+        assertEquals("Reply to Anna: The harbour and ships",
+                quote(card(view, "Lovely.")).getAccessibleText());
+        assertQuote(view, "Which one?", "![](a_b_c.png)", null);
+    }
+
+    @Test
     @DisplayName("a quote of a ring shows the bell and Ring, a text of its own, not the bell's verb in the header")
     void quoteOfARing() {
         ChatTestHost host = new ChatTestHost();

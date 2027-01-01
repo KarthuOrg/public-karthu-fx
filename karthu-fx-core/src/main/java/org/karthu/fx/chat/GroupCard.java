@@ -117,10 +117,16 @@ final class GroupCard extends BubbleCard {
     /** How many of the tiles made, from the first, may hold a file: those shown last, the others hold nothing. */
     private int filledTiles;
     /** Follows what changes the header and the tiles: deletions, the tile limit, the view's handlers and the texts. */
-    private final Watch watch = new Watch(() -> showState(true));
+    private final Watch watch = new Watch(() -> {
+        showSign();
+        showState(true);
+    });
     /** Follows the members' transfers and saves, which change the header; each tile follows its own file. */
     private final Watch ticks = new Watch(() -> showState(false));
-    /** Follows the importance of the members, which brings the sign or takes it away. */
+    /**
+     * Follows the importance of the members, and whether and what the device reads of them, which bring the sign or
+     * take it away.
+     */
     private final Watch importance = new Watch(this::importanceChanges);
     /** The sign of an important group with who read it, below its tiles. */
     private final ImportanceSign sign;
@@ -286,10 +292,7 @@ final class GroupCard extends BubbleCard {
         if (offered.retryAll()) {
             entries.add(entry(texts.getFileGroupRetryText(), FileOffer.offNow(view), () -> retryAll(view, row)));
         }
-        List<ChatMessage> messages = row.messages();
-        if (!messages.isEmpty() && view.canMarkImportant(messages.getFirst())) {
-            entries.add(MessageActions.markEntry(view, messages.getFirst(), importance(view, row) != null));
-        }
+        entries.addAll(markEntries(view, row));
         List<ChatMessage> deletable = deletable(view, row);
         if (!deletable.isEmpty()) {
             // Always with the question: a menu entry knows no Shift.
@@ -297,6 +300,16 @@ final class GroupCard extends BubbleCard {
                     () -> view.actions().askDeleteAll(deletable));
         }
         return entries;
+    }
+
+    /**
+     * The entry that marks the whole group as important or takes the mark off, for the menu of the group's card and for
+     * that of each of its tiles; none while the group's first message that is not deleted does not offer the mark.
+     */
+    static List<MenuItem> markEntries(ChatView view, ConversationRow.Group row) {
+        List<ChatMessage> messages = row.messages();
+        return messages.isEmpty() || !view.canMarkImportant(messages.getFirst()) ? List.of()
+                : List.of(MessageActions.markEntry(view, messages.getFirst(), importance(view, row) != null));
     }
 
     /** A menu entry with a text, on or off, that runs an action. */
@@ -425,7 +438,7 @@ final class GroupCard extends BubbleCard {
             ticks.values(file.transferProperty(), file.savedToProperty());
             if (member instanceof ConversationRow.Message(ChatMessage message)) {
                 watch.values(message.deletedAtProperty());
-                importance.values(message.importanceProperty());
+                importance.values(message.importanceProperty(), message.readableProperty(), message.contentProperty());
             }
         }
         watch.values(view.groupTileLimitProperty(), texts.fileGroupSendingTextProperty(),
@@ -437,6 +450,7 @@ final class GroupCard extends BubbleCard {
                 view.onDismissProperty(), view.onSaveProperty(), view.onOpenFileProperty(),
                 view.onShowInFolderProperty(), view.onDeleteProperty(), texts.deletedTextProperty());
         watch.values(TransferStates.lineTexts(texts));
+        showSign();
         showState(true);
     }
 
@@ -452,8 +466,19 @@ final class GroupCard extends BubbleCard {
     /** The group gets the sign or loses it, or the sign another width: the list keeps what the reader sees. */
     private void importanceChanges() {
         view.cardChanges();
+        showSign();
         showState(false);
         requestLayout();
+    }
+
+    /** Gives the sign the group's importance: not with every step of a transfer, which changes nothing of it. */
+    private void showSign() {
+        sign.show(importance(view, row));
+    }
+
+    @Override
+    ImportanceSign importanceSign() {
+        return sign;
     }
 
     /**
@@ -485,9 +510,7 @@ final class GroupCard extends BubbleCard {
                     : sent >= count ? ChatFormat.fill(texts.getFileGroupSentText(), count)
                     : ChatFormat.fill(texts.getFileGroupPartlySentText(), sent, count));
         } else {
-            title.setText(present.size() < count
-                    ? ChatFormat.fill(texts.getFileGroupPartlyThereText(), present.size(), count)
-                    : ChatFormat.fill(texts.getFileGroupText(), count));
+            title.setText(filesText(texts, present.size(), count));
         }
         counter.setVisible(own && totals.sending());
         counter.setText(ChatFormat.fill(texts.getFileGroupCounterText(), sent, count));
@@ -501,6 +524,18 @@ final class GroupCard extends BubbleCard {
         saveAll.setVisible(offered.saveAll());
         dismiss.setVisible(offered.dismiss());
         showSummary(present, own && totals.sending(), tilesToo);
+    }
+
+    /**
+     * The title of a group of files another member sent, which the bar of the important messages shows too: how many
+     * files it has, <i>3 of 22 files</i> while fewer are there.
+     *
+     * @param there how many of its files are there, the deleted ones left out
+     * @param count how many files the group has
+     */
+    static String filesText(ChatTexts texts, int there, int count) {
+        return there < count ? ChatFormat.fill(texts.getFileGroupPartlyThereText(), there, count)
+                : ChatFormat.fill(texts.getFileGroupText(), count);
     }
 
     /**
@@ -546,7 +581,6 @@ final class GroupCard extends BubbleCard {
         if (summary) {
             parts.add(toggle);
         }
-        sign.show(importance(view, row));
         if (!sign.isEmpty()) {
             parts.add(sign);
         }

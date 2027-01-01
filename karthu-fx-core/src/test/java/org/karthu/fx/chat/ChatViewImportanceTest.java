@@ -4,6 +4,7 @@ import javafx.geometry.Bounds;
 import javafx.scene.Node;
 import javafx.scene.control.ContextMenu;
 import javafx.scene.control.Label;
+import javafx.scene.control.ListCell;
 import javafx.scene.control.MenuItem;
 import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.Region;
@@ -38,6 +39,7 @@ import static org.karthu.fx.chat.ChatViewDeletingTest.entries;
 import static org.karthu.fx.chat.ChatViewDeletingTest.mouseClick;
 import static org.karthu.fx.chat.ChatViewDeletingTest.rightClick;
 import static org.karthu.fx.chat.ChatViewFileGroupsTest.group;
+import static org.karthu.fx.chat.ChatViewFileGroupsTest.tiles;
 import static org.karthu.fx.chat.ChatViewReactionBarTest.barButtons;
 import static org.karthu.fx.chat.ChatViewReactionBarTest.barTexts;
 import static org.karthu.fx.chat.ChatViewReactionBarTest.pointer;
@@ -207,6 +209,69 @@ class ChatViewImportanceTest {
         laidOut(view);
         assertNull(sign(card(view, "Buy milk")), "the personal room");
         assertNull(sign(group(view, "2 files sent")), "a group in the personal room");
+    }
+
+    @Test
+    @DisplayName("the sign of a group of files goes and comes back at once as its important message cannot be read any"
+            + " more, or can again")
+    void groupFollowsWhatCanBeRead() {
+        ChatTestHost host = new ChatTestHost();
+        ChatRoom room = host.group("Family", host.anna, host.ben);
+        ChatFileGroup photos = new ChatFileGroup("anna-1", 2);
+        ChatMessage beach = host.share(room, host.anna, "Beach.jpg", today(11, 0), photos);
+        host.share(room, host.anna, "Dunes.jpg", today(11, 0), photos);
+        beach.setImportance(asking(host.ben).readBy());
+        host.model.setOpenRoom(room);
+        ChatView view = laidOut(host.view());
+        assertNotNull(sign(group(view, "2 files")));
+
+        beach.setReadable(false);
+        ChatTestHost.relayOut(view);
+        assertNull(sign(group(view, "2 files")), "an unreadable message");
+        beach.setReadable(true);
+        ChatTestHost.relayOut(view);
+        assertNotNull(sign(group(view, "2 files")), "a message that can be read again");
+
+        beach.setContent(new ChatContent.Ring());
+        ChatTestHost.relayOut(view);
+        assertNull(sign(group(view, "2 files")), "a ring");
+        beach.setContent(null);
+        ChatTestHost.relayOut(view);
+        assertNotNull(sign(group(view, "2 files")));
+    }
+
+    @Test
+    @DisplayName("a screen reader hears the sign's text and the names of its tooltip at the message's row, a group's"
+            + " alike, as they are now, and nothing of it at a row without the sign")
+    void spokenAtTheRow() {
+        ChatTestHost host = new ChatTestHost();
+        ChatRoom room = host.group("Family", host.anna, host.ben, host.carl);
+        ChatMessage plan = host.write(room, host.anna, "The plan is ready.");
+        host.write(room, host.anna, "Fine.");
+        ChatFileGroup photos = new ChatFileGroup("anna-1", 2);
+        ChatMessage beach = host.share(room, host.anna, "Beach.jpg", today(11, 0), photos);
+        host.share(room, host.anna, "Dunes.jpg", today(11, 0), photos);
+        plan.setImportance(asking(host.ben, host.me, host.carl).readBy(host.carl));
+        beach.setImportance(asking(host.ben, host.me).readBy());
+        host.model.setOpenRoom(room);
+        ChatView view = laidOut(host.view());
+
+        assertEquals("Important · Read by 1 of 3, Read by: Carl, Not yet: You, Ben",
+                spoken(card(view, "The plan is ready.")));
+        assertNull(spoken(card(view, "Fine.")));
+        assertEquals("Important · Read by 0 of 2, Not yet: You, Ben", spoken(group(view, "2 files")));
+
+        plan.setImportance(asking(host.ben, host.me, host.carl).readBy(host.carl, host.me));
+        host.carl.setDisplayName("Carlo");
+        assertEquals("Important · Read by 2 of 3, Read by: You, Carlo, Not yet: Ben",
+                spoken(card(view, "The plan is ready.")));
+        plan.setImportance(asking().readBy());
+        assertEquals("Important", spoken(card(view, "The plan is ready.")));
+        plan.setDeletedAt(today(12, 0));
+        beach.setImportance(null);
+        ChatTestHost.relayOut(view);
+        assertNull(spoken(card(view, "Deleted at 12:00")), "a deleted message");
+        assertNull(spoken(group(view, "2 files")), "the mark was taken back");
     }
 
     @Test
@@ -399,6 +464,43 @@ class ChatViewImportanceTest {
                 "no connection");
     }
 
+    @Test
+    @DisplayName("a right click on any tile of the reader's group offers the mark for the whole group too, between what"
+            + " the tile offers for its file and Delete; a tile of another's group offers none")
+    void markAGroupFromATile() {
+        ChatTestHost host = new ChatTestHost();
+        ChatRoom room = host.group("Family", host.anna, host.ben);
+        ChatFileGroup own = new ChatFileGroup("lena-1", 3);
+        ChatMessage first = host.share(room, host.me, "Beach.jpg", today(11, 0), own);
+        ChatMessage second = host.share(room, host.me, "Dunes.jpg", today(11, 0), own);
+        host.upload(room, "Sea.jpg", 1_000, new ChatTransfer.Failed("Refused"), today(11, 0), own);
+        ChatFileGroup others = new ChatFileGroup("anna-1", 2);
+        host.share(room, host.anna, "Cat.jpg", today(11, 5), others);
+        host.share(room, host.anna, "Dog.jpg", today(11, 5), others);
+        host.model.setOpenRoom(room);
+        List<String> calls = new ArrayList<>();
+        ChatView view = markingView(host, calls);
+        view.setOnDelete(message -> { });
+        view.setOnRetry(file -> { });
+        laidOut(view);
+
+        List<Region> tiles = tiles(group(view, "2 of 3 files sent"));
+        assertEquals(3, tiles.size());
+        ContextMenu menu = rightClick(tiles.get(1));
+        assertEquals(List.of("Mark as important", "", "Delete"), entries(menu));
+        entry(menu, "Mark as important").fire();
+        assertEquals(List.of("Try again", "Mark as important"), entries(rightClick(tiles.get(2))));
+        assertFalse(entries(rightClick(tiles(group(view, "2 files")).getFirst())).contains("Mark as important"),
+                "Anna's group");
+
+        second.setImportance(asking(host.anna, host.ben).readBy());
+        laidOut(view);
+        menu = rightClick(tiles(group(view, "2 of 3 files sent")).getFirst());
+        assertEquals(List.of("Remove important mark", "", "Delete"), entries(menu));
+        entry(menu, "Remove important mark").fire();
+        assertEquals(List.of(first.getNumber() + " true", first.getNumber() + " false"), calls);
+    }
+
     // --- Helpers -----------------------------------------------------------------------------------------------------
 
     /** The people asked to read a message, to whom {@link Asking#readBy} adds who read it. */
@@ -413,6 +515,15 @@ class ChatViewImportanceTest {
         ChatImportance readBy(ChatPerson... readBy) {
             return new ChatImportance(asked, Arrays.asList(readBy));
         }
+    }
+
+    /** What a screen reader says in addition at the row of a card, null for nothing. */
+    private static String spoken(Region card) {
+        Node node = card;
+        while (!(node instanceof ListCell<?> row)) {
+            node = node.getParent();
+        }
+        return row.getAccessibleHelp();
     }
 
     /** The sign of an important message a card shows, null for none. */

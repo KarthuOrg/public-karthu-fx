@@ -1,5 +1,6 @@
 package org.karthu.fx.showcase.controller.showcase;
 
+import javafx.animation.PauseTransition;
 import javafx.application.Platform;
 import javafx.event.Event;
 import javafx.fxml.FXMLLoader;
@@ -17,6 +18,7 @@ import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
 import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.StackPane;
+import javafx.util.Duration;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -27,6 +29,7 @@ import org.junit.jupiter.api.extension.ReflectiveInvocationContext;
 import org.karthu.fx.chat.ChatConnection;
 import org.karthu.fx.chat.ChatFileSource;
 import org.karthu.fx.chat.ChatList;
+import org.karthu.fx.chat.ChatMessage;
 import org.karthu.fx.chat.ChatModel;
 import org.karthu.fx.chat.ChatPerson;
 import org.karthu.fx.chat.ChatRingBar;
@@ -47,6 +50,7 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.TimeUnit;
+import java.util.function.Consumer;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -292,7 +296,7 @@ class ChatShowcaseTest {
 
     @Test
     @DisplayName("Anna marks a message shows the bar of the important messages in her conversation, and its Mark as read"
-            + " reaches the host")
+            + " reaches the host once the bar has shown the message for half a second")
     void annaMarksAMessage() throws IOException {
         Parent root = layOut(load());
         ChatView view = view(root);
@@ -308,7 +312,15 @@ class ChatShowcaseTest {
         assertTrue(bar.isVisible(), "no bar");
         assertTrue(log(root).getItems().getFirst().endsWith("Anna marked a message in Anna as important"),
                 () -> "the log: " + log(root).getItems());
+        Consumer<ChatMessage> host = view.getOnImportantRead();
+        List<ChatMessage> read = new ArrayList<>();
+        view.setOnImportantRead(message -> {
+            read.add(message);
+            host.accept(message);
+        });
+        letRun(700);
         ((Button) bar.lookup(".chat-important-bar-read")).fire();
+        assertEquals(1, read.size(), "the press did not reach the host");
         assertTrue(bar.isVisible(), "the bar goes before the host gives the message as read");
     }
 
@@ -425,6 +437,15 @@ class ChatShowcaseTest {
         boolean mac = System.getProperty("os.name", "").startsWith("Mac");
         Event.fireEvent(focusOwner, new KeyEvent(KeyEvent.KEY_PRESSED, "", "", code, shift, !mac, false, mac));
         layOut(scene.getRoot());
+    }
+
+    /** Lets the JavaFX application thread run for a time in milliseconds, from a test on it, as the view's times do. */
+    private static void letRun(double millis) {
+        Object loop = new Object();
+        PauseTransition pause = new PauseTransition(Duration.millis(millis));
+        pause.setOnFinished(event -> Platform.exitNestedEventLoop(loop, null));
+        pause.play();
+        Platform.enterNestedEventLoop(loop);
     }
 
     /** Runs each test on the JavaFX application thread, so that what the view hands to it for later waits. */

@@ -1,5 +1,6 @@
 package org.karthu.fx.showcase.guide;
 
+import javafx.animation.PauseTransition;
 import javafx.application.ColorScheme;
 import javafx.application.Platform;
 import javafx.beans.InvalidationListener;
@@ -1385,6 +1386,8 @@ class AgentGuideSamplesTest {
             assertTrue(bar.isVisible(), "no bar for the message that waits for the reader");
             assertEquals("Please bring your ticket.",
                     ((Label) bar.lookup(".chat-important-bar-text")).getText());
+            // A press counts once the bar has shown its message for half a second.
+            letRun(Duration.ofMillis(700));
             ((Button) bar.lookup(".chat-important-bar-read")).fire();
             assertEquals("importantRead 49", backend.calls.getLast());
             assertTrue(bar.isVisible(), "the view gave the message as read by itself");
@@ -2187,6 +2190,15 @@ class AgentGuideSamplesTest {
             }
             throw failed;
         }
+    }
+
+    /** Lets the JavaFX application thread run for a time, from a sample on it, as the view's own times do. */
+    private static void letRun(Duration time) {
+        Object loop = new Object();
+        PauseTransition pause = new PauseTransition(javafx.util.Duration.millis(time.toMillis()));
+        pause.setOnFinished(event -> Platform.exitNestedEventLoop(loop, null));
+        pause.play();
+        Platform.enterNestedEventLoop(loop);
     }
 
     /** Compiled only: the dialog is a window. */

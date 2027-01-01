@@ -48,10 +48,10 @@ import java.util.function.Consumer;
  * menu instead, with its <i>Copy</i> for the selection, into which the card puts its entries. A group's card fills the
  * menu with what it offers for the whole group ({@link GroupCard#entries(ChatView, ConversationRow.Group)}), from a
  * right click and from the keyboard alike, and a right click on one of its tiles with what the tile offers for its file
- * ({@link FileTile#entries()}). A message or a group with the keyboard focus that the list has scrolled out of view
- * still has its menu from the keyboard, shown where the request places it. An upload's card, which is no message, has
- * no menu, nor has a group's card or tile that offers nothing. A ring's line offers <i>Delete</i> alone while the
- * reader may delete the ring, and no menu otherwise.
+ * and the mark of the whole group ({@link FileTile#entries(List)}). A message or a group with the keyboard focus that
+ * the list has scrolled out of view still has its menu from the keyboard, shown where the request places it. An
+ * upload's card, which is no message, has no menu, nor has a group's card or tile that offers nothing. A ring's line
+ * offers <i>Delete</i> alone while the reader may delete the ring, and no menu otherwise.
  *
  * <p><i>Delete all</i> on a group of files, in its menu and on the trash beside its card, asks once for the reader's
  * messages of the group, <i>Delete these 3 files for everyone?</i>, also with Shift held ({@link #askDeleteAll(List)}).
@@ -94,7 +94,8 @@ final class MessageActions {
         FileTile tile = cell == null ? null : tileAround(event.getTarget());
         List<MenuItem> entries;
         if (tile != null) {
-            entries = tile.entries();
+            entries = tile.entries(cell.getItem() instanceof ConversationRow.Group group
+                    ? GroupCard.markEntries(view, group) : List.of());
         } else if (cell != null) {
             entries = entries(cell.isEmpty() ? null : cell.getItem());
         } else if (event.isKeyboardTrigger()) {

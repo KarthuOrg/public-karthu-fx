@@ -12,6 +12,8 @@ import org.karthu.fx.theme.Appearance;
 import org.karthu.fx.theme.ThemeManager;
 import org.kordamp.ikonli.javafx.FontIcon;
 
+import java.util.Arrays;
+import java.util.Comparator;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -177,6 +179,52 @@ class ChatListImportantTest {
         assertEquals("Wichtige Nachrichten", row(list, "Family and friends").getTooltip().getText());
         assertEquals("Family and friends, Wichtige Nachrichten, 12 unread",
                 row(list, "Family and friends").getAccessibleText());
+    }
+
+    @Test
+    @DisplayName("without a text for the important messages the sign shows alone, without an empty line in the tooltip or"
+            + " an empty part for a screen reader, on a room and on a folder")
+    void signWithoutAText() {
+        ChatTestHost host = new ChatTestHost();
+        ChatRoom family = host.group("Family and friends", host.anna, host.ben);
+        host.write(family, host.anna, "Hi").setImportance(asking(host.me).readBy());
+        family.setUnreadCount(12);
+        ChatRoom school = host.group("Parents", host.anna, host.carl);
+        host.write(school, host.carl, "Sign the form.").setImportance(asking(host.me).readBy());
+        host.model.setLayout(layout(room(family), folder("School", false, room(school))));
+        ChatList list = laidOut(new ChatList(host.model));
+
+        for (String none : Arrays.asList(null, "", "  ")) {
+            host.model.getTexts().setImportantMessagesText(none);
+            narrowed(list, 400);
+            TreeCell<?> row = row(list, "Family and friends");
+            assertTrue(hasSign(row), "no sign for the text " + none);
+            assertNull(row.getTooltip(), "a tooltip that says nothing for " + none);
+            assertEquals("Family and friends, 12 unread", row.getAccessibleText());
+            assertTrue(hasSign(row(list, "School")), "no sign for the text " + none);
+            assertNull(row(list, "School").getTooltip());
+            assertEquals("School", row(list, "School").getAccessibleText());
+
+            narrowed(list, 160);
+            assertEquals("Family and friends", row(list, "Family and friends").getTooltip().getText());
+        }
+    }
+
+    @Test
+    @DisplayName("a room keeps the sign while the application sorts its messages")
+    void signWhileTheMessagesAreSorted() {
+        ChatTestHost host = new ChatTestHost();
+        ChatRoom family = host.group("Family", host.anna, host.ben);
+        ChatMessage train = host.write(family, host.anna, "The train leaves at nine.");
+        ChatMessage early = host.write(family, host.ben, "Be early.");
+        train.setImportance(asking(host.me, host.ben).readBy());
+        family.getMessages().setAll(early, train);
+        ChatList list = laidOut(new ChatList(host.model));
+        assertTrue(hasSign(row(list, "Family")));
+
+        family.getMessages().sort(Comparator.comparingLong(ChatMessage::getNumber));
+        relayOut(list);
+        assertTrue(hasSign(row(list, "Family")), "the sorting lost the message");
     }
 
     @Test

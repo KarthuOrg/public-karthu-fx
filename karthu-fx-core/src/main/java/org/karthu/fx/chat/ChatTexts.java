@@ -3884,8 +3884,8 @@ public final class ChatTexts {
 
     /**
      * What a screen reader says of the important message in the bar above the input, <i>Important message from {0} at
-     * {1}: {2}</i> by default: {@code {0}} its author, {@code {1}} its time, {@code {2}} its beginning as the bar shows
-     * it, never a secret's value. At the button it follows the button's text.
+     * {1}: {2}</i> by default: {@code {0}} its author, {@code {1}} its time, {@code {2}} the first line of what the bar
+     * shows of it, never a secret's value. At the button a screen reader hears the button's text and the author.
      *
      * @return the property of the text
      * @since 1.1.0-RC3
@@ -3897,7 +3897,7 @@ public final class ChatTexts {
     /**
      * Returns what a screen reader says of the important message in the bar.
      *
-     * @return the text, {@code {0}} the author, {@code {1}} the time, {@code {2}} the beginning
+     * @return the text, {@code {0}} the author, {@code {1}} the time, {@code {2}} the first line
      * @since 1.1.0-RC3
      */
     public String getImportantBarAccessibleText() {
@@ -3907,7 +3907,7 @@ public final class ChatTexts {
     /**
      * Sets what a screen reader says of the important message in the bar.
      *
-     * @param text the text, {@code {0}} the author, {@code {1}} the time, {@code {2}} the beginning
+     * @param text the text, {@code {0}} the author, {@code {1}} the time, {@code {2}} the first line
      * @since 1.1.0-RC3
      */
     public void setImportantBarAccessibleText(String text) {

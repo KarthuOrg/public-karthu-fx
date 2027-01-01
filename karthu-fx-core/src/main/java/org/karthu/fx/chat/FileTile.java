@@ -36,7 +36,7 @@ import java.util.Map;
  * <p>The tile offers what a file's card offers for its file, and <i>Try again</i> also for a cancelled upload
  * ({@link FileOffer#offeredOnTile}): the first of the actions as an icon button on its top right corner while the
  * pointer is on the tile ({@code chat-file-tile-actions}), all of them in the list's context menu at the tile
- * ({@link #entries()}), where the reader's own sent file also offers <i>Delete</i>, which asks as a message's does.
+ * ({@link #entries(List)}), where the reader's own sent file also offers <i>Delete</i>, which asks as a message's does.
  * That file's tile shows its trash on its top left corner while the pointer is on it ({@code chat-file-tile-delete}),
  * which deletes as a message's trash does: a click asks, Shift and a click deletes at once. Corner and corner, the
  * buttons leave the icon free. They stay out of the tab order: the tab <i>Files</i> holds every file for the keyboard.
@@ -190,15 +190,19 @@ final class FileTile extends VBox {
 
     /**
      * The entries of the list's context menu at the tile: one per action the tile offers for its file now, in the
-     * order of a file's card, and <i>Delete</i> while the reader may delete the file's message, set apart by a
-     * separator, which asks as a message's <i>Delete</i> does; with the texts of the moment, none for none.
+     * order of a file's card, then those of its group, and <i>Delete</i> while the reader may delete the file's
+     * message, set apart by a separator, which asks as a message's <i>Delete</i> does; with the texts of the moment,
+     * none for none.
+     *
+     * @param ofTheGroup what the tile's menu offers for the whole group, in place of the group's own menu
      */
-    List<MenuItem> entries() {
+    List<MenuItem> entries(List<MenuItem> ofTheGroup) {
         if (file == null) {
             return List.of();
         }
         List<MenuItem> entries = new ArrayList<>(FileOffer.offeredOnTile(view, file, upload).stream()
                 .map(offer -> offer.entry(view, file)).toList());
+        entries.addAll(ofTheGroup);
         if (view.canDelete(message)) {
             ChatMessage shown = message;
             MessageActions.addDelete(entries, view.texts().getDeleteMessageText(),
