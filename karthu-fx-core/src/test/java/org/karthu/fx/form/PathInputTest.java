@@ -786,6 +786,8 @@ class PathInputTest {
         assertEquals(fill(accent), fill(error));
         assertEquals(fill(accent), fill(warning));
         assertEquals(fill(accent), fill(focusedError));
+        // The accent border says it all: no second accent line around it.
+        assertNull(focusedError.getBorder());
     }
 
     /** The text node that shows the field's value inside its text field. */

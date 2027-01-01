@@ -57,10 +57,10 @@ class FormInputsOverviewShowcaseControllerTest {
     private static final int SWITCH_ROW = SEARCH_ROW - 1;
 
     /** The states, the grid's columns. */
-    private static final int STATES = 6;
+    private static final int STATES = 7;
 
-    /** The grid's column of the Bound state: the fifth state, after the column of the names. */
-    private static final int BOUND_COLUMN = 5;
+    /** The grid's column of the Bound state: the sixth state, after the column of the names. */
+    private static final int BOUND_COLUMN = 6;
 
     @BeforeAll
     static void initToolkit() throws InterruptedException {
@@ -120,12 +120,14 @@ class FormInputsOverviewShowcaseControllerTest {
         for (SwitchInput field : switches) {
             assertTrue(field.getValue(), "on, so that its colour shows in every state");
         }
-        // Default, Focused, Disabled, Error and Read-only.
+        // Default, Focused, Disabled, Error, Error focused and Read-only.
         assertFalse(switches.get(0).isDisabled() || switches.get(0).isReadOnly());
         assertTrue(switches.get(1).getFocusTarget().getPseudoClassStates().toString().contains("focused"));
         assertTrue(switches.get(2).isDisabled());
         assertEquals(FieldState.ERROR, switches.get(3).getState());
-        assertTrue(switches.get(4).isReadOnly());
+        assertEquals(FieldState.ERROR, switches.get(4).getState());
+        assertTrue(switches.get(4).getFocusTarget().getPseudoClassStates().toString().contains("focused"));
+        assertTrue(switches.get(5).isReadOnly());
     }
 
     @Test
@@ -143,12 +145,28 @@ class FormInputsOverviewShowcaseControllerTest {
             assertFalse(search.getBinding().isBindable(), "a search input offers no binding");
             assertEquals("file", search.getText());
         }
-        // Default, Focused, Disabled, Error and Read-only: the shell's states.
+        // Default, Focused, Disabled, Error, Error focused and Read-only: the shell's states.
         assertFalse(fields.get(0).isDisabled() || fields.get(0).isReadOnly());
         assertTrue(fields.get(1).getPseudoClassStates().toString().contains("focus-within"));
         assertTrue(fields.get(2).isDisabled());
         assertEquals(FieldState.ERROR, fields.get(3).getState());
-        assertTrue(fields.get(4).isReadOnly());
+        assertTrue(fields.get(5).isReadOnly());
+    }
+
+    @Test
+    @DisplayName("every type shows a wrong field with the focus beside the focused and the wrong one")
+    void wrongFieldWithTheFocus() throws IOException {
+        GridPane grid = layOutOverview(1600);
+
+        for (int row = 1; row <= TYPE_NAMES.size(); row++) {
+            if (row == SWITCH_ROW) {
+                // It shows its focus itself, not through a frame: see switchInputRow().
+                continue;
+            }
+            FieldShell wrong = fieldsOfRow(grid, row).get(4);
+            assertEquals(FieldState.ERROR, wrong.getState(), TYPE_NAMES.get(row - 1));
+            assertTrue(wrong.getPseudoClassStates().toString().contains("focus-within"), TYPE_NAMES.get(row - 1));
+        }
     }
 
     @Test

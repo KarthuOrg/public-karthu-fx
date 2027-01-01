@@ -30,8 +30,8 @@ import java.util.function.Supplier;
 
 /**
  * Showcase page: the overview of the group <i>Form inputs</i>, its first page. Every input type is a row of one grid
- * and every state a column (default, focused, disabled, error, bound, read-only), so that the types can be compared
- * side by side.
+ * and every state a column (default, focused, disabled, error, error with the focus, bound, read-only), so that the
+ * types can be compared side by side.
  *
  * <p>A further type is one more {@link #addRow(String, String, Supplier)} call in {@link #buildRows()}, with a factory
  * of a filled field of that type; the columns put each form input into their state through {@link FormInput} alone. A
@@ -55,6 +55,7 @@ public class FormInputsOverviewShowcaseController {
         FOCUSED("Focused"),
         DISABLED("Disabled"),
         ERROR("Error"),
+        ERROR_FOCUSED("Error, focused"),
         BOUND("Bound"),
         READ_ONLY("Read-only");
 
@@ -146,6 +147,10 @@ public class FormInputsOverviewShowcaseController {
             case FOCUSED -> showFocused(field, FOCUS_WITHIN);
             case DISABLED -> field.setDisable(true);
             case ERROR -> field.setState(FieldState.ERROR);
+            case ERROR_FOCUSED -> {
+                field.setState(FieldState.ERROR);
+                showFocused(field, FOCUS_WITHIN);
+            }
             case READ_ONLY -> field.setReadOnly(true);
         }
     }
@@ -164,18 +169,25 @@ public class FormInputsOverviewShowcaseController {
             case DEFAULT -> {
                 // at rest
             }
-            case FOCUSED -> {
-                if (input instanceof SwitchInput) {
-                    // No frame around it that shows the focus within: the switch itself has the focus ring.
-                    showFocused(input.getFocusTarget(), FOCUSED);
-                } else {
-                    showFocused(input.getNode(), FOCUS_WITHIN);
-                }
-            }
+            case FOCUSED -> showFocused(input);
             case DISABLED -> input.getNode().setDisable(true);
             case ERROR -> input.stateProperty().set(FieldState.ERROR);
+            case ERROR_FOCUSED -> {
+                input.stateProperty().set(FieldState.ERROR);
+                showFocused(input);
+            }
             case BOUND -> input.getBinding().setBoundName(variable);
             case READ_ONLY -> input.readOnlyProperty().set(true);
+        }
+    }
+
+    /** Shows the focus at the part of an input that shows it. */
+    private static void showFocused(FormInput<?> input) {
+        if (input instanceof SwitchInput) {
+            // No frame around it that shows the focus within: the switch itself has the focus ring.
+            showFocused(input.getFocusTarget(), FOCUSED);
+        } else {
+            showFocused(input.getNode(), FOCUS_WITHIN);
         }
     }
 

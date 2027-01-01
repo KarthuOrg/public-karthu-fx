@@ -2655,7 +2655,10 @@ Text {
  * The state's border in the warning or the error colour replaces the
  * normal border, and the focus border too: the :focus-within selectors
  * outrank the focus rule above, so a focused field keeps its state's
- * colour. */
+ * colour. The focus then shows as a 2px ring in the accent colour
+ * around the state's border, so a field says at once that it is wrong
+ * and that the keys go to it. The ring lies outside the frame's bounds
+ * and takes no room from it, as the toggle switch's. */
 .form-frame:warning,
 .form-frame:warning:focus-within {
     -fx-background-color: -fx-status-paused, -fx-field-color;
@@ -2666,18 +2669,28 @@ Text {
     -fx-background-color: -fx-error-border, -fx-field-color;
 }
 
+.form-frame:warning:focus-within,
+.form-frame:error:focus-within {
+    -fx-border-color: -fx-accent-color;
+    -fx-border-width: 2;
+    -fx-border-insets: -2;
+    -fx-border-radius: 5;
+}
+
 /* --- Frame: drop target ----------------------------------------------
  * While a drag the input accepts hovers over it (the path input sets
  * :drop-target), the frame shows the focus border's accent colour around
  * text and icons. A refused drag shows nothing. During the drag the
- * accent replaces the warning and error borders, also while focused:
- * each selector outranks its state's rule above. */
+ * accent replaces the warning and error borders, also while focused,
+ * without the ring around them: each selector outranks its state's rule
+ * above. */
 .form-frame:drop-target,
 .form-frame:warning:drop-target,
 .form-frame:warning:drop-target:focus-within,
 .form-frame:error:drop-target,
 .form-frame:error:drop-target:focus-within {
     -fx-background-color: -fx-accent-color, -fx-field-color;
+    -fx-border-color: null;
 }
 
 /* --- Frame: read-only -------------------------------------------------
@@ -2687,10 +2700,10 @@ Text {
  * leaves out the room after them (the frame's padding above), and the
  * text sits as in a plain text field. Its borders stay: the focus
  * border while the user selects its text, and the warning and error
- * borders of its state (each selector outranks the matching rule
- * above). A read-only input takes no drop, so there is no read-only
- * drop target. The chip's read-only rules are in "Frame: binding"
- * below. */
+ * borders of its state with the ring of the focus around them (each
+ * selector outranks the matching rule above). A read-only input takes
+ * no drop, so there is no read-only drop target. The chip's read-only
+ * rules are in "Frame: binding" below. */
 .form-frame:readonly:focus-within {
     -fx-background-color: -fx-accent-color, -fx-readonly-bg;
 }

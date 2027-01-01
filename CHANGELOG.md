@@ -431,6 +431,12 @@ someone who uses the library. The sections follow [Keep a Changelog](https://kee
 - `ChatView` no longer throws a `NullPointerException` on the JavaFX Application Thread when the
   application takes a message out of its room from a listener of its own on the message, such as
   on its deletion.
+- A bound form input takes the focus on a click on its chip, beside it or on the chip's `×` also in
+  a `ScrollPane`, a `TabPane` or a `TitledPane`, which took it away, so Delete, Backspace and
+  Ctrl+Space work right after the click. The press and its drag now end at the input, as a text
+  field's do.
+- A form input with an error or a warning shows the focus, in a ring in the accent colour around
+  the state's border, instead of looking as without it.
 
 ## [1.1.0-RC2] - 2026-12-08
 

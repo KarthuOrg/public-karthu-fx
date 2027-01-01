@@ -1295,13 +1295,13 @@ Application Thread only.
 
 The showcase's sidebar group *Form Inputs* starts with an *Overview* page: every input type in a
 row (*Text Input*, *Password Input*, *Number Input*, *Spinner*, *Combo Input*, *Editable Combo
-Input*, *Text Area Input*, *Path Input*, *Date Input*, *Cron Input*, *Switch Input*, *Search Input*), the states default, focused, disabled, error, bound and
-read-only in columns, every field filled and bindable, so that the types can be compared: equal
-heights, the same icons in the same places, the same look per state. A switch cannot be bound, so
-its *Bound* cell stays empty. The search input's
+Input*, *Text Area Input*, *Path Input*, *Date Input*, *Cron Input*, *Switch Input*, *Search Input*), the states default,
+focused, disabled, error, error with the focus, bound and read-only in columns, every field filled and bindable, so that
+the types can be compared: equal heights, the same icons in the same places, the same look per state. A switch cannot be
+bound, so its *Bound* cell stays empty. The search input's
 row, the last, is built through the shell, as the search input is no form input: its states are the
-shell's, and its *Bound* cell stays empty. The *Focused* column
-shows the focus border without the focus, which only one field of a page can have; the type names
+shell's, and its *Bound* cell stays empty. The *Focused* and
+*Error, focused* columns show the focus without having it, which only one field of a page can; the type names
 are never shortened, the fields give way in a narrow window. One page per type follows, in this
 order, each with a *States* card (every state side by side, with the type's own), a card that puts
 the input beside other fields (all but the text area's page) and a field to *Try it out* with a
@@ -1383,7 +1383,8 @@ types): every single-line input is exactly as high as a plain text field in ever
 area keeps its rows); the `{}` icon sits at the same place at the right end, as large, beside the
 first line; the chip starts where the text starts (4px in, the text field's padding), also in the
 combo input, whose combo box has no padding of its own and whose cell holds the text; each state
-draws the same border and background; disabled dims every text and icon once, to the opacity of a
+draws the same border and background, and the focus in a field with a warning or an error the same
+ring around its border; disabled dims every text and icon once, to the opacity of a
 disabled button, also the combo input's shown value, which JavaFX's own stylesheet would dim a
 second time; the room after the last icon exists only after an icon; the icons, chevrons, arrows,
 the eye and the grip are out of the tab order. A type's own shape stays its own: the text area's
@@ -1408,8 +1409,9 @@ path input overrides.
 | `:disabled` | `form-frame` | opacity 0.5, as a disabled button; the content (`form-shell-content`, a frame's inner text field), the leading graphic and the icons keep opacity 1, and so do the parts JavaFX's own rules would dim again inside it (a combo box's cell and editor, a text area's grip, the chip), so the shell is dimmed once, not twice (opacity multiplies down the scene graph) |
 | `:warning` | `form-frame`, while its state is `WARNING` | 1px `-fx-status-paused` border around text and icons, also while focused (it replaces the focus border) |
 | `:error` | `form-frame`, while its state is `ERROR` | 1px `-fx-error-border` border around text and icons, also while focused (it replaces the focus border) |
-| `:drop-target` | `form-frame`, while a drag the input accepts hovers over it (the shell's, set by the input through the shell's protected `setDropTarget`, as the path input does; a refused drag sets nothing) | 1px `-fx-accent-color` border around text and icons, as the focus border; during the drag it replaces the warning and error borders, also while focused |
-| `:readonly` | `form-frame`, while the input is read-only | the read-only text field's background, `-fx-readonly-bg`, with its 1px `-fx-control-border`; no padding of its own: without icons the layout leaves out the frame's room after them, and an own control that stays (the eye, the grip) keeps it; the focus border and the warning and error borders stay, on the read-only background; the icons are not shown |
+| `:warning:focus-within`, `:error:focus-within` | `form-frame`, a warning or an error with the focus | the state's border and around it a 2px ring in `-fx-accent-color` (border insets `-2`, radius 5), so both show at once; the ring lies outside the frame's bounds, as the toggle switch's, and the field's size does not change |
+| `:drop-target` | `form-frame`, while a drag the input accepts hovers over it (the shell's, set by the input through the shell's protected `setDropTarget`, as the path input does; a refused drag sets nothing) | 1px `-fx-accent-color` border around text and icons, as the focus border; during the drag it replaces the warning and error borders, also while focused, then without the ring |
+| `:readonly` | `form-frame`, while the input is read-only | the read-only text field's background, `-fx-readonly-bg`, with its 1px `-fx-control-border`; no padding of its own: without icons the layout leaves out the frame's room after them, and an own control that stays (the eye, the grip) keeps it; the focus border, the warning and error borders and the ring of the focus around them stay, on the read-only background; the icons are not shown |
 
 *State* (`FieldState`: `NORMAL`, `WARNING`, `ERROR`): every input has one, `FormInput.stateProperty()`,
 shown as `:warning` or `:error` (none while normal). Inside a form row the row sets it from all
@@ -2046,8 +2048,8 @@ Where the binding appears:
   text starts, and the `{}` icon takes the bound look. The input disables its own icons and
   controls that act on the value (the path input's browse icon); the shell leaves an application's
   icons as the application set them. The hidden value cannot be selected, copied or cut. The focus
-  target stays where it is (a frame's text field): a click on the chip focuses it, Backspace or
-  Delete unbind, as the `×` and *Remove binding* do. Read-only, the `{}` icon hides and the chip has
+  target stays where it is (a frame's text field): a click on the chip, beside it or on its `×`
+  focuses it, Backspace or Delete unbind, as the `×` and *Remove binding* do. Read-only, the `{}` icon hides and the chip has
   no `×`.
 - **Without a shell** (switches, lists; the rule, not built yet): the `{}` icon sits at the right
   end of the form row's label row, and the chip replaces the input while bound. It reads the same

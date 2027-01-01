@@ -54,10 +54,12 @@ import java.util.function.UnaryOperator;
  *
  * <p><b>Focus.</b> The {@linkplain #getFocusTarget() focus target}, by default the content, takes the focus: the
  * shell's {@link #requestFocus()} passes it on, a form row names it as the input's accessible label, and a mouse press
- * in the shell that no control takes focuses it, also on the chip and the leading graphic. The leading graphic, the
- * icons and the own controls are not focus traversable, so Tab passes the shell in one step. While anything inside the
- * shell has the focus, the theme draws the focus border around content and icons together (the pseudo-class
- * {@code :focus-within}).
+ * in the shell that no control takes focuses it, also on the chip and the leading graphic. Such a press and its drag
+ * end at the shell, as a text field's do: a scroll pane, a tab pane or a titled pane around the input takes the focus
+ * on every press that reaches it. A handler on a parent that wants these presses is an event filter, as for any
+ * JavaFX control; the release and the click pass. The leading graphic, the icons and the own controls are not focus
+ * traversable, so Tab passes the shell in one step. While anything inside the shell has the focus, the theme draws the
+ * focus border around content and icons together (the pseudo-class {@code :focus-within}).
  *
  * <p><b>Icons.</b> An icon added to {@link #getIcons()} is styled as a trailing icon: it gets the style classes
  * {@code icon-button} and {@code form-frame-icon}, shows its graphic only, and leaves the tab order. The theme draws it
@@ -82,7 +84,8 @@ import java.util.function.UnaryOperator;
  * (Bootstrap {@code x}) in place of the content, and the {@code {}} icon takes the bound look. Binding never changes
  * the value: the content keeps it, hidden ({@link #updateContentHidden(boolean)}) and not editable
  * ({@link #updateContentEditable(boolean)}), and shows it again after unbinding. The focus target stays where it is:
- * a click on the chip gives it the focus, Backspace or Delete in the shell unbind, as the chip's <i>&times;</i> does.
+ * a click on the chip gives it the focus, Backspace or Delete in the shell unbind, as the chip's <i>&times;</i> does,
+ * which gives it the focus too, so the user types on where the chip stood.
  * A binding whose variable is missing shows the chip in the error colour with the missing tooltip. Binding, switching
  * and unbinding by the user set the binding's bound name, clearing its missing flag first. Not while the shell is
  * disabled or read-only.
@@ -100,9 +103,10 @@ import java.util.function.UnaryOperator;
  * read-only one is not greyed out and keeps its place in the tab order, so the user can focus it to copy its value.
  *
  * <p><b>State.</b> The shell shows its {@linkplain #stateProperty() state} as the pseudo-class {@code :warning} or
- * {@code :error}, which the theme draws as a border in the warning or the error colour around content and icons, also
- * while the shell has the focus. A {@link FormField} sets the state from its messages; an input that stands alone gets
- * it set directly. An input that accepts a dragged item shows it with {@link #setDropTarget(boolean)}.
+ * {@code :error}, which the theme draws as a border in the warning or the error colour around content and icons. With
+ * the focus it keeps that border, and a ring in the accent colour around it shows the focus; the ring takes no room. A
+ * {@link FormField} sets the state from its messages; an input that stands alone gets it set directly. An input that
+ * accepts a dragged item shows it with {@link #setDropTarget(boolean)}.
  *
  * <p><b>Hooks for a field type</b>, all protected:
  * <ul>
@@ -778,13 +782,38 @@ public abstract class FieldShell extends Region {
         addEventFilter(KeyEvent.KEY_PRESSED, bindingControls::handleKeys);
         // While bound the hidden content takes no clicks: a press on the chip or beside it, which no control takes,
         // gives the focus target the focus, so Backspace and Ctrl+Space work after a click too.
-        addEventHandler(MouseEvent.MOUSE_PRESSED, event -> {
-            Node target = getFocusTarget();
-            if (target != this && !target.isFocused()) {
-                target.requestFocus();
-            }
-        });
+        addEventHandler(MouseEvent.MOUSE_PRESSED, this::takePress);
+        addEventHandler(MouseEvent.MOUSE_DRAGGED, this::takeDrag);
         updateBindingState();
+    }
+
+    /**
+     * Takes a press no control inside the shell took: it gives the focus target the focus and ends here. JavaFX's
+     * controls that hold others, a scroll pane, a tab pane, a titled pane, take the focus themselves on every press
+     * that reaches them, also when the shell has just given it to its content, so a press passed on would leave the
+     * input without the focus in every view that scrolls. A text field ends its presses too, so the parents hear no
+     * more and no less of a bound input than of an unbound one; a handler on the shell itself and a parent's event
+     * filter still hear the press, and its release and click pass.
+     */
+    private void takePress(MouseEvent event) {
+        Node target = getFocusTarget();
+        if (target == this) {
+            return;
+        }
+        if (!target.isFocused()) {
+            target.requestFocus();
+        }
+        event.consume();
+    }
+
+    /**
+     * Ends the drag of a press the shell took. A parent that moves something by the mouse, as a scroll pane pans its
+     * content, measures a drag from the press it heard last: without this press, a drag would make it jump.
+     */
+    private void takeDrag(MouseEvent event) {
+        if (getFocusTarget() != this) {
+            event.consume();
+        }
     }
 
     /**

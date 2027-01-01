@@ -18,7 +18,7 @@
     <!-- Every type by state -->
     <VBox styleClass="showcase-card" spacing="12">
         <Label text="All inputs" styleClass="showcase-card-title"/>
-        <Label text="One row per input type, one column per state. Every field but a switch is bindable, so the {} icon shows in each column but the read-only one. The Focused column shows the focus border without the focus, since only one field of a page can have it: click a field in another column to see the real one. A switch cannot be bound, so its Bound cell stays empty. The last row, the search input, is no form input: it sits in the same shell, so it shows the same states, but offers no binding, and its Bound cell stays empty."
+        <Label text="One row per input type, one column per state. Every field but a switch is bindable, so the {} icon shows in each column but the read-only one. The Focused and the Error, focused column show the focus without having it, since only one field of a page can: click a field in another column to see the real one. A wrong field keeps its red border, with a ring around it while it has the focus. A switch cannot be bound, so its Bound cell stays empty. The last row, the search input, is no form input: it sits in the same shell, so it shows the same states, but offers no binding, and its Bound cell stays empty."
                styleClass="showcase-page-description" wrapText="true"/>
         <GridPane fx:id="overviewGrid" hgap="12" vgap="8"/>
     </VBox>

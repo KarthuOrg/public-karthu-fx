@@ -76,7 +76,14 @@ final class BindingControls {
         removeTooltip.textProperty().bind(binding.removeTextProperty());
         chipRemove.setTooltip(removeTooltip);
         chipRemove.accessibleTextProperty().bind(binding.removeTextProperty());
-        chipRemove.setOnAction(event -> bindByUser(null));
+        chipRemove.setOnAction(event -> {
+            // The user types on where the chip stood. Before the unbinding, so that a listener of the application on
+            // the bound name has the last word on the focus too.
+            if (shell.userMayChangeBinding()) {
+                shell.requestFocus();
+            }
+            bindByUser(null);
+        });
         chip.missingTooltip.textProperty().bind(binding.missingTooltipTextProperty());
 
         binding.getCandidates().addListener((ListChangeListener<BindingCandidate>) change -> refillShownMenu());

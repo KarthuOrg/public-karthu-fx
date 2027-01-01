@@ -1,27 +1,42 @@
 package org.karthu.fx.form;
 
 import javafx.css.PseudoClass;
+import javafx.event.EventType;
 import javafx.geometry.Bounds;
 import javafx.scene.Node;
 import javafx.scene.Parent;
 import javafx.scene.control.Button;
+import javafx.scene.control.ScrollPane;
+import javafx.scene.control.Tab;
+import javafx.scene.control.TabPane;
 import javafx.scene.control.TextField;
+import javafx.scene.control.TitledPane;
+import javafx.scene.input.MouseButton;
+import javafx.scene.input.MouseEvent;
+import javafx.scene.layout.BorderStroke;
 import javafx.scene.layout.Region;
+import javafx.scene.layout.VBox;
 import javafx.scene.paint.Paint;
 import javafx.scene.text.Text;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.karthu.fx.theme.Appearance;
+import org.karthu.fx.theme.ThemeManager;
 
 import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.function.Consumer;
+import java.util.function.Function;
 import java.util.function.Supplier;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.karthu.fx.form.FormTestSupport.bindIcon;
 import static org.karthu.fx.form.FormTestSupport.chip;
@@ -88,6 +103,14 @@ class FormInputsAlikeTest {
         return all;
     }
 
+    /** Every type on the shell: those of the overview and the two that search. */
+    private static List<Type> everyShell() {
+        List<Type> all = new ArrayList<>(allTypes());
+        all.add(new Type("SearchInput", "form-search-input", SearchInput::new));
+        all.add(new Type("SuggestionInput", "form-suggestion-input", SuggestionInput<String>::new));
+        return all;
+    }
+
     // --- Style classes and tab order -----------------------------------------------------------------
 
     @Test
@@ -116,6 +139,90 @@ class FormInputsAlikeTest {
                 assertFalse(control.isFocusTraversable(), type.name() + ": " + control.getStyleClass());
             }
             assertTrue(field.getFocusTarget().isFocusTraversable(), type.name());
+        }
+    }
+
+    // --- The mouse in a bound input ------------------------------------------------------------------
+
+    /**
+     * The parents that take the focus on a press which reaches them, each around a box of fields: a view that scrolls,
+     * as every longer form is, a tab and a titled pane.
+     */
+    private static List<Function<Node, Region>> parentsThatTakeTheFocus() {
+        return List.of(ScrollPane::new, fields -> new TabPane(new Tab("tab", fields)),
+                fields -> new TitledPane("title", fields));
+    }
+
+    @Test
+    @DisplayName("bound, in a view that scrolls, a tab or a titled pane: a press on the chip or beside it leaves the "
+            + "focus in the input")
+    void pressInABoundInputFocusesItInAScrolledView() {
+        for (Function<Node, Region> parent : parentsThatTakeTheFocus()) {
+            for (Type type : everyShell()) {
+                FieldShell field = type.field(FormInputsAlikeTest::bound);
+                TextField other = new TextField();
+                Region around = parent.apply(new VBox(other, field));
+                layOut(around);
+                String message = type.name() + " in " + around.getClass().getSimpleName();
+
+                other.requestFocus();
+                chip(field).fireEvent(mouse(MouseEvent.MOUSE_PRESSED));
+                assertSame(field.getFocusTarget(), field.getScene().getFocusOwner(), message + ", the chip");
+
+                other.requestFocus();
+                field.fireEvent(mouse(MouseEvent.MOUSE_PRESSED));
+                assertSame(field.getFocusTarget(), field.getScene().getFocusOwner(), message + ", beside the chip");
+
+                // The focus there already: the press does not take it away either.
+                field.fireEvent(mouse(MouseEvent.MOUSE_PRESSED));
+                assertSame(field.getFocusTarget(), field.getScene().getFocusOwner(), message + ", a second press");
+            }
+        }
+    }
+
+    @Test
+    @DisplayName("bound, a click on the chip's x unbinds and puts the focus into the input, in a view that scrolls too")
+    void clickOnTheChipsRemoveButtonFocusesTheInput() {
+        for (Type type : everyShell()) {
+            FieldShell field = type.field(FormInputsAlikeTest::bound);
+            TextField other = new TextField();
+            layOut(new ScrollPane(new VBox(other, field)));
+            other.requestFocus();
+
+            Node remove = chip(field).getGraphic();
+            remove.fireEvent(mouse(MouseEvent.MOUSE_PRESSED));
+            remove.fireEvent(mouse(MouseEvent.MOUSE_RELEASED));
+
+            assertNull(field.getBinding().getBoundName(), type.name());
+            assertSame(field.getFocusTarget(), field.getScene().getFocusOwner(), type.name());
+        }
+    }
+
+    @Test
+    @DisplayName("bound, a press and its drag end at the input as in a text field; its own handlers, a release and a "
+            + "click are left to the application")
+    void pressInABoundInputEndsAtTheInput() {
+        for (Type type : everyShell()) {
+            FieldShell field = type.field(FormInputsAlikeTest::bound);
+            VBox parent = new VBox(field);
+            layOut(parent);
+            List<EventType<?>> atTheInput = new ArrayList<>();
+            field.addEventHandler(MouseEvent.ANY, event -> atTheInput.add(event.getEventType()));
+            List<EventType<?>> filtered = new ArrayList<>();
+            parent.addEventFilter(MouseEvent.ANY, event -> filtered.add(event.getEventType()));
+            List<EventType<?>> passed = new ArrayList<>();
+            parent.addEventHandler(MouseEvent.ANY, event -> passed.add(event.getEventType()));
+
+            List<EventType<MouseEvent>> gesture = List.of(MouseEvent.MOUSE_PRESSED, MouseEvent.DRAG_DETECTED,
+                    MouseEvent.MOUSE_DRAGGED, MouseEvent.MOUSE_RELEASED, MouseEvent.MOUSE_CLICKED);
+            for (EventType<MouseEvent> step : gesture) {
+                chip(field).fireEvent(mouse(step));
+            }
+
+            assertEquals(gesture, atTheInput, type.name());
+            assertEquals(gesture, filtered, type.name());
+            assertEquals(List.of(MouseEvent.DRAG_DETECTED, MouseEvent.MOUSE_RELEASED, MouseEvent.MOUSE_CLICKED), passed,
+                    type.name());
         }
     }
 
@@ -273,6 +380,54 @@ class FormInputsAlikeTest {
     }
 
     @Test
+    @DisplayName("the focus in a field with an error or a warning shows a ring in the accent colour around the state's "
+            + "border, in both themes, read-only too; nothing in the field moves")
+    void focusInAWrongFieldShowsBoth() {
+        for (Appearance appearance : List.of(Appearance.DARK, Appearance.LIGHT)) {
+            ThemeManager.setAppearance(appearance);
+            Region accent = tokenSwatch("-fx-accent-color");
+            layOut(accent);
+            for (Type type : everyShell()) {
+                for (FieldState state : List.of(FieldState.WARNING, FieldState.ERROR)) {
+                    for (boolean readOnly : List.of(false, true)) {
+                        String message = type.name() + ", " + state + (readOnly ? ", read-only, " : ", ") + appearance;
+                        FieldShell wrong = type.field(field -> {
+                            bindable(field);
+                            field.setState(state);
+                            field.setReadOnly(readOnly);
+                        });
+                        FieldShell both = type.field(field -> {
+                            bindable(field);
+                            field.setState(state);
+                            field.setReadOnly(readOnly);
+                            field.pseudoClassStateChanged(FOCUS_WITHIN, true);
+                        });
+                        layOut(wrong, both);
+
+                        // The state's colours stay as without the focus, so the two differ from the focus alone.
+                        assertEquals(fill(wrong, 0), fill(both, 0), message);
+                        assertEquals(fill(wrong, 1), fill(both, 1), message);
+                        // The ring outside them tells it from the state alone.
+                        assertNull(wrong.getBorder(), message);
+                        BorderStroke ring = both.getBorder().getStrokes().getFirst();
+                        assertEquals(fill(accent), ring.getTopStroke(), message);
+                        assertTrue(ring.getInsets().getTop() + ring.getWidths().getTop() <= 0, message);
+                        assertEquals(wrong.getWidth(), both.getWidth(), 0, message);
+                        assertEquals(wrong.getHeight(), both.getHeight(), 0, message);
+                        assertEquals(wrong.getFocusTarget().getBoundsInParent(),
+                                both.getFocusTarget().getBoundsInParent(), message);
+                    }
+                }
+            }
+        }
+    }
+
+    @AfterEach
+    void backToDark() {
+        ThemeManager.setAppearance(Appearance.DARK);
+    }
+
+    @Test
     @DisplayName("disabled, every type is dimmed once, as a button: each text and icon in it, also bound or read-only")
     void disabledIsDimmedOnce() {
         Button button = new Button("button");
@@ -339,6 +494,13 @@ class FormInputsAlikeTest {
     private static double textEnd(NumberInput field) {
         Text text = (Text) field.getTextField().lookup(".text");
         return field.sceneToLocal(text.localToScene(text.getLayoutBounds())).getMaxX();
+    }
+
+    /** An event of the primary button at the top left of the node it is fired at. */
+    private static MouseEvent mouse(EventType<MouseEvent> type) {
+        boolean down = type != MouseEvent.MOUSE_RELEASED && type != MouseEvent.MOUSE_CLICKED;
+        return new MouseEvent(type, 1, 1, 1, 1, MouseButton.PRIMARY, 1, false, false, false, false, down, false, false,
+                true, false, true, null);
     }
 
     private static void bindable(FieldShell field) {
