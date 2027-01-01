@@ -14,6 +14,7 @@ import javafx.css.PseudoClass;
 import javafx.geometry.Pos;
 import javafx.scene.AccessibleAction;
 import javafx.scene.Node;
+import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.control.TextArea;
 import javafx.scene.control.Tooltip;
@@ -24,18 +25,20 @@ import javafx.scene.layout.VBox;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Consumer;
 
 /**
  * The row of a form: the label above the input (beside it for a switch), an asterisk after the label while the field is
- * required, the description as a tooltip on the label, and the messages under the input. It takes any
- * {@link FormInput}, so every field of a form looks the same.
+ * required, the description as a tooltip on the label, a help behind an icon at the label, and the messages under the
+ * input. It takes any {@link FormInput}, so every field of a form looks the same.
  *
  * <p><b>Display only.</b> The row does not validate. The application decides whether the field is
  * {@linkplain #requiredProperty() required} and which {@linkplain #getMessages() messages} apply, and words them: the
  * row shows each message exactly as given (no capitalisation, nothing added) and puts no marker beside the label.
  *
- * <p><b>Label line.</b> The {@linkplain #labelProperty() label}, then, while the field is required, an asterisk.
- * While the label is empty and the field is not required, there is no label line and the input stands at the top.
+ * <p><b>Label line.</b> The {@linkplain #labelProperty() label}, then, while the field is required, an asterisk, then,
+ * while there is a {@linkplain #helpProperty() help}, its icon. While the label is empty, the field is not required and
+ * there is no help, there is no label line and the input stands at the top.
  * The {@linkplain #descriptionProperty() description} is the label's tooltip, and there is none while the description
  * is empty. The label names the input: it is the {@linkplain Node#accessibleTextProperty() accessible text} of the
  * input's {@linkplain FormInput#getFocusTarget() focus target}, for an input built on a {@link FieldFrame} its text
@@ -45,6 +48,16 @@ import java.util.List;
  * {@link SwitchInput}, has it beside itself instead, after it on the same line, which is as high as a
  * {@link FieldFrame}. A click on such a label gives the input the focus and presses it, as the text of a check box
  * does; marking the label with the mouse does not.
+ *
+ * <p><b>Help.</b> The {@linkplain #helpProperty() help} says in Markdown what the field means, as long as it needs to
+ * be; the description stays a few words at the label. It shows in a popup under the field and its messages, or above
+ * the field where the screen has no room below, never over the field: while the mouse rests on the icon, and kept open
+ * by a click on the icon or F1 while the focus is in the input. Kept open, it stays while the user types and until
+ * Escape, a click outside the row or a second click on the icon; one help at a time stays open in a window. Escape is
+ * used up by an open help, so a dialog around the row stays open, and without one it passes on; so does F1 in a row
+ * without a help. The icon is not in the focus traversal. A link in the help goes to
+ * {@linkplain #onHelpLinkActionProperty() the application's handler}. A screen reader gets the help, as plain text, as
+ * the input's {@linkplain Node#accessibleHelpProperty() accessible help}.
  *
  * <p><b>Messages.</b> Under the input, first the messages the input reports itself
  * ({@link FormInput#getInputMessages()}, such as what a text it checks means), then the application's
@@ -67,8 +80,9 @@ import java.util.List;
  * <p><b>Disabled.</b> While its input's node is {@linkplain Node#disabledProperty() disabled}, by its own
  * {@code disable} or through a parent, the row shows the pseudo-class {@code :input-disabled}, and the theme dims the
  * label, the asterisk and every message as it dims the input, so the whole row reads as taking no input now. The row
- * does not disable its texts: while only the input is disabled they stay selectable and copyable. A row disabled
- * through a parent of its own has its texts disabled with it, as JavaFX disables every node below.
+ * does not disable its texts: while only the input is disabled they stay selectable and copyable. The help's icon is
+ * disabled with the input, and an open help closes. A row disabled through a parent of its own has its texts disabled
+ * with it, as JavaFX disables every node below.
  *
  * <p><b>Style classes</b>, a public contract: renaming one is a breaking change (they are also listed in
  * <a href="https://github.com/KarthuOrg/public-karthu-fx/blob/main/STYLEGUIDE.md">STYLEGUIDE.md</a>,
@@ -80,6 +94,9 @@ import java.util.List;
  *   <li>{@code form-field-required}: the asterisk, a {@link Label}, shown while the field is required</li>
  *   <li>{@code form-field-beside}: the line that holds the input and the label line after it, for an input with its
  *       label beside it</li>
+ *   <li>{@code form-field-help}: the icon of the help, a {@link Button} (also with the class {@code icon-button}),
+ *       shown while there is a help, with the pseudo-class {@code :showing} while the help is open</li>
+ *   <li>{@code form-help-popup}: what the help's popup shows, a {@link VBox} around the Markdown view</li>
  *   <li>{@code form-field-messages}: the box of the messages, shown while there is one</li>
  *   <li>{@code form-field-message}: each message, a selectable, read-only, wrapping text (a {@link TextArea}, also
  *       with the class {@code form-selectable-text}) with its whole text as tooltip and the pseudo-class of its
@@ -98,6 +115,10 @@ public class FormField extends VBox {
     private final StringProperty label = new SimpleStringProperty(this, "label", "");
     private final BooleanProperty required = new SimpleBooleanProperty(this, "required", false);
     private final StringProperty description = new SimpleStringProperty(this, "description", "");
+    private final StringProperty help = new SimpleStringProperty(this, "help", "");
+    private final StringProperty helpIconText = new SimpleStringProperty(this, "helpIconText", "Help");
+    private final ObjectProperty<Consumer<String>> onHelpLinkAction =
+            new SimpleObjectProperty<>(this, "onHelpLinkAction");
     private final ObjectProperty<FormInput<?>> input = new SimpleObjectProperty<>(this, "input");
     private final ObservableList<FieldMessage> messages = FXCollections.observableArrayList();
 
@@ -106,7 +127,9 @@ public class FormField extends VBox {
 
     private final SelectableText labelNode = new SelectableText();
     private final Label asterisk = new Label("*");
-    private final HBox labelRow = new HBox(labelNode, asterisk);
+    /** The icon at the label and the popup of the help, which reads the help's properties above. */
+    private final FieldHelp fieldHelp = new FieldHelp(this);
+    private final HBox labelRow = new HBox(labelNode, asterisk, fieldHelp.getIcon());
     /** The line of an input that has its label beside it: the input, then the label line. */
     private final HBox besideLine = new HBox();
     private final Tooltip descriptionTooltip = new Tooltip();
@@ -132,7 +155,7 @@ public class FormField extends VBox {
             (observable, wasDisabled, disabled) -> updateInputDisabled();
 
     /**
-     * Creates a row without a label and without an input, not required, without a description and messages.
+     * Creates a row without a label and without an input, not required, without a description, a help and messages.
      */
     public FormField() {
         getStyleClass().add("form-field");
@@ -144,8 +167,8 @@ public class FormField extends VBox {
         asterisk.visibleProperty().bind(required);
         asterisk.managedProperty().bind(required);
         labelRow.setAlignment(Pos.BASELINE_LEFT);
-        // No label line at all for a row without a label that is not required, rather than an empty line.
-        labelRow.visibleProperty().bind(label.isNotEmpty().or(required));
+        // No label line at all for a row that has nothing to show in it, rather than an empty line.
+        labelRow.visibleProperty().bind(label.isNotEmpty().or(required).or(fieldHelp.getIcon().visibleProperty()));
         labelRow.managedProperty().bind(labelRow.visibleProperty());
         descriptionTooltip.textProperty().bind(description);
         description.addListener((observable, oldText, newText) -> updateTooltip());
@@ -170,6 +193,7 @@ public class FormField extends VBox {
             followInputDisabled(newInput);
             updateChildren();
             updateLabelTarget();
+            fieldHelp.setTarget(newInput == null ? null : newInput.getFocusTarget());
             updateMessages();
             updateInputState();
             updateInputDisabled();
@@ -193,7 +217,7 @@ public class FormField extends VBox {
 
     /**
      * The label above the input, or beside it for an input that {@linkplain FormInput#isLabelBeside() asks for it}
-     * (default empty). While it is empty and the field is not required, the row shows no label line.
+     * (default empty). While it is empty, the field is not required and there is no help, the row shows no label line.
      *
      * @return the label property
      */
@@ -275,6 +299,103 @@ public class FormField extends VBox {
     }
 
     /**
+     * The help, a text in Markdown that says what the field means (default empty: none). While there is one, an icon
+     * stands at the end of the label line. The help shows under the field and its messages, or above the field where
+     * the screen ends, never over it: while the mouse rests on the icon, and after a click on the icon or F1 in the
+     * input until Escape, a click outside the row or a second click on the icon. It closes as well when the row leaves
+     * its window or is hidden, when its input is disabled and when this text turns empty. As plain text it is the
+     * {@linkplain Node#accessibleHelpProperty() accessible help} of the input's
+     * {@linkplain FormInput#getFocusTarget() focus target}, unless the application gave that node one of its own.
+     *
+     * @return the help property
+     * @since 1.1.0-RC3
+     */
+    public StringProperty helpProperty() {
+        return help;
+    }
+
+    /**
+     * Returns the help.
+     *
+     * @return the help, in Markdown
+     * @since 1.1.0-RC3
+     */
+    public String getHelp() {
+        return help.get();
+    }
+
+    /**
+     * Sets the help.
+     *
+     * @param value the help, in Markdown; empty, blank or null for none
+     * @since 1.1.0-RC3
+     */
+    public void setHelp(String value) {
+        help.set(value);
+    }
+
+    /**
+     * What a screen reader says for the icon of the help (default <i>Help</i>).
+     *
+     * @return the help icon's text property
+     * @since 1.1.0-RC3
+     */
+    public StringProperty helpIconTextProperty() {
+        return helpIconText;
+    }
+
+    /**
+     * Returns what a screen reader says for the icon of the help.
+     *
+     * @return the help icon's text
+     * @since 1.1.0-RC3
+     */
+    public String getHelpIconText() {
+        return helpIconText.get();
+    }
+
+    /**
+     * Sets what a screen reader says for the icon of the help.
+     *
+     * @param value the help icon's text
+     * @since 1.1.0-RC3
+     */
+    public void setHelpIconText(String value) {
+        helpIconText.set(value);
+    }
+
+    /**
+     * What a click on a link in the help does: a handler that gets the link's address (default null: nothing). The
+     * row opens no browser by itself. What holds many rows binds this property of each to a handler of its own.
+     *
+     * @return the help's link handler property
+     * @since 1.1.0-RC3
+     */
+    public ObjectProperty<Consumer<String>> onHelpLinkActionProperty() {
+        return onHelpLinkAction;
+    }
+
+    /**
+     * Returns the handler of the links in the help.
+     *
+     * @return the handler, or null
+     * @since 1.1.0-RC3
+     */
+    public Consumer<String> getOnHelpLinkAction() {
+        return onHelpLinkAction.get();
+    }
+
+    /**
+     * Sets the handler of the links in the help.
+     *
+     * @param handler the handler, which gets the link's address, or null
+     * @since 1.1.0-RC3
+     */
+    public void setOnHelpLinkAction(Consumer<String> handler) {
+        onHelpLinkAction.set(handler);
+    }
+
+    /**
      * The row's input (default null: none), any {@link FormInput}, shown between the label line and the messages.
      * The row shows the input's own messages above the application's, sets the input's state from all of them and shows
      * {@code :input-disabled} while the input is disabled; replacing the input moves all of this to the new one and
@@ -315,6 +436,11 @@ public class FormField extends VBox {
      */
     public ObservableList<FieldMessage> getMessages() {
         return messages;
+    }
+
+    /** The icon and the popup of the help: what the package's tests open and read. */
+    FieldHelp fieldHelp() {
+        return fieldHelp;
     }
 
     // --- Children ------------------------------------------------------------------------------------
@@ -444,9 +570,14 @@ public class FormField extends VBox {
         }
     }
 
-    /** Shows {@code :input-disabled} while the input's node is disabled, so the theme dims the row's texts. */
+    /**
+     * Shows {@code :input-disabled} while the input's node is disabled, so the theme dims the row's texts, and
+     * disables the help with it.
+     */
     private void updateInputDisabled() {
-        pseudoClassStateChanged(INPUT_DISABLED_PSEUDO_CLASS, disabledSource != null && disabledSource.isDisabled());
+        boolean disabled = disabledSource != null && disabledSource.isDisabled();
+        pseudoClassStateChanged(INPUT_DISABLED_PSEUDO_CLASS, disabled);
+        fieldHelp.getIcon().setDisable(disabled);
     }
 
     /** All messages in display order: the input's own first, then the application's. */

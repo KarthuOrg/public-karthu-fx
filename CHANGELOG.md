@@ -374,6 +374,12 @@ someone who uses the library. The sections follow [Keep a Changelog](https://kee
   or Alt+Down opens JavaFX's calendar in the theme's look, `min` and `max` grey out its days, and
   `getExampleText()` is a date in the field's format for a message or a help text. Style classes
   `form-date-input` and `form-date-calendar`.
+- `FormField.help`: a text in Markdown that says what the field means, behind an icon at the label.
+  It shows under the field, or above it where the screen ends, while the mouse rests on the icon,
+  and stays open after a click on the icon or F1 in the input until Escape, which an open help uses
+  up, or a click elsewhere. Its links go to `onHelpLinkAction`, a screen reader reads it with the
+  input, and the icon's accessible text is `helpIconText`. Style classes `form-field-help`
+  (`:showing`) and `form-help-popup`.
 
 ### Changed
 

@@ -346,6 +346,8 @@ class AgentGuideSamplesTest {
         FormField nameRow = new FormField("Name", name);
         nameRow.setRequired(true);
         nameRow.setDescription("The name printed on the invoice");
+        nameRow.setHelp("First and last name, as the customer **signs**. See [the rules](rules.md).");
+        nameRow.setOnHelpLinkAction(address -> openManual(address));
 
         name.valueProperty().addListener((observable, oldText, newText) -> {
             if (newText == null || newText.isBlank()) {
@@ -360,6 +362,12 @@ class AgentGuideSamplesTest {
         assertEquals(FieldState.ERROR, name.getState());
         name.setValue("Anna Muster");
         assertEquals(FieldState.NORMAL, name.getState());
+        assertEquals("First and last name, as the customer signs. See the rules.",
+                name.getFocusTarget().getAccessibleHelp());
+    }
+
+    /** Stands for the application's own manual, which opens at the address. */
+    private static void openManual(String address) {
     }
 
     @Test

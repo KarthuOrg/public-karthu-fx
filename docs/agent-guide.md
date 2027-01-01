@@ -334,7 +334,7 @@ Keep these; most mistakes come from breaking one of them.
 | A date without a time of day | `DateInput`, not JavaFX's `DatePicker` |
 | A schedule as a cron expression | `CronInput` |
 | On or off, in a form | `SwitchInput` (from 1.1.0-RC3) |
-| Label, required mark, description and messages around any of the above | `FormField` |
+| Label, required mark, description, help and messages around any of the above | `FormField` |
 | A record with several fields that is opened, changed, saved or discarded | `Form` (from 1.1.0-RC3) |
 | A field that filters a list as the user types | `SearchInput` |
 | A field that proposes entries in a popup | `SuggestionInput<T>` |
@@ -508,6 +508,8 @@ name.setPromptText("First and last name");
 FormField nameRow = new FormField("Name", name);
 nameRow.setRequired(true);
 nameRow.setDescription("The name printed on the invoice");
+nameRow.setHelp("First and last name, as the customer **signs**. See [the rules](rules.md).");
+nameRow.setOnHelpLinkAction(address -> openManual(address));
 
 name.valueProperty().addListener((observable, oldText, newText) -> {
     if (newText == null || newText.isBlank()) {
@@ -522,6 +524,10 @@ name.valueProperty().addListener((observable, oldText, newText) -> {
 - A message is `FieldMessage.error`, `.warning` or `.info`. The row sets the input's state from
   its messages (`FieldState.ERROR`, `WARNING`, `NORMAL`); do not set the state yourself inside a
   row.
+- `setDescription` is a few words, shown as the label's tooltip. `setHelp` (from 1.1.0-RC3) is for
+  what needs more: Markdown behind an icon at the label, opened by the mouse on the icon, a click on
+  it or F1 in the input, closed by Escape. Build no popup or dialog of your own for it. A link in it
+  calls the handler of `setOnHelpLinkAction` with the link's address; without one it does nothing.
 - Put the row (`nameRow`), not the input, into the layout.
 - Every input has `setReadOnly(boolean)` (the value can be copied, not changed) and the node's
   own `setDisable(boolean)`.

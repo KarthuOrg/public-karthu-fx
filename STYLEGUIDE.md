@@ -1273,7 +1273,7 @@ Application Thread only.
 | `BindingCandidate` | a variable that fits: a name and an optional detail (such as its type) |
 | `FieldShell` | the abstract shell of every input type: its content, trailing icons, the type's own controls, the binding's `{}` icon and chip, state, read-only, the drop look |
 | `FieldFrame` | the single-line text frame, a `FieldShell` around one text field |
-| `FormField` | the row of a form: label, required asterisk, description tooltip, the input, the messages (the input's own, then the application's), dimmed with a disabled input |
+| `FormField` | the row of a form: label, required asterisk, description tooltip, the help behind its icon, the input, the messages (the input's own, then the application's), dimmed with a disabled input |
 | `FieldMessage`, `MessageSeverity` | a message under the input: a text and its severity, `ERROR`, `WARNING`, `INFO` |
 | `TextInput` | the text input, a `FieldFrame` and `FormInput<String>`: a single line of text, such as a name or a title |
 | `PasswordInput` | the password input, a `FieldShell` and `FormInput<String>`: masked text with an eye that reveals it where the application allows it |
@@ -1466,6 +1466,8 @@ so Tab passes a field in one step; an icon's tooltip names its shortcut where it
 | Backspace, Delete | unbind while bound, as the chip's `×` does | disabled, read-only |
 | Escape | closes the binding list | |
 | Shortcut+A, Shortcut+C, Shortcut+X | the text field's own: select all, copy, cut | bound: select all selects nothing, copy and cut give nothing (the value is hidden); cut also not while disabled or read-only |
+| F1 | opens the help of the field's row and keeps it open (see *Row*) | the row has no help, disabled (then it passes on) |
+| Escape | with a row's help open: closes the help and is used up by it, wherever in the window the focus is | no help open (then it passes on) |
 | Tab, Shift+Tab in a text area input | move the focus to the next or the previous field, as in every field (never a tab in the text) | |
 | Ctrl+Tab in a text area input | inserts a tab in place of the selection | disabled, read-only, bound |
 
@@ -1478,13 +1480,29 @@ label and never validates. An input may also report messages of its own about it
 the same list every time): the row shows them first, then the application's (`getMessages()`), in
 the same look, follows the input's list as it changes, and moves to the new input's list when the
 input is replaced. The label stands above the input; without a label and not required there
-is no label line. An input whose `isLabelBeside()` says so, as the switch's does, has the label line
+is no label line, unless there is a help. An input whose `isLabelBeside()` says so, as the switch's does, has the label line
 beside itself instead, 8px after it: that line (`form-field-beside`) has the text field's padding
 above and below its text, so it is as high as a frame and its text stands on the line of a frame's
 text, and a click on the label gives the input the focus and presses it (the accessible action
 `FIRE`), while marking the label with the mouse does not. The description is the label's tooltip (none while empty), and
 the label is the accessible text of the input's focus target (a frame's text field), unless the
-application gave that node one of its own. The messages wrap at the row's width and never widen it:
+application gave that node one of its own.
+
+The help (`help`, Markdown, from 1.1.0-RC3) says what the field means, where a description of a few
+words is not enough. While there is one, an icon stands at the end of the label line, after the
+asterisk. The help opens in a popup while the mouse rests on the icon (150 ms, so that a mouse on its
+way elsewhere opens none), and stays open after a click on the icon or F1 in the input: while the
+user types, until Escape, a click outside the row or a second click on the icon. One help at a time
+stays open in a window. It closes as well when the row leaves its window or is hidden, when its input
+is disabled and when the text turns empty. It lies 2px under the field and its messages, its text
+starting under the icon; where the screen has no room below it lies above the field, where neither
+side has enough on the side with more, and it is kept within the screen's width: never over the
+field. It is as high as its text and wraps at 320px, without scroll bars and zoom bar. A link in it
+goes to the application's handler (`onHelpLinkAction`), nowhere without one. The icon is out of the
+tab order, its accessible text is `helpIconText` (default *Help*), and the help as plain text is the
+accessible help of the input's focus target, unless the application gave that node one of its own.
+
+The messages wrap at the row's width and never widen it:
 the row is as wide as its label line and its input. A message is never cut off or shortened with
 an ellipsis, also in a parent that sizes it without asking for its width, and its tooltip holds its
 whole text. The label and the messages are selectable, read-only text (`form-selectable-text`, a
@@ -1493,7 +1511,8 @@ selects them with the mouse and copies them with Shortcut+C or the context menu,
 error message into a search. They are not in the focus traversal, and Tab inside one moves on.
 While its input is disabled (its own `disable` or through a parent), the row shows `:input-disabled`
 and the label, the asterisk and every message are dimmed as the input is, to the opacity of a
-disabled button, each once, so the whole row reads as taking no input. The row does not disable its
+disabled button, each once, so the whole row reads as taking no input; the help's icon is disabled
+with the input, which dims it alike. The row does not disable its
 texts, so they stay selectable and copyable; a row disabled through a parent of its own has its
 texts disabled with it, as JavaFX disables every node below.
 
@@ -1503,6 +1522,8 @@ texts disabled with it, as JavaFX disables every node below.
 | `form-field-label` | the label, a selectable text (`form-selectable-text`) | `-fx-text-secondary-color`, the text's size |
 | `form-field-required` | the asterisk `*` after the label, a `Label`, shown while required | `-fx-status-error`, 2px after the label |
 | `form-field-beside` | the line of an input with its label beside it, an `HBox`: the input, then the label line | spacing 8, padding `4 0 4 0`; its `form-field-label` in `-fx-text-color` with the hand cursor, the default cursor while the input is disabled |
+| `form-field-help` | the icon of the help after the label and the asterisk, a `Button` beside `icon-button`, Bootstrap `INFO_CIRCLE`, shown while there is a help | 13px, `-fx-text-secondary-color`, under the pointer `-fx-accent-color`, no background, 5px after the label, its middle at the middle of the label's capitals; the label line stays as high as without it |
+| `form-help-popup` | what the help's popup shows, a `VBox` around a `markdown-view` | `-fx-raised-color` in a 1px `-fx-control-border`, radius 3; the view without a frame of its own, at most 320 wide, its document's padding 5 and 7 |
 | `form-field-messages` | the box of the messages, shown while there is one | spacing 2 |
 | `form-field-message` | each message, a wrapping selectable text (`form-selectable-text`) with its whole text as tooltip, in the list's order | 12px |
 | `form-selectable-text` | the label and each message, a read-only `TextArea` | transparent, no padding, no scroll bars, also focused or read-only |
@@ -1512,6 +1533,7 @@ texts disabled with it, as JavaFX disables every node below.
 | `:error` | `form-field-message` of severity `ERROR` | `-fx-status-error` |
 | `:warning` | `form-field-message` of severity `WARNING` | `-fx-status-paused` |
 | `:info` | `form-field-message` of severity `INFO` | `-fx-text-secondary-color` |
+| `:showing` | `form-field-help`, while the help is open | `-fx-accent-color` |
 | `:input-disabled` | `form-field`, while its input's node is disabled, by its own `disable` or through a parent | `form-field-label`, `form-field-required` and every `form-field-message` at opacity 0.5, as a disabled button (no colour of their own); the texts stay selectable |
 
 *Text input* (`TextInput`): a single line of text, such as a name or a title, on the frame without

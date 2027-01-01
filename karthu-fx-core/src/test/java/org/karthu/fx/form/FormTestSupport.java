@@ -18,6 +18,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicReference;
 
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -66,6 +67,31 @@ final class FormTestSupport {
         root.applyCss();
         root.autosize();
         root.layout();
+    }
+
+    /**
+     * Runs an action on the JavaFX Application Thread, where a window has to be made even when it is never shown, and
+     * waits for it.
+     *
+     * @param action the action, whose failure fails the test
+     * @throws InterruptedException if the test is interrupted while it waits
+     */
+    static void onFxThread(Runnable action) throws InterruptedException {
+        CountDownLatch done = new CountDownLatch(1);
+        AtomicReference<Throwable> failure = new AtomicReference<>();
+        Platform.runLater(() -> {
+            try {
+                action.run();
+            } catch (Throwable thrown) {
+                failure.set(thrown);
+            } finally {
+                done.countDown();
+            }
+        });
+        assertTrue(done.await(10, TimeUnit.SECONDS), "the toolkit's thread did not run the action");
+        if (failure.get() != null) {
+            throw new AssertionError(failure.get());
+        }
     }
 
     /**

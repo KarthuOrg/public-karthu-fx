@@ -149,6 +149,22 @@ class FormInputPagesShowcaseTest {
         }
     }
 
+    @Test
+    @DisplayName("the text input's page has a field with a help, whose link goes to the page's handler")
+    void fieldWithHelp() throws IOException {
+        FormField row = null;
+        for (Node child : ((GridPane) layOut("text-input").lookup("#statesGrid")).getChildren()) {
+            if (child instanceof FormField field && !field.getHelp().isEmpty()) {
+                row = field;
+            }
+        }
+        assertNotNull(row, "no field with a help");
+        assertTrue(row.lookup(".form-field-help").isVisible());
+
+        row.getOnHelpLinkAction().accept("addresses.md");
+        assertEquals(List.of(FieldMessage.info("The link leads to addresses.md.")), row.getMessages());
+    }
+
     // --- Helpers -------------------------------------------------------------------------------------
 
     /** Asserts that the row's label and messages are dimmed as its disabled input is, and stay enabled themselves. */

@@ -44,7 +44,7 @@ import org.kordamp.ikonli.javafx.FontIcon;
  *
  * <p><b>Focus.</b> The {@linkplain #getFocusTarget() focus target} is the field shown, so it changes with revealing,
  * and the focus moves with it. A {@link FormField} names the field shown as the input's accessible label: both fields
- * share one accessible text.
+ * share one accessible text and one accessible help.
  *
  * <p><b>Binding.</b> The field can take its value from a variable through its {@linkplain #getBinding() binding},
  * shown by its shell (see {@link FieldShell}): the {@code {}} icon after the eye, the chip in place of the text while
@@ -118,6 +118,7 @@ public class PasswordInput extends FieldShell implements FormInput<String> {
         plain.promptTextProperty().bind(promptText);
         // A row's label names the focus target, the field shown at that moment: both fields carry the same name.
         plain.accessibleTextProperty().bindBidirectional(masked.accessibleTextProperty());
+        plain.accessibleHelpProperty().bindBidirectional(masked.accessibleHelpProperty());
 
         buildEye();
         revealAllowed.addListener((observable, wasAllowed, allowed) -> updateRevealAllowed());

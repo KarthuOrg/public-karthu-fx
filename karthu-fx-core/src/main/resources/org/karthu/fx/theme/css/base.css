@@ -3326,6 +3326,52 @@ Text {
     -fx-opacity: 0.5;
 }
 
+/* --- Row: help -------------------------------------------------------
+ * The icon (form-field-help, an icon button with Bootstrap info-circle)
+ * after the label and the asterisk, as muted as the label, in the accent
+ * colour under the pointer and while the help shows (:showing). No
+ * ground of its own and no padding above and below, so it makes the
+ * label line no higher; the room before it is its own padding, so it
+ * stands apart from any label. Disabled with the input, it is dimmed as
+ * the icon buttons are.
+ * The popup's content (form-help-popup, a VBox) is a raised ground in a
+ * 1px border, as the Markdown view frames itself; inside it the view
+ * shows neither, and its margins are smaller. The view wraps at 320px,
+ * which is a line of 50 to 60 letters; a shorter text makes the popup
+ * as narrow as itself. */
+.form-field-help {
+    -fx-background-color: transparent;
+    -fx-padding: 0 2 0 5;
+}
+
+.form-field-help .ikonli-font-icon {
+    -fx-icon-size: 13;
+    -fx-icon-color: -fx-text-secondary-color;
+}
+
+.form-field-help:hover .ikonli-font-icon,
+.form-field-help:showing .ikonli-font-icon {
+    -fx-icon-color: -fx-accent-color;
+}
+
+.form-help-popup {
+    -fx-background-color: -fx-control-border, -fx-raised-color;
+    -fx-background-insets: 0, 1;
+    -fx-background-radius: 3, 2;
+    -fx-padding: 1;
+}
+
+.form-help-popup .markdown-view {
+    -fx-background-color: transparent;
+    -fx-padding: 0;
+    -fx-max-width: 320;
+}
+
+.form-help-popup .markdown-view .markdown-document {
+    -fx-padding: 5 7 6 7;
+    -fx-spacing: 6;
+}
+
 /* --- Row: selectable texts -------------------------------------------
  * The label and the messages are read-only text areas
  * (form-selectable-text) that look like labels: no frame, no

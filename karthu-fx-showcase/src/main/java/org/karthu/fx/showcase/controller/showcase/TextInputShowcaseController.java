@@ -93,7 +93,7 @@ public class TextInputShowcaseController {
         buildBindingStates();
     }
 
-    /** The row's states: required with an error, a warning, and an info that leaves the border as it is. */
+    /** The row's states: required with an error, a warning, an info that leaves the border as it is, and a help. */
     private void buildMessageStates() {
         FormField required = formRow(textInput());
         required.setRequired(true);
@@ -109,6 +109,23 @@ public class TextInputShowcaseController {
         FormField info = formRow(filledTextInput());
         info.getMessages().add(FieldMessage.info("Printed on the invoice as written."));
         addState("Info", info);
+
+        addState("With help (click the icon, or F1)", helpRow());
+    }
+
+    /** A row with a help in Markdown; the handler of its link names the address under the field. */
+    private static FormField helpRow() {
+        FormField help = formRow(filledTextInput());
+        help.setHelp("""
+                First and last name, as the customer **signs**. It stands
+
+                - in the address of every letter
+                - on the invoice
+
+                A company goes into a field of its own: [how addresses are built](addresses.md).""");
+        help.setOnHelpLinkAction(address ->
+                help.getMessages().setAll(FieldMessage.info("The link leads to " + address + ".")));
+        return help;
     }
 
     /**

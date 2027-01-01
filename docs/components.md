@@ -363,7 +363,11 @@ them. No new dependency.
   text as tooltip. While the input is disabled, the row dims its label, asterisk and messages with
   it (`:input-disabled`). It only displays; the application validates. An input can have its label
   beside it instead of above (`FormInput.isLabelBeside()`), as a switch has; a click on that label
-  presses the input.
+  presses the input. A help (from 1.1.0-RC3), a
+  text in Markdown that says what the field means, stands behind an icon at the label: it shows
+  under the field, or above it where the screen ends, while the mouse rests on the icon, and stays
+  open after a click on the icon or F1 in the input until Escape or a click elsewhere. A screen
+  reader reads it with the input.
 
 ### The inputs
 
