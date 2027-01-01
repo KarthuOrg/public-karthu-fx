@@ -10,7 +10,8 @@
  * {@linkplain org.karthu.fx.chat.ChatContent content}, a text, a secret or a ring, the message a reply
  * {@linkplain org.karthu.fx.chat.ChatReplyTo answers}, the
  * {@linkplain org.karthu.fx.chat.ChatReaction reactions} people gave them and the
- * {@linkplain org.karthu.fx.chat.ChatRingAnswer answers} to a ring, what
+ * {@linkplain org.karthu.fx.chat.ChatRingAnswer answers} to a ring, the
+ * {@linkplain org.karthu.fx.chat.ChatImportance importance} of a message its author marked, what
  * {@linkplain org.karthu.fx.chat.ChatRinging rings} for the reader now, their
  * {@linkplain org.karthu.fx.chat.ChatFile files} with the {@linkplain org.karthu.fx.chat.ChatTransfer state} of a
  * transfer and the {@linkplain org.karthu.fx.chat.ChatFileGroup group} of the files sent together, the

@@ -867,6 +867,10 @@ public class ChatView extends StackPane {
             new SimpleObjectProperty<>(this, "onReact");
     private final ObjectProperty<Function<ChatReply, CompletionStage<?>>> onReply =
             new SimpleObjectProperty<>(this, "onReply");
+    private final ObjectProperty<BiConsumer<ChatMessage, Boolean>> onMarkImportant =
+            new SimpleObjectProperty<>(this, "onMarkImportant");
+    private final ObjectProperty<Consumer<ChatMessage>> onImportantRead =
+            new SimpleObjectProperty<>(this, "onImportantRead");
     private final ObjectProperty<Function<ChatRoom, CompletionStage<?>>> onRing =
             new SimpleObjectProperty<>(this, "onRing");
     private final ObjectProperty<Consumer<ChatRoom>> onEndRing = new SimpleObjectProperty<>(this, "onEndRing");
@@ -2274,6 +2278,81 @@ public class ChatView extends StackPane {
         if (canReply(message)) {
             input.reply(message);
         }
+    }
+
+    // --- Important messages ------------------------------------------------------------------------------------------
+
+    /**
+     * The handler of the reader's mark on a message of their own, given the host's message and whether it is to be
+     * important: true for <i>Mark as important</i>, false for <i>Remove important mark</i>; called on the JavaFX
+     * Application Thread. The view changes nothing by itself: the host tells its backend and sets the message's
+     * {@linkplain ChatMessage#importanceProperty() importance} once the mark counts, or to null once it is taken back.
+     * For a group of files the handler gets the group's first message that is not deleted, for the whole group. Null,
+     * the default, leaves marking off: what the host gives as important still shows, and the context menus and the bar
+     * beside the bubble offer neither.
+     *
+     * <p>A message offers the mark while it is the reader's own, readable and not deleted, no ring, the room is not the
+     * personal conversation, and the reader may send into it: the connection is there and the room has no notice.
+     *
+     * @return the property of the handler of the reader's mark
+     * @since 1.1.0-RC3
+     */
+    public final ObjectProperty<BiConsumer<ChatMessage, Boolean>> onMarkImportantProperty() {
+        return onMarkImportant;
+    }
+
+    /**
+     * Returns the handler of the reader's mark on a message of their own.
+     *
+     * @return the handler, null for none
+     * @since 1.1.0-RC3
+     */
+    public final BiConsumer<ChatMessage, Boolean> getOnMarkImportant() {
+        return onMarkImportant.get();
+    }
+
+    /**
+     * Sets the handler of the reader's mark on a message of their own.
+     *
+     * @param handler the handler, given the host's message and whether it is to be important; null for none, which
+     *                leaves marking off
+     * @since 1.1.0-RC3
+     */
+    public final void setOnMarkImportant(BiConsumer<ChatMessage, Boolean> handler) {
+        onMarkImportant.set(handler);
+    }
+
+    /**
+     * The handler of <i>Mark as read</i> on an important message the reader was asked to read, given the host's message
+     * that carries the {@linkplain ChatMessage#importanceProperty() importance}; called on the JavaFX Application
+     * Thread. The view changes nothing by itself: the host tells its backend and sets a new importance with the reader
+     * among those who read it. Null, the default, leaves <i>Mark as read</i> out.
+     *
+     * @return the property of the handler of an important message the reader read
+     * @since 1.1.0-RC3
+     */
+    public final ObjectProperty<Consumer<ChatMessage>> onImportantReadProperty() {
+        return onImportantRead;
+    }
+
+    /**
+     * Returns the handler of an important message the reader read.
+     *
+     * @return the handler, null for none
+     * @since 1.1.0-RC3
+     */
+    public final Consumer<ChatMessage> getOnImportantRead() {
+        return onImportantRead.get();
+    }
+
+    /**
+     * Sets the handler of an important message the reader read.
+     *
+     * @param handler the handler, given the host's message; null for none, which leaves <i>Mark as read</i> out
+     * @since 1.1.0-RC3
+     */
+    public final void setOnImportantRead(Consumer<ChatMessage> handler) {
+        onImportantRead.set(handler);
     }
 
     // --- Ringing -----------------------------------------------------------------------------------------------------
