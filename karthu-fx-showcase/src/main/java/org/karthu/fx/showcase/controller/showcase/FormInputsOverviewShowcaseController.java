@@ -20,6 +20,7 @@ import org.karthu.fx.form.NumberInput;
 import org.karthu.fx.form.PasswordInput;
 import org.karthu.fx.form.PathInput;
 import org.karthu.fx.form.SearchInput;
+import org.karthu.fx.form.SwitchInput;
 import org.karthu.fx.form.TextAreaInput;
 import org.karthu.fx.form.TextInput;
 
@@ -34,8 +35,8 @@ import java.util.function.Supplier;
  *
  * <p>A further type is one more {@link #addRow(String, String, Supplier)} call in {@link #buildRows()}, with a factory
  * of a filled field of that type; the columns put each form input into their state through {@link FormInput} alone. A
- * type that is no form input but sits in the shell, the search input, has no sample variable: its columns use the
- * shell alone, and its <i>Bound</i> cell stays empty, as it offers no binding.
+ * type that offers no binding has no sample variable, and its <i>Bound</i> cell stays empty: the switch input, and the
+ * search input, no form input but a field in the shell, whose columns use the shell alone.
  */
 public class FormInputsOverviewShowcaseController {
 
@@ -44,6 +45,9 @@ public class FormInputsOverviewShowcaseController {
 
     /** JavaFX's own pseudo-class of a node that holds the focus, which the theme draws as the focus border. */
     private static final PseudoClass FOCUS_WITHIN = PseudoClass.getPseudoClass("focus-within");
+
+    /** JavaFX's own pseudo-class of the node with the focus, which the theme draws as a switch's focus ring. */
+    private static final PseudoClass FOCUSED = PseudoClass.getPseudoClass("focused");
 
     /** The states, the grid's columns, in their order. */
     private enum Column {
@@ -92,6 +96,8 @@ public class FormInputsOverviewShowcaseController {
         addRow("Path Input", "inputFile", FormInputsOverviewShowcaseController::pathInput);
         addRow("Date Input", "dueDate", FormInputsOverviewShowcaseController::dateInput);
         addRow("Cron Input", "schedule", FormInputsOverviewShowcaseController::cronInput);
+        // A switch is never bound: no sample variable.
+        addRow("Switch Input", null, FormInputsOverviewShowcaseController::switchInput);
         // No form input: no sample variable, its columns through the shell alone.
         addRow("Search Input", null, FormInputsOverviewShowcaseController::searchInput);
     }
@@ -99,15 +105,15 @@ public class FormInputsOverviewShowcaseController {
     /**
      * Adds a type's row: its name, then one field per state, each made by the factory and put into its column's
      * state. A form input is put into it through the form input contract alone, every field bindable to the sample
-     * variable, the bound column bound to it. A type that is no form input but sits in the shell has no variable: it is
-     * put into its state through the shell alone, and its <i>Bound</i> cell stays empty, as it offers no binding.
+     * variable, the bound column bound to it. A type without a variable offers no binding, so its <i>Bound</i> cell
+     * stays empty. One that is no form input but sits in the shell is put into its state through the shell alone.
      *
      * @param typeName    the type's name, as in the sidebar
-     * @param variable    the sample variable a form input's fields may be bound to; null for a type that is no form
-     *                    input
+     * @param variable    the sample variable a form input's fields may be bound to; null for a type that offers no
+     *                    binding
      * @param filledField makes a field of the type with a sample value
      */
-    private void addRow(String typeName, String variable, Supplier<? extends FieldShell> filledField) {
+    private void addRow(String typeName, String variable, Supplier<? extends Region> filledField) {
         int row = overviewGrid.getRowCount();
         Label name = new Label(typeName);
         name.getStyleClass().add("section-label");
@@ -119,13 +125,13 @@ public class FormInputsOverviewShowcaseController {
                 // No binding offered: the cell stays empty.
                 continue;
             }
-            FieldShell field = filledField.get();
+            Region field = filledField.get();
             field.setPrefWidth(FIELD_WIDTH);
             field.setMaxWidth(FIELD_WIDTH);
             if (field instanceof FormInput<?> input) {
                 showState(input, column, variable);
-            } else {
-                showState(field, column);
+            } else if (field instanceof FieldShell shell) {
+                showState(shell, column);
             }
             overviewGrid.add(field, column.ordinal() + 1, row);
         }
@@ -137,7 +143,7 @@ public class FormInputsOverviewShowcaseController {
             case DEFAULT -> {
                 // at rest
             }
-            case FOCUSED -> showFocused(field);
+            case FOCUSED -> showFocused(field, FOCUS_WITHIN);
             case DISABLED -> field.setDisable(true);
             case ERROR -> field.setState(FieldState.ERROR);
             case READ_ONLY -> field.setReadOnly(true);
@@ -146,17 +152,26 @@ public class FormInputsOverviewShowcaseController {
 
     /**
      * Puts a form input into its column's state, through the form input contract alone, bindable to the sample
-     * variable.
+     * variable if it has one.
      */
     private static void showState(FormInput<?> input, Column column, String variable) {
-        FieldBinding binding = input.getBinding();
-        binding.getCandidates().setAll(new BindingCandidate(variable));
-        binding.setBindable(true);
+        if (variable != null) {
+            FieldBinding binding = input.getBinding();
+            binding.getCandidates().setAll(new BindingCandidate(variable));
+            binding.setBindable(true);
+        }
         switch (column) {
             case DEFAULT -> {
                 // at rest
             }
-            case FOCUSED -> showFocused(input.getNode());
+            case FOCUSED -> {
+                if (input instanceof SwitchInput) {
+                    // No frame around it that shows the focus within: the switch itself has the focus ring.
+                    showFocused(input.getFocusTarget(), FOCUSED);
+                } else {
+                    showFocused(input.getNode(), FOCUS_WITHIN);
+                }
+            }
             case DISABLED -> input.getNode().setDisable(true);
             case ERROR -> input.stateProperty().set(FieldState.ERROR);
             case BOUND -> input.getBinding().setBoundName(variable);
@@ -165,15 +180,15 @@ public class FormInputsOverviewShowcaseController {
     }
 
     /**
-     * A stand-in for the focus: the field shows the focus border, JavaFX's pseudo-class {@code :focus-within}, without
-     * the focus, since only one field of a page can have it. When the user focuses the field and leaves it, JavaFX
-     * ends the pseudo-class, and the field shows it again.
+     * A stand-in for the focus: the field shows the focus border, JavaFX's pseudo-class of the focus, without the
+     * focus, since only one field of a page can have it. When the user focuses the field and leaves it, JavaFX ends the
+     * pseudo-class, and the field shows it again.
      */
-    private static void showFocused(Node field) {
-        field.pseudoClassStateChanged(FOCUS_WITHIN, true);
+    private static void showFocused(Node field, PseudoClass focus) {
+        field.pseudoClassStateChanged(focus, true);
         field.focusWithinProperty().addListener((observable, wasWithin, within) -> {
             if (!within) {
-                field.pseudoClassStateChanged(FOCUS_WITHIN, true);
+                field.pseudoClassStateChanged(focus, true);
             }
         });
     }
@@ -253,6 +268,13 @@ public class FormInputsOverviewShowcaseController {
         CronInput field = new CronInput();
         field.setFormat(CronFormat.UNIX);
         field.setValue("0 9 * * 1-5");
+        return field;
+    }
+
+    /** A switch that is on, so that its accent colour shows in every state. */
+    private static SwitchInput switchInput() {
+        SwitchInput field = new SwitchInput();
+        field.setValue(true);
         return field;
     }
 

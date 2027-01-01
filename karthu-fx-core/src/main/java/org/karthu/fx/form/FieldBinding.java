@@ -31,8 +31,8 @@ import javafx.collections.ObservableList;
  */
 public final class FieldBinding {
 
-    private final BooleanProperty bindable = new SimpleBooleanProperty(this, "bindable", false);
-    private final StringProperty boundName = new SimpleStringProperty(this, "boundName");
+    private final BooleanProperty bindable;
+    private final StringProperty boundName;
     private final ObservableList<BindingCandidate> candidates = FXCollections.observableArrayList();
     private final BooleanProperty missing = new SimpleBooleanProperty(this, "missing", false);
     private final StringProperty bindTooltipText =
@@ -47,6 +47,35 @@ public final class FieldBinding {
      * Creates a binding that is unbound, not bindable and without candidates, with English texts.
      */
     public FieldBinding() {
+        bindable = new SimpleBooleanProperty(this, "bindable", false);
+        boundName = new SimpleStringProperty(this, "boundName");
+    }
+
+    /** Creates a binding on these two properties. */
+    private FieldBinding(BooleanProperty bindable, StringProperty boundName) {
+        this.bindable = bindable;
+        this.boundName = boundName;
+    }
+
+    /**
+     * Creates the binding of an input that cannot be bound, which has one only because every {@link FormInput} does:
+     * it stays not bindable and unbound whatever is set on it. Setting changes nothing at all, rather than being taken
+     * back, so that an application's listener never hears of a binding that was not there.
+     *
+     * @return the binding
+     */
+    static FieldBinding neverBindable() {
+        return new FieldBinding(new SimpleBooleanProperty(false) {
+            @Override
+            public void set(boolean value) {
+                // stays false
+            }
+        }, new SimpleStringProperty() {
+            @Override
+            public void set(String value) {
+                // stays unbound
+            }
+        });
     }
 
     // --- State ---------------------------------------------------------------------------------------

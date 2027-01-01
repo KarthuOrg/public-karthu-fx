@@ -2561,7 +2561,8 @@ Text {
  * graphic, its states (warning and error, drop target, read-only), one
  * section per input (text, password, number and its spinner arrows,
  * combo, editable combo, text area, path, cron), the search input and
- * the suggestion input, then the binding and the row.
+ * the suggestion input, then the binding, the switch input (the one
+ * without a shell) and the row.
  * =================================================================== */
 
 /* --- Frame (FieldShell, FieldFrame) ---------------------------------
@@ -3208,6 +3209,35 @@ Text {
     -fx-padding: 0 0 0 12;
 }
 
+/* --- Switch input (SwitchInput) --------------------------------------
+ * The toggle switch without a shell: it keeps the look it has anywhere
+ * ("Toggle Switch" above). The warning and the error draw a 1px ring
+ * around the track, 1px apart from it, outside the switch's bounds, so
+ * they take no room from it, and inside its focus ring, so both show at
+ * once. Read-only it keeps its colours and loses the hand. */
+.form-switch-input {
+    -fx-alignment: center-left;
+}
+
+.form-switch-input:warning .toggle-switch-track {
+    -fx-border-color: -fx-status-paused;
+}
+
+.form-switch-input:error .toggle-switch-track {
+    -fx-border-color: -fx-error-border;
+}
+
+.form-switch-input:warning .toggle-switch-track,
+.form-switch-input:error .toggle-switch-track {
+    -fx-border-width: 1;
+    -fx-border-insets: -2;
+    -fx-border-radius: 11;
+}
+
+.form-switch-input:readonly .toggle-switch {
+    -fx-cursor: default;
+}
+
 /* --- Row (FormField) -------------------------------------------------
  * The label line above the input, the messages under it, 4px apart.
  * The label in the secondary text colour, the required asterisk 2px
@@ -3220,6 +3250,29 @@ Text {
 
 .form-field .form-field-label {
     -fx-text-fill: -fx-text-secondary-color;
+}
+
+/* A label beside its input (a switch), 8px after it: the text of the
+ * input, as a check box's, so in the text colour and with the hand of a
+ * control that a click presses. The line has the text field's padding
+ * above and below its text, so it is as high as a frame and its text
+ * stands on the line of a frame's text. */
+.form-field .form-field-beside {
+    -fx-spacing: 8;
+    -fx-padding: 4 0 4 0;
+    -fx-alignment: center-left;
+}
+
+.form-field .form-field-beside .form-field-label {
+    -fx-text-fill: -fx-text-color;
+}
+
+.form-field .form-field-beside .form-field-label .content {
+    -fx-cursor: hand;
+}
+
+.form-field:input-disabled .form-field-beside .form-field-label .content {
+    -fx-cursor: default;
 }
 
 .form-field .form-field-required {

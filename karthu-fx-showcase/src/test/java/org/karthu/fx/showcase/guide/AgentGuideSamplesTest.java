@@ -103,6 +103,7 @@ import org.karthu.fx.form.PathInput;
 import org.karthu.fx.form.PathMode;
 import org.karthu.fx.form.SearchInput;
 import org.karthu.fx.form.SuggestionInput;
+import org.karthu.fx.form.SwitchInput;
 import org.karthu.fx.form.TextAreaInput;
 import org.karthu.fx.form.TextInput;
 import org.karthu.fx.markdown.CodeCategory;
@@ -355,7 +356,7 @@ class AgentGuideSamplesTest {
     }
 
     @Test
-    @DisplayName("The other inputs: password, number, combo, editable combo, text area")
+    @DisplayName("The other inputs: password, number, combo, editable combo, text area, switch")
     void inputs() {
         PasswordInput password = new PasswordInput();
         password.setRevealAllowed(true);
@@ -381,15 +382,19 @@ class AgentGuideSamplesTest {
         TextAreaInput notes = new TextAreaInput();
         notes.setPrefRowCount(6);
 
+        SwitchInput active = new SwitchInput();
+        active.setValue(true);
+
         VBox form = new VBox(8,
                 new FormField("Password", password),
                 new FormField("Quantity", quantity),
                 new FormField("Format", format),
                 new FormField("Encoding", encoding),
-                new FormField("Notes", notes));
+                new FormField("Notes", notes),
+                new FormField("May sign in", active));
 
         assertEquals(new BigDecimal("12"), number.orElseThrow());
-        assertEquals(5, form.getChildren().size());
+        assertEquals(6, form.getChildren().size());
     }
 
     @Test

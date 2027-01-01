@@ -19,6 +19,7 @@ import org.karthu.fx.form.FieldShell;
 import org.karthu.fx.form.FieldState;
 import org.karthu.fx.form.FormInput;
 import org.karthu.fx.form.SearchInput;
+import org.karthu.fx.form.SwitchInput;
 import org.karthu.fx.form.TextAreaInput;
 import org.karthu.fx.theme.ThemeManager;
 
@@ -39,16 +40,21 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * The overview page of the group <i>Form Inputs</i>, loaded from its FXML and laid out with the theme in the
  * showcase's scroll pane, in a scene that is never shown: one row per input type in the sidebar's order, one field per
  * state, the type names never shortened however narrow the window, and the fields of a row as high as each other. The
- * last row, the search input, is no form input: built through the shell, its <i>Bound</i> cell empty.
+ * last two rows leave their <i>Bound</i> cell empty: the switch input, a form input without a shell that cannot be
+ * bound, and the search input, no form input, built through the shell.
  */
 class FormInputsOverviewShowcaseControllerTest {
 
     /** The rows' type names, in the sidebar's order (the spinner is the number input with its arrows). */
     private static final List<String> TYPE_NAMES = List.of("Text Input", "Password Input", "Number Input", "Spinner",
-            "Combo Input", "Editable Combo Input", "Text Area Input", "Path Input", "Cron Input", "Search Input");
+            "Combo Input", "Editable Combo Input", "Text Area Input", "Path Input", "Cron Input", "Switch Input",
+            "Search Input");
 
     /** The row of the search input, the last: no form input, so its Bound cell stays empty. */
     private static final int SEARCH_ROW = TYPE_NAMES.size();
+
+    /** The row of the switch input, the form input without a shell: it offers no binding, so its Bound cell is empty. */
+    private static final int SWITCH_ROW = SEARCH_ROW - 1;
 
     /** The states, the grid's columns. */
     private static final int STATES = 6;
@@ -91,14 +97,35 @@ class FormInputsOverviewShowcaseControllerTest {
                 assertEquals(name.getText(), shown.getText(), "at " + width + "px");
             }
             assertEquals(TYPE_NAMES, texts);
-            for (int row = 1; row < SEARCH_ROW; row++) {
+            for (int row = 1; row < SWITCH_ROW; row++) {
                 assertEquals(STATES, fieldsOfRow(grid, row).size(), TYPE_NAMES.get(row - 1));
                 for (FieldShell field : fieldsOfRow(grid, row)) {
                     assertInstanceOf(FormInput.class, field, TYPE_NAMES.get(row - 1));
                 }
             }
+            assertEquals(STATES - 1, switchesOfRow(grid).size(), "Switch Input");
             assertEquals(STATES - 1, fieldsOfRow(grid, SEARCH_ROW).size(), "Search Input");
         }
+    }
+
+    @Test
+    @DisplayName("the switch input's row shows every state but Bound, which a switch has not, the focus ring among them")
+    void switchInputRow() throws IOException {
+        GridPane grid = layOutOverview(1600);
+
+        List<SwitchInput> switches = switchesOfRow(grid);
+        for (Node child : grid.getChildren()) {
+            assertFalse(rowOf(child) == SWITCH_ROW && columnOf(child) == BOUND_COLUMN, "the Bound cell is not empty");
+        }
+        for (SwitchInput field : switches) {
+            assertTrue(field.getValue(), "on, so that its colour shows in every state");
+        }
+        // Default, Focused, Disabled, Error and Read-only.
+        assertFalse(switches.get(0).isDisabled() || switches.get(0).isReadOnly());
+        assertTrue(switches.get(1).getFocusTarget().getPseudoClassStates().toString().contains("focused"));
+        assertTrue(switches.get(2).isDisabled());
+        assertEquals(FieldState.ERROR, switches.get(3).getState());
+        assertTrue(switches.get(4).isReadOnly());
     }
 
     @Test
@@ -136,6 +163,10 @@ class FormInputsOverviewShowcaseControllerTest {
         root.layout();
 
         for (int row = 1; row <= TYPE_NAMES.size(); row++) {
+            if (row == SWITCH_ROW) {
+                // No field with a frame: the switch keeps its own size.
+                continue;
+            }
             List<FieldShell> fields = fieldsOfRow(grid, row);
             double height = fields.get(0).getLayoutBounds().getHeight();
             for (int column = 0; column < fields.size(); column++) {
@@ -185,6 +216,17 @@ class FormInputsOverviewShowcaseControllerTest {
             }
         }
         return fields;
+    }
+
+    /** The switches of the switch input's row, left to right. */
+    private static List<SwitchInput> switchesOfRow(GridPane grid) {
+        List<SwitchInput> switches = new ArrayList<>();
+        for (Node child : grid.getChildren()) {
+            if (rowOf(child) == SWITCH_ROW && columnOf(child) > 0) {
+                switches.add(assertInstanceOf(SwitchInput.class, child));
+            }
+        }
+        return switches;
     }
 
     private static int rowOf(Node child) {

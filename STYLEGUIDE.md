@@ -1227,12 +1227,13 @@ The ring bar, outside the view, above the host's window:
 
 **Form fields** (package `org.karthu.fx.form`) — a collection of standardized form inputs that
 look and behave alike: text, password, number (with spinner arrows), combo, editable combo, text
-area, path and cron, each in the same shell, and the form row that holds any of them. Every input
+area, path and cron, each in the same shell, a switch without one, and the form row that holds any
+of them. Every input
 implements `FormInput` (its node, its value, its binding, read-only, its state and the messages it
 reports itself). The search field (`SearchInput`) and the search field with suggestions
 (`SuggestionInput`) sit in the same shell and look like the inputs next to them, but are no form
 inputs: they have no value in the form sense, no row and no binding.
-Every input type sits in one shell, `FieldShell`: one border around the JavaFX control it wraps (its
+Every input type but the switch sits in one shell, `FieldShell`: one border around the JavaFX control it wraps (its
 content), an optional leading graphic left of it, its small trailing icons and its own controls, so
 the input reads as one control, with the state, read-only, the binding and the drop look shared. Single-line text inputs are built on
 `FieldFrame`, the shell around one borderless text field. The look comes from the text field's rules,
@@ -1246,7 +1247,7 @@ field beside it, in this theme as in any skin that maps its tokens; a skin that 
 *Form fields*, in sections (the frame, its trailing icons, the type's own controls, its leading
 graphic, its states: warning and error, drop target, read-only; then one section per input: text,
 password, number and its spinner arrows, combo, editable combo, text area, path, cron, the search
-input and the suggestion input; then the binding and the row); colours
+input and the suggestion input; then the binding, the switch input and the row); colours
 through the theme's tokens only, for every input: `-fx-control-border` (borders, the divider, the
 line above the popup's footer), `-fx-field-color` (also the suggestion popup), `-fx-readonly-bg`
 (read-only), `-fx-accent-color` (focus, drop target, the search's marks),
@@ -1266,7 +1267,7 @@ Application Thread only.
 
 | Class | What it is |
 |---|---|
-| `FormInput<T>` | the interface every input implements: `getNode()`, `getFocusTarget()` (the node that takes the focus and that a row's label names; by default the node, a frame's text field), `valueProperty()`, `getBinding()`, `readOnlyProperty()`, `stateProperty()`, `getInputMessages()` (the messages the input reports itself, which a row shows above the application's; by default none, an empty list that never changes); disabled is the node's own `disable` |
+| `FormInput<T>` | the interface every input implements: `getNode()`, `getFocusTarget()` (the node that takes the focus and that a row's label names; by default the node, a frame's text field), `valueProperty()`, `getBinding()`, `readOnlyProperty()`, `stateProperty()`, `getInputMessages()` (the messages the input reports itself, which a row shows above the application's; by default none, an empty list that never changes), `isLabelBeside()` (whether a row shows its label beside the input instead of above it; by default not); disabled is the node's own `disable` |
 | `FieldState` | an input's state: `NORMAL`, `WARNING`, `ERROR` |
 | `FieldBinding` | an input's binding to a variable, known by name: bindable, bound name, candidates, missing, and its texts |
 | `BindingCandidate` | a variable that fits: a name and an optional detail (such as its type) |
@@ -1288,14 +1289,16 @@ Application Thread only.
 | `DateInput` | the date input, a `FieldFrame` and `FormInput<String>`: a date without a time of day, its text read as a `LocalDate` by `toDate()`, with a calendar to choose it from |
 | `CronInput` | the cron input, a `FieldFrame` and `FormInput<String>`: a Unix or Quartz cron expression in monospace with a format selector, reporting what it means or what is wrong as its own message |
 | `CronFormat` | the syntax of a cron expression: `UNIX` (the Linux crontab), `QUARTZ` (Quartz's), shown as *Unix* and *Quartz* |
+| `SwitchInput` | the switch input, a `ToggleSwitch` as a `FormInput<Boolean>`: on or off, its label beside it, never bound to a variable |
 | `SearchInput` | the search field, a `FieldFrame` and no `FormInput`: a magnifier, the text with the placeholder *Search*, and a clear button while there is text; it filters a `FilteredList` with one call, counts the matches in the field and hands out highlight nodes that mark the matches in the application's cells |
 | `SuggestionInput<T>` | the search field with a popup of suggestions, a `SearchInput`: the application's own objects as entries, the matching ones in a popup under the field with the typed parts in bold, chosen with the arrows and Enter or a click; the chosen entry as an event and a property |
 
 The showcase's sidebar group *Form Inputs* starts with an *Overview* page: every input type in a
 row (*Text Input*, *Password Input*, *Number Input*, *Spinner*, *Combo Input*, *Editable Combo
-Input*, *Text Area Input*, *Path Input*, *Date Input*, *Cron Input*, *Search Input*), the states default, focused, disabled, error, bound and
+Input*, *Text Area Input*, *Path Input*, *Date Input*, *Cron Input*, *Switch Input*, *Search Input*), the states default, focused, disabled, error, bound and
 read-only in columns, every field filled and bindable, so that the types can be compared: equal
-heights, the same icons in the same places, the same look per state. The search input's
+heights, the same icons in the same places, the same look per state. A switch cannot be bound, so
+its *Bound* cell stays empty. The search input's
 row, the last, is built through the shell, as the search input is no form input: its states are the
 shell's, and its *Bound* cell stays empty. The *Focused* column
 shows the focus border without the focus, which only one field of a page can have; the type names
@@ -1472,8 +1475,12 @@ label and never validates. An input may also report messages of its own about it
 (`FormInput.getInputMessages()`, by default none: an empty list that never changes; an input returns
 the same list every time): the row shows them first, then the application's (`getMessages()`), in
 the same look, follows the input's list as it changes, and moves to the new input's list when the
-input is replaced. The label always stands above the input; without a label and not required there
-is no label line. The description is the label's tooltip (none while empty), and
+input is replaced. The label stands above the input; without a label and not required there
+is no label line. An input whose `isLabelBeside()` says so, as the switch's does, has the label line
+beside itself instead, 8px after it: that line (`form-field-beside`) has the text field's padding
+above and below its text, so it is as high as a frame and its text stands on the line of a frame's
+text, and a click on the label gives the input the focus and presses it (the accessible action
+`FIRE`), while marking the label with the mouse does not. The description is the label's tooltip (none while empty), and
 the label is the accessible text of the input's focus target (a frame's text field), unless the
 application gave that node one of its own. The messages wrap at the row's width and never widen it:
 the row is as wide as its label line and its input. A message is never cut off or shortened with
@@ -1493,6 +1500,7 @@ texts disabled with it, as JavaFX disables every node below.
 | `form-field` | the row, a `VBox` | spacing 4 |
 | `form-field-label` | the label, a selectable text (`form-selectable-text`) | `-fx-text-secondary-color`, the text's size |
 | `form-field-required` | the asterisk `*` after the label, a `Label`, shown while required | `-fx-status-error`, 2px after the label |
+| `form-field-beside` | the line of an input with its label beside it, an `HBox`: the input, then the label line | spacing 8, padding `4 0 4 0`; its `form-field-label` in `-fx-text-color` with the hand cursor, the default cursor while the input is disabled |
 | `form-field-messages` | the box of the messages, shown while there is one | spacing 2 |
 | `form-field-message` | each message, a wrapping selectable text (`form-selectable-text`) with its whole text as tooltip, in the list's order | 12px |
 | `form-selectable-text` | the label and each message, a read-only `TextArea` | transparent, no padding, no scroll bars, also focused or read-only |
@@ -1817,6 +1825,24 @@ included. Rules in `base.css` under *Cron input*; tokens: the frame's, and
 
 A cron input has no pseudo-class of its own: the shell's `:warning`, `:error`, `:readonly`,
 `:bound` and `:disabled` apply.
+
+*Switch input* (`SwitchInput`): the `ToggleSwitch` as a form input, without a shell, so it has no
+frame, icon or chip and keeps the switch's own look, size, focus ring and disabled look. The value is
+whether it is on. In a row its label stands beside it (*Row* above). The warning and the error draw a
+1px ring around the track, 1px apart from it and inside the focus ring, so that both show at once;
+the ring takes no room. Read-only it keeps its colours and its place in the tab order, takes the
+focus with a click and with Tab, and ignores clicks, Space and a screen reader's press. It offers no
+binding: its `FieldBinding` is never bindable and never bound, whatever is set on it. Rules in
+`base.css`, section *Switch input*.
+
+| Style class | On | Look |
+|---|---|---|
+| `form-switch-input` | the input, the region around its `toggle-switch` | aligned center-left, no colour of its own |
+
+| Pseudo-class | On | Look |
+|---|---|---|
+| `:warning`, `:error` | `form-switch-input` | the ring around `toggle-switch-track` in `-fx-status-paused`, `-fx-error-border` |
+| `:readonly` | `form-switch-input` | the switch without the hand cursor |
 
 *Search input* (`SearchInput`): a search field in the look of the form fields, on the frame: the
 magnifier (Bootstrap `SEARCH`) as the shell's leading graphic, the text with the placeholder

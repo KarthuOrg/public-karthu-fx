@@ -331,6 +331,7 @@ Keep these; most mistakes come from breaking one of them.
 | A file or a directory | `PathInput` |
 | A date without a time of day | `DateInput`, not JavaFX's `DatePicker` |
 | A schedule as a cron expression | `CronInput` |
+| On or off, in a form | `SwitchInput` (from 1.1.0-RC3) |
 | Label, required mark, description and messages around any of the above | `FormField` |
 | A field that filters a list as the user types | `SearchInput` |
 | A field that proposes entries in a popup | `SuggestionInput<T>` |
@@ -340,7 +341,7 @@ Keep these; most mistakes come from breaking one of them.
 | Short Markdown texts one below the other in a list, such as comments, each as large as its text | `MarkdownView` with `setFitToContent(true)` |
 | A message, a question, a one-line text prompt | `CustomDialog` |
 | A settings window with categories | `SettingsDialog` with a `SettingsModel` |
-| On/off | `ToggleSwitch` |
+| On/off outside a form | `ToggleSwitch` |
 | Choosing and ordering several items out of many | `TwinColumnSelector<T>` |
 | Table columns as wide as their content, the rest of the width shared out | `ColumnFit.apply(table)` |
 | An action shown as an icon, its text as tooltip and for a screen reader | `IconButtons.decorate` |
@@ -549,12 +550,16 @@ encoding.setValue("UTF-8");
 TextAreaInput notes = new TextAreaInput();
 notes.setPrefRowCount(6);
 
+SwitchInput active = new SwitchInput();
+active.setValue(true);
+
 VBox form = new VBox(8,
         new FormField("Password", password),
         new FormField("Quantity", quantity),
         new FormField("Format", format),
         new FormField("Encoding", encoding),
-        new FormField("Notes", notes));
+        new FormField("Notes", notes),
+        new FormField("May sign in", active));
 ```
 
 - `NumberInput`: minimum, maximum and step never stop the user from typing. `toNumber()` is empty
@@ -562,6 +567,8 @@ VBox form = new VBox(8,
 - `ComboInput<T>` takes values of any type; `setDisplayText` turns a value into its label.
   `setEmptyAllowed(true)` adds an entry for "no value".
 - `PasswordInput`: the eye shows only when `setRevealAllowed(true)`.
+- `SwitchInput`: the row shows its label beside the switch, and a click on the label turns it. Do
+  not add a label of your own. It cannot be bound to a variable.
 
 ### File or directory
 

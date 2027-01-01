@@ -90,4 +90,19 @@ public interface FormInput<T> {
     default ObservableList<FieldMessage> getInputMessages() {
         return FXCollections.emptyObservableList();
     }
+
+    /**
+     * Whether a {@link FormField} shows its label line, the label with what stands after it, beside this input instead
+     * of above it, as the text of a check box stands beside the box: for an input that is a small control of a fixed
+     * size, such as a {@link SwitchInput}. A click on the label then presses the input: the row gives the
+     * {@linkplain #getFocusTarget() focus target} the focus and carries out its
+     * {@link javafx.scene.AccessibleAction#FIRE}, as a screen reader does to press it. An input answers the same
+     * every time. By default the label stands above.
+     *
+     * @return true for a label beside the input, false for one above it
+     * @since 1.1.0-RC3
+     */
+    default boolean isLabelBeside() {
+        return false;
+    }
 }

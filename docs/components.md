@@ -330,8 +330,8 @@ require `javafx.web`, so no browser engine ships with the application.
 Package `org.karthu.fx.form` (from 1.1.0), a collection of standardized form inputs that look and
 behave alike: text, password, number (with spinner arrows), combo, editable combo, text area, path,
 date and cron, each in the same shell (same height, same frame, the same icons in the same places, the
-same error, bound, read-only and disabled looks), and the form row that holds any of them. No new
-dependency.
+same error, bound, read-only and disabled looks), a switch, and the form row that holds any of
+them. No new dependency.
 
 <img src="images/form-inputs.png" alt="The form inputs, one row per type and one column per state" width="75%">
 
@@ -346,9 +346,8 @@ dependency.
   the bound name (the application listens to it), the `BindingCandidate`s (a name and a detail,
   such as the type), missing, and its texts. An input in a shell shows a `{}` icon (or Ctrl+Space)
   that opens the list of candidates, and the bound variable as a chip with `×` in place of its
-  value, which it keeps and shows again after unbinding. An input without a shell (a switch, a
-  list) will show the `{}` icon at the right end of the row's label line and the chip in place of
-  the input; that variant comes with the first component that needs it.
+  value, which it keeps and shows again after unbinding. A switch cannot be bound: its binding is
+  never bindable and never bound, whatever is set on it.
 - `FieldShell`, the abstract shell of every input type: one border around the JavaFX control the
   type wraps, its trailing icons and the type's own controls (a divider, a chevron, arrows), with
   the focus, warning, error, drop target, read-only and disabled looks and the binding's `{}` icon
@@ -362,7 +361,9 @@ dependency.
   (error, warning, info), the input's own first, then the application's, which together set the
   input's state. Label and messages can be selected and copied, and each message has its whole
   text as tooltip. While the input is disabled, the row dims its label, asterisk and messages with
-  it (`:input-disabled`). It only displays; the application validates.
+  it (`:input-disabled`). It only displays; the application validates. An input can have its label
+  beside it instead of above (`FormInput.isLabelBeside()`), as a switch has; a click on that label
+  presses the input.
 
 ### The inputs
 
@@ -425,6 +426,12 @@ dependency.
   the new format. A format the application sets never converts: it checks the text again and shows
   an error at once, so a saved expression loads the same whether the value or the format comes
   first.
+
+- `SwitchInput`, an option that is on or off: the `ToggleSwitch` as a form input, its value a
+  boolean. In a row its label stands beside it, with the required asterisk, on a line as high as a
+  field's, and a click on the label turns it, as the text of a check box does. An error and a
+  warning draw a ring around the switch; read-only it keeps its colours and takes the focus, but
+  neither mouse nor keyboard turn it.
 
 ### Search fields in the same look
 

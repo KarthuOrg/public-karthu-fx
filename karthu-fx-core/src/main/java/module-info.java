@@ -16,7 +16,8 @@
  * {@link org.karthu.fx.form.ComboInput}, {@link org.karthu.fx.form.EditableComboInput},
  * {@link org.karthu.fx.form.TextAreaInput}, {@link org.karthu.fx.form.PathInput},
  * {@link org.karthu.fx.form.DateInput},
- * {@link org.karthu.fx.form.CronInput} with its {@link org.karthu.fx.form.CronFormat}), the row of a form
+ * {@link org.karthu.fx.form.CronInput} with its {@link org.karthu.fx.form.CronFormat},
+ * {@link org.karthu.fx.form.SwitchInput}), the row of a form
  * ({@link org.karthu.fx.form.FormField}) and, in the same shell, a search field
  * ({@link org.karthu.fx.form.SearchInput}) and one with a popup of suggestions
  * ({@link org.karthu.fx.form.SuggestionInput}), and commands with their keys

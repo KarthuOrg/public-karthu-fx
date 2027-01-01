@@ -13,6 +13,10 @@ someone who uses the library. The sections follow [Keep a Changelog](https://kee
 - `CustomDialog.getResult`, `getInputValue` and `getStage`, for a dialog opened with `show`.
 - `ToggleSwitch` takes the focus with Tab, toggles with Space, shows a focus ring and a disabled
   look, and tells a screen reader its role, text and state.
+- `SwitchInput`, the switch as a form input: in a `FormField` its label stands beside it and a
+  click on the label turns it, and it has the value, the read-only look and the error and warning
+  looks of every input. It cannot be bound to a variable. `FormInput.isLabelBeside()` lets an
+  input of the application's own have its label there too; by default the label stays above.
 - `SideBarTab.badge`, a count on the tab's stripe button, and `SideBar.menuButtonVisible`, which
   leaves out the header's menu button.
 - `SideBarAction` in `SideBar.getActions()`: a button at the foot of the stripe, below the tabs,

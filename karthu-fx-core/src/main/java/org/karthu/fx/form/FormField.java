@@ -12,10 +12,13 @@ import javafx.collections.ListChangeListener;
 import javafx.collections.ObservableList;
 import javafx.css.PseudoClass;
 import javafx.geometry.Pos;
+import javafx.scene.AccessibleAction;
 import javafx.scene.Node;
 import javafx.scene.control.Label;
 import javafx.scene.control.TextArea;
 import javafx.scene.control.Tooltip;
+import javafx.scene.input.MouseButton;
+import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.VBox;
 
@@ -23,14 +26,13 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * The row of a form: the label above the input, an asterisk after the label while the field is required, the
- * description as a tooltip on the label, and the messages under the input. It takes any {@link FormInput}, so every
- * field of a form looks the same.
+ * The row of a form: the label above the input (beside it for a switch), an asterisk after the label while the field is
+ * required, the description as a tooltip on the label, and the messages under the input. It takes any
+ * {@link FormInput}, so every field of a form looks the same.
  *
  * <p><b>Display only.</b> The row does not validate. The application decides whether the field is
  * {@linkplain #requiredProperty() required} and which {@linkplain #getMessages() messages} apply, and words them: the
- * row shows each message exactly as given (no capitalisation, nothing added) and puts no marker beside the label. The
- * label always stands above the input.
+ * row shows each message exactly as given (no capitalisation, nothing added) and puts no marker beside the label.
  *
  * <p><b>Label line.</b> The {@linkplain #labelProperty() label}, then, while the field is required, an asterisk.
  * While the label is empty and the field is not required, there is no label line and the input stands at the top.
@@ -38,6 +40,11 @@ import java.util.List;
  * is empty. The label names the input: it is the {@linkplain Node#accessibleTextProperty() accessible text} of the
  * input's {@linkplain FormInput#getFocusTarget() focus target}, for an input built on a {@link FieldFrame} its text
  * field, unless the application gave that node an accessible text of its own.
+ *
+ * <p>The label line stands above the input. An input that asks for it ({@link FormInput#isLabelBeside()}), such as a
+ * {@link SwitchInput}, has it beside itself instead, after it on the same line, which is as high as a
+ * {@link FieldFrame}. A click on such a label gives the input the focus and presses it, as the text of a check box
+ * does; marking the label with the mouse does not.
  *
  * <p><b>Messages.</b> Under the input, first the messages the input reports itself
  * ({@link FormInput#getInputMessages()}, such as what a text it checks means), then the application's
@@ -71,6 +78,8 @@ import java.util.List;
  *   <li>{@code form-field-label}: the label, a selectable, read-only text (a {@link TextArea} that looks like a label,
  *       also with the class {@code form-selectable-text})</li>
  *   <li>{@code form-field-required}: the asterisk, a {@link Label}, shown while the field is required</li>
+ *   <li>{@code form-field-beside}: the line that holds the input and the label line after it, for an input with its
+ *       label beside it</li>
  *   <li>{@code form-field-messages}: the box of the messages, shown while there is one</li>
  *   <li>{@code form-field-message}: each message, a selectable, read-only, wrapping text (a {@link TextArea}, also
  *       with the class {@code form-selectable-text}) with its whole text as tooltip and the pseudo-class of its
@@ -98,6 +107,8 @@ public class FormField extends VBox {
     private final SelectableText labelNode = new SelectableText();
     private final Label asterisk = new Label("*");
     private final HBox labelRow = new HBox(labelNode, asterisk);
+    /** The line of an input that has its label beside it: the input, then the label line. */
+    private final HBox besideLine = new HBox();
     private final Tooltip descriptionTooltip = new Tooltip();
     private final VBox messagesBox = new VBox();
 
@@ -139,6 +150,9 @@ public class FormField extends VBox {
         descriptionTooltip.textProperty().bind(description);
         description.addListener((observable, oldText, newText) -> updateTooltip());
         updateTooltip();
+        besideLine.getStyleClass().add("form-field-beside");
+        // A filter: the text area inside the label consumes the mouse's events before the label would hear them.
+        labelNode.addEventFilter(MouseEvent.MOUSE_CLICKED, this::labelClicked);
 
         messagesBox.getStyleClass().add("form-field-messages");
         messages.addListener((ListChangeListener<FieldMessage>) change -> {
@@ -166,7 +180,7 @@ public class FormField extends VBox {
     /**
      * Creates a row with a label and an input, not required, without a description and messages.
      *
-     * @param label the label above the input
+     * @param label the label
      * @param input the input, or null
      */
     public FormField(String label, FormInput<?> input) {
@@ -178,8 +192,8 @@ public class FormField extends VBox {
     // --- Properties ----------------------------------------------------------------------------------
 
     /**
-     * The label above the input (default empty). While it is empty and the field is not required, the row shows no
-     * label line.
+     * The label above the input, or beside it for an input that {@linkplain FormInput#isLabelBeside() asks for it}
+     * (default empty). While it is empty and the field is not required, the row shows no label line.
      *
      * @return the label property
      */
@@ -305,16 +319,45 @@ public class FormField extends VBox {
 
     // --- Children ------------------------------------------------------------------------------------
 
-    /** Puts the children in their order: the label line, the input, the messages. */
+    /**
+     * Puts the children in their order: the label line, the input, the messages. An input with its label beside it
+     * shares one line with the label line.
+     */
     private void updateChildren() {
         List<Node> children = new ArrayList<>();
-        children.add(labelRow);
         FormInput<?> current = input.get();
-        if (current != null) {
-            children.add(current.getNode());
+        boolean beside = isLabelBeside();
+        besideLine.getChildren().clear();
+        if (beside) {
+            besideLine.getChildren().setAll(current.getNode(), labelRow);
+            children.add(besideLine);
+        } else {
+            children.add(labelRow);
+            if (current != null) {
+                children.add(current.getNode());
+            }
         }
         children.add(messagesBox);
         getChildren().setAll(children);
+    }
+
+    /** Whether the row's input has its label beside it. */
+    private boolean isLabelBeside() {
+        return input.get() != null && input.get().isLabelBeside();
+    }
+
+    /**
+     * A click on a label beside its input presses the input, as a click on a check box's text does. Marking the label
+     * with the mouse is no click, so its text can still be copied.
+     */
+    private void labelClicked(MouseEvent event) {
+        if (!isLabelBeside() || event.getButton() != MouseButton.PRIMARY || !event.isStillSincePress()) {
+            return;
+        }
+        Node target = input.get().getFocusTarget();
+        labelNode.deselect();
+        target.requestFocus();
+        target.executeAccessibleAction(AccessibleAction.FIRE);
     }
 
     /**
