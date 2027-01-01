@@ -434,6 +434,8 @@ someone who uses the library. The sections follow [Keep a Changelog](https://kee
   background only inside its bounds: no ring of the field colour outside its border, and no
   longer over the border of what lies beside it, such as a side panel's divider next to the
   list of a `ChatView` while one of its messages has the keyboard focus.
+- `ChatList`: a room's title and a folder's name stand in the middle of their row, level with the
+  avatar and the unread count, no longer about 5px above it.
 - `ChatView` no longer throws a `NullPointerException` on the JavaFX Application Thread when the
   application takes a message out of its room from a listener of its own on the message, such as
   on its deletion.

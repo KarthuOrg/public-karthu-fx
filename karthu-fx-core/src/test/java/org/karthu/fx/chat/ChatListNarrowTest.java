@@ -1,14 +1,19 @@
 package org.karthu.fx.chat;
 
+import javafx.application.Platform;
 import javafx.scene.Parent;
 import javafx.scene.control.Label;
 import javafx.scene.control.TreeCell;
 import javafx.scene.text.Text;
+import javafx.stage.Stage;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.karthu.fx.form.line.HighlightLine;
+
+import java.time.Instant;
+import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -19,13 +24,15 @@ import static org.karthu.fx.chat.ChatListFoldersTest.layout;
 import static org.karthu.fx.chat.ChatListFoldersTest.room;
 import static org.karthu.fx.chat.ChatListTest.laidOut;
 import static org.karthu.fx.chat.ChatListTest.row;
+import static org.karthu.fx.chat.ChatTestHost.fxEvents;
 import static org.karthu.fx.chat.ChatTestHost.relayOut;
 import static org.karthu.fx.chat.ChatTestHost.sceneBounds;
 
 /**
  * The rows of the chat list in a narrow side bar, through the list's public interface, driven by a small test host in a
- * themed scene that is never shown: a title that does not fit stays on one line, cut with an ellipsis, the cell's
- * tooltip names the whole title, and the unread badge keeps its count. The tests run on the JavaFX thread.
+ * themed scene, shown in a window where the place in the row matters: a title that does not fit stays on one line, cut
+ * with an ellipsis, in the middle of its row, the cell's tooltip names the whole title, and the unread badge keeps its
+ * count. The tests run on the JavaFX thread.
  */
 @ExtendWith(OnFxThread.class)
 class ChatListNarrowTest {
@@ -33,6 +40,8 @@ class ChatListNarrowTest {
     @BeforeAll
     static void initToolkit() throws InterruptedException {
         ChatTestHost.startToolkit();
+        // A test shows a window and hides it: the toolkit stays for the tests after it.
+        Platform.setImplicitExit(false);
     }
 
     @Test
@@ -92,6 +101,50 @@ class ChatListNarrowTest {
         Text dots = (Text) cell.lookup(".chat-list-title-ellipsis .search-text");
         Text name = (Text) cell.lookup(".chat-list-title .search-text");
         assertEquals(name.getFont().getStyle(), dots.getFont().getStyle(), "the ellipsis not as bold as the name");
+    }
+
+    @Test
+    @DisplayName("in a window a room's title and a folder's name stand in the middle of their row, whole and cut, beside"
+            + " the avatar, the sign of important messages, the mark and the unread count")
+    void aTitleStandsInTheMiddleOfItsRow() {
+        ChatTestHost host = new ChatTestHost();
+        ChatRoom family = host.group("Family", host.anna, host.ben);
+        family.setMark("Invitation");
+        family.setUnreadCount(12);
+        host.write(family, host.anna, "Be there early.", Instant.now())
+                .setImportance(new ChatImportance(List.of(host.me), List.of()));
+        ChatRoom lake = host.group("Friends of the house by the lake in the mountains", host.anna, host.ben);
+        ChatRoom anna = host.direct(host.anna);
+        anna.setUnreadCount(4);
+        host.model.setLayout(layout(room(family), room(lake), folder("Grandparents", true, room(anna))));
+        ChatList list = laidOut(new ChatList(host.model));
+        Stage window = new Stage();
+        window.setScene(list.getScene());
+        window.show();
+        try {
+            fxEvents();
+            relayOut(list);
+
+            assertFalse(title(row(list, "Family")).isCut(), "no case of a whole title");
+            assertTrue(title(row(list, lake.getTitle())).isCut(), "no case of a cut title");
+            for (String part : new String[] {".chat-list-title", ".chat-avatar", ".chat-list-important",
+                    ".chat-list-mark", ".chat-unread"}) {
+                assertInTheMiddle(list, "Family", part);
+            }
+            assertInTheMiddle(list, lake.getTitle(), ".chat-list-title");
+            assertInTheMiddle(list, lake.getTitle(), ".chat-list-title-ellipsis");
+            assertInTheMiddle(list, "Grandparents", ".chat-list-title");
+            assertInTheMiddle(list, "Grandparents", ".chat-unread");
+        } finally {
+            window.hide();
+        }
+    }
+
+    /** Asserts that a part of a row stands in the middle of the row's height, to a pixel. */
+    private static void assertInTheMiddle(ChatList list, String title, String part) {
+        TreeCell<?> cell = row(list, title);
+        assertEquals(sceneBounds(cell).getCenterY(), sceneBounds(cell.lookup(part)).getCenterY(), 1,
+                title + ": not in the middle of its row: " + part);
     }
 
     /** Lays the list out at a width, in its scene of the full height. */
