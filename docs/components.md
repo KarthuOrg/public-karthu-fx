@@ -462,6 +462,47 @@ them. No new dependency.
   does, a click on the open popup's chevron closes it; greyed out while disabled or read-only, its
   tooltip (*Show suggestions*) a property. Off by default.
 
+### A whole form
+
+`Form` (from 1.1.0-RC3) is a form for one record: sections of fields, what of them was changed,
+and a footer with *Discard* and *Save*. An application describes the fields, opens a record and
+stores what it gets back. It writes no code for what counts as changed, for the way back or for
+the state of the buttons.
+
+- **Sections and fields.** `Form.addSection(title)` gives a `FormSection`, a card with a title, and
+  its `add(label, columns, input)` a field: a `FormField` with any of the inputs above. A section has
+  six columns. Each field says how many it takes, follows the one before in the order of the code,
+  which is the order of the Tab key too, and goes on to the next line where there is no room left;
+  `startRow()` begins a line earlier. Nobody places a field by line and column. A message wraps at
+  the width of its field, and a switch stands on the line of the inputs beside it. A form is built
+  once, before it shows, and nothing is taken out of it.
+- **Typed values.** `add` gives a `FormEntry<T>`, through which the application reads and sets the
+  value: a text, the item of a choice, a `Boolean` for a switch, a `BigDecimal` for a number input,
+  and any other type through a `FormConverter`, of which a whole number and a `Path` are ready.
+  Nothing is the empty text, false or null, by the type, and a text that cannot be read gives null.
+- **Records.** `open(fill)` shows a record the application has, `openNew(fill)` one it does not have
+  yet. Every field first goes back to the value its input had when it was added, then the function
+  sets the record's values, and nothing counts as changed. A field is changed while it differs from
+  that, nothing and the empty text being the same, and `changedProperty()` tells whether one is.
+  *Discard* brings everything back.
+- **Saving.** The button, Ctrl+S and `save()` ask the application's handler (`setOnSave`), which
+  gives a `CompletionStage<FormAnswer>` and may complete it on any thread. Meanwhile a progress sign
+  shows, the buttons do nothing but are not grey, so the focus stays, and the reader can go on
+  typing: what the fields held when the form asked becomes the saved state, and what was typed since
+  is the next change. An answer that comes after another record was opened changes nothing. A handler
+  that fails leaves the changes as they are and is logged.
+- **Footer.** The legend of the asterisk, the progress sign, the status, *Discard* and *Save*. The
+  status says *No changes*, names the changed fields, or says *Not saved yet* for a new record and
+  *Saved 14:02* after saving. The buttons are grey only while there is nothing to do. Where it is
+  narrow the legend goes first, then the end of the status, which a tooltip shows whole.
+- **Keys.** Ctrl+S saves from every field. `registerCommands(registry, group, idPrefix)` makes it a
+  command of the window instead, and `setSaveKeyEnabled(false)` leaves it to the application, as in
+  a window with several forms. Enter does nothing, so nobody saves half a form by mistake, and it
+  does not reach the default button of a window around the form. A text area and an open list keep
+  it.
+- **Texts.** `FormTexts` holds every text of the form's own, and one object can serve every form of
+  an application: `new Form(texts)`.
+
 ### Texts, styling and the showcase
 
 Every text the components show is a property with an English default, except the cron input's:
@@ -470,13 +511,14 @@ later without an API change), and its format names come from `CronFormat`. Its p
 properties like the other texts.
 
 The style classes, pseudo-classes and tokens are listed in [`STYLEGUIDE.md`](../STYLEGUIDE.md)
-(*Form fields*).
+(*Form fields*, and *Form* for a whole form).
 
 The showcase's group *Form Inputs* starts with an *Overview* of every input type by state, then
 one page per type (*Text Input*, *Password Input*, *Number Input*, *Combo Input*, *Editable Combo
 Input*, *Text Area Input*, *Path Input*, *Cron Input*, *Search Input*) with every state and a field
 to try out; the *Search Input* page also filters a list and shows person cards built from the
-public API. A search field connected to a Markdown view is on the *Markdown* page.
+public API. A search field connected to a Markdown view is on the *Markdown* page. The *Form* page
+shows a whole form beside a list of records, with a pretended server that stores them.
 
 ## Commands and keyboard shortcuts
 

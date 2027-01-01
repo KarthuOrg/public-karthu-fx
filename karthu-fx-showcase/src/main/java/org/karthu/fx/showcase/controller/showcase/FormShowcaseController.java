@@ -1,0 +1,63 @@
+package org.karthu.fx.showcase.controller.showcase;
+
+import javafx.fxml.FXML;
+import javafx.scene.control.ListCell;
+import javafx.scene.control.ListView;
+import javafx.scene.layout.BorderPane;
+import org.karthu.fx.showcase.viewmodel.FormShowcaseViewModel;
+import org.karthu.fx.showcase.viewmodel.FormShowcaseViewModel.Entry;
+
+/**
+ * Showcase page of the form: an example window with a list of records on the left and the form of the selected one
+ * beside it, as an application places the two. What the page does is its view model's, the page only connects it.
+ */
+public class FormShowcaseController {
+
+    @FXML private BorderPane exampleWindow;
+    @FXML private ListView<Entry> recordList;
+
+    private final FormShowcaseViewModel viewModel = new FormShowcaseViewModel();
+
+    @FXML
+    private void initialize() {
+        exampleWindow.setCenter(viewModel.getForm());
+        recordList.setItems(viewModel.getEntries());
+        recordList.setCellFactory(list -> new RecordCell());
+        recordList.getSelectionModel().selectedItemProperty().addListener((observable, before, entry) -> {
+            if (entry != null) {
+                viewModel.show(entry);
+            }
+        });
+        viewModel.shownProperty().addListener((observable, before, entry) -> select(entry));
+        select(viewModel.shownProperty().get());
+    }
+
+    /** Marks the record the form shows, none for a new one. */
+    private void select(Entry entry) {
+        if (entry == null) {
+            recordList.getSelectionModel().clearSelection();
+        } else {
+            recordList.getSelectionModel().select(entry);
+        }
+    }
+
+    @FXML
+    private void showNew() {
+        viewModel.showNew();
+    }
+
+    /** Names a record, also after a save gave it another name. */
+    private static final class RecordCell extends ListCell<Entry> {
+
+        @Override
+        protected void updateItem(Entry entry, boolean empty) {
+            super.updateItem(entry, empty);
+            textProperty().unbind();
+            if (empty || entry == null) {
+                setText(null);
+            } else {
+                textProperty().bind(entry.connectionProperty().map(connection -> connection.name()));
+            }
+        }
+    }
+}

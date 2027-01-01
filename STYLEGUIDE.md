@@ -2082,6 +2082,44 @@ Rules in `base.css` under *Frame: binding*; tokens: `-fx-accent-tint-color` (add
 | `:missing` | `form-chip`, while the bound variable is missing | outlined: a 1px `-fx-error-border` border on `-fx-field-color` (`-fx-readonly-bg` in a read-only frame), text and `×` in `-fx-status-error`; tooltip *This variable does not exist* |
 | `:disabled` | `form-frame` | the chip and its `×` keep opacity 1 inside the dimmed frame, so they are dimmed once |
 
+**Form** (`Form`, package `org.karthu.fx.form`) — a whole form for one record: sections of fields on
+the canvas, one card each, and a footer that closes it at the bottom. The cards keep together what
+belongs together, and the footer is the one place that says where the record stands. Every field is
+a *Row* of the form fields, so nothing of a field's look is the form's.
+
+- The content is no wider than 860px and stands at the left: a longer line of fields is hard to
+  read across. 12px between the sections.
+- A section's fields lie in six equal columns, 12px apart, the lines 10px apart (the form's own
+  measures, in code). A field is measured at the width it has, so a message that fits takes one
+  line and nothing below it stays empty. The inputs of a line stand at one height: a switch beside
+  a text field stands beside the field and not beside its label.
+- The footer from left to right: the legend, then at the right end the progress sign (16px), the
+  status, *Discard* and *Save*, 8px apart, 16px before *Discard*. It is as high as its buttons.
+  Where it is narrow the legend hides first, then the status ends with an ellipsis and has its whole
+  text as tooltip. The buttons keep their width.
+- Only *Save* has the accent colour. Changes that are not saved are no error, so the status names
+  them in the warning colour and the quiet text colour comes back once they are saved.
+- Rules in `base.css`, section *Form*. Tokens: `-fx-canvas-color`, `-fx-surface-color`,
+  `-fx-control-border`, `-fx-text-secondary-color`, `-fx-status-paused`.
+
+| Style class | On | Look |
+|---|---|---|
+| `form` | the form, a `Region` | `-fx-canvas-color` |
+| `form-content` | the sections, one below the other | padding `12 16 16 16`, spacing 12, at most 860px wide |
+| `form-section` | a section: its title, then its fields | `-fx-surface-color`, 1px `-fx-control-border`, radius 3, padding `12 14 14 14`, spacing 10 |
+| `form-section-title` | the title, a `Label`; none for a section without one | 14px, bold |
+| `form-grid` | the fields of a section, each a `form-field` | no look of its own |
+| `form-footer` | the line below the sections | `-fx-surface-color`, a 1px `-fx-control-border` line above, padding `8 16` |
+| `form-legend` | the legend *\* required*, a `Label` | 12px, `-fx-text-secondary-color` |
+| `form-progress` | the sign that the application is asked, a `ProgressIndicator`, shown meanwhile | the theme's, 16px |
+| `form-status` | the status, a `Label` | `-fx-text-secondary-color` |
+| `form-discard` | *Discard*, a `Button` | the theme's button, at least 80px wide |
+| `form-save` | *Save*, a `Button` that also carries `primary-button` | the theme's primary button, at least 80px wide |
+
+| Pseudo-class | On | Look |
+|---|---|---|
+| `:changed` | `form-status`, while a field is changed | `-fx-status-paused` |
+
 ---
 
 ## 5. Notes for implementation

@@ -1,0 +1,139 @@
+package org.karthu.fx.form;
+
+/**
+ * A field as a {@link Form} knows it: an input in its {@link FormField}, with its label, its typed value and its place
+ * in the section. An application gets it from {@link FormSection#add(String, int, FormInput)}, keeps it, and reads and
+ * sets the value through it.
+ *
+ * <p><b>Value.</b> The type is the input's own: a text for a {@link TextInput}, the items' type for a
+ * {@link ComboInput}, {@code Boolean} for a {@link SwitchInput}, {@code BigDecimal} for a {@link NumberInput}, and any
+ * other through a {@link FormConverter}. Nothing is the empty text for a text, off for a switch, and null for every
+ * other type; a text that cannot be read as the entry's type gives null too.
+ *
+ * <p><b>Place.</b> A section has six columns. An entry takes as many as it was added with, in the order of the code,
+ * and goes on to the next line where its columns have no room left; {@link #startRow()} has it begin a line of its own.
+ *
+ * <p>An entry stays in its form for good, and is used on the JavaFX Application Thread only.
+ *
+ * @param <T> the type of the value
+ * @since 1.1.0-RC3
+ */
+public final class FormEntry<T> {
+
+    private final int columns;
+    private final EntryValue<?, T> value;
+    private final FormField row;
+    private boolean startsRow;
+
+    /**
+     * Creates an entry with its row.
+     *
+     * @param label   the label
+     * @param columns the number of columns it takes, from 1 to 6
+     * @param input   the input
+     * @param value   the value of the input
+     */
+    FormEntry(String label, int columns, FormInput<?> input, EntryValue<?, T> value) {
+        this.columns = columns;
+        this.value = value;
+        row = new FormField(label, input);
+    }
+
+    /**
+     * Has the entry begin a new line, also where the line before it still has room.
+     *
+     * @return this entry
+     */
+    public FormEntry<T> startRow() {
+        startsRow = true;
+        row.requestLayout();
+        return this;
+    }
+
+    /**
+     * Returns the label.
+     *
+     * @return the label
+     */
+    public String getLabel() {
+        return row.getLabel();
+    }
+
+    /**
+     * Returns the input, for what is the input's own, such as its prompt text or the items of a choice.
+     *
+     * @return the input
+     */
+    public FormInput<?> getInput() {
+        return row.getInput();
+    }
+
+    // --- Value ---------------------------------------------------------------------------------------
+
+    /**
+     * Returns the value that belongs to the record, the one an application stores.
+     *
+     * @return the value; for nothing, and for a text that cannot be read as the entry's type, the empty text, false or
+     *         null, by the type
+     */
+    public T getValue() {
+        return getTypedValue();
+    }
+
+    /**
+     * Returns the value of what the input holds, whether it belongs to the record or not.
+     *
+     * @return the value; for nothing, and for a text that cannot be read as the entry's type, the empty text, false or
+     *         null, by the type
+     */
+    public T getTypedValue() {
+        return value.typed();
+    }
+
+    /**
+     * Has the input hold a value, as an application does when it {@linkplain Form#open(Runnable) opens} a record. Set
+     * at any other time, the value counts as a change, as if the reader had made it.
+     *
+     * @param value the value, null for nothing
+     */
+    public void setValue(T value) {
+        this.value.setTyped(value);
+    }
+
+    // --- For the form --------------------------------------------------------------------------------
+
+    /** Returns the row that shows the entry. */
+    FormField getRow() {
+        return row;
+    }
+
+    /** Returns the number of columns the entry takes. */
+    int getColumns() {
+        return columns;
+    }
+
+    /** Returns whether the entry begins a line of its own. */
+    boolean isRowStart() {
+        return startsRow;
+    }
+
+    /** Returns everything the entry holds, which {@link #restore(Object)} takes back and {@link #isSame} compares. */
+    Object snapshot() {
+        return value.held();
+    }
+
+    /** Has the entry hold again what it held at a {@link #snapshot()}. */
+    void restore(Object snapshot) {
+        value.hold(snapshot);
+    }
+
+    /** Whether the entry holds what it held at a {@link #snapshot()}: nothing and the empty text are the same. */
+    boolean isSame(Object snapshot) {
+        return EntryValue.same(value.held(), snapshot);
+    }
+
+    /** Runs a reaction at every change of what the entry holds. */
+    void onChange(Runnable reaction) {
+        value.onChange(reaction);
+    }
+}

@@ -1,0 +1,149 @@
+package org.karthu.fx.form;
+
+import javafx.beans.property.ReadOnlyObjectProperty;
+import javafx.beans.property.ReadOnlyObjectWrapper;
+
+import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.IdentityHashMap;
+import java.util.List;
+import java.util.Map;
+
+/**
+ * The record a form shows: what its entries hold against what is saved. It decides which entries count as changed,
+ * keeps the way back, and knows whether the record was stored at all and when it was saved last.
+ */
+final class FormRecord {
+
+    /**
+     * Where the record stands.
+     *
+     * @param stored  whether the application has it, false for a new one
+     * @param changed the entries that differ from the saved state, in the form's order
+     * @param savedAt when it was last saved since it was opened, null if it was not
+     */
+    record State(boolean stored, List<FormEntry<?>> changed, LocalDateTime savedAt) {
+
+        /** Whether there is something to take back. */
+        boolean isChanged() {
+            return !changed.isEmpty();
+        }
+
+        /** Whether there is something to save: a change, or a new record as it is. */
+        boolean isSavable() {
+            return !stored || isChanged();
+        }
+    }
+
+    private final List<FormEntry<?>> entries = new ArrayList<>();
+    /** What each entry held as it joined the form: what it goes back to before a record is opened. */
+    private final Map<FormEntry<?>, Object> initial = new IdentityHashMap<>();
+    /** What counts as saved. */
+    private Map<FormEntry<?>, Object> saved = new IdentityHashMap<>();
+    private final ReadOnlyObjectWrapper<State> state =
+            new ReadOnlyObjectWrapper<>(this, "state", new State(true, List.of(), null));
+    /** Whether the entries are being filled: what counts is how they stand afterwards. */
+    private boolean filling;
+
+    /** Adds an entry. What it holds now is its initial value and counts as saved. */
+    void add(FormEntry<?> entry) {
+        entries.add(entry);
+        initial.put(entry, entry.snapshot());
+        saved.put(entry, entry.snapshot());
+        entry.onChange(this::entryChanged);
+    }
+
+    /** Returns where the record stands. */
+    State getState() {
+        return state.get();
+    }
+
+    ReadOnlyObjectProperty<State> stateProperty() {
+        return state.getReadOnlyProperty();
+    }
+
+    /**
+     * Shows another record: every entry goes back to its initial value, the application fills them, and that is the
+     * saved state.
+     *
+     * @param stored whether the application has the record already, false for a new one
+     * @param fill   sets the record's values
+     */
+    void open(boolean stored, Runnable fill) {
+        try {
+            fill(() -> {
+                restore(initial);
+                fill.run();
+            });
+        } finally {
+            // Also after a function that failed half way: what the form shows is what the next change is held against.
+            saved = snapshot();
+            state.set(new State(stored, List.of(), null));
+        }
+    }
+
+    /** Returns what every entry holds now. */
+    Map<FormEntry<?>, Object> snapshot() {
+        Map<FormEntry<?>, Object> held = new IdentityHashMap<>();
+        for (FormEntry<?> entry : entries) {
+            held.put(entry, entry.snapshot());
+        }
+        return held;
+    }
+
+    /**
+     * The application stored what the entries held at a {@linkplain #snapshot() snapshot}: that is the saved state, and
+     * what an entry was changed to since counts as changed.
+     */
+    void saved(Map<FormEntry<?>, Object> stored, LocalDateTime time) {
+        saved = stored;
+        state.set(new State(true, changed(), time));
+    }
+
+    /** Brings back the saved state. */
+    void discard() {
+        fill(() -> restore(saved));
+        entryChanged();
+    }
+
+    /**
+     * Has every entry hold again what it held. Twice, since an application may have one field follow another: as the
+     * one goes back, the other, back already, would follow it away.
+     */
+    private void restore(Map<FormEntry<?>, Object> held) {
+        for (int pass = 0; pass < 2; pass++) {
+            for (FormEntry<?> entry : entries) {
+                if (!entry.isSame(held.get(entry))) {
+                    entry.restore(held.get(entry));
+                }
+            }
+        }
+    }
+
+    /** Changes the entries without a look at each change. */
+    private void fill(Runnable change) {
+        filling = true;
+        try {
+            change.run();
+        } finally {
+            filling = false;
+        }
+    }
+
+    private void entryChanged() {
+        if (!filling) {
+            State before = state.get();
+            state.set(new State(before.stored(), changed(), before.savedAt()));
+        }
+    }
+
+    private List<FormEntry<?>> changed() {
+        List<FormEntry<?>> changed = new ArrayList<>();
+        for (FormEntry<?> entry : entries) {
+            if (!entry.isSame(saved.get(entry))) {
+                changed.add(entry);
+            }
+        }
+        return List.copyOf(changed);
+    }
+}

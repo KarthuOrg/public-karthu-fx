@@ -65,7 +65,8 @@ public class StyleShowcaseViewModel {
                 page(JAVAFX, "Navigation", "Context Menu", "context-menu-showcase.fxml", BootstrapIcons.MENU_APP),
                 page(JAVAFX, NO_GROUP, "Progress", "progress-showcase.fxml", BootstrapIcons.HOURGLASS_SPLIT),
                 // The form collection: the overview first, then one page per input type, the path and cron inputs,
-                // then the search input, in the look of the form inputs though no form input.
+                // then the search input, in the look of the form inputs though no form input, and last the form, which
+                // holds them.
                 page(KARTHU_FX, FORM_INPUTS, "Overview", "form-inputs-overview-showcase.fxml",
                         BootstrapIcons.UI_CHECKS_GRID),
                 page(KARTHU_FX, FORM_INPUTS, "Text Input", "text-input-showcase.fxml", BootstrapIcons.CURSOR_TEXT),
@@ -80,6 +81,7 @@ public class StyleShowcaseViewModel {
                 page(KARTHU_FX, FORM_INPUTS, "Date Input", "date-input-showcase.fxml", BootstrapIcons.CALENDAR3),
                 page(KARTHU_FX, FORM_INPUTS, "Cron Input", "cron-input-showcase.fxml", BootstrapIcons.CLOCK),
                 page(KARTHU_FX, FORM_INPUTS, "Search Input", "search-input-showcase.fxml", BootstrapIcons.SEARCH),
+                page(KARTHU_FX, FORM_INPUTS, "Form", "form-showcase.fxml", BootstrapIcons.CARD_LIST),
                 page(KARTHU_FX, "Components", "Toggle Switch", "toggle-switch-showcase.fxml", BootstrapIcons.TOGGLE_ON),
                 page(KARTHU_FX, "Components", "Twin Column Selector", "twin-column-selector-showcase.fxml",
                         BootstrapIcons.ARROW_LEFT_RIGHT),

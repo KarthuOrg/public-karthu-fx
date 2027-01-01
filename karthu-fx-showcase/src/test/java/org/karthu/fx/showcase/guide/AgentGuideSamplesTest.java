@@ -95,7 +95,12 @@ import org.karthu.fx.form.DateInput;
 import org.karthu.fx.form.EditableComboInput;
 import org.karthu.fx.form.FieldMessage;
 import org.karthu.fx.form.FieldState;
+import org.karthu.fx.form.Form;
+import org.karthu.fx.form.FormAnswer;
+import org.karthu.fx.form.FormConverter;
+import org.karthu.fx.form.FormEntry;
 import org.karthu.fx.form.FormField;
+import org.karthu.fx.form.FormSection;
 import org.karthu.fx.form.NumberInput;
 import org.karthu.fx.form.PasswordInput;
 import org.karthu.fx.form.PathFilter;
@@ -143,10 +148,12 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.BlockingQueue;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionStage;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutionException;
+import java.util.concurrent.LinkedBlockingQueue;
 import java.util.concurrent.TimeUnit;
 import java.util.function.BiConsumer;
 
@@ -395,6 +402,52 @@ class AgentGuideSamplesTest {
 
         assertEquals(new BigDecimal("12"), number.orElseThrow());
         assertEquals(6, form.getChildren().size());
+    }
+
+    /** The record of the form's sample. */
+    private record MailServer(String host, Integer port, boolean signInNeeded, String user) {
+    }
+
+    /** What the form's sample stores its record in. */
+    private interface MailServers {
+
+        void store(MailServer server);
+    }
+
+    @Test
+    @DisplayName("A form for a record: sections and typed fields, a record opened, changed and saved")
+    void form() throws InterruptedException {
+        MailServer shown = new MailServer("smtp.example.org", 587, true, "noreply");
+        BlockingQueue<MailServer> kept = new LinkedBlockingQueue<>();
+        MailServers servers = kept::add;
+
+        Form form = new Form();
+        FormSection server = form.addSection("Server");
+        FormEntry<String> host = server.add("Host", 4, new TextInput());
+        FormEntry<Integer> port = server.add("Port", 2, new NumberInput(), FormConverter.wholeNumber());
+        FormSection signIn = form.addSection("Sign-in");
+        FormEntry<Boolean> needed = signIn.add("The server asks for a sign-in", 6, new SwitchInput());
+        FormEntry<String> user = signIn.add("User name", 3, new TextInput());
+
+        form.setOnSave(() -> {
+            MailServer changed = new MailServer(host.getValue(), port.getValue(), needed.getValue(),
+                    user.getValue());
+            return CompletableFuture.runAsync(() -> servers.store(changed))
+                    .thenApply(stored -> FormAnswer.done());
+        });
+
+        form.open(() -> {
+            host.setValue(shown.host());
+            port.setValue(shown.port());
+            needed.setValue(shown.signInNeeded());
+            user.setValue(shown.user());
+        });
+
+        assertFalse(form.isChanged());
+        port.setValue(465);
+        assertTrue(form.isChanged());
+        form.save();
+        assertEquals(new MailServer("smtp.example.org", 465, true, "noreply"), kept.poll(10, TimeUnit.SECONDS));
     }
 
     @Test

@@ -405,6 +405,22 @@ public class FormField extends VBox {
         return snappedLeftInset() + snapSizeX(width) + snappedRightInset();
     }
 
+    /**
+     * Returns how far below the row's top its input begins: below the label line, or at the top for an input without
+     * one above it. A form puts the inputs of one line at one height by it.
+     *
+     * @param width the width of the row
+     * @return the distance
+     */
+    double inputTop(double width) {
+        double top = snappedTopInset();
+        if (isLabelBeside() || !labelRow.isManaged()) {
+            return top;
+        }
+        double inner = Math.max(0, width - snappedLeftInset() - snappedRightInset());
+        return top + snapSizeY(labelRow.prefHeight(inner)) + snapSpaceY(getSpacing());
+    }
+
     // --- Messages and state --------------------------------------------------------------------------
 
     /** Listens to the new input's own messages instead of the old input's. */

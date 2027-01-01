@@ -3346,6 +3346,64 @@ Text {
 }
 
 /* ===================================================================
+ * Form (Form) — the sections of fields and the footer below them. The
+ * style classes are a documented contract (STYLEGUIDE.md, Form's
+ * JavaDoc). A section is a card on the form's canvas, so the fields that
+ * belong together read as one; the footer continues the cards' surface
+ * and is set off by a line. The gaps between the fields are the form's,
+ * in code.
+ * =================================================================== */
+.form {
+    -fx-background-color: -fx-canvas-color;
+}
+
+/* No wider than a line of fields can be read across. */
+.form-content {
+    -fx-padding: 12 16 16 16;
+    -fx-spacing: 12;
+    -fx-max-width: 860;
+}
+
+.form-section {
+    -fx-background-color: -fx-control-border, -fx-surface-color;
+    -fx-background-insets: 0, 1;
+    -fx-background-radius: 3, 2;
+    -fx-padding: 12 14 14 14;
+    -fx-spacing: 10;
+}
+
+.form-section-title {
+    -fx-font-size: 14px;
+    -fx-font-weight: bold;
+}
+
+.form-footer {
+    -fx-background-color: -fx-surface-color;
+    -fx-border-color: -fx-control-border;
+    -fx-border-width: 1 0 0 0;
+    -fx-padding: 8 16 8 16;
+}
+
+.form-legend {
+    -fx-font-size: 12px;
+    -fx-text-fill: -fx-text-secondary-color;
+}
+
+.form-status {
+    -fx-text-fill: -fx-text-secondary-color;
+}
+
+/* Changes that are not saved stand out until they are. */
+.form-status:changed {
+    -fx-text-fill: -fx-status-paused;
+}
+
+.form-discard,
+.form-save {
+    -fx-min-width: 80px;
+}
+
+/* ===================================================================
  * Markdown view (MarkdownView) — sizes, spacing and fonts. The style
  * classes are a documented contract (STYLEGUIDE.md, MarkdownView's
  * JavaDoc); colours are tokens of the scheme's stylesheet (dark.css or

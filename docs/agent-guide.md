@@ -47,7 +47,7 @@ Only these packages are API. Anything else in the jar is internal and not export
 | Package | Holds |
 |---|---|
 | `org.karthu.fx.theme` | `ThemeManager`, `Appearance` (from 1.1.0-RC2), `StageIcons` |
-| `org.karthu.fx.form` | form inputs, the form row, search fields |
+| `org.karthu.fx.form` | form inputs, the form row, search fields, a whole form (`Form`, from 1.1.0-RC3) |
 | `org.karthu.fx.markdown` | `MarkdownView` and what an application plugs into it |
 | `org.karthu.fx.command` | `CommandRegistry`, `Command`, `Shortcut`, the `ShortcutsDialog` and `ShortcutsEditor` (from 1.1.0-RC2) |
 | `org.karthu.fx.sidebar` | `SideBar`, `SideBarTab`, `NavigationTree`, `OpenMode`, `SideBarContent` (from 1.1.0-RC2), `SideBarAction` (from 1.1.0-RC3) |
@@ -80,7 +80,9 @@ Keep these; most mistakes come from breaking one of them.
 5. **Use the standard JavaFX controls as they are.** `Button`, `TableView`, `TabPane` and the
    rest are themed. Do not wrap or restyle them to "match"; they already do.
 6. **In a form, use the form inputs, each in a `FormField`.** Do not mix raw `TextField`s into a
-   form built from `FormField`s: heights, frames and states would differ.
+   form built from `FormField`s: heights, frames and states would differ. For a record that is
+   opened, changed and saved, take a `Form` (from 1.1.0-RC3), which makes the rows itself, and
+   do not build the changed state, *Discard* and *Save* again around single rows.
 7. **The library never validates.** The application checks the values and sets the messages of
    the row (`FormField.getMessages()`); the row then colours the input. The one exception is
    `CronInput`, which checks its expression and reports about it itself.
@@ -333,6 +335,7 @@ Keep these; most mistakes come from breaking one of them.
 | A schedule as a cron expression | `CronInput` |
 | On or off, in a form | `SwitchInput` (from 1.1.0-RC3) |
 | Label, required mark, description and messages around any of the above | `FormField` |
+| A record with several fields that is opened, changed, saved or discarded | `Form` (from 1.1.0-RC3) |
 | A field that filters a list as the user types | `SearchInput` |
 | A field that proposes entries in a popup | `SuggestionInput<T>` |
 | A field that searches the text of a `MarkdownView` | `SearchInput`, connected with `search(view)` |
@@ -569,6 +572,50 @@ VBox form = new VBox(8,
 - `PasswordInput`: the eye shows only when `setRevealAllowed(true)`.
 - `SwitchInput`: the row shows its label beside the switch, and a click on the label turns it. Do
   not add a label of your own. It cannot be bound to a variable.
+
+### A form for a record
+
+```java
+Form form = new Form();
+FormSection server = form.addSection("Server");
+FormEntry<String> host = server.add("Host", 4, new TextInput());
+FormEntry<Integer> port = server.add("Port", 2, new NumberInput(), FormConverter.wholeNumber());
+FormSection signIn = form.addSection("Sign-in");
+FormEntry<Boolean> needed = signIn.add("The server asks for a sign-in", 6, new SwitchInput());
+FormEntry<String> user = signIn.add("User name", 3, new TextInput());
+
+form.setOnSave(() -> {
+    MailServer changed = new MailServer(host.getValue(), port.getValue(), needed.getValue(),
+            user.getValue());
+    return CompletableFuture.runAsync(() -> servers.store(changed))
+            .thenApply(stored -> FormAnswer.done());
+});
+
+form.open(() -> {
+    host.setValue(shown.host());
+    port.setValue(shown.port());
+    needed.setValue(shown.signInNeeded());
+    user.setValue(shown.user());
+});
+```
+
+- Describe the form once, keep it, and call `open` for every record, `openNew` for one that is not
+  stored yet. `open` sets every field back to what its input held when it was added, so give an input
+  its usual value before `add`, and set in the function what the record holds.
+- Keep the `FormEntry` of each field and read and set values through it, not through the input: it
+  has the type. `null` is nothing, and also a text that cannot be read as the type.
+- Read the entries in the save handler itself, on its thread, and only then hand the record to
+  another thread. The stage may complete on any thread. Do not open the record again after saving:
+  what was saved is the saved state already, and the reader may have typed on meanwhile.
+- A field takes 1 to 6 of six columns and follows the one before. Do not put fields into layouts of
+  your own. `startRow()` begins a new line. Every label is different from the others of the form,
+  since the footer names the changed fields by it.
+- No `setDefaultButton`, no listener on Enter and none on Ctrl+S: the form has its keys. In a window
+  with a `CommandRegistry`, call `form.registerCommands(registry, group, "server.form")`, so that
+  the window's list of keys shows *Save*.
+- `changedProperty()` tells whether there are changes, such as for a mark in the window's title. Ask
+  before you open another record over them.
+- Texts in another language: one `FormTexts` for all forms, `new Form(texts)`.
 
 ### File or directory
 
@@ -1718,6 +1765,8 @@ new SettingsDialog.Builder()
   `.root:dark`, and a colour set in code follows `ThemeManager.colorSchemeProperty()`.
 - No colour, font size or border is hardcoded where a token or a style class exists.
 - Form inputs sit in `FormField`s; required fields and wrong values produce a `FieldMessage`.
+- A record that is opened, changed and saved has a `Form`, whose save handler answers in every case
+  and whose command is registered where the window has a `CommandRegistry`.
 - Numbers and paths are read with `toNumber()` and `toPath()`, and the empty case is handled.
 - Nothing from a package outside section 1 is imported.
 - Dialogs are `CustomDialog`s with an owner, not `Alert`s.

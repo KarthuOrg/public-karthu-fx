@@ -47,8 +47,8 @@ class FormInputsOverviewShowcaseControllerTest {
 
     /** The rows' type names, in the sidebar's order (the spinner is the number input with its arrows). */
     private static final List<String> TYPE_NAMES = List.of("Text Input", "Password Input", "Number Input", "Spinner",
-            "Combo Input", "Editable Combo Input", "Text Area Input", "Path Input", "Cron Input", "Switch Input",
-            "Search Input");
+            "Combo Input", "Editable Combo Input", "Text Area Input", "Path Input", "Date Input", "Cron Input",
+            "Switch Input", "Search Input");
 
     /** The row of the search input, the last: no form input, so its Bound cell stays empty. */
     private static final int SEARCH_ROW = TYPE_NAMES.size();

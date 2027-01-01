@@ -17,6 +17,10 @@
  * {@link org.karthu.fx.form.SearchInput}, and one with a popup of suggestions,
  * {@link org.karthu.fx.form.SuggestionInput}.
  *
+ * <p>A {@link org.karthu.fx.form.Form} is a whole form for one record: {@linkplain org.karthu.fx.form.FormSection
+ * sections} of fields, each an {@linkplain org.karthu.fx.form.FormEntry entry} with a typed value, what of them was
+ * changed, and a footer that saves and discards.
+ *
  * <p>The style classes and pseudo-classes each type documents are a public contract. Like all JavaFX controls, the
  * inputs are used on the JavaFX Application Thread only.
  */

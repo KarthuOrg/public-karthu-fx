@@ -18,7 +18,8 @@
  * {@link org.karthu.fx.form.DateInput},
  * {@link org.karthu.fx.form.CronInput} with its {@link org.karthu.fx.form.CronFormat},
  * {@link org.karthu.fx.form.SwitchInput}), the row of a form
- * ({@link org.karthu.fx.form.FormField}) and, in the same shell, a search field
+ * ({@link org.karthu.fx.form.FormField}), a whole form for a record with what of it was changed
+ * ({@link org.karthu.fx.form.Form}) and, in the same shell, a search field
  * ({@link org.karthu.fx.form.SearchInput}) and one with a popup of suggestions
  * ({@link org.karthu.fx.form.SuggestionInput}), and commands with their keys
  * ({@link org.karthu.fx.command.CommandRegistry}, {@link org.karthu.fx.command.Command},

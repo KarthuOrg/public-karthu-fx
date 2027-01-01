@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.ListView?>
+<?import javafx.scene.layout.BorderPane?>
+<?import javafx.scene.layout.VBox?>
+
+<!-- The page of the form. The controller puts the form of the selected record into the example window, a frame that
+     stands for an application's window: the records on the left, the form beside them. The texts' minimum height is
+     their preferred one (-Infinity is USE_PREF_SIZE), and so is the example window's: the showcase fits a page to its
+     window's height, which would cut them. -->
+
+<VBox xmlns="http://javafx.com/javafx"
+      xmlns:fx="http://javafx.com/fxml"
+      fx:controller="org.karthu.fx.showcase.controller.showcase.FormShowcaseController"
+      styleClass="showcase-page" spacing="16">
+
+    <Label text="Form" styleClass="showcase-page-title"/>
+    <Label text="A whole form for one record, package org.karthu.fx.form. An application describes its sections and fields once, in the order they are read, says how many of six columns each field takes, and gets an entry with a typed value for each. It opens a record in the form and stores what the form hands over. The form knows what was changed, brings it back with Discard, asks the application to save and says in its footer where things stand."
+           styleClass="showcase-page-description" wrapText="true" minHeight="-Infinity"/>
+
+    <VBox styleClass="showcase-card" spacing="12">
+        <Label text="The form of a mail server" styleClass="showcase-card-title"/>
+        <Label text="Change a field: the footer names it, and Save and Discard wake up. Change it back, and nothing counts as changed any more. Save, or Ctrl+S in any field, asks a pretended server that takes a moment; you can go on typing meanwhile, and what you type then is the next change. Enter does nothing, so nothing is saved by mistake. Another encryption brings its usual port along, unless you typed one of your own. Choosing another record drops what you changed in this one."
+               styleClass="showcase-page-description" wrapText="true" minHeight="-Infinity"/>
+        <BorderPane fx:id="exampleWindow" prefHeight="640" minHeight="-Infinity"
+                    style="-fx-border-color: -fx-control-border; -fx-border-width: 1;">
+            <left>
+                <VBox spacing="8" prefWidth="200" minWidth="160" style="-fx-padding: 8;">
+                    <Button text="New mail server" onAction="#showNew" maxWidth="Infinity"/>
+                    <ListView fx:id="recordList" VBox.vgrow="ALWAYS"/>
+                </VBox>
+            </left>
+        </BorderPane>
+    </VBox>
+
+</VBox>

@@ -1,0 +1,157 @@
+package org.karthu.fx.form;
+
+import javafx.application.Platform;
+import javafx.event.EventTarget;
+import javafx.scene.Node;
+import javafx.scene.Parent;
+import javafx.scene.Scene;
+import javafx.scene.control.Button;
+import javafx.scene.control.Labeled;
+import javafx.scene.control.TextInputControl;
+import javafx.scene.input.KeyEvent;
+import javafx.scene.layout.StackPane;
+import org.karthu.fx.theme.ThemeManager;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
+
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+/**
+ * A form as its reader has it, in a themed scene that is never shown: what stands in its footer and under its labels,
+ * typing into a field, pressing a button or a key. It finds everything by the documented style classes, so a test says
+ * what the reader does and sees and nothing of how the form is made.
+ */
+final class FormReader {
+
+    private final Form form;
+    private final StackPane place;
+
+    /**
+     * Puts a form into a place of an ordinary width, 860 pixels.
+     *
+     * @param form the form
+     */
+    FormReader(Form form) {
+        this(form, 860);
+    }
+
+    /**
+     * Puts a form into a place.
+     *
+     * @param form  the form
+     * @param width the place's width
+     */
+    FormReader(Form form, double width) {
+        this.form = form;
+        place = new StackPane(form);
+        ThemeManager.apply(new Scene(place));
+        resize(width);
+    }
+
+    /** Gives the place another width, as the reader does with a window. */
+    void resize(double width) {
+        place.applyCss();
+        place.resize(width, 700);
+        layOut();
+    }
+
+    /** What the window's next pulse does: the styles and the layout. */
+    void layOut() {
+        place.applyCss();
+        place.layout();
+    }
+
+    Scene scene() {
+        return place.getScene();
+    }
+
+    // --- What the reader sees ------------------------------------------------------------------------
+
+    /** The status in the footer. */
+    String status() {
+        return ((Labeled) node("form-status")).getText();
+    }
+
+    Button saveButton() {
+        return (Button) node("form-save");
+    }
+
+    Button discardButton() {
+        return (Button) node("form-discard");
+    }
+
+    /** The one node of the form with a style class. */
+    Node node(String styleClass) {
+        Node found = form.lookup("." + styleClass);
+        assertNotNull(found, styleClass);
+        return found;
+    }
+
+    /** The form's nodes with a style class, in the order of the form. */
+    List<Node> nodes(String styleClass) {
+        List<Node> found = new ArrayList<>();
+        collect(form, styleClass, found);
+        return found;
+    }
+
+    private static void collect(Node node, String styleClass, List<Node> found) {
+        if (node.getStyleClass().contains(styleClass)) {
+            found.add(node);
+        }
+        if (node instanceof Parent parent) {
+            parent.getChildrenUnmodifiable().forEach(child -> collect(child, styleClass, found));
+        }
+    }
+
+    /** The row with a label. */
+    FormField row(String label) {
+        for (Node row : nodes("form-field")) {
+            if (((FormField) row).getLabel().equals(label)) {
+                return (FormField) row;
+            }
+        }
+        throw new AssertionError("no field " + label);
+    }
+
+    /** The node in which the reader works in a field: its text field, its switch, its list. */
+    Node field(String label) {
+        return row(label).getInput().getFocusTarget();
+    }
+
+    /** What stands in a field with a text. */
+    String text(String label) {
+        return ((TextInputControl) field(label)).getText();
+    }
+
+    // --- What the reader does ------------------------------------------------------------------------
+
+    /** Goes into a field and types a text in place of the one that is there. */
+    void type(String label, String text) {
+        TextInputControl field = (TextInputControl) field(label);
+        field.requestFocus();
+        field.selectAll();
+        field.replaceSelection(text);
+    }
+
+    /** Presses a key in a field. */
+    void press(String label, KeyEvent key) {
+        field(label).requestFocus();
+        press(field(label), key);
+    }
+
+    /** Presses a key on a node. */
+    void press(EventTarget target, KeyEvent key) {
+        ((Node) target).fireEvent(key);
+    }
+
+    /** Waits until the JavaFX Application Thread has done what was handed to it so far. */
+    static void awaitFxThread() throws InterruptedException {
+        CountDownLatch done = new CountDownLatch(1);
+        Platform.runLater(done::countDown);
+        assertTrue(done.await(10, TimeUnit.SECONDS), "the JavaFX Application Thread did not run");
+    }
+}

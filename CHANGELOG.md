@@ -17,6 +17,12 @@ someone who uses the library. The sections follow [Keep a Changelog](https://kee
   click on the label turns it, and it has the value, the read-only look and the error and warning
   looks of every input. It cannot be bound to a variable. `FormInput.isLabelBeside()` lets an
   input of the application's own have its label there too; by default the label stays above.
+- `Form`, a whole form for one record: sections of fields in six columns (`FormSection`), each
+  field an entry with a typed value (`FormEntry`, other types through a `FormConverter`), a
+  record opened in it, what of it was changed, *Discard*, *Save* through a handler that may answer
+  from any thread (`FormAnswer`), and a footer that says where things stand. Ctrl+S saves from
+  every field, or is a command of the window (`registerCommands`), Enter saves nothing by mistake,
+  and `FormTexts` holds its texts for all forms of an application.
 - `SideBarTab.badge`, a count on the tab's stripe button, and `SideBar.menuButtonVisible`, which
   leaves out the header's menu button.
 - `SideBarAction` in `SideBar.getActions()`: a button at the foot of the stripe, below the tabs,
