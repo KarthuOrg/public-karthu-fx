@@ -10,8 +10,6 @@ import javafx.event.EventHandler;
 import javafx.event.EventTarget;
 import javafx.geometry.BoundingBox;
 import javafx.geometry.Bounds;
-import javafx.geometry.Point2D;
-import javafx.geometry.Rectangle2D;
 import javafx.scene.Node;
 import javafx.scene.Scene;
 import javafx.scene.control.Button;
@@ -25,7 +23,6 @@ import javafx.scene.input.KeyEvent;
 import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
-import javafx.stage.Screen;
 import javafx.stage.Window;
 import javafx.util.Duration;
 import org.karthu.fx.markdown.MarkdownView;
@@ -58,10 +55,8 @@ import java.util.List;
  */
 final class FieldHelp {
 
-    /** The room between the field and the popup. */
-    private static final double GAP = 2;
-    /** How far the popup starts left of the icon, so that its text, behind border and padding, starts under it. */
-    private static final double TEXT_INSET = 8;
+    /** Two pixels from the field, its text, behind border and padding, starting under the icon. */
+    static final PopupPlace PLACE = new PopupPlace(2, 8);
     /** How long the mouse rests on the icon before the help shows: a mouse on its way elsewhere opens none. */
     private static final Duration REST = Duration.millis(150);
 
@@ -338,7 +333,7 @@ final class FieldHelp {
         };
         // Its size is known once it shows, and it moves to its place before anything of it is drawn.
         Bounds field = fieldOnScreen();
-        popup.show(row, field.getMinX(), field.getMaxY() + GAP);
+        popup.show(row, field.getMinX(), field.getMaxY());
         // A popup gives its first focusable node the focus, which a screen reader would follow away from the field.
         content.requestFocus();
         position();
@@ -383,13 +378,7 @@ final class FieldHelp {
         if (field == null || iconBounds == null) {
             return;
         }
-        List<Screen> screens = Screen.getScreensForRectangle(field.getMinX(), field.getMinY(), field.getWidth(),
-                field.getHeight());
-        Screen screen = screens.isEmpty() ? Screen.getPrimary() : screens.getFirst();
-        Point2D place = place(field, iconBounds.getMinX(), new BoundingBox(0, 0, popup.getWidth(), popup.getHeight()),
-                screen.getVisualBounds());
-        popup.setAnchorX(place.getX());
-        popup.setAnchorY(place.getY());
+        PLACE.move(popup, field, iconBounds.getMinX());
     }
 
     /**
@@ -404,29 +393,6 @@ final class FieldHelp {
             }
         }
         return row.localToScreen(new BoundingBox(0, 0, row.getWidth(), bottom));
-    }
-
-    /**
-     * Where the popup goes: under the field; above it where the screen has no room below; and where neither side has
-     * enough, on the side with more. Never over the field, even if the help then reaches beyond the screen: whoever
-     * reads what a field means wants to see the field. Its text starts under the icon, as far as the screen's width
-     * allows, and where the help is wider than the screen, its beginning shows.
-     *
-     * @param field  the field on the screen: the label line, the input and the messages
-     * @param iconX  where the icon starts on the screen
-     * @param help   the popup's size
-     * @param screen the part of the screen a window may cover
-     * @return the popup's top left corner on the screen
-     */
-    static Point2D place(Bounds field, double iconX, Bounds help, Rectangle2D screen) {
-        double below = field.getMaxY() + GAP;
-        double above = field.getMinY() - GAP - help.getHeight();
-        boolean fitsBelow = below + help.getHeight() <= screen.getMaxY();
-        boolean fitsAbove = above >= screen.getMinY();
-        boolean moreRoomBelow = screen.getMaxY() - field.getMaxY() >= field.getMinY() - screen.getMinY();
-        double y = fitsBelow || (!fitsAbove && moreRoomBelow) ? below : above;
-        double x = Math.max(screen.getMinX(), Math.min(iconX - TEXT_INSET, screen.getMaxX() - help.getWidth()));
-        return new Point2D(x, y);
     }
 
     // --- What a screen reader says -------------------------------------------------------------------

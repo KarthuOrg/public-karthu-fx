@@ -5,10 +5,7 @@ import javafx.beans.property.SimpleStringProperty;
 import javafx.beans.property.StringProperty;
 import javafx.event.Event;
 import javafx.event.EventType;
-import javafx.geometry.BoundingBox;
 import javafx.geometry.Bounds;
-import javafx.geometry.Point2D;
-import javafx.geometry.Rectangle2D;
 import javafx.scene.Node;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
@@ -549,58 +546,7 @@ class FormFieldHelpTest {
         }
     }
 
-    // --- Where it goes -------------------------------------------------------------------------------
-
-    @Test
-    @DisplayName("the help goes under the field and its messages, its text under the icon")
-    void goesUnderTheField() {
-        Bounds field = new BoundingBox(100, 200, 300, 60);
-
-        Point2D place = FieldHelp.place(field, 140, new BoundingBox(0, 0, 320, 80), SCREEN);
-
-        assertEquals(new Point2D(132, 262), place);
-    }
-
-    @Test
-    @DisplayName("above the whole field where the screen ends, never over it")
-    void goesAboveWhereTheScreenEnds() {
-        Bounds field = new BoundingBox(100, 900, 300, 60);
-
-        assertEquals(new Point2D(132, 818), FieldHelp.place(field, 140, new BoundingBox(0, 0, 320, 80), SCREEN));
-        // To the last pixel that fits.
-        assertEquals(962, FieldHelp.place(field, 140, new BoundingBox(0, 0, 320, 38), SCREEN).getY());
-        assertEquals(859, FieldHelp.place(field, 140, new BoundingBox(0, 0, 320, 39), SCREEN).getY());
-    }
-
-    @Test
-    @DisplayName("higher than the room on both sides, on the side with more room, still not over the field")
-    void goesWhereMoreRoomIs() {
-        Bounds high = new BoundingBox(100, 300, 300, 60);
-        assertEquals(362, FieldHelp.place(high, 140, new BoundingBox(0, 0, 320, 700), SCREEN).getY());
-
-        Bounds low = new BoundingBox(100, 600, 300, 60);
-        assertEquals(600 - 2 - 700, FieldHelp.place(low, 140, new BoundingBox(0, 0, 320, 700), SCREEN).getY());
-    }
-
-    @Test
-    @DisplayName("kept within the width of the screen the field is on")
-    void staysWithinTheWidth() {
-        BoundingBox help = new BoundingBox(0, 0, 320, 80);
-
-        Bounds right = new BoundingBox(1800, 200, 110, 60);
-        assertEquals(1920 - 320, FieldHelp.place(right, 1850, help, SCREEN).getX());
-        Bounds left = new BoundingBox(0, 200, 110, 60);
-        assertEquals(0, FieldHelp.place(left, 3, help, SCREEN).getX());
-        // A screen left of the first one, its coordinates below zero.
-        Rectangle2D second = new Rectangle2D(-1920, 0, 1920, 1000);
-        assertEquals(-320, FieldHelp.place(new BoundingBox(-100, 200, 90, 60), -60, help, second).getX());
-        // Wider than the screen: its beginning shows.
-        assertEquals(0, FieldHelp.place(left, 3, new BoundingBox(0, 0, 2000, 80), SCREEN).getX());
-    }
-
     // --- Helpers -------------------------------------------------------------------------------------
-
-    private static final Rectangle2D SCREEN = new Rectangle2D(0, 0, 1920, 1000);
 
     private static Button icon(FormField field) {
         return (Button) field.lookup(".form-field-help");

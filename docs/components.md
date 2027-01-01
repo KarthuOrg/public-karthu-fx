@@ -419,9 +419,10 @@ them. No new dependency.
   `12/31/2026`), or a pattern the application sets, and reads that form, with or without leading
   zeros, and the ISO form (`2026-12-31`). A year of two digits is no date, as its century would be a
   guess. `getExampleText()` is a date in the field's format, for the application's message or help.
-  A calendar icon inside the field, or Alt+Down, opens JavaFX's calendar in the theme's look; a
-  click or Enter on a day writes it into the field, Escape closes the calendar. Minimum and maximum
-  grey out days of the calendar and never limit typing.
+  A calendar icon inside the field, or Alt+Down, opens JavaFX's calendar in the theme's look, under
+  the field or above it where the screen ends; a click or Enter on a day writes it into the field,
+  Escape closes the calendar. Minimum and maximum grey out days of the calendar and never limit
+  typing.
 - `CronInput`, a schedule as a Unix or Quartz cron expression (`CronFormat`), checked by rules of
   its own, without a library: the expression in a monospace font (the same font choice as the
   Markdown view's code), a small format selector inside the field (or the format as plain text
@@ -457,19 +458,19 @@ them. No new dependency.
   (*3 of 12*), Enter and Shift+Enter go to the next and the previous match, and two arrows in the
   field go to the match above and the one below, their tooltips (*Previous match*, *Next match*)
   following the view's direction. A field filters a list or searches a view, one at a time.
-- `SuggestionInput<T>`, the search field with a popup of suggestions: the application's own
-  objects as entries, with the text that goes into the field and the texts that are searched.
-  Typing opens the popup under the field, as wide as the field, each suggestion one line with the
-  typed parts bold (a line too long for the popup ends in an ellipsis), the first preselected; the
-  arrows, Page Up and Down, Home and End move, Enter or a click applies, Escape closes and keeps
-  the text, Down in the empty field shows every entry, and *No matches* keeps the popup open. The
-  chosen entry is an event and a property, null again as soon as the text is edited. An
-  application draws richer rows with its own cell factory, such as cards of people with the marks
-  in every line, and turns on a footer with the count (*2 of 14 people*) and the key hints; no row
-  is ever wider than the popup. Turned on (from 1.1.0-RC2), a chevron at the field's right end, the
-  combo input's, makes it a filterable combo box for the mouse too: a click opens the popup as Down
-  does, a click on the open popup's chevron closes it; greyed out while disabled or read-only, its
-  tooltip (*Show suggestions*) a property. Off by default.
+- `SuggestionInput<T>`, the search field with a popup of suggestions: the application's own objects
+  as entries, with the text that goes into the field and the texts that are searched. Typing opens
+  the popup under the field, or above it where the screen ends, as wide as the field, each
+  suggestion one line with the typed parts bold (a line too long for the popup ends in an ellipsis),
+  the first preselected; the arrows, Page Up and Down, Home and End move, Enter or a click applies,
+  Escape closes and keeps the text, Down in the empty field shows every entry, and *No matches*
+  keeps the popup open. The chosen entry is an event and a property, null again as soon as the text
+  is edited. An application draws richer rows with its own cell factory, such as cards of people
+  with the marks in every line, and turns on a footer with the count (*2 of 14 people*) and the key
+  hints; no row is ever wider than the popup. Turned on (from 1.1.0-RC2), a chevron at the field's
+  right end, the combo input's, makes it a filterable combo box for the mouse too: a click opens the
+  popup as Down does, a click on the open popup's chevron closes it; greyed out while disabled or
+  read-only, its tooltip (*Show suggestions*) a property. Off by default.
 
 ### A whole form
 

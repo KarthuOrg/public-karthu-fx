@@ -48,8 +48,9 @@ import java.util.Optional;
  * itself. The {@linkplain #exampleTextProperty() example}, a date in the field's format, tells the user what the field
  * reads; it belongs into a help text or a message, never into the prompt text, where it looks like a value.
  *
- * <p><b>Calendar.</b> The calendar icon, or Alt+Down in the field, opens JavaFX's calendar under the field, at the
- * month of the field's date with that day selected, or at today while the field has none. A click on a day, or Enter on
+ * <p><b>Calendar.</b> The calendar icon, or Alt+Down in the field, opens JavaFX's calendar under the field, or above it
+ * where the screen has no room below, never over it: at the month of the field's date with that day selected, or at
+ * today while the field has none. A click on a day, or Enter on
  * the day the keys moved to, writes it into the field in the field's format, closes the calendar and leaves the focus
  * in the text, the caret after the date. Escape closes the calendar, keeps the text and goes no further. The icon and
  * Alt+Down again close it too, and so do a press anywhere else in the window and the field losing the focus. Its window
@@ -560,7 +561,7 @@ public class DateInput extends FieldFrame implements FormInput<String> {
     }
 
     /**
-     * Shows the calendar's window under the field, in a shown window only, as a popup needs one. Package-private: the
+     * Shows the calendar's window at the field, in a shown window only, as a popup needs one. Package-private: the
      * tests' seam, which replaces it, so that a test opens no window.
      */
     void showCalendarWindow() {

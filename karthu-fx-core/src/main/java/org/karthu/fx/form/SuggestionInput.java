@@ -62,7 +62,8 @@ import java.util.function.Function;
  * (applying an entry, the chosen entry set), never for a text the application sets while the text field does not have
  * the focus (one set while it has the focus counts as typed), and never while the field is disabled or read-only. When
  * nothing matches, the popup stays open with one line, the {@linkplain #noMatchesTextProperty() <i>No matches</i>}, so
- * that it does not flicker away while the user types. It shows under the field, as wide as the field, up to
+ * that it does not flicker away while the user types. It shows under the field, or above it where the screen has no
+ * room below, never over it, as wide as the field, up to
  * {@linkplain #visibleRowCountProperty() eight rows}, each as high as it is, then scrolls; its window shows only in a
  * shown window.
  *
@@ -965,7 +966,7 @@ public class SuggestionInput<T> extends SearchInput {
     }
 
     /**
-     * Shows the popup's window under the field, in a shown window only, as a popup needs one: the popup closes when
+     * Shows the popup's window at the field, in a shown window only, as a popup needs one: the popup closes when
      * that window moves, and every press in it comes to {@link #pressedInWindow(MouseEvent)}. Package-private: the
      * tests' seam, which replaces it, so that a test opens no window.
      */

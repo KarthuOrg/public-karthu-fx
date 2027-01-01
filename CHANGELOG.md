@@ -446,6 +446,9 @@ someone who uses the library. The sections follow [Keep a Changelog](https://kee
   field's do.
 - A form input with an error or a warning shows the focus, in a ring in the accent colour around
   the state's border, instead of looking as without it.
+- The suggestions of a `SuggestionInput` and the calendar of a `DateInput` open above the field
+  where the screen has no room below it, as the help of a `FormField` does, instead of over it, so
+  the reader keeps the field in sight.
 
 ## [1.1.0-RC2] - 2026-12-08
 
