@@ -91,6 +91,7 @@ import org.karthu.fx.form.BindingCandidate;
 import org.karthu.fx.form.ComboInput;
 import org.karthu.fx.form.CronFormat;
 import org.karthu.fx.form.CronInput;
+import org.karthu.fx.form.DateInput;
 import org.karthu.fx.form.EditableComboInput;
 import org.karthu.fx.form.FieldMessage;
 import org.karthu.fx.form.FieldState;
@@ -132,6 +133,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Base64;
 import java.util.HashSet;
@@ -401,6 +403,20 @@ class AgentGuideSamplesTest {
         Optional<Path> path = file.toPath();
 
         assertTrue(path.isPresent());
+    }
+
+    @Test
+    @DisplayName("Date input: a bound, the date and the example in the field's format")
+    void dateInput() {
+        DateInput due = new DateInput();
+        due.setMin(LocalDate.of(2026, 1, 1));
+        due.setDate(LocalDate.of(2026, 12, 31));
+        Optional<LocalDate> date = due.toDate();
+        String example = due.getExampleText();
+
+        assertEquals(Optional.of(LocalDate.of(2026, 12, 31)), date);
+        due.setValue(example);
+        assertTrue(due.toDate().isPresent());
     }
 
     @Test

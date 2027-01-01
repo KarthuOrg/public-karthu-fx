@@ -35,7 +35,7 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * The eight type pages of the group <i>Form Inputs</i>, each loaded from its FXML and laid out with the theme in a
+ * The type pages of the group <i>Form Inputs</i>, each loaded from its FXML and laid out with the theme in a
  * scene that is never shown: every page builds its cards with the shared support, and the try-out switches drive the
  * try-out field.
  */
@@ -43,10 +43,10 @@ class FormInputPagesShowcaseTest {
 
     /** The type pages, by the name of their FXML file. */
     private static final List<String> PAGES = List.of("text-input", "password-input", "number-input", "combo-input",
-            "editable-combo-input", "text-area-input", "path-input", "cron-input");
+            "editable-combo-input", "text-area-input", "path-input", "date-input", "cron-input");
 
-    /** The number input's page plays the application: its row's messages come from the value, not from switches. */
-    private static final String PAGE_WITHOUT_ROW_SWITCHES = "number-input";
+    /** The pages that play the application: their row's messages come from the value, not from switches. */
+    private static final List<String> PAGES_WITHOUT_ROW_SWITCHES = List.of("number-input", "date-input");
 
     @BeforeAll
     static void initToolkit() throws InterruptedException {
@@ -80,7 +80,7 @@ class FormInputPagesShowcaseTest {
             }
             List<String> switches = switchTexts(root);
             assertTrue(switches.containsAll(List.of("Disabled", "Read-only", "Bindable", "Bound")), page);
-            if (!page.equals(PAGE_WITHOUT_ROW_SWITCHES)) {
+            if (!PAGES_WITHOUT_ROW_SWITCHES.contains(page)) {
                 assertTrue(switches.containsAll(List.of("Required", "Error message", "Warning message")), page);
             }
         }
@@ -109,7 +109,7 @@ class FormInputPagesShowcaseTest {
             field.getBinding().setBoundName(null);
             assertFalse(switchOf(root, "Bound").isSelected(), page + ": the switch follows the field");
 
-            if (!page.equals(PAGE_WITHOUT_ROW_SWITCHES)) {
+            if (!PAGES_WITHOUT_ROW_SWITCHES.contains(page)) {
                 switchOf(root, "Error message").setSelected(true);
                 switchOf(root, "Warning message").setSelected(true);
                 assertEquals(List.of(MessageSeverity.ERROR, MessageSeverity.WARNING), severities(row), page);

@@ -86,6 +86,7 @@ Keep these; most mistakes come from breaking one of them.
    `CronInput`, which checks its expression and reports about it itself.
 8. **A form input's value is what the user typed.** `NumberInput` keeps a text that is no number;
    read the number with `toNumber()`. `PathInput` keeps the text; read the path with `toPath()`.
+   `DateInput` keeps the text; read the date with `toDate()`.
 9. **The library stores nothing**, except `ConfigService` (window place and locale, Java
    Preferences) and a `DirectoryMemory` the application sets up. Settings, form values, the
    Markdown text, the colour scheme and the keys the user chose
@@ -328,6 +329,7 @@ Keep these; most mistakes come from breaking one of them.
 | Free text with suggestions | `EditableComboInput` |
 | Several lines of text | `TextAreaInput` |
 | A file or a directory | `PathInput` |
+| A date without a time of day | `DateInput`, not JavaFX's `DatePicker` |
 | A schedule as a cron expression | `CronInput` |
 | Label, required mark, description and messages around any of the above | `FormField` |
 | A field that filters a list as the user types | `SearchInput` |
@@ -575,6 +577,22 @@ Optional<Path> path = file.toPath();
 `PathMode` is `OPEN`, `SAVE` or `DIRECTORY`. With a base directory, a chosen path below it is
 entered relative. `DirectoryMemory.setShared(DirectoryMemory.preferences(node))` makes every path
 input start in the directory used last, also after a restart.
+
+### Date
+
+```java
+DateInput due = new DateInput();
+due.setMin(LocalDate.of(2026, 1, 1));
+due.setDate(LocalDate.of(2026, 12, 31));
+Optional<LocalDate> date = due.toDate();
+String example = due.getExampleText();
+```
+
+The field writes and reads dates as the system's locale does, with the year in four digits, and
+reads the ISO form too; `setPattern("dd/MM/yyyy")` sets another format. `toDate()` is empty when
+the text is no date; report that with a message that shows `getExampleText()`, such as *Write it as
+in 31.12.2026*. Minimum and maximum grey out days of the calendar and check nothing: a date outside
+them is the application's to report.
 
 ### Cron expression
 

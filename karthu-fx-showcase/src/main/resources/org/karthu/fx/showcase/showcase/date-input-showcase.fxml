@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.layout.FlowPane?>
+<?import javafx.scene.layout.GridPane?>
+<?import javafx.scene.layout.VBox?>
+
+<!-- The date input's page in the group Form inputs. Each card is filled by its own method of the controller. -->
+<VBox xmlns="http://javafx.com/javafx"
+      xmlns:fx="http://javafx.com/fxml"
+      fx:controller="org.karthu.fx.showcase.controller.showcase.DateInputShowcaseController"
+      styleClass="showcase-page" spacing="16">
+
+    <Label text="Date Input" styleClass="showcase-page-title"/>
+    <Label text="DateInput, a single-line frame (FieldFrame) on the form collection's shell (see the Overview) for a date without a time of day. It writes dates as the system writes them in short, with the year in four digits, or in a pattern of the application's, and reads that and the ISO form (2026-12-31). What you type stays as typed, also when it is no date: the application reads the text with toDate(), which is empty for no date, and reports it with an example in the field's format. A year of two digits is no date, since its century would be a guess. The calendar icon, or Alt+Down, opens a calendar. Minimum and maximum grey out its days and never limit typing. A {} icon (or Ctrl+Space) binds the field to a variable, shown as a chip. On this page the showcase plays the application: it reports a text that is no date as an error and a date outside the bounds as a warning."
+           styleClass="showcase-page-description" wrapText="true"/>
+
+    <!-- States side by side -->
+    <VBox styleClass="showcase-card" spacing="12">
+        <Label text="States" styleClass="showcase-card-title"/>
+        <Label text="Each field sits in a form row: its label above, an asterisk while the field is required, and the application's messages under the field in their colour. An error colours the field's border red, a warning amber. A disabled field is greyed out. A read-only field shows its date to select and copy, without its icons; bound, its chip has no ×."
+               styleClass="showcase-page-description" wrapText="true"/>
+        <GridPane fx:id="statesGrid" hgap="12" vgap="8"/>
+    </VBox>
+
+    <!-- Beside a text field -->
+    <VBox styleClass="showcase-card" spacing="12">
+        <Label text="Beside a text field" styleClass="showcase-card-title"/>
+        <Label text="A date input has the size and colours of a text field: both are exactly as high, also read-only and disabled."
+               styleClass="showcase-page-description" wrapText="true"/>
+        <GridPane fx:id="comparisonGrid" hgap="12" vgap="8"/>
+    </VBox>
+
+    <!-- Try it out -->
+    <VBox styleClass="showcase-card" spacing="12">
+        <Label text="Try it out" styleClass="showcase-card-title"/>
+        <Label text="Type a date, with or without leading zeros, or anything else: the text stays as typed, and the showcase reports what is no date. Open the calendar with its icon or Alt+Down and choose a day with a click, or with the arrow keys and Enter; Page Up and Page Down change the month, Escape closes it. The next 30 days greys out every other day of the calendar, while a date outside can still be typed. Format writes the date in another pattern; a text that is no date stays. Bindable offers three sample variables: bind with the {} icon or Ctrl+Space, unbind with the chip's ×, Backspace or Remove binding, and the date comes back."
+               styleClass="showcase-page-description" wrapText="true"/>
+        <FlowPane fx:id="tryOutSwitches" hgap="16" vgap="8"/>
+        <VBox fx:id="tryOutContainer" spacing="8"/>
+    </VBox>
+
+</VBox>

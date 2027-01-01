@@ -77,6 +77,7 @@ public class StyleShowcaseViewModel {
                 page(KARTHU_FX, FORM_INPUTS, "Text Area Input", "text-area-input-showcase.fxml",
                         BootstrapIcons.TEXTAREA_T),
                 page(KARTHU_FX, FORM_INPUTS, "Path Input", "path-input-showcase.fxml", BootstrapIcons.FOLDER2_OPEN),
+                page(KARTHU_FX, FORM_INPUTS, "Date Input", "date-input-showcase.fxml", BootstrapIcons.CALENDAR3),
                 page(KARTHU_FX, FORM_INPUTS, "Cron Input", "cron-input-showcase.fxml", BootstrapIcons.CLOCK),
                 page(KARTHU_FX, FORM_INPUTS, "Search Input", "search-input-showcase.fxml", BootstrapIcons.SEARCH),
                 page(KARTHU_FX, "Components", "Toggle Switch", "toggle-switch-showcase.fxml", BootstrapIcons.TOGGLE_ON),

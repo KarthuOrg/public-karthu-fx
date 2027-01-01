@@ -35,8 +35,8 @@ them all.
 
 ### Form inputs that look and behave alike
 
-Text, password, number, combo, text area, path and cron inputs sit in one shell: the same height
-and frame, and the same focused, disabled, error, bound and read-only looks.
+Text, password, number, combo, text area, path, date and cron inputs sit in one shell: the same
+height and frame, and the same focused, disabled, error, bound and read-only looks.
 
 - **Variables.** Every input takes a variable in place of a value: the `{}` icon, or Ctrl+Space,
   lists the variables the application offers, and the bound one shows as a chip in the field.

@@ -16,6 +16,7 @@ import org.junit.jupiter.api.Test;
 import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
 
@@ -76,6 +77,7 @@ class FormInputsAlikeTest {
                 new Type("ComboInput", "form-combo-input", FormInputsAlikeTest::comboInput),
                 new Type("EditableComboInput", "form-editable-combo-input", FormInputsAlikeTest::editableComboInput),
                 new Type("PathInput", "form-path-input", FormInputsAlikeTest::pathInput),
+                new Type("DateInput", "form-date-input", FormInputsAlikeTest::dateInput),
                 new Type("CronInput", "form-cron-input", FormInputsAlikeTest::cronInput));
     }
 
@@ -407,6 +409,12 @@ class FormInputsAlikeTest {
     private static PathInput pathInput() {
         PathInput field = new PathInput();
         field.setValue("data/customers.csv");
+        return field;
+    }
+
+    private static DateInput dateInput() {
+        DateInput field = new DateInput(Locale.forLanguageTag("de-CH"));
+        field.setValue("31.12.2026");
         return field;
     }
 

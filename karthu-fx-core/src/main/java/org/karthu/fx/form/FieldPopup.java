@@ -13,20 +13,24 @@ import javafx.scene.layout.Region;
 import javafx.stage.Window;
 
 /**
- * The window of a suggestion input's popup: a {@link PopupControl} whose content is the input's popup content, shown
- * under the input, in a shown window only, as a popup needs one. While it shows, it watches the window around it: when
- * that window moves the popup closes, and every press of the mouse in that window goes to the input first, which
- * decides whether the press closes the popup. A press in the popup itself is the popup window's own and never reaches
- * the window around it.
+ * The window of an input's own popup, a suggestion input's rows or a date input's calendar: a {@link PopupControl}
+ * whose content is the input's popup content, shown under the input, in a shown window only, as a popup needs one.
+ * While it shows, it watches the window around it: when that window moves the popup closes, and every press of the
+ * mouse in that window goes to the input first, which decides whether the press closes the popup. A press in the popup
+ * itself is the popup window's own and never reaches the window around it.
  *
  * <p><b>No auto-hide of JavaFX's.</b> The popup does not hide by itself on a press outside it: the input decides, so
- * that the rule is the input's own and testable without a window (a press in the field, such as one that moves the
- * caret, keeps the popup open; any other press in the window closes it). The popup still hides with the window around
- * it, and the input closes it when the window goes to the background, as its text field then loses the focus.
+ * that the rule is the input's own and testable without a window (a press in a suggestion input, such as one that
+ * moves the caret, keeps its popup open; any other press in the window closes it). The popup still hides with the
+ * window around it, and the input closes it when the window goes to the background, as its text field then loses the
+ * focus.
  *
- * <p>Not exported: the suggestion input's implementation.
+ * <p><b>Keys.</b> JavaFX hands the keys of the window around the popup to the popup's focus owner first, where the
+ * content has one, as a calendar's day; a key it uses up never reaches the input.
+ *
+ * <p>Not exported: the implementation of {@link SuggestionInput} and {@link DateInput}.
  */
-final class SuggestionPopup {
+final class FieldPopup {
 
     private final PopupControl popup = new PopupControl();
     /** The input the popup shows under: the popup's owner node. */
@@ -49,13 +53,13 @@ final class SuggestionPopup {
      * @param hidden  what the input does when the popup's window hid
      * @param pressed what a press in the window around the popup does, while the popup's window shows
      */
-    SuggestionPopup(Region field, Region content, Runnable closer, Runnable hidden, EventHandler<MouseEvent> pressed) {
+    FieldPopup(Region field, Region content, Runnable closer, Runnable hidden, EventHandler<MouseEvent> pressed) {
         this.field = field;
         this.hidden = hidden;
         this.pressed = pressed;
         this.windowMoved = observable -> closer.run();
         // The input decides on a press outside the popup (see the class description), and Escape is the input's too
-        // (it closes the popup first, see SearchInput).
+        // (it closes the popup first).
         popup.setAutoHide(false);
         popup.setAutoFix(true);
         popup.setHideOnEscape(false);

@@ -1285,6 +1285,7 @@ Application Thread only.
 | `PathChooser` | the dialog a path input opens, replaceable; `PathChooser.Request` is what it is asked, `PathChooser.standard()` JavaFX's file and directory dialogs |
 | `PathFilter` | a file filter of the open and save dialogs: a description and its patterns |
 | `DirectoryMemory` | where the last used directory is kept: in memory, on a Java Preferences node, or the application's own store; one shared memory per application |
+| `DateInput` | the date input, a `FieldFrame` and `FormInput<String>`: a date without a time of day, its text read as a `LocalDate` by `toDate()`, with a calendar to choose it from |
 | `CronInput` | the cron input, a `FieldFrame` and `FormInput<String>`: a Unix or Quartz cron expression in monospace with a format selector, reporting what it means or what is wrong as its own message |
 | `CronFormat` | the syntax of a cron expression: `UNIX` (the Linux crontab), `QUARTZ` (Quartz's), shown as *Unix* and *Quartz* |
 | `SearchInput` | the search field, a `FieldFrame` and no `FormInput`: a magnifier, the text with the placeholder *Search*, and a clear button while there is text; it filters a `FilteredList` with one call, counts the matches in the field and hands out highlight nodes that mark the matches in the application's cells |
@@ -1292,7 +1293,7 @@ Application Thread only.
 
 The showcase's sidebar group *Form Inputs* starts with an *Overview* page: every input type in a
 row (*Text Input*, *Password Input*, *Number Input*, *Spinner*, *Combo Input*, *Editable Combo
-Input*, *Text Area Input*, *Path Input*, *Cron Input*, *Search Input*), the states default, focused, disabled, error, bound and
+Input*, *Text Area Input*, *Path Input*, *Date Input*, *Cron Input*, *Search Input*), the states default, focused, disabled, error, bound and
 read-only in columns, every field filled and bindable, so that the types can be compared: equal
 heights, the same icons in the same places, the same look per state. The search input's
 row, the last, is built through the shell, as the search input is no form input: its states are the
@@ -1436,6 +1437,10 @@ so Tab passes a field in one step; an icon's tooltip names its shortcut where it
 | Key | Does | Not while |
 |---|---|---|
 | Alt+Down | opens the path input's dialog (*Browse… (Alt+Down)*) | disabled, read-only, bound |
+| Alt+Down | opens the date input's calendar (*Choose a date (Alt+Down)*), and closes the open one | disabled, read-only, bound |
+| Arrows, Page Up, Page Down, Home | in the date input's open calendar: move through the days and the months, as in JavaFX's date picker, writing nothing into the field | the calendar closed: the text field's own |
+| Enter, Space | in the date input's open calendar: the day the keys are on becomes the date, and the calendar closes | the calendar closed: the text field's own |
+| Escape | in the date input's open calendar: closes it, keeps the text and is consumed, so a dialog stays open | the calendar closed: passes on |
 | Alt+Down | in a text, password, number or text area input: nothing, as it has no choice to open (the single-line ones pass the key on unconsumed) | |
 | Alt+Down, F4, Space | open the combo input's list (Alt+Up too, as in JavaFX's combo box) | disabled, read-only, bound |
 | Up, Down | in the combo input's closed field: choose the entry before or after, as JavaFX's combo box does | disabled, read-only, bound |
@@ -1741,6 +1746,25 @@ text's tooltip shows the whole value while there is one.
 | Pseudo-class | On | Meaning |
 |---|---|---|
 | `:open`, `:save`, `:directory` | `form-path-input`, exactly one at a time | the field's mode: open a file (the default), save a file, choose a directory; no rule of the theme depends on it |
+
+*Date input* (`DateInput`): a date without a time of day, a frame with the calendar icon (Bootstrap
+`CALENDAR3`) as its trailing icon. The value is the text exactly as typed; `toDate()` reads it, empty
+when it is no date, and the application reports that, with the field's `exampleText` in the message
+or in the help, never as the prompt text, where a date looks like a value. The field writes dates in
+the short form of the system's locale with the year in four digits, or in the application's
+`pattern`; it reads that form, with or without leading zeros, and the ISO form, and no other. A
+change of the pattern writes the field's date in the new format and leaves any other text.
+
+*Calendar*: the icon, or Alt+Down, opens JavaFX's calendar under the field, in the look of the date
+picker's popup (`date-picker-popup`): at the month of the field's date with that day selected, else at today.
+A day chosen is written into the field, the calendar closes and the focus stays in the text. Days
+outside `min` and `max` are greyed out, in `-fx-text-disabled-color` at half opacity, and cannot be
+chosen; the bounds check nothing that is typed. Details in the JavaDoc of `DateInput`.
+
+| Style class | On | Look |
+|---|---|---|
+| `form-date-input` | the field, beside `form-frame` | the frame's |
+| `form-date-calendar` | the calendar icon, beside `form-frame-icon` | the frame's trailing icon |
 
 *Cron input* (`CronInput`): a schedule as a cron expression, on the frame: the expression in the
 text field, then the format selector, then `{}`, no divider. The text is in the module's monospace

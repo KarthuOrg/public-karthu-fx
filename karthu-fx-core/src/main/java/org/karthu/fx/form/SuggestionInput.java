@@ -199,8 +199,8 @@ public class SuggestionInput<T> extends SearchInput {
      * The popup's window, which shows the content under the field in a shown window: it closes the popup when the
      * window around it moves, and hands every press in that window to {@link #pressedInWindow(MouseEvent)}.
      */
-    private final SuggestionPopup popupWindow =
-            new SuggestionPopup(this, content, this::hidePopup, this::popupWindowHidden, this::pressedInWindow);
+    private final FieldPopup popupWindow =
+            new FieldPopup(this, content, this::hidePopup, this::popupWindowHidden, this::pressedInWindow);
     /**
      * The chevron, the last of the field's own controls, at its right end after the clear button: shown while turned
      * on, it opens and closes the popup.

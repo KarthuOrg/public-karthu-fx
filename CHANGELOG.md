@@ -358,6 +358,12 @@ someone who uses the library. The sections follow [Keep a Changelog](https://kee
   keyboard, its key in the window's list of keys and in the smiley's tooltip. It is off in *Secret*;
   `emojiPicker`, on by default, leaves it out. Its texts are `ChatTexts.emojiText`,
   `emojiSearchPromptText` and `noEmojiFoundText`.
+- `DateInput`, a form input for a date without a time of day. Its value is the text as typed;
+  `toDate()` reads it and `setDate` writes it in the short form of the system's locale with the year
+  in four digits, or in the application's `pattern`, and the ISO form is read too. A calendar icon
+  or Alt+Down opens JavaFX's calendar in the theme's look, `min` and `max` grey out its days, and
+  `getExampleText()` is a date in the field's format for a message or a help text. Style classes
+  `form-date-input` and `form-date-calendar`.
 
 ### Changed
 

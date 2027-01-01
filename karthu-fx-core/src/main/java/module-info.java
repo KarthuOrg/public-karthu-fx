@@ -15,6 +15,7 @@
  * {@link org.karthu.fx.form.PasswordInput}, {@link org.karthu.fx.form.NumberInput},
  * {@link org.karthu.fx.form.ComboInput}, {@link org.karthu.fx.form.EditableComboInput},
  * {@link org.karthu.fx.form.TextAreaInput}, {@link org.karthu.fx.form.PathInput},
+ * {@link org.karthu.fx.form.DateInput},
  * {@link org.karthu.fx.form.CronInput} with its {@link org.karthu.fx.form.CronFormat}), the row of a form
  * ({@link org.karthu.fx.form.FormField}) and, in the same shell, a search field
  * ({@link org.karthu.fx.form.SearchInput}) and one with a popup of suggestions
@@ -70,12 +71,13 @@ module org.karthu.fx {
     // Not exported: the monospace font choice (org.karthu.fx.font), shared by the Markdown view's code and the cron
     // input's expression, so that both pick the same font the same way and the choice can change without an API
     // change.
-    // Form inputs: the shell, the frame, the row and the eight inputs. Their pure rules stay internal, pinned down by
+    // Form inputs: the shell, the frame, the row and the inputs. Their pure rules stay internal, pinned down by
     // their own tests, not by the API: the path rules (org.karthu.fx.form.path) of the path input, the number rules
-    // (org.karthu.fx.form.number) of the number input, the suggestion filter (org.karthu.fx.form.suggestion) of
-    // the editable combo input, the cron rules (org.karthu.fx.form.cron), which check, parse, describe and convert
-    // the expressions of the cron input, and the matching rule (org.karthu.fx.form.search) of the search and
-    // suggestion inputs, which decides which entries match a search and where their marks go and which the shortcut
+    // (org.karthu.fx.form.number) of the number input, the date rules (org.karthu.fx.form.date) of the date input,
+    // which write and read the short form of a locale and a pattern, the suggestion filter
+    // (org.karthu.fx.form.suggestion) of the editable combo input, the cron rules (org.karthu.fx.form.cron), which
+    // check, parse, describe and convert the expressions of the cron input, and the matching rule
+    // (org.karthu.fx.form.search) of the search and suggestion inputs, which decides which entries match a search and where their marks go and which the shortcut
     // editor's search shares, beside the Markdown view's rule of a search in a document's text, which shares its
     // folding, so that their parsed form, their messages, their plain text, their conversions and their folding can
     // change without an API change. So does the line of a highlight node clipped with an ellipsis

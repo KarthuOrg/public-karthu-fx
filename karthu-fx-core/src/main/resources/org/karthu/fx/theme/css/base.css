@@ -614,6 +614,19 @@
     -fx-background-color: -fx-hover-color;
 }
 
+/* A day that cannot be chosen: outside a date input's bounds, or
+ * disabled by a picker's day cells. Dimmed besides the disabled text
+ * colour, which in the dark theme is also the colour of the days of
+ * the months around. Before the selected day, whose text stays
+ * readable on the accent colour. */
+.date-picker-popup > .calendar-grid > .day-cell:disabled {
+    -fx-text-fill: -fx-text-disabled-color;
+}
+
+.date-picker-popup > .calendar-grid > .day-cell:disabled > .text {
+    -fx-opacity: 0.5;
+}
+
 /* Selected day cell — Modena marks selection with the "selected" style class */
 .date-picker-popup > .calendar-grid > .day-cell.selected {
     -fx-background-color: -fx-accent-color;
@@ -2890,6 +2903,12 @@ Text {
  * A frame (form-path-input) with the browse icon (form-path-browse) as
  * its trailing icon; the frame's rules draw it. Its mode shows as
  * :open, :save or :directory for rules that need it. */
+
+/* --- Date input (DateInput) ------------------------------------------
+ * A frame (form-date-input) with the calendar icon (form-date-calendar)
+ * as its trailing icon; the frame's rules draw both. The calendar it
+ * opens is JavaFX's date picker's, drawn by its rules ("DatePicker
+ * popup" above), the days outside the bounds as disabled days. */
 
 /* --- Cron input (CronInput) ------------------------------------------
  * A frame (form-cron-input) whose text field (form-frame-text) shows

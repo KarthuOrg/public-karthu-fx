@@ -10,7 +10,8 @@
  * <p>The inputs: {@link org.karthu.fx.form.TextInput}, {@link org.karthu.fx.form.PasswordInput},
  * {@link org.karthu.fx.form.NumberInput}, {@link org.karthu.fx.form.ComboInput},
  * {@link org.karthu.fx.form.EditableComboInput}, {@link org.karthu.fx.form.TextAreaInput},
- * {@link org.karthu.fx.form.PathInput} and {@link org.karthu.fx.form.CronInput}. A
+ * {@link org.karthu.fx.form.PathInput}, {@link org.karthu.fx.form.DateInput} and
+ * {@link org.karthu.fx.form.CronInput}. A
  * {@link org.karthu.fx.form.FormField} is the row of a form: the label, the input and the
  * {@linkplain org.karthu.fx.form.FieldMessage messages} under it. In the same shell there are a search field,
  * {@link org.karthu.fx.form.SearchInput}, and one with a popup of suggestions,

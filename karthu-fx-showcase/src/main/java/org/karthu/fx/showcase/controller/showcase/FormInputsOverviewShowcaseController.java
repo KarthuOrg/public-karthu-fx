@@ -10,6 +10,7 @@ import org.karthu.fx.form.BindingCandidate;
 import org.karthu.fx.form.ComboInput;
 import org.karthu.fx.form.CronFormat;
 import org.karthu.fx.form.CronInput;
+import org.karthu.fx.form.DateInput;
 import org.karthu.fx.form.EditableComboInput;
 import org.karthu.fx.form.FieldBinding;
 import org.karthu.fx.form.FieldShell;
@@ -23,6 +24,7 @@ import org.karthu.fx.form.TextAreaInput;
 import org.karthu.fx.form.TextInput;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.util.function.Supplier;
 
 /**
@@ -88,6 +90,7 @@ public class FormInputsOverviewShowcaseController {
         addRow("Editable Combo Input", "charset", FormInputsOverviewShowcaseController::editableComboInput);
         addRow("Text Area Input", "description", FormInputsOverviewShowcaseController::textAreaInput);
         addRow("Path Input", "inputFile", FormInputsOverviewShowcaseController::pathInput);
+        addRow("Date Input", "dueDate", FormInputsOverviewShowcaseController::dateInput);
         addRow("Cron Input", "schedule", FormInputsOverviewShowcaseController::cronInput);
         // No form input: no sample variable, its columns through the shell alone.
         addRow("Search Input", null, FormInputsOverviewShowcaseController::searchInput);
@@ -235,6 +238,13 @@ public class FormInputsOverviewShowcaseController {
     private static PathInput pathInput() {
         PathInput field = new PathInput();
         field.setValue("data/customers.csv");
+        return field;
+    }
+
+    /** A date input with a sample date, written as the system writes dates. */
+    private static DateInput dateInput() {
+        DateInput field = new DateInput();
+        field.setDate(LocalDate.of(2026, 3, 9));
         return field;
     }
 

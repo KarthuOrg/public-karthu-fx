@@ -328,8 +328,8 @@ require `javafx.web`, so no browser engine ships with the application.
 ## Form fields
 
 Package `org.karthu.fx.form` (from 1.1.0), a collection of standardized form inputs that look and
-behave alike: text, password, number (with spinner arrows), combo, editable combo, text area, path
-and cron, each in the same shell (same height, same frame, the same icons in the same places, the
+behave alike: text, password, number (with spinner arrows), combo, editable combo, text area, path,
+date and cron, each in the same shell (same height, same frame, the same icons in the same places, the
 same error, bound, read-only and disabled looks), and the form row that holds any of them. No new
 dependency.
 
@@ -403,6 +403,15 @@ dependency.
   with *All files* added. A file dragged onto the field is entered like a choice, a path pasted
   with the quotes of the Windows Explorer's *Copy as path* loses them, and a long path shows its
   file name.
+- `DateInput` (from 1.1.0-RC3), a date without a time of day: what the user types stays as typed,
+  `toDate()` reads it as a `LocalDate`, empty for no date, and `setDate(...)` writes one. The field
+  writes the short form of the system's locale with the year in four digits (`31.12.2026`,
+  `12/31/2026`), or a pattern the application sets, and reads that form, with or without leading
+  zeros, and the ISO form (`2026-12-31`). A year of two digits is no date, as its century would be a
+  guess. `getExampleText()` is a date in the field's format, for the application's message or help.
+  A calendar icon inside the field, or Alt+Down, opens JavaFX's calendar in the theme's look; a
+  click or Enter on a day writes it into the field, Escape closes the calendar. Minimum and maximum
+  grey out days of the calendar and never limit typing.
 - `CronInput`, a schedule as a Unix or Quartz cron expression (`CronFormat`), checked by rules of
   its own, without a library: the expression in a monospace font (the same font choice as the
   Markdown view's code), a small format selector inside the field (or the format as plain text
