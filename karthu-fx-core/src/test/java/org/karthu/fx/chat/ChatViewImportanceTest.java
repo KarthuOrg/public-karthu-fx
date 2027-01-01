@@ -182,6 +182,9 @@ class ChatViewImportanceTest {
         }
         ChatRoom notes = host.personal();
         host.write(notes, host.me, "Buy milk").setImportance(asking().readBy());
+        ChatFileGroup receipts = new ChatFileGroup("me-1", 2);
+        host.share(notes, host.me, "Bakery.pdf", today(12, 0), receipts).setImportance(asking().readBy());
+        host.share(notes, host.me, "Market.pdf", today(12, 0), receipts);
         host.model.setOpenRoom(room);
         ChatView view = laidOut(host.view());
         assertNotNull(sign(card(view, "Gone")));
@@ -203,6 +206,7 @@ class ChatViewImportanceTest {
         host.model.setOpenRoom(notes);
         laidOut(view);
         assertNull(sign(card(view, "Buy milk")), "the personal room");
+        assertNull(sign(group(view, "2 files sent")), "a group in the personal room");
     }
 
     @Test
@@ -233,7 +237,10 @@ class ChatViewImportanceTest {
         beach.setImportance(asking(host.me, host.ben).readBy());
         ChatTestHost.settle(view);
         assertNotNull(sign(group(view, "2 files")));
-        assertEquals(listBottom, sceneBounds(group(view, "2 files")).getMaxY(), 0.5,
+        // The reader is asked too: the bar of the important messages takes its height from the list.
+        double shorterBottom = sceneBounds(view.lookup(".chat-messages")).getMaxY();
+        assertTrue(shorterBottom < listBottom, "no bar below the list");
+        assertEquals(shorterBottom, sceneBounds(group(view, "2 files")).getMaxY(), 0.5,
                 "the group not whole at the bottom");
     }
 

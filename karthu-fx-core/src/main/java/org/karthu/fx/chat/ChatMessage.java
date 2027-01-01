@@ -428,6 +428,14 @@ public class ChatMessage {
     }
 
     /**
+     * Whether the message is one people react and reply to and its author marks as important: not deleted, readable and
+     * no ring. The personal conversation has no such messages, which its room decides.
+     */
+    boolean takesAnswers() {
+        return getDeletedAt() == null && isReadable() && !(getContent() instanceof ChatContent.Ring);
+    }
+
+    /**
      * Returns the reaction each person gave the message, one per person, in the order the host put the people in: the
      * host fills the map from its backend on the JavaFX Application Thread, as it fills a room's members, and the
      * library never writes it. The host puts a person's reaction when the person reacts or changes their reaction,

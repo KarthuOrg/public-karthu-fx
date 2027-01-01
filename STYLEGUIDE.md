@@ -860,16 +860,19 @@ bubble), `-fx-shadow-color` (the bar beside a bubble),
 `-fx-row-divider-color` (the lines below the header and the search bar and above the reader in the
 list), `-fx-control-border` (a bubble's frame, also of the dots of who is typing, a placeholder's
 dashed frame, the frame of the switch *Text* / *Code*, a reaction's chip, the bar beside a bubble,
-the line above the reply bar, the stripe of a quote without its original), `-fx-accent-tint-color`
-(the reader's bubbles, a group's circle, the reader's reaction chip and its button in the bar
+the line above the reply bar and above the bar of the important messages, the stripe of a quote
+without its original), `-fx-accent-tint-color` (the bar of the important messages,
+the reader's bubbles, a group's circle, the reader's reaction chip and its button in the bar
 beside a bubble), `-fx-accent-color` (the frame of a bubble that flashes after a jump to it, the
+stripe of the bar of the important messages and the frame of its message with the keyboard focus, the
 reply bar's icon, the reader's reaction chip's frame, the unread badges, a group's symbol, the
 rules of *New messages*, the shown tab's bar, the send button, a file's icon, a group's icon, a tile's icon,
 the drop frame, where a dragged row would go, the frame of the card with the keyboard focus, the
 settings and paperclip icons under the pointer),
 `-fx-accent-hover-color` (the send button under the pointer), `-fx-accent-text-color` (a badge's
 count, the send icon), `-fx-accent-tint-text-color` (the count of the reader's reaction chip, the
-icon of an important message's sign and of its mark in the bar beside a bubble),
+icon of an important message's sign and of its mark in the bar beside a bubble, of the bar of the
+important messages and of their sign in the list),
 `-fx-link-color` (*New messages*, the reply bar's *Reply to Anna*), `-fx-status-normal` (a
 presence dot while online, the mark of a tile that is done), `-fx-status-paused` (a transfer that waits for the
 connection), `-fx-status-error` (why a text or a file was not sent, or a file not saved, a group's
@@ -894,13 +897,14 @@ The list, beside the navigation tree's own classes:
 |---|---|---|
 | `chat-list` | the list, a `VBox`: the navigation tree, then the reader at the bottom | no look of its own; it lies on the side bar's panel |
 | `chat-list-tree` | its navigation tree, a `NavigationTree` (keeps the tree's classes), which grows | the navigation tree's; a row (a `tree-cell`) with padding `4 12 4 8` instead of the tree's `6 12 6 8` |
-| `chat-list-row` | what a room's row shows, an `HBox`: the picture, the title, the unread badge at the end | spacing 8 |
+| `chat-list-row` | what a room's row shows, an `HBox`: the picture, the title, the sign of important messages, the mark, the unread badge at the end | spacing 8 |
 | `chat-list-picture` | the avatar with its presence dot at the bottom right, a `StackPane`, in a room's row (the dot for a direct conversation only) and in `chat-me` | no look of its own |
 | `chat-list-title` | a room's title or a folder's name, a highlight node of the search field on one line, inside a `navigation-tree-text` region that cuts a title too long for the row after its last whole character, the ellipsis after it, and the cell's tooltip then the whole title | the navigation tree's text; a folder's name bold |
 | `chat-list-title-ellipsis` | the ellipsis after a cut title, a `search-highlight` of its own | as the title: the navigation tree's text, a folder's bold |
-| `chat-list-mark` | a room's mark after its title, the host's word for the room's state (*Invitation*, *Removed*), a `Label`, shown while the room has one | 10.5px bold `-fx-text-secondary-color`, 1px `-fx-control-border` frame, radius 9, padding `0 6` |
+| `chat-list-important` | the sign of important messages that wait for the reader, beside the title of a room that holds one and of a folded folder with such a room, Bootstrap `EXCLAMATION_CIRCLE_FILL`; *Important messages* is the cell's tooltip, below the whole title of a cut one, and part of the row's accessible text | 13px `-fx-accent-tint-text-color`, `-fx-text-color` on the selected row |
+| `chat-list-mark` | a room's mark after its title and the sign, the host's word for the room's state (*Invitation*, *Removed*), a `Label`, shown while the room has one | 10.5px bold `-fx-text-secondary-color`, 1px `-fx-control-border` frame, radius 9, padding `0 6` |
 | `chat-unread` | the badge of a room's unread count or a folder's unread sum, a `Label`, shown while positive | 11px bold `-fx-accent-text-color` on `-fx-accent-color`, radius 9, padding `1 6`, never narrower than its count, centred |
-| `chat-list-folder` | what a folder's row shows, an `HBox`: the icon, the name, the unread sum | spacing 8 |
+| `chat-list-folder` | what a folder's row shows, an `HBox`: the icon, the name, the sign of important messages while it is folded, the unread sum | spacing 8 |
 | `chat-list-folder-icon` | a folder's icon, Bootstrap `FOLDER`, `FOLDER2_OPEN` while unfolded, also `navigation-tree-icon` | the navigation tree's icon: 14px `-fx-text-secondary-color`, `-fx-accent-color` on the selected row |
 | `chat-drop-before`, `chat-drop-into` | on the row, the `tree-cell`, a dragged row would go before or into | before: a 2px `-fx-accent-color` line along the row's top; into: a 1px `-fx-accent-color` frame around the row on `-fx-hover-color` |
 | `chat-drop-end` | on the tree view while a dragged row would go to the end of the top level | a 1px `-fx-accent-color` frame around the rows |
@@ -1143,6 +1147,11 @@ The room's settings, the connection's notice and the input:
 | `chat-room-notice-text` | the notice's text, the host's, a `Label` that wraps | 13px `-fx-text-color`, centred |
 | `chat-room-notice-actions` | the row of the notice's buttons, an `HBox`, centred; shown while the notice has actions | spacing 8 |
 | `chat-room-notice-action` | a button of an action the host offers, with the host's text; disabled while the connection is not there and while the stage of one of the notice's actions runs | the theme's button |
+| `chat-important-bar` | the bar between the messages and the input while an important message waits for the reader, an `HBox` across the view of the sign, the message, the count and *Mark as read*; shown on the tab *Chat*, also above a notice in the input's place, above the connection's notice and the reply bar | `-fx-accent-tint-color` over `-fx-surface-color` under a 1px `-fx-control-border` line, a 3px `-fx-accent-color` stripe at its left, padding `5 12 4 16`, spacing 10 |
+| `chat-important-bar-icon` | its sign, Bootstrap `EXCLAMATION_CIRCLE_FILL` | 16px `-fx-accent-tint-text-color` |
+| `chat-important-bar-message` | the message, an `HBox` of the author, the time and the beginning, a button for a screen reader (*Important message from Anna at 09:02: ...*), in the tab order; a click, Enter or Space jumps to the message | spacing 8, padding `4 6`, radius 4, the hand cursor; `:focused` a 1px `-fx-accent-color` frame |
+| `chat-important-bar-author`, `chat-important-bar-time`, `chat-important-bar-text`, `chat-important-bar-count` | the author, the time, the beginning on one line, built as `chat-reply-bar-text` and cut with an ellipsis, and *1 of 3* while there are several, `Label`s | 12px `-fx-text-color`, the author bold; 5px from the text to the icon of a secret or a file (`chat-important-bar-text-icon`), 12px `-fx-text-color` |
+| `chat-important-bar-read` | *Mark as read*, a `Button`; shown while the host has set `onImportantRead`, disabled while the reader may not send | the theme's button |
 | `chat-reply-bar` | the bar above the input while the reader writes a reply, an `HBox` across the view of the icon, the title over the first line, and ✕; its accessible text *Reply to Anna: ...*; shown while the open room's draft holds a reply and the input shows, `:disabled` while the input is | `-fx-canvas-color` under a 1px `-fx-control-border` line, padding `6 12 6 16`, spacing 10; opacity 0.5 while `:disabled`, as a disabled control |
 | `chat-reply-bar-icon` | its icon, Bootstrap `REPLY` | 16px `-fx-accent-color` |
 | `chat-reply-bar-title` | *Reply to Anna*, a `Label` | 11.5px bold `-fx-link-color` |

@@ -70,6 +70,7 @@ public class ChatShowcaseController {
     @FXML private Button messageElsewhereButton;
     @FXML private Button messageHereButton;
     @FXML private Button fileFromAnotherDeviceButton;
+    @FXML private Button annaMarksButton;
     @FXML private Button annaRingsButton;
     @FXML private CheckBox ringMutedSwitch;
     @FXML private ListView<String> logList;
@@ -151,6 +152,7 @@ public class ChatShowcaseController {
         view.setOnReact(host::react);
         view.setOnReply(host::reply);
         view.setOnMarkImportant(host::markImportant);
+        view.setOnImportantRead(host::importantRead);
         view.setOnRing(host::ring);
         view.setOnEndRing(host::endRing);
         view.setOnRingAnswer(host::answerRing);
@@ -229,6 +231,7 @@ public class ChatShowcaseController {
         messageElsewhereButton.setOnAction(event -> host.messageInAnotherRoom());
         messageHereButton.setOnAction(event -> host.messageInOpenRoom());
         fileFromAnotherDeviceButton.setOnAction(event -> host.fileFromAnotherDevice());
+        annaMarksButton.setOnAction(event -> host.annaMarksAMessage());
         annaRingsButton.setOnAction(event -> host.annaRings());
         ringMutedSwitch.selectedProperty().bindBidirectional(host.getModel().ringMutedProperty());
     }

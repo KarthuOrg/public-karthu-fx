@@ -198,6 +198,11 @@ Keep these; most mistakes come from breaking one of them.
       and from *Mark as important* and *Remove important mark* in the context menus, at the reader's
       own messages, on the rule of `onReact`; for a group of files with its first message that is not
       deleted, which stands for the whole group.
+    - `onImportantRead`: tell the backend that the reader read the important message, and set its new
+      `importance` with the reader in `readBy` once the backend reports it (rule 37); until then the
+      message stays in the bar above the input. The view calls it from *Mark as read* in that bar,
+      once for a double click, while the reader may send into the room; a message handed over twice
+      is read once. While `onImportantRead` is not set the button is gone.
     - `onRing`: ring the room in the backend and let the ring arrive as the reader's ring message
       (rule 35); the stage it returns is the sending's, and a failed one leaves the bell as it was.
       The view calls it from the bell in the header and the command *Ring*, while the reader may
@@ -329,8 +334,10 @@ Keep these; most mistakes come from breaking one of them.
     people asked, and name only people asked among those who read it, else it is refused with an
     `IllegalArgumentException`; both lists are empty with nobody left to ask. Of a group of files one
     message carries it for the whole group: when that message is deleted and others are left, give one
-    of them the importance. A mark is silent: raise no unread count for it. The view tells by itself
-    what the reader sees, so set nothing else.
+    of them the importance. A mark is silent: raise no unread count for it. The view and the list tell
+    by themselves what the reader has to read, the bar above the input and the sign beside a room's
+    title, from the loaded messages of the rooms, so set nothing else; load the pages up to a message
+    that waits for the reader when the backend knows one further back.
 
 ## 3. Which component for what
 
@@ -1451,6 +1458,7 @@ private static ChatMessage chatMessage(TextMessage delivered) {
 backend.setOnImportance((message, asked, readBy) ->
         message.setImportance(asked == null ? null : new ChatImportance(asked, readBy)));
 view.setOnMarkImportant((message, important) -> backend.markImportant(message, important));
+view.setOnImportantRead(message -> backend.importantRead(message));
 ```
 
 - From 1.1.0-RC3 on. `backend` reports on the JavaFX Application Thread who is asked to read an
@@ -1461,8 +1469,12 @@ view.setOnMarkImportant((message, important) -> backend.markImportant(message, i
   shows once the backend reports it, and a mark the backend refuses leaves nothing to undo.
 - The view does the rest: everybody in the room sees the exclamation sign and *Important · Read by 2
   of 4* at the bottom of the bubble, with one person asked *Important* and then *Important · Read*,
-  and the names in its tooltip. The texts are the `ChatTexts.important...Text`s, `markImportantText`
-  and `removeImportantMarkText`.
+  and the names in its tooltip. Whoever is asked and did not read it has a bar above the input with
+  the oldest such message and *Mark as read*, and the exclamation sign beside the room's title in the
+  `ChatList`, also of a folded folder. The bar shows the next message once the backend reports the
+  reader in `readBy`.
+- The texts are the `ChatTexts.important...Text`s, `markImportantText`, `removeImportantMarkText` and
+  `markImportantReadText`.
 - No unread count changes: a mark is no message.
 
 ### Ringing

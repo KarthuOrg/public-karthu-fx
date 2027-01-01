@@ -132,6 +132,7 @@ class ChatShowcaseTest {
         assertNotNull(view.getOnReact(), "onReact");
         assertNotNull(view.getOnReply(), "onReply");
         assertNotNull(view.getOnMarkImportant(), "onMarkImportant");
+        assertNotNull(view.getOnImportantRead(), "onImportantRead");
         assertNotNull(view.getOnRing(), "onRing");
         assertNotNull(view.getOnEndRing(), "onEndRing");
         assertNotNull(view.getOnOpenLink(), "onOpenLink");
@@ -287,6 +288,28 @@ class ChatShowcaseTest {
         assertTrue(log(root).getItems().getFirst().endsWith("Lena: not now to Anna's ring in Anna"),
                 () -> "the log: " + log(root).getItems());
         assertFalse(bar.isVisible(), "a bar after the answer");
+    }
+
+    @Test
+    @DisplayName("Anna marks a message shows the bar of the important messages in her conversation, and its Mark as read"
+            + " reaches the host")
+    void annaMarksAMessage() throws IOException {
+        Parent root = layOut(load());
+        ChatView view = view(root);
+        ChatModel model = view.getModel();
+        model.setOpenRoom(model.getRooms().stream().filter(room -> room.getId().equals("anna")).findFirst()
+                .orElseThrow());
+        layOut(root);
+        Node bar = view.lookup(".chat-important-bar");
+        assertFalse(bar.isVisible(), "a bar before Anna marked a message");
+
+        button(root, "#annaMarksButton").fire();
+        layOut(root);
+        assertTrue(bar.isVisible(), "no bar");
+        assertTrue(log(root).getItems().getFirst().endsWith("Anna marked a message in Anna as important"),
+                () -> "the log: " + log(root).getItems());
+        ((Button) bar.lookup(".chat-important-bar-read")).fire();
+        assertTrue(bar.isVisible(), "the bar goes before the host gives the message as read");
     }
 
     @Test

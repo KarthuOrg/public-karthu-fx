@@ -77,6 +77,7 @@ public class ChatRoom {
     private final ObservableList<ChatMemberLine> memberLines = new NonNullList<>("member lines");
     private final ObservableList<ChatAction> roomActions = new NonNullList<>("room actions");
     private final ObservableList<ChatAction> listActions = new NonNullList<>("list actions");
+    private final ImportantMessages importantMessages;
 
     /**
      * Creates a room without members and messages, with nothing older and nothing unread.
@@ -97,6 +98,7 @@ public class ChatRoom {
         }
         this.id = id;
         this.kind = kind;
+        importantMessages = new ImportantMessages(kind, messages);
         setTitle(title);
     }
 
@@ -193,6 +195,11 @@ public class ChatRoom {
      */
     public final ObservableList<ChatMessage> getMessages() {
         return messages;
+    }
+
+    /** The important ones among the room's messages, kept as they come, change and go. */
+    ImportantMessages importantMessages() {
+        return importantMessages;
     }
 
     /**

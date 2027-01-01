@@ -289,15 +289,20 @@ someone who uses the library. The sections follow [Keep a Changelog](https://kee
   and its parts, its first line in `-fx-chat-quote-text-color` as a quote's text, and
   `chat-message-bar-reply-icon` for ↩.
 - Chat: important messages. `ChatMessage.importance`, a new `ChatImportance` of the people asked to
-  read the message and the people who read it, which the application fills from its backend, shows as
-  a sign at the bottom of the bubble, also of a group of files: *Important · Read by 2 of 4*, with one
-  person asked *Important* and then *Important · Read*, and who read it and who did not yet in its
-  tooltip. `ChatView.onMarkImportant` offers *Mark as important*, and *Remove important mark* on an
-  important message, at the reader's own messages in the bar beside the bubble and in the context
-  menus, a group of files in its menu, while the reader may send; it gets the message and whether it
-  is to be important. The view changes nothing by itself, and a mark raises no unread count. The texts
-  are the `ChatTexts.important...Text`s, `markImportantText` and `removeImportantMarkText`, the style
-  classes `chat-important` with its `chat-important-icon`, and `chat-message-bar-important-icon`.
+  read the message and the people who read it, which the application fills from its backend, shows
+  as a sign at the bottom of the bubble, also of a group of files: *Important · Read by 2 of 4*,
+  with one person asked *Important* and then *Important · Read*, and who read it and who did not yet
+  in its tooltip. `ChatView.onMarkImportant` offers *Mark as important*, and *Remove important mark*
+  on an important message, at the reader's own messages in the bar beside the bubble and in the
+  context menus, a group of files in its menu, while the reader may send; it gets the message and
+  whether it is to be important. While a message waits for the reader to read it, a bar above the
+  input shows the oldest one, a click on it jumps to it, and *Mark as read* hands it to
+  `ChatView.onImportantRead`; the conversation's row in the `ChatList`, or the folded folder it lies
+  in, shows an exclamation sign beside its title, with the tooltip *Important messages*, apart from
+  the unread number. The view changes nothing by itself, and a mark raises no unread count. The
+  texts are the `ChatTexts.important...Text`s, `markImportantText`, `removeImportantMarkText` and
+  `markImportantReadText`, the style classes `chat-important` with its `chat-important-icon`,
+  `chat-message-bar-important-icon`, `chat-important-bar` and its parts, and `chat-list-important`.
 - Chat: ringing a conversation. `ChatView.onRing` puts a bell in the header of every open room,
   before the gear, out of the tab order, read as *Ring*, enabled while the reader may send; a click,
   or the command *Ring* (`<prefix>.ring`, without a key), hands the room to the application, and a

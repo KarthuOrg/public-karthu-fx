@@ -1119,6 +1119,27 @@ dependency.
   its first message that is not deleted, which stands for the group. The view hands
   `onMarkImportant` the message and whether it is to be important, asks nothing and changes nothing:
   the host tells its backend and sets the importance.
+- **The bar of the important messages** (from 1.1.0-RC3). While the open room holds an important
+  message the reader was asked to read and did not, a bar in the accent of the theme stands between
+  the messages and the input, above the reply bar; also where a room's notice takes the input's
+  place, and not on the tab *Files*. It is one row for one message, the oldest by its place in the
+  conversation: the exclamation sign, the author, the time, the message's beginning on one line, *1
+  of 3* (`importantCountText`) while more wait, and *Mark as read* (`markImportantReadText`). A file
+  shows its name, a group how many files it has, a secret its label or *Secret*, never its value. A
+  click on the message, or Enter or Space on it, jumps to it as a click on a quote does. *Mark as
+  read* jumps too and hands the message to `onImportantRead`, once for a double click; without the
+  handler the button is gone. While the reader may not send, the button is disabled and the jump
+  still works. The bar changes only when the host gives the message as read, a new importance with
+  the reader in `readBy`, and then shows the next one. Both parts are in the tab order, and a screen
+  reader hears *Important message from Anna at 09:02: ...* (`importantBarAccessibleText`). The view
+  derives all of it from the room's loaded messages and knows no others, so a host whose backend
+  knows of an important message further back loads the pages up to it.
+- **Important messages in the list** (from 1.1.0-RC3). A conversation's row in the `ChatList` shows
+  the exclamation sign beside its title while the room holds a message the reader has to read, and a
+  folded folder while one of its conversations does, at any depth. Its tooltip and a screen reader
+  say *Important messages* (`importantMessagesText`), as in *Family, Important messages, 2 unread*.
+  The unread number is apart from it and stays as the host sets it. The list derives the sign from
+  the rooms' loaded messages, so the host sets nothing.
 - **Ringing** (from 1.1.0-RC3). The reader rings a conversation to call its people to it. While the
   host sets `onRing`, the header of every open room, direct, group or personal, holds a bell before
   the gear, out of the tab order like the gear, read as *Ring* (`ringText`). It is enabled while the
@@ -1360,6 +1381,7 @@ dependency.
   | `onReact` | `BiConsumer<ChatMessage, ChatReaction>` | the reader gives, changes or takes back their reaction by a chip, the bar beside the bubble or the context menu, given the message and the new reaction, null when taken back; the host writes the map |
   | `onReply` | `Function<ChatReply, CompletionStage<?>>` | the reader sends a text or a secret while a reply is open, in place of `onSend` or `onSendSecret`, given the room, the content and the original; while it is set the bar beside the bubble offers ↩ and the context menus *Reply* |
   | `onMarkImportant` | `BiConsumer<ChatMessage, Boolean>` | the reader marks their own message as important (`true`) or takes the mark off (`false`), by the bar beside the bubble or the context menu, given the message, of a group of files its first not deleted; the host sets the `importance` |
+  | `onImportantRead` | `Consumer<ChatMessage>` | the reader presses *Mark as read* in the bar of the important messages, given the message, of a group of files the one with the `importance`; while it is set the bar has the button; the host sets a new `importance` with the reader in `readBy` |
   | `onRing` | `Function<ChatRoom, CompletionStage<?>>` | the reader rings the open room by the bell in the header or the command *Ring*; while it is set the bell shows |
   | `onEndRing` | `Consumer<ChatRoom>` | the reader ends their ring that runs in the open room, by the bell while it reads *End ring* |
   | `onRingAnswer` | `BiConsumer<ChatRinging, ChatRingAnswer>` | the reader answers what rings in the `ChatRingBar`, or opens a room in which something rings, given the ringing and `COMING`, `NOT_NOW` or `STOPPED`, null for a missed one the reader drops |
@@ -1408,8 +1430,11 @@ dependency.
   for 2 seconds of the simulated clock, in the room's `typing`, which shows the bubble of who is
   typing; the files that come every fourth time instead
   come at once, without typing. A message the reader marks as important is read by the others of its
-  conversation one after the other, each 3 seconds after the one before. The bell rings a
-  conversation, and its first other member answers a few seconds later that they are coming. Above the example window lies the ring bar: the button
+  conversation one after the other, each 3 seconds after the one before. The button *Anna marks a
+  message* marks her newest message as important, and with each further press an older one, in the
+  open conversation if she is in it, else in hers, which the reader checks off in the bar above the
+  input. The bell rings a conversation, and its first other member answers a few seconds later that
+  they are coming. Above the example window lies the ring bar: the button
   *Anna rings* has Anna ring the open conversation if she is in it, else hers, the bar's answers
   reach the log, and after 30 seconds of the simulated clock her ring is missed. While she rings,
   the shipped ring tone repeats, and the switch *Ringing muted* silences it. The view's

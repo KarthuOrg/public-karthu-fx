@@ -22,6 +22,7 @@ import org.kordamp.ikonli.javafx.FontIcon;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 
 /**
  * The card of a group of files sent together, in its row of the list where the group's earliest member stands: a
@@ -287,7 +288,7 @@ final class GroupCard extends BubbleCard {
         }
         List<ChatMessage> messages = row.messages();
         if (!messages.isEmpty() && view.canMarkImportant(messages.getFirst())) {
-            entries.add(MessageActions.markEntry(view, messages.getFirst(), row.importance() != null));
+            entries.add(MessageActions.markEntry(view, messages.getFirst(), importance(view, row) != null));
         }
         List<ChatMessage> deletable = deletable(view, row);
         if (!deletable.isEmpty()) {
@@ -439,6 +440,15 @@ final class GroupCard extends BubbleCard {
         showState(true);
     }
 
+    /**
+     * The importance of a group, which one message of it carries for the whole: that of the first of its messages that
+     * take answers ({@link ChatView#takesAnswers}), as a message's card shows the sign, and have one; null for none.
+     */
+    private static ChatImportance importance(ChatView view, ConversationRow.Group row) {
+        return row.messages().stream().filter(view::takesAnswers).map(ChatMessage::getImportance)
+                .filter(Objects::nonNull).findFirst().orElse(null);
+    }
+
     /** The group gets the sign or loses it, or the sign another width: the list keeps what the reader sees. */
     private void importanceChanges() {
         view.cardChanges();
@@ -536,7 +546,7 @@ final class GroupCard extends BubbleCard {
         if (summary) {
             parts.add(toggle);
         }
-        sign.show(row.importance());
+        sign.show(importance(view, row));
         if (!sign.isEmpty()) {
             parts.add(sign);
         }

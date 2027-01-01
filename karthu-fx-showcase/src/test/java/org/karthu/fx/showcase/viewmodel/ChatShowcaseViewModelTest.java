@@ -9,6 +9,7 @@ import org.karthu.fx.chat.ChatConnection;
 import org.karthu.fx.chat.ChatContent;
 import org.karthu.fx.chat.ChatFile;
 import org.karthu.fx.chat.ChatFileGroup;
+import org.karthu.fx.chat.ChatImportance;
 import org.karthu.fx.chat.ChatLayout;
 import org.karthu.fx.chat.ChatLine;
 import org.karthu.fx.chat.ChatMemberLine;
@@ -1156,6 +1157,68 @@ class ChatShowcaseViewModelTest {
             host.advance(Duration.ofSeconds(1));
         }
         assertEquals(List.of("anna", "carl", "emil", "frida"), ids(plan.getImportance().readBy()));
+    }
+
+    @Test
+    @DisplayName("Anna marks her newest message in the open room she is in, else in her direct conversation, and with"
+            + " the next press an older one; the others are asked to read it, and the host gives it as read a moment"
+            + " after the reader does")
+    void annaMarksMessages() {
+        ChatShowcaseViewModel host = new ChatShowcaseViewModel(START);
+        ChatModel model = host.getModel();
+        ChatPerson me = model.getMe();
+        ChatRoom anna = room(host, "anna");
+        ChatRoom family = room(host, "family");
+        model.setOpenRoom(room(host, "release"));
+        int unread = anna.getUnreadCount();
+
+        ChatMessage newest = host.annaMarksAMessage();
+        assertEquals("contract-signed.pdf", newest.getFile().getName());
+        assertTrue(anna.getMessages().contains(newest));
+        assertEquals(new ChatImportance(List.of(me), List.of()), newest.getImportance());
+        assertTrue(host.getLog().get(0).endsWith("Anna marked a message in Anna as important"),
+                host.getLog().get(0));
+        ChatMessage older = host.annaMarksAMessage();
+        assertTrue(older.getNumber() < newest.getNumber(), "the second is not an older one");
+        assertEquals(new ChatImportance(List.of(me), List.of()), older.getImportance());
+        assertEquals(unread, anna.getUnreadCount(), "a mark counts as unread");
+
+        host.importantRead(older);
+        assertEquals(List.of(), older.getImportance().readBy(), "read at once");
+        host.advance(Duration.ofMillis(500));
+        assertEquals(List.of(me), older.getImportance().readBy());
+        assertEquals(List.of(), newest.getImportance().readBy());
+        assertTrue(host.getLog().get(0).endsWith("Lena read the important message in Anna"), host.getLog().get(0));
+
+        model.setOpenRoom(family);
+        ChatMessage group = host.annaMarksAMessage();
+        assertTrue(family.getMessages().contains(group));
+        assertEquals(List.of("lena", "carl", "emil", "frida"), ids(group.getImportance().asked()));
+        host.importantRead(group);
+        host.importantRead(group);
+        host.advance(Duration.ofMillis(500));
+        assertEquals(List.of(me), group.getImportance().readBy());
+    }
+
+    @Test
+    @DisplayName("once all of Anna's loaded messages are important, the next press marks none and says so; a files'"
+            + " group is marked once")
+    void annaHasNothingLeftToMark() {
+        ChatShowcaseViewModel host = new ChatShowcaseViewModel(START);
+        ChatRoom school = room(host, "school");
+        host.getModel().setOpenRoom(school);
+        host.advance(Duration.ofSeconds(1));
+
+        Set<String> groups = new HashSet<>();
+        ChatMessage marked = host.annaMarksAMessage();
+        while (marked != null) {
+            ChatFileGroup group = marked.getFile() == null ? null : marked.getFile().getGroup();
+            assertTrue(group == null || groups.add(group.id()), "a group marked twice");
+            marked = host.annaMarksAMessage();
+        }
+        assertEquals(1, groups.size(), "the concert's photos");
+        assertTrue(host.getLog().get(0).endsWith("Anna has no other message to mark in School parents"),
+                host.getLog().get(0));
     }
 
     @Test

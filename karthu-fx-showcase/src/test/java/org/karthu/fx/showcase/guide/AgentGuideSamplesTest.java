@@ -1270,7 +1270,8 @@ class AgentGuideSamplesTest {
     @Test
     @DisplayName("Important messages: the reader's mark goes to the backend and shows once the backend reports who is"
             + " asked, the sign counts who read it as the backend reports it, and the mark taken off is gone with the"
-            + " next report; no unread count changes")
+            + " next report; no unread count changes; another's message that waits for the reader stands in the bar"
+            + " until the backend reports the reader's Mark as read")
     void chatImportantMessages() throws Exception {
         onFxThread(() -> {
             ChatModel model = new ChatModel();
@@ -1293,6 +1294,7 @@ class AgentGuideSamplesTest {
             backend.setOnImportance((message, asked, readBy) ->
                     message.setImportance(asked == null ? null : new ChatImportance(asked, readBy)));
             view.setOnMarkImportant((message, important) -> backend.markImportant(message, important));
+            view.setOnImportantRead(message -> backend.importantRead(message));
 
             window.applyCss();
             window.layout();
@@ -1317,6 +1319,23 @@ class AgentGuideSamplesTest {
             window.applyCss();
             window.layout();
             assertNull(view.lookup(".chat-important"), "the sign stays");
+
+            ChatMessage tickets = new ChatMessage(49, anna, Instant.parse("2026-12-08T09:40:00Z"),
+                    new ChatContent.Text("Please bring your **ticket**."));
+            family.getMessages().add(tickets);
+            Node bar = view.lookup(".chat-important-bar");
+            assertFalse(bar.isVisible(), "a bar with nothing to read");
+            backend.importance(tickets, List.of(lena, ben), List.of(ben));
+            window.applyCss();
+            window.layout();
+            assertTrue(bar.isVisible(), "no bar for the message that waits for the reader");
+            assertEquals("Please bring your ticket.",
+                    ((Label) bar.lookup(".chat-important-bar-text")).getText());
+            ((Button) bar.lookup(".chat-important-bar-read")).fire();
+            assertEquals("importantRead 49", backend.calls.getLast());
+            assertTrue(bar.isVisible(), "the view gave the message as read by itself");
+            backend.importance(tickets, List.of(lena, ben), List.of(ben, lena));
+            assertFalse(bar.isVisible(), "the bar stays");
         });
     }
 
@@ -1875,6 +1894,11 @@ class AgentGuideSamplesTest {
          */
         void markImportant(ChatMessage message, boolean important) {
             calls.add("important " + message.getNumber() + " " + important);
+        }
+
+        /** The reader read an important message; the server reports them among those who did ({@link #importance}). */
+        void importantRead(ChatMessage message) {
+            calls.add("importantRead " + message.getNumber());
         }
 
         /** Takes the application's handler of the server's report of who is asked to read a message and who did. */

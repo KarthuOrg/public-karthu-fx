@@ -903,9 +903,7 @@ public class ChatShowcaseViewModel {
      */
     public ChatRinging annaRings() {
         ChatPerson anna = sample.anna;
-        ChatRoom open = model.getOpenRoom();
-        ChatRoom room = open != null && open.getMembers().contains(anna) && open.getNotice() == null ? open
-                : room("anna");
+        ChatRoom room = annasRoom();
         ChatMessage ring = new ChatMessage(nextNumber(room), anna, now, new ChatContent.Ring());
         room.getMessages().add(ring);
         if (inBackground.get() || room != model.getOpenRoom()) {
@@ -921,6 +919,13 @@ public class ChatShowcaseViewModel {
             }
         });
         return ringing;
+    }
+
+    /** Where Anna does something: the open room while she is in it and it has no notice, else her direct one. */
+    private ChatRoom annasRoom() {
+        ChatRoom open = model.getOpenRoom();
+        return open != null && open.getMembers().contains(sample.anna) && open.getNotice() == null ? open
+                : room("anna");
     }
 
     /**
@@ -1217,6 +1222,64 @@ public class ChatShowcaseViewModel {
                         + room.getTitle());
                 readOn(room, message, new ChatImportance(importance.asked(), importance.asked().subList(0, read + 1)));
             }
+        });
+    }
+
+    /**
+     * Anna marks one of her messages as important, the page's button <i>Anna marks a message</i>: in the open room while
+     * she is one of its members and it has no notice, else in her direct conversation, as with
+     * {@linkplain #annaRings() her ring}. It is her newest loaded message that is not important yet, so the next press
+     * marks an older one; of a group of files its first message stands for the group. The others are asked to read it,
+     * and of them only the reader does, by the bar above the input.
+     *
+     * @return the message, null when all of hers are important already
+     */
+    public ChatMessage annaMarksAMessage() {
+        ChatRoom room = annasRoom();
+        ChatMessage marked = room.getMessages().reversed().stream()
+                .filter(message -> message.getAuthor() == sample.anna && message.getImportance() == null
+                        && message.getDeletedAt() == null && !(message.getContent() instanceof ChatContent.Ring)
+                        && standsForItself(room, message))
+                .findFirst()
+                .orElse(null);
+        if (marked == null) {
+            log("Anna has no other message to mark in " + room.getTitle());
+            return null;
+        }
+        List<ChatPerson> asked = new ArrayList<>(room.getMembers());
+        asked.remove(sample.anna);
+        marked.setImportance(new ChatImportance(asked, List.of()));
+        log("Anna marked a message in " + room.getTitle() + " as important");
+        return marked;
+    }
+
+    /** Whether a message is in no group of files, or the first of its group, which stands for the group. */
+    private static boolean standsForItself(ChatRoom room, ChatMessage message) {
+        ChatFileGroup group = message.getFile() == null ? null : message.getFile().getGroup();
+        return group == null || room.getMessages().stream()
+                .filter(other -> other.getFile() != null && group.equals(other.getFile().getGroup()))
+                .findFirst().orElseThrow() == message;
+    }
+
+    /**
+     * Takes that the reader read an important message, the chat view's {@code onImportantRead}: after
+     * {@linkplain #ANSWERING a moment} the backend gives it as read by the reader, and the bar above the input shows the
+     * next one.
+     *
+     * @param message the message
+     */
+    public void importantRead(ChatMessage message) {
+        later(ANSWERING, () -> {
+            ChatImportance importance = message.getImportance();
+            ChatPerson me = model.getMe();
+            // Anna may have taken the mark off meanwhile, or the reader's other press came first.
+            if (importance == null || importance.readBy().contains(me)) {
+                return;
+            }
+            List<ChatPerson> readBy = new ArrayList<>(importance.readBy());
+            readBy.add(me);
+            message.setImportance(new ChatImportance(importance.asked(), readBy));
+            log(me.getDisplayName() + " read the important message in " + roomOf(message).getTitle());
         });
     }
 

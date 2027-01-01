@@ -163,10 +163,21 @@ import java.util.function.Function;
  * <p>The reader marks their own messages once the host has set {@link #onMarkImportantProperty() onMarkImportant}: a
  * message that is readable, not deleted and no ring, outside the personal conversation, while the reader may send into
  * the room. <i>Mark as important</i>, and for an important message <i>Remove important mark</i>, is the last button of
- * the bar beside the bubble and an entry of the context menus, after <i>Reply</i> and the reactions. A group of files offers both in its context menu
- * and hands on its first message that is not deleted, which stands for the group. The view hands the message and
- * whether it is to be important to {@code onMarkImportant} and changes nothing: the host sets the message's
- * importance.
+ * the bar beside the bubble and an entry of the context menus, after <i>Reply</i> and the reactions. A group of files
+ * offers both in its context menu and hands on its first message that is not deleted, which stands for the group. The
+ * view hands the message and whether it is to be important to {@code onMarkImportant} and changes nothing: the host
+ * sets the message's importance.
+ *
+ * <p>While the open room holds an important message the reader was asked to read and did not, a bar stands between the
+ * messages and the input, above the reply bar, also where a notice takes the input's place, and not on the tab
+ * <i>Files</i>. It shows one message, the oldest by its place in the conversation: its author, its time, its beginning
+ * on one line, a file's name, how many files a group has, a secret's label or <i>Secret</i>, never its value, and
+ * <i>1 of 3</i> while more wait. A click on it, or Enter or Space while it has the focus, jumps to the message as a
+ * click on a quote does. Once the host has set {@link #onImportantReadProperty() onImportantRead}, <i>Mark as read</i>
+ * beside it jumps too and hands the message to the handler, once for a double click; while the reader may not send, it
+ * is disabled and the jump still works. The bar changes only as the host sets the message's importance, and then shows
+ * the next one. It knows the {@linkplain ChatRoom#getMessages() loaded messages} of the room and no others: an important
+ * message further back shows once the host has loaded it.
  *
  * <p><b>Secrets.</b> A message whose {@linkplain ChatMessage#contentProperty() content} is a
  * {@link ChatContent.Secret}, such as a password, shows its label as plain text on one line, then <i>Show</i> and the
@@ -804,6 +815,12 @@ import java.util.function.Function;
  *       also {@code chat-typing-avatar}, the bubble {@code chat-typing-bubble} of the dots {@code chat-typing-dots},
  *       each a {@code chat-typing-dot}, and the label {@code chat-typing-text};</li>
  *   <li>{@code chat-notice} the notice of the connection, a label with the icon {@code chat-notice-icon};</li>
+ *   <li>{@code chat-important-bar} the bar of the important message the reader has to read, holding the exclamation
+ *       sign {@code chat-important-bar-icon}, the message {@code chat-important-bar-message}, which jumps, of the
+ *       labels {@code chat-important-bar-author}, {@code chat-important-bar-time} and {@code chat-important-bar-text},
+ *       its emojis {@code markdown-emoji}, with the icon {@code chat-important-bar-text-icon} of a secret or a file,
+ *       the label {@code chat-important-bar-count} and the button {@code chat-important-bar-read}, <i>Mark as
+ *       read</i>;</li>
  *   <li>{@code chat-reply-bar} the bar above the input while a reply is open, holding the icon
  *       {@code chat-reply-bar-icon}, the label {@code chat-reply-bar-title}, <i>Reply to Anna</i>, the label
  *       {@code chat-reply-bar-text} of the original's first line, its emojis {@code markdown-emoji}, with the icon
@@ -956,6 +973,8 @@ public class ChatView extends StackPane {
     private final ChatSettings settings = new ChatSettings(this);
     /** The open room's notice in the place of the input. */
     private final RoomNotice roomNotice = new RoomNotice(this);
+    /** The bar below the messages for the important one the reader has to read next. */
+    private final ImportantBar importantBar;
     /** The secrets of the open room the reader revealed. */
     private final SecretReveals secretReveals = new SecretReveals(this);
     /** The ids of the groups of files whose tiles the reader unfolded in the open room. */
@@ -1026,8 +1045,9 @@ public class ChatView extends StackPane {
         input = new ChatInput(this);
         fileAttaching = new FileAttaching(this);
         BorderPane frame = new BorderPane(new ShownLayers(roomPane, noRoom, fileAttaching.frame()));
+        importantBar = new ImportantBar(this);
         // The connection's notice above the input, shown also while no room is open.
-        frame.setBottom(new VBox(new ConnectionNotice(model), roomNotice, input.replyBar(), input));
+        frame.setBottom(new VBox(importantBar, new ConnectionNotice(model), roomNotice, input.replyBar(), input));
         getChildren().add(frame);
         model.openRoomProperty().addListener(new WeakInvalidationListener(openRoomListener));
         model.returnsProperty().addListener(new WeakInvalidationListener(returnListener));
@@ -1367,7 +1387,14 @@ public class ChatView extends StackPane {
      * the older pages that bring it where needed.
      */
     void jumpToOriginal(ChatMessage reply) {
-        jump.jump(reply);
+        if (reply.getReplyTo() != null) {
+            jump.jump(reply.getReplyTo().number());
+        }
+    }
+
+    /** Jumps to a message of the open room from the bar of the important messages, as from a quote to its original. */
+    void jumpToMessage(ChatMessage message) {
+        jump.jump(message.getNumber());
     }
 
     /** The message whose bubble flashes after a jump to it, null while none does. */
@@ -1775,7 +1802,7 @@ public class ChatView extends StackPane {
 
     /**
      * Shows the input while a room is open on the tab <i>Chat</i>, or in its place the room's notice while the room has
-     * one.
+     * one, and above either the bar of the important messages while one waits for the reader.
      */
     private void showInput() {
         boolean chat = model.getOpenRoom() != null && !tabs.filesShown();
@@ -1783,6 +1810,7 @@ public class ChatView extends StackPane {
         input.setVisible(chat && !notice);
         input.setManaged(chat && !notice);
         roomNotice.setVisible(chat && notice);
+        importantBar.showConversation(chat);
         noticed.set(notice);
     }
 
@@ -2193,9 +2221,7 @@ public class ChatView extends StackPane {
      */
     boolean takesAnswers(ChatMessage message) {
         ChatRoom room = model.getOpenRoom();
-        return message != null && message.getDeletedAt() == null && message.isReadable()
-                && !(message.getContent() instanceof ChatContent.Ring) && room != null
-                && room.getKind() != ChatRoomKind.PERSONAL;
+        return message != null && message.takesAnswers() && room != null && room.getKind() != ChatRoomKind.PERSONAL;
     }
 
     /**
@@ -2344,10 +2370,12 @@ public class ChatView extends StackPane {
     }
 
     /**
-     * The handler of <i>Mark as read</i> on an important message the reader was asked to read, given the host's message
-     * that carries the {@linkplain ChatMessage#importanceProperty() importance}; called on the JavaFX Application
-     * Thread. The view changes nothing by itself: the host tells its backend and sets a new importance with the reader
-     * among those who read it. Null, the default, leaves <i>Mark as read</i> out.
+     * The handler of <i>Mark as read</i> in the bar of an important message the reader was asked to read, given the
+     * host's message that carries the {@linkplain ChatMessage#importanceProperty() importance}; called on the JavaFX
+     * Application Thread, once for a double click, and only while the reader may send into the room. The view changes
+     * nothing by itself: the host tells its backend and sets a new importance with the reader among those who read it.
+     * Until then the message stays in the bar, and another press hands it over again. Null, the default, leaves <i>Mark
+     * as read</i> out; the bar stands without it.
      *
      * @return the property of the handler of an important message the reader read
      * @since 1.1.0-RC3
@@ -2393,6 +2421,14 @@ public class ChatView extends StackPane {
         BiConsumer<ChatMessage, Boolean> handler = getOnMarkImportant();
         if (handler != null && canMarkImportant(message)) {
             handler.accept(message, important);
+        }
+    }
+
+    /** The reader gave an important message as read, by the bar above the input: hands it to the host. */
+    void importantRead(ChatMessage message) {
+        Consumer<ChatMessage> handler = getOnImportantRead();
+        if (handler != null && maySend.get()) {
+            handler.accept(message);
         }
     }
 
@@ -2600,6 +2636,7 @@ public class ChatView extends StackPane {
             noticeWatch.values(room.noticeProperty());
         }
         roomNotice.show(room);
+        importantBar.show(room);
         search.show(room);
         showRoomsFiles(room);
         older.open(room);

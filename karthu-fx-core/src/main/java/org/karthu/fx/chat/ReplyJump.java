@@ -11,7 +11,8 @@ import javafx.scene.input.ScrollEvent;
 import java.time.Duration;
 
 /**
- * The jump from a reply's quote to the original: a click on the quote brings the original's card into view, in the
+ * The jump from a reply's quote to the original, and from the bar of the important messages to the message it shows,
+ * which goes the same way: a click on the quote brings the original's card into view, in the
  * middle of the list unless it is wholly in view, and makes its bubble flash for a moment ({@code :flash}, timed on the
  * view's clock). The list takes the focus with the original's row as the row the keyboard goes on from, but no row shows
  * the focus until the reader's next key in the list, which then starts from the original.
@@ -82,22 +83,21 @@ final class ReplyJump {
     }
 
     /**
-     * Jumps from a reply's quote to the original: to its card when it is loaded, else after the older pages that bring
-     * it, while the room has older messages and the view a handler to load them; else does nothing. A loading that runs
-     * ends.
+     * Jumps to the message of a number, a reply's original or an important message: to its card when it is loaded, else
+     * after the older pages that bring it, while the room has older messages and the view a handler to load them; else
+     * does nothing. A loading that runs ends.
      */
-    void jump(ChatMessage reply) {
+    void jump(long number) {
         stopLoading();
         ChatRoom room = view.getModel().getOpenRoom();
-        ChatReplyTo replyTo = reply.getReplyTo();
-        if (room == null || replyTo == null) {
+        if (room == null) {
             return;
         }
-        ChatMessage original = ReplyQuote.loaded(room, replyTo.number());
+        ChatMessage original = ReplyQuote.loaded(room, number);
         if (original != null) {
             show(original);
         } else if (room.hasOlder() && view.getOnLoadOlder() != null) {
-            wanted = replyTo.number();
+            wanted = number;
             loading.start(this::pageLoaded, () -> { }, () -> { });
         }
     }

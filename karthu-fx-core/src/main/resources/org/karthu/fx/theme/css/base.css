@@ -4401,6 +4401,19 @@ Text {
     -fx-fill: -fx-text-secondary-color;
 }
 
+/* The exclamation sign of important messages that wait for the reader,
+ * beside the title of a room's or a folded folder's row: in the accent
+ * colour of text, and in the text colour on the selected row, whose fill
+ * is an accent of its own. */
+.chat-list .chat-list-important {
+    -fx-icon-size: 13;
+    -fx-icon-color: -fx-accent-tint-text-color;
+}
+
+.chat-list .tree-cell:selected .chat-list-important {
+    -fx-icon-color: -fx-text-color;
+}
+
 .chat-list .chat-presence {
     -fx-background-color: -fx-surface-color, -fx-text-secondary-color, -fx-surface-color;
     -fx-background-insets: 0, 2, 3.5;
@@ -5356,6 +5369,63 @@ Text {
 
 .chat-view .chat-typing-dot {
     -fx-fill: -fx-text-secondary-color;
+}
+
+/* --- The bar of the important messages -------------------------------- */
+/* Between the messages and the input while an important message waits for
+ * the reader (chat-important-bar): a row on the accent's tint with a
+ * stripe in the accent colour at its left, under a line in the border
+ * colour. The exclamation sign, then the message, which jumps: its author
+ * bold, its time and its beginning, a frame in the accent colour while it
+ * has the keyboard focus; then the count and Mark as read. */
+.chat-view .chat-important-bar {
+    -fx-background-color: -fx-control-border, -fx-accent-color, -fx-surface-color, -fx-accent-tint-color;
+    -fx-background-insets: 0, 1 0 0 0, 1 0 0 3, 1 0 0 3;
+    -fx-padding: 5 12 4 16;
+    -fx-spacing: 10;
+}
+
+.chat-view .chat-important-bar-icon {
+    -fx-icon-size: 16;
+    -fx-icon-color: -fx-accent-tint-text-color;
+}
+
+.chat-view .chat-important-bar-message {
+    -fx-spacing: 8;
+    -fx-padding: 4 6 4 6;
+    -fx-background-radius: 4;
+    -fx-border-color: transparent;
+    -fx-border-width: 1;
+    -fx-border-radius: 4;
+    -fx-cursor: hand;
+}
+
+.chat-view .chat-important-bar-message:focused {
+    -fx-border-color: -fx-accent-color;
+}
+
+.chat-view .chat-important-bar-author,
+.chat-view .chat-important-bar-time,
+.chat-view .chat-important-bar-text,
+.chat-view .chat-important-bar-count {
+    -fx-font-size: 12px;
+    -fx-graphic-text-gap: 5;
+}
+
+.chat-view .chat-important-bar-author .text,
+.chat-view .chat-important-bar-time .text,
+.chat-view .chat-important-bar-text .text,
+.chat-view .chat-important-bar-count .text {
+    -fx-fill: -fx-text-color;
+}
+
+.chat-view .chat-important-bar-author {
+    -fx-font-weight: bold;
+}
+
+.chat-view .chat-important-bar-text-icon {
+    -fx-icon-size: 12;
+    -fx-icon-color: -fx-text-color;
 }
 
 /* --- The reply bar ---------------------------------------------------- */
