@@ -152,6 +152,22 @@ import java.util.function.Function;
  * the handler, or while the message does not offer it, the chips stay, a click on them does nothing, and the menus and
  * the bar hold no reactions; a bar without anything to hold does not show.
  *
+ * <p><b>Important messages.</b> A message with an {@linkplain ChatMessage#importanceProperty() importance} shows a sign
+ * at the bottom of its bubble, below the chips of its reactions, for everybody in the room: an exclamation sign and how
+ * many of the people asked to read it did, <i>Important · Read by 2 of 4</i>; with one person asked <i>Important</i>,
+ * then <i>Important · Read</i>, and with nobody left to ask <i>Important</i> alone. Its tooltip names them, <i>Read
+ * by</i> and <i>Not yet</i>, each on a line, the reader first as <i>You</i>; a screen reader hears the sign's text and
+ * the names. A group of files shows the sign for the whole group below its tiles, while one of its messages is
+ * important. A deleted or unreadable message, a ring and the personal conversation show none. A change shows at once.
+ *
+ * <p>The reader marks their own messages once the host has set {@link #onMarkImportantProperty() onMarkImportant}: a
+ * message that is readable, not deleted and no ring, outside the personal conversation, while the reader may send into
+ * the room. <i>Mark as important</i>, and for an important message <i>Remove important mark</i>, is the last button of
+ * the bar beside the bubble and an entry of the context menus, after <i>Reply</i> and the reactions. A group of files offers both in its context menu
+ * and hands on its first message that is not deleted, which stands for the group. The view hands the message and
+ * whether it is to be important to {@code onMarkImportant} and changes nothing: the host sets the message's
+ * importance.
+ *
  * <p><b>Secrets.</b> A message whose {@linkplain ChatMessage#contentProperty() content} is a
  * {@link ChatContent.Secret}, such as a password, shows its label as plain text on one line, then <i>Show</i> and the
  * copy button, and under them exactly eight stars, whatever the value's length and lines. <i>Show</i> puts the value
@@ -172,8 +188,8 @@ import java.util.function.Function;
  * secret being written masks again, and the clipboard is cleared while it holds a secret the view copied.
  *
  * <p><b>Deleting and copying.</b> Every card has a context menu, by a right click or, for the card with the keyboard
- * focus in the list, by the menu key or Shift+F10, with <i>Reply</i> and the reactions first while the message offers
- * them, then
+ * focus in the list, by the menu key or Shift+F10, with <i>Reply</i>, the reactions and <i>Mark as important</i> first
+ * while the message offers them, then
  * <i>Copy text</i>, which copies the message's Markdown text, for
  * a secret <i>Copy secret</i> in its place, and <i>Delete</i> where the reader may delete. A right click on a card's
  * text opens the text's own menu, with its <i>Copy</i> for the selection, and the card's entries in place of <i>Copy
@@ -450,7 +466,8 @@ import java.util.function.Function;
  * too (<i>Photo (2).jpg</i>). The list's context menu at a group's card, from a right click or from the menu key and
  * Shift+F10 at the card with the keyboard focus, also while the list has scrolled it out of view, holds <i>Show all
  * files</i> for a folded summary, then <i>Save all...</i>, <i>Cancel all</i> and <i>Retry the files not sent</i> as the
- * header shows them, and, while the reader may delete a message of the group, <i>Delete all</i>: it asks once in the
+ * header shows them, <i>Mark as important</i> or <i>Remove important mark</i> while the group offers it, and, while the
+ * reader may delete a message of the group, <i>Delete all</i>: it asks once in the
  * chat's confirmation, <i>Delete these 3 files for everyone?</i>, also with Shift held, and on <i>Delete</i> hands each
  * of the reader's messages of the group that is not deleted to {@code onDelete}. The trash beside the bubble of such a
  * group does the same, <i>Delete all</i> its tooltip, and shows as a message's trash does, while the pointer is on the
@@ -700,10 +717,13 @@ import java.util.function.Function;
  *       on it reacts, with the icon
  *       {@code chat-reaction-icon}, also {@code chat-reaction-heart}, {@code chat-reaction-thumbs-up} or
  *       {@code chat-reaction-thumbs-down}, and the count {@code chat-reaction-count};</li>
+ *   <li>{@code chat-important} the sign of an important message, or group of files, at the bottom of its bubble, with
+ *       its icon {@code chat-important-icon};</li>
  *   <li>{@code chat-message-bar} the bar beside a message's bubble, holding a button {@code chat-message-bar-button},
  *       an {@code icon-button}, per action the message offers, ↩ with its icon {@code chat-message-bar-reply-icon}, a
- *       reaction's with its icon {@code chat-reaction-icon} and the reaction's class as on the chips, {@code :mine} for
- *       the reader's current reaction;</li>
+ *       reaction's with its icon {@code chat-reaction-icon} and the reaction's class as on the chips, the mark's with
+ *       its icon {@code chat-message-bar-important-icon}, {@code :mine} for the reader's current reaction and for the
+ *       mark of an important message;</li>
  *   <li>{@code chat-secret} a secret in its bubble, under its label in {@code chat-text}, holding the row
  *       {@code chat-secret-actions} of the button {@code chat-secret-show} and the copy button {@code chat-secret-copy},
  *       an {@code icon-button} in its place {@code chat-secret-copy-place}, and under the row the stars
@@ -2165,10 +2185,11 @@ public class ChatView extends StackPane {
     }
 
     /**
-     * Whether a message takes reactions and replies, the one rule of both: a message that is not deleted, can be read
-     * and is no ring, outside the personal room. Its card shows the chips of its reactions then, whatever the message's
-     * map holds otherwise, and offers reacting and replying while the reader may send and the host's handler is set
-     * ({@link #canReact}, {@link #canReply}).
+     * Whether a message takes reactions, replies and a mark as important, the one rule of all three: a message that is
+     * not deleted, can be read and is no ring, outside the personal room. Its card shows the chips of its reactions and
+     * the sign of its importance then, whatever the message holds otherwise, and offers reacting, replying and marking
+     * while the reader may send and the host's handler is set ({@link #canReact}, {@link #canReply},
+     * {@link #canMarkImportant}).
      */
     boolean takesAnswers(ChatMessage message) {
         ChatRoom room = model.getOpenRoom();
@@ -2178,7 +2199,7 @@ public class ChatView extends StackPane {
     }
 
     /**
-     * Whether a single message's card offers an answer by a handler of the host's, a reaction or a reply: while the
+     * Whether a message's card offers an act by a handler of the host's, a reaction, a reply or a mark: while the
      * message takes answers, the reader may send into the room and the handler is set.
      */
     private boolean offers(ChatMessage message, Object handler) {
@@ -2353,6 +2374,26 @@ public class ChatView extends StackPane {
      */
     public final void setOnImportantRead(Consumer<ChatMessage> handler) {
         onImportantRead.set(handler);
+    }
+
+    /**
+     * Whether a message offers the reader's mark, <i>Mark as important</i> or <i>Remove important mark</i>: the
+     * reader's own, by the rule of answers ({@link #takesAnswers}), while the host has set
+     * {@link #onMarkImportantProperty() onMarkImportant}. A group of files asks it for the message that stands for it.
+     */
+    boolean canMarkImportant(ChatMessage message) {
+        return offers(message, getOnMarkImportant()) && model.isReader(message.getAuthor());
+    }
+
+    /**
+     * The reader chose to mark a message as important or to take the mark off, by the bar or a menu entry, while the
+     * message offers it: hands it to the host.
+     */
+    void markImportant(ChatMessage message, boolean important) {
+        BiConsumer<ChatMessage, Boolean> handler = getOnMarkImportant();
+        if (handler != null && canMarkImportant(message)) {
+            handler.accept(message, important);
+        }
     }
 
     // --- Ringing -----------------------------------------------------------------------------------------------------

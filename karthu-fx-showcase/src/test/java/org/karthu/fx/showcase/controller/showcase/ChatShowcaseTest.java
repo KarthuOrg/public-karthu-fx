@@ -131,6 +131,7 @@ class ChatShowcaseTest {
         assertNotNull(view.getOnDelete(), "onDelete");
         assertNotNull(view.getOnReact(), "onReact");
         assertNotNull(view.getOnReply(), "onReply");
+        assertNotNull(view.getOnMarkImportant(), "onMarkImportant");
         assertNotNull(view.getOnRing(), "onRing");
         assertNotNull(view.getOnEndRing(), "onEndRing");
         assertNotNull(view.getOnOpenLink(), "onOpenLink");

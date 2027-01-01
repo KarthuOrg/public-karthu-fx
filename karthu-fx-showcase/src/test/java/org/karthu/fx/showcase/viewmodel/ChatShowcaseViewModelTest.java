@@ -1120,6 +1120,45 @@ class ChatShowcaseViewModelTest {
     }
 
     @Test
+    @DisplayName("the reader's mark asks the room's others to read the message at once, who read it one after the"
+            + " other, each a few seconds after the one before; a mark taken back is gone at once and nobody reads on,"
+            + " and a new one starts from nobody")
+    void markingAMessageAsImportant() {
+        ChatShowcaseViewModel host = new ChatShowcaseViewModel(START);
+        ChatRoom family = room(host, "family");
+        ChatMessage plan = family.getMessages().stream()
+                .filter(message -> message.getAuthor() == host.getModel().getMe())
+                .findFirst().orElseThrow();
+
+        host.markImportant(plan, true);
+        assertEquals(List.of("anna", "carl", "emil", "frida"), ids(plan.getImportance().asked()));
+        assertEquals(List.of(), plan.getImportance().readBy(), "read at once");
+        assertTrue(host.getLog().get(0).endsWith("Marked a message in Family as important"), host.getLog().get(0));
+
+        host.advance(Duration.ofMillis(2900));
+        assertEquals(List.of(), plan.getImportance().readBy(), "read before a few seconds");
+        host.advance(Duration.ofMillis(100));
+        assertEquals(List.of("anna"), ids(plan.getImportance().readBy()));
+        assertTrue(host.getLog().get(0).endsWith("Anna read the important message in Family"), host.getLog().get(0));
+        host.advance(Duration.ofSeconds(3));
+        assertEquals(List.of("anna", "carl"), ids(plan.getImportance().readBy()));
+        assertEquals(List.of("anna", "carl", "emil", "frida"), ids(plan.getImportance().asked()));
+
+        host.markImportant(plan, false);
+        assertNull(plan.getImportance());
+        assertTrue(host.getLog().get(0).endsWith("Took the important mark off a message in Family"),
+                host.getLog().get(0));
+        host.advance(Duration.ofSeconds(1));
+        host.markImportant(plan, true);
+        host.advance(Duration.ofSeconds(2));
+        assertEquals(List.of(), plan.getImportance().readBy(), "the mark before goes on");
+        for (int second = 0; second < 12; second++) {
+            host.advance(Duration.ofSeconds(1));
+        }
+        assertEquals(List.of("anna", "carl", "emil", "frida"), ids(plan.getImportance().readBy()));
+    }
+
+    @Test
     @DisplayName("the reader's ring arrives as the reader's ring message and runs; a few seconds later the other"
             + " member answers coming, and the ring runs until the reader ends it")
     void theReadersRingIsAnswered() {

@@ -51,6 +51,10 @@ import java.util.List;
  * the bubble does the same, as a message's trash shows: while the pointer is on the card or it has the keyboard focus
  * ({@link BubbleCard}).
  *
+ * <p>While one message of the group that is not deleted is important, the bubble ends with the sign of who read it
+ * ({@link ImportanceSign}), as a message's does. The list's context menu marks the reader's group as important, or takes
+ * the mark off, and names it by its first message that is not deleted.
+ *
  * <p>A deleted member keeps the group's place among the rows, but shows no tile and counts for nothing in the header.
  * A group whose members are all deleted, no upload left, shows the placeholder of a deleted message in its bubble
  * ({@code :placeholder}), with the time of the last deletion.
@@ -115,6 +119,10 @@ final class GroupCard extends BubbleCard {
     private final Watch watch = new Watch(() -> showState(true));
     /** Follows the members' transfers and saves, which change the header; each tile follows its own file. */
     private final Watch ticks = new Watch(() -> showState(false));
+    /** Follows the importance of the members, which brings the sign or takes it away. */
+    private final Watch importance = new Watch(this::importanceChanges);
+    /** The sign of an important group with who read it, below its tiles. */
+    private final ImportanceSign sign;
     private final HBox head;
     private ConversationRow.Group row;
 
@@ -122,6 +130,7 @@ final class GroupCard extends BubbleCard {
         super(view.texts());
         this.view = view;
         this.texts = view.texts();
+        sign = new ImportanceSign(view);
         getStyleClass().add("chat-file-group");
         FontIcon icon = FontIcon.of(BootstrapIcons.FILES);
         icon.getStyleClass().add("chat-file-group-icon");
@@ -251,8 +260,9 @@ final class GroupCard extends BubbleCard {
      * The entries of the list's context menu for a group, whether its card is in view or not, none for a group whose
      * members are all deleted: <i>Show all files</i> for a folded summary, then the header's actions that apply,
      * <i>Save all...</i>, <i>Cancel all</i> and <i>Retry the files not sent</i>, each off while its button is and doing
-     * what it does, and <i>Delete all</i> while the reader may delete a message of the group, set apart by a separator.
-     * Made anew for every opening, with the texts of the moment.
+     * what it does, <i>Mark as important</i> or <i>Remove important mark</i> while its first message that is not deleted
+     * offers the mark ({@link ChatView#canMarkImportant}), and <i>Delete all</i> while the reader may delete a message
+     * of the group, set apart by a separator. Made anew for every opening, with the texts of the moment.
      */
     static List<MenuItem> entries(ChatView view, ConversationRow.Group row) {
         ChatTexts texts = view.texts();
@@ -274,6 +284,10 @@ final class GroupCard extends BubbleCard {
         }
         if (offered.retryAll()) {
             entries.add(entry(texts.getFileGroupRetryText(), FileOffer.offNow(view), () -> retryAll(view, row)));
+        }
+        List<ChatMessage> messages = row.messages();
+        if (!messages.isEmpty() && view.canMarkImportant(messages.getFirst())) {
+            entries.add(MessageActions.markEntry(view, messages.getFirst(), row.importance() != null));
         }
         List<ChatMessage> deletable = deletable(view, row);
         if (!deletable.isEmpty()) {
@@ -391,9 +405,11 @@ final class GroupCard extends BubbleCard {
     void show(ConversationRow.Group group) {
         watch.clear();
         ticks.clear();
+        importance.clear();
         row = group;
         if (group == null) {
             showPerson(null, null);
+            sign.show(null);
             emptyTiles(0);
             tiles.getChildren().clear();
             showTrash();
@@ -408,6 +424,7 @@ final class GroupCard extends BubbleCard {
             ticks.values(file.transferProperty(), file.savedToProperty());
             if (member instanceof ConversationRow.Message(ChatMessage message)) {
                 watch.values(message.deletedAtProperty());
+                importance.values(message.importanceProperty());
             }
         }
         watch.values(view.groupTileLimitProperty(), texts.fileGroupSendingTextProperty(),
@@ -420,6 +437,13 @@ final class GroupCard extends BubbleCard {
                 view.onShowInFolderProperty(), view.onDeleteProperty(), texts.deletedTextProperty());
         watch.values(TransferStates.lineTexts(texts));
         showState(true);
+    }
+
+    /** The group gets the sign or loses it, or the sign another width: the list keeps what the reader sees. */
+    private void importanceChanges() {
+        view.cardChanges();
+        showState(false);
+        requestLayout();
     }
 
     /**
@@ -486,7 +510,7 @@ final class GroupCard extends BubbleCard {
     /**
      * Shows the tiles of a group up to the tile limit; above it the summary, folded with the line of the current file
      * while the reader's group sends, or unfolded with the tiles in the scroll area; the tiles themselves only when
-     * asked to.
+     * asked to. An important group's sign stands below them.
      */
     private void showSummary(List<Member> present, boolean sending, boolean tilesToo) {
         int count = row.group().count();
@@ -511,6 +535,10 @@ final class GroupCard extends BubbleCard {
         }
         if (summary) {
             parts.add(toggle);
+        }
+        sign.show(row.importance());
+        if (!sign.isEmpty()) {
+            parts.add(sign);
         }
         if (!content.getChildren().equals(parts)) {
             content.getChildren().setAll(parts);

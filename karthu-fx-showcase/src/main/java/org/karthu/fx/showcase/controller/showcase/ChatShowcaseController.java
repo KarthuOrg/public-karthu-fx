@@ -150,6 +150,7 @@ public class ChatShowcaseController {
         view.setOnDelete(host::delete);
         view.setOnReact(host::react);
         view.setOnReply(host::reply);
+        view.setOnMarkImportant(host::markImportant);
         view.setOnRing(host::ring);
         view.setOnEndRing(host::endRing);
         view.setOnRingAnswer(host::answerRing);

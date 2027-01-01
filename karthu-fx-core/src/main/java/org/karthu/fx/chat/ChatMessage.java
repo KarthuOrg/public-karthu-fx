@@ -44,7 +44,7 @@ import java.util.Set;
  *   <li>{@linkplain #replyToProperty() replyTo}: the message this one answers, shown as a quote at the top of its
  *       bubble;</li>
  *   <li>{@linkplain #importanceProperty() importance}: who is asked to read a message its author marked as important,
- *       and who read it, shown below its bubble.</li>
+ *       and who read it, shown at the bottom of its bubble.</li>
  * </ul>
  *
  * <p>Like every model object of the chat, a message is changed by the host on the JavaFX Application Thread only.
@@ -392,9 +392,11 @@ public class ChatMessage {
      * default, for a message that is not important. The host sets it from what its backend delivers, and the library
      * never writes it: also when the reader marks a message through the view's
      * {@link ChatView#onMarkImportantProperty() onMarkImportant} or checks one off through its
-     * {@link ChatView#onImportantReadProperty() onImportantRead}, the host tells its backend and sets the new value. Of
-     * a {@linkplain ChatFile#getGroup() group of files} one message carries it for the whole group. A deleted message
-     * is not important, whatever this holds. A change shows at once.
+     * {@link ChatView#onImportantReadProperty() onImportantRead}, the host tells its backend and sets the new value. A
+     * deleted message is not important, whatever this holds. Of a {@linkplain ChatFile#getGroup() group of files} one
+     * message carries it for the whole group, the first of those not deleted that hold one: when the host deletes the
+     * message that carries it and others of the group are left, it gives one of them the importance. A change shows at
+     * once.
      *
      * <p>A mark is silent: it is no new message, so the host raises no unread count for it.
      *

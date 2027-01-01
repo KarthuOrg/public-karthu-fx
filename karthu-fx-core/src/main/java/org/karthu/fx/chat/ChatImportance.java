@@ -49,6 +49,20 @@ public record ChatImportance(List<ChatPerson> asked, List<ChatPerson> readBy) {
         }
     }
 
+    /** Whether a person read the message. */
+    boolean isReadBy(ChatPerson person) {
+        return holds(readBy, person);
+    }
+
+    /** Whether a person was asked to read the message and did not yet. */
+    boolean waitsFor(ChatPerson person) {
+        return holds(asked, person) && !isReadBy(person);
+    }
+
+    private static boolean holds(List<ChatPerson> people, ChatPerson person) {
+        return person != null && people.stream().anyMatch(each -> each.getId().equals(person.getId()));
+    }
+
     /** The ids of people, each of whom the list names once. */
     private static Set<String> ids(List<ChatPerson> people, String role) {
         Set<String> ids = new HashSet<>();

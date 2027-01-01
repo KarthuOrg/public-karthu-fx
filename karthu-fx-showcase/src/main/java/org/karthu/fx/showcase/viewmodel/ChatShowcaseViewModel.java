@@ -15,6 +15,7 @@ import org.karthu.fx.chat.ChatConnection;
 import org.karthu.fx.chat.ChatContent;
 import org.karthu.fx.chat.ChatFile;
 import org.karthu.fx.chat.ChatFileGroup;
+import org.karthu.fx.chat.ChatImportance;
 import org.karthu.fx.chat.ChatLine;
 import org.karthu.fx.chat.ChatMemberLine;
 import org.karthu.fx.chat.ChatMessage;
@@ -71,6 +72,8 @@ public class ChatShowcaseViewModel {
     private static final Duration TYPING = Duration.ofSeconds(2);
     /** How long after the reader's message arrives in a group another member reacts to it. */
     private static final Duration REACTING = Duration.ofSeconds(3);
+    /** How long a member takes to read a message the reader marked as important, after the member before. */
+    private static final Duration READING = Duration.ofSeconds(3);
     /** How long after the reader's ring arrives another member answers it. */
     private static final Duration COMING = Duration.ofSeconds(3);
     /** How long a ring rings for the reader before the backend makes it missed: two minutes in a real application. */
@@ -1173,6 +1176,56 @@ public class ChatShowcaseViewModel {
             message.getReactions().put(member, ChatReaction.HEART);
             log(member.getDisplayName() + " reacted with " + ChatReaction.HEART.getId() + " in " + room.getTitle());
         }
+    }
+
+    /**
+     * Marks the reader's message as important or takes the mark off, the chat view's {@code onMarkImportant}, as an
+     * application does: it gives the message its importance at once, which asks the room's others to read it, and tells
+     * the backend, here the log. The others read it one after the other, each {@linkplain #READING a few seconds}
+     * after the one before, until the reader takes the mark off or deletes the message.
+     *
+     * @param message   the message, of a group of files the one that stands for it
+     * @param important whether it is to be important
+     */
+    public void markImportant(ChatMessage message, boolean important) {
+        ChatRoom room = roomOf(message);
+        if (!important) {
+            message.setImportance(null);
+            log("Took the important mark off a message in " + room.getTitle());
+            return;
+        }
+        List<ChatPerson> asked = new ArrayList<>(room.getMembers());
+        asked.remove(model.getMe());
+        log("Marked a message in " + room.getTitle() + " as important");
+        readOn(room, message, new ChatImportance(asked, List.of()));
+    }
+
+    /**
+     * Gives a message its importance, which the next of the people asked reads after a while, unless the message has
+     * another one by then.
+     */
+    private void readOn(ChatRoom room, ChatMessage message, ChatImportance importance) {
+        message.setImportance(importance);
+        int read = importance.readBy().size();
+        if (read == importance.asked().size()) {
+            return;
+        }
+        later(READING, () -> {
+            // The same object, not an equal one: a mark taken off and set again starts anew.
+            if (message.getImportance() == importance && message.getDeletedAt() == null) {
+                log(importance.asked().get(read).getDisplayName() + " read the important message in "
+                        + room.getTitle());
+                readOn(room, message, new ChatImportance(importance.asked(), importance.asked().subList(0, read + 1)));
+            }
+        });
+    }
+
+    /** The room that holds a message. */
+    private ChatRoom roomOf(ChatMessage message) {
+        return model.getRooms().stream()
+                .filter(room -> room.getMessages().contains(message))
+                .findFirst()
+                .orElseThrow();
     }
 
     /**

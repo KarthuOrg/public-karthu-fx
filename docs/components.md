@@ -708,7 +708,8 @@ dependency.
   the host has loaded (`ChatMessage`, oldest first, and `hasOlder` while there are more), each with
   its content (`ChatContent`: a `Text` of Markdown, a `Secret` or a `Ring`, none while the device
   cannot read it), the message it answers (`replyTo`, a `ChatReplyTo`), the reactions people gave it
-  (`reactions`, a `ChatReaction` per person) and the answers to a ring (`ringAnswers`, a
+  (`reactions`, a `ChatReaction` per person), who is asked to read it and who did, when its author
+  marked it as important (`importance`, a `ChatImportance`), and the answers to a ring (`ringAnswers`, a
   `ChatRingAnswer` per person), the reader's ring that runs in it (`outgoingRing`), the files the
   reader sends (`uploads`), the files another device uploads (`arrivingFiles`),
   every file of the room (`files`), the lines of its history (`lines`), its notice (`notice`) and
@@ -1096,6 +1097,28 @@ dependency.
   once, under the reader, tells its backend, and undoes it if the backend refuses. Without the
   handler, or while the message does not offer it, the chips stay, a click on them does nothing, and
   the menus and the bar hold no reactions; a bar with nothing to hold does not show.
+- **Important messages** (from 1.1.0-RC3). The author of a message marks it as important and sees who
+  read it. A message's `importance`, null for one that is not important, is a `ChatImportance` of two
+  lists: the people asked to read the message, without its author, and of these the people who read
+  it; somebody who read it and was not asked is refused, and a person named twice, known by the id.
+  The host sets it from its backend, a new one for every change, and the library never writes it. A
+  mark is silent: it raises no unread count. Everybody in the room sees it as a sign at the bottom of
+  the bubble, below the chips of the reactions: an exclamation sign and *Important · Read by 2 of 4*
+  (`importantReadByText`), before anybody read it *Important · Read by 0 of 4*; with one person asked
+  *Important* (`importantText`), then *Important · Read* (`importantReadText`); and with nobody left
+  to ask *Important* alone. Its tooltip lists *Read by* and *Not yet* with the names, the reader
+  first as *You* (`importantReadByNamesText`, `importantNotYetNamesText`, `importantYouText`), and a
+  screen reader hears the sign's text and the names. A group of files shows one sign below its
+  tiles, for the first of its messages not deleted that holds an importance. A deleted or unreadable
+  message, a ring and the personal conversation show none, whatever the message holds.
+- **Marking a message as important** (from 1.1.0-RC3). The reader marks their own messages once the
+  host sets `onMarkImportant`, by the rule of reacting: *Mark as important* (`markImportantText`) is
+  the last button of the bar beside the bubble, and an entry of the card's context menu and of its
+  text's menu after *Reply* and the reactions. On an important message it reads *Remove important
+  mark* (`removeImportantMarkText`). A group of files offers both in its context menu and hands on
+  its first message that is not deleted, which stands for the group. The view hands
+  `onMarkImportant` the message and whether it is to be important, asks nothing and changes nothing:
+  the host tells its backend and sets the importance.
 - **Ringing** (from 1.1.0-RC3). The reader rings a conversation to call its people to it. While the
   host sets `onRing`, the header of every open room, direct, group or personal, holds a bell before
   the gear, out of the tab order like the gear, read as *Ring* (`ringText`). It is enabled while the
@@ -1336,6 +1359,7 @@ dependency.
   | `onTyping` | `BiConsumer<ChatRoom, Boolean>` | the reader starts writing in the open room (`true`), every 3 seconds while writing on (`true`), and stops (`false`), given the room; not for a send, in the personal room or while *Show me online* is off |
   | `onReact` | `BiConsumer<ChatMessage, ChatReaction>` | the reader gives, changes or takes back their reaction by a chip, the bar beside the bubble or the context menu, given the message and the new reaction, null when taken back; the host writes the map |
   | `onReply` | `Function<ChatReply, CompletionStage<?>>` | the reader sends a text or a secret while a reply is open, in place of `onSend` or `onSendSecret`, given the room, the content and the original; while it is set the bar beside the bubble offers ↩ and the context menus *Reply* |
+  | `onMarkImportant` | `BiConsumer<ChatMessage, Boolean>` | the reader marks their own message as important (`true`) or takes the mark off (`false`), by the bar beside the bubble or the context menu, given the message, of a group of files its first not deleted; the host sets the `importance` |
   | `onRing` | `Function<ChatRoom, CompletionStage<?>>` | the reader rings the open room by the bell in the header or the command *Ring*; while it is set the bell shows |
   | `onEndRing` | `Consumer<ChatRoom>` | the reader ends their ring that runs in the open room, by the bell while it reads *End ring* |
   | `onRingAnswer` | `BiConsumer<ChatRinging, ChatRingAnswer>` | the reader answers what rings in the `ChatRingBar`, or opens a room in which something rings, given the ringing and `COMING`, `NOT_NOW` or `STOPPED`, null for a missed one the reader drops |
@@ -1383,8 +1407,9 @@ dependency.
   arrives on the simulated clock. A message in the open conversation comes after its writer typed
   for 2 seconds of the simulated clock, in the room's `typing`, which shows the bubble of who is
   typing; the files that come every fourth time instead
-  come at once, without typing. The bell rings a conversation, and its first other member answers
-  a few seconds later that they are coming. Above the example window lies the ring bar: the button
+  come at once, without typing. A message the reader marks as important is read by the others of its
+  conversation one after the other, each 3 seconds after the one before. The bell rings a
+  conversation, and its first other member answers a few seconds later that they are coming. Above the example window lies the ring bar: the button
   *Anna rings* has Anna ring the open conversation if she is in it, else hers, the bar's answers
   reach the log, and after 30 seconds of the simulated clock her ring is missed. While she rings,
   the shipped ring tone repeats, and the switch *Ringing muted* silences it. The view's

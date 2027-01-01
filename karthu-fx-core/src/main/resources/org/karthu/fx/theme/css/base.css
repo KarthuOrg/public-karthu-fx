@@ -5057,6 +5057,31 @@ Text {
     -fx-icon-color: -fx-chat-reaction-thumbs-color;
 }
 
+/* The sign of an important message at the bottom of its bubble, below the
+   reactions (chat-important): the exclamation sign (chat-important-icon)
+   in the accent tint's text colour, and who read it, small and bold in
+   the text colour, which reads on both bubbles. In the bubble of a group
+   of files it keeps to the padding of the group's own content. */
+.chat-view .chat-important {
+    -fx-graphic-text-gap: 5;
+    -fx-padding: 0 10 7 10;
+}
+
+.chat-view .chat-file-group .chat-important {
+    -fx-padding: 0;
+}
+
+.chat-view .chat-important .text {
+    -fx-font-size: 11px;
+    -fx-font-weight: bold;
+    -fx-fill: -fx-text-color;
+}
+
+.chat-view .chat-important-icon {
+    -fx-icon-color: -fx-accent-tint-text-color;
+    -fx-icon-size: 12;
+}
+
 /* The bar beside a message's bubble (chat-message-bar), while the pointer
    is on the card or the card has the keyboard focus: a small raised pill
    with the border colour's frame and the popups' shadow, over the rows
@@ -5094,6 +5119,19 @@ Text {
 .chat-view .chat-message-bar .chat-message-bar-reply-icon {
     -fx-icon-size: 14;
     -fx-icon-color: -fx-text-secondary-color;
+}
+
+/* The bar's mark as important (chat-message-bar-important-icon), behind the
+   reactions: the exclamation sign in the same size and the secondary text
+   colour, on an important message (:mine) in the accent tint's text
+   colour. */
+.chat-view .chat-message-bar .chat-message-bar-important-icon {
+    -fx-icon-size: 14;
+    -fx-icon-color: -fx-text-secondary-color;
+}
+
+.chat-view .chat-message-bar-button:mine .chat-message-bar-important-icon {
+    -fx-icon-color: -fx-accent-tint-text-color;
 }
 
 /* The mark of a message that is not verified, in the warning colour. */

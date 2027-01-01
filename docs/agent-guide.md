@@ -192,6 +192,12 @@ Keep these; most mistakes come from breaking one of them.
       (rule 34); the stage it returns fails with the reason the reader sees, as `onSend`'s. The
       view calls it in place of `onSend` and `onSendSecret` while the reader has a reply open, from
       ↩ beside the bubble or *Reply* at the top of the context menus, on the rule of `onReact`.
+    - `onMarkImportant`: mark the reader's message as important in the backend, or take the mark off
+      for false, and set the message's `importance` once the backend reports it (rule 37); the view
+      changes nothing and asks nothing. It calls it from the last button of the bar beside the bubble
+      and from *Mark as important* and *Remove important mark* in the context menus, at the reader's
+      own messages, on the rule of `onReact`; for a group of files with its first message that is not
+      deleted, which stands for the whole group.
     - `onRing`: ring the room in the backend and let the ring arrive as the reader's ring message
       (rule 35); the stage it returns is the sending's, and a failed one leaves the bell as it was.
       The view calls it from the bell in the header and the command *Ring*, while the reader may
@@ -316,6 +322,15 @@ Keep these; most mistakes come from breaking one of them.
     already behind another page, which a listener on the open room misses. The model rings the
     ring tone while a ringing is not missed; give the reader the switch `ringMuted` and store it
     per device.
+37. **A message's `importance` is what the backend reports: who is asked to read it, and who did.**
+    Set a new `ChatImportance` of the people asked and the people who read it, the reader's own
+    `ChatPerson` among them, when the backend reports a mark, somebody who read the message or
+    somebody who left the room, and null when the mark is taken off. Leave the author out of the
+    people asked, and name only people asked among those who read it, else it is refused with an
+    `IllegalArgumentException`; both lists are empty with nobody left to ask. Of a group of files one
+    message carries it for the whole group: when that message is deleted and others are left, give one
+    of them the importance. A mark is silent: raise no unread count for it. The view tells by itself
+    what the reader sees, so set nothing else.
 
 ## 3. Which component for what
 
@@ -351,7 +366,7 @@ Keep these; most mistakes come from breaking one of them.
 | A tree of the application's entries with a search field, to open one, in a side bar or alone | `NavigationTree<T>` |
 | Header buttons, menu items or the focus of a panel's own content | `SideBarContent` |
 | A chat's conversations in the reader's folders, with unread counts, in a side bar tab | `ChatList` on a `ChatModel` |
-| One conversation of a chat: messages as Markdown, the input with its emoji picker, files and their transfers, the files of one send as one entry, the search, who is typing, ringing the conversation | `ChatView` on the same `ChatModel` |
+| One conversation of a chat: messages as Markdown, the input with its emoji picker, files and their transfers, the files of one send as one entry, the search, who is typing, important messages and who read them, ringing the conversation | `ChatView` on the same `ChatModel` |
 | What rings for the reader, *Anna is ringing* with *Go to chat* and *Not now*, above the whole window | `ChatRingBar` made for the `ChatView` |
 | Light, dark or the operating system's colour scheme | `ThemeManager.setAppearance(Appearance)` |
 | A colour of the application's own, in both schemes | a token of its own under `.root:light` and `.root:dark`; in code `ThemeManager.colorSchemeProperty()` |
@@ -1429,6 +1444,26 @@ private static ChatMessage chatMessage(TextMessage delivered) {
   its `replyTo`, and the view quotes it. Files attached with the text go to `onSendFiles` as
   always, without the reply. The texts are `ChatTexts.replyText`, `replyToText` and
   `cancelReplyText`.
+
+### Important messages
+
+```java
+backend.setOnImportance((message, asked, readBy) ->
+        message.setImportance(asked == null ? null : new ChatImportance(asked, readBy)));
+view.setOnMarkImportant((message, important) -> backend.markImportant(message, important));
+```
+
+- From 1.1.0-RC3 on. `backend` reports on the JavaFX Application Thread who is asked to read an
+  important message, as the room's own `ChatPerson`s without the author, and who of them read it,
+  each time one of the two changes, and null for both once the mark is off.
+- The author marks a message by the exclamation sign in the bar beside the bubble or by *Mark as
+  important* in the context menu, and takes the mark off there. The view changes nothing: the mark
+  shows once the backend reports it, and a mark the backend refuses leaves nothing to undo.
+- The view does the rest: everybody in the room sees the exclamation sign and *Important · Read by 2
+  of 4* at the bottom of the bubble, with one person asked *Important* and then *Important · Read*,
+  and the names in its tooltip. The texts are the `ChatTexts.important...Text`s, `markImportantText`
+  and `removeImportantMarkText`.
+- No unread count changes: a mark is no message.
 
 ### Ringing
 

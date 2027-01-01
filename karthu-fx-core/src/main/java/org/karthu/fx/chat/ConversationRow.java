@@ -188,6 +188,24 @@ sealed interface ConversationRow {
                     && author.test(member.sender()));
         }
 
+        /** The messages of the group that are not deleted, by their numbers, the first first. */
+        List<ChatMessage> messages() {
+            return members.stream()
+                    .filter(member -> member instanceof Message && !member.deleted())
+                    .map(member -> ((Message) member).message())
+                    .sorted(Comparator.comparingLong(ChatMessage::getNumber))
+                    .toList();
+        }
+
+        /**
+         * The importance of the group, which one message of it carries for the whole: the first's of its messages that
+         * are not deleted that has one, null for none.
+         */
+        ChatImportance importance() {
+            return messages().stream().map(ChatMessage::getImportance).filter(Objects::nonNull).findFirst()
+                    .orElse(null);
+        }
+
         /** Whether the other row is of the same group and shows the same, its members among it. */
         boolean showsSame(Group other) {
             return group.equals(other.group) && sender == other.sender && time.equals(other.time)
