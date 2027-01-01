@@ -22,6 +22,7 @@
             <Button fx:id="warningBtn" text="Warning"/>
             <Button fx:id="errorBtn" text="Error"/>
             <Button fx:id="confirmBtn" text="Confirmation"/>
+            <Button fx:id="threeAnswersBtn" text="Three Answers"/>
         </HBox>
         <Label fx:id="resultLabel" text="Click a button to open a dialog."
                styleClass="section-label"/>

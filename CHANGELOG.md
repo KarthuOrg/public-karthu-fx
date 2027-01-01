@@ -10,6 +10,9 @@ someone who uses the library. The sections follow [Keep a Changelog](https://kee
 
 - `CustomDialog.confirm` with own button texts and a default button, such as *Delete* and
   *Cancel* with *Cancel* the default, in the accent colour; Escape cancels.
+- `CustomDialog.Builder.cancelButton`: a *Cancel* button beside the two of a confirmation, for a
+  question such as *Save the changes?* with *Keep editing*, *Discard* and *Save*. It gives `CANCEL`,
+  and so do Escape and the window's close button.
 - `CustomDialog.getResult`, `getInputValue` and `getStage`, for a dialog opened with `show`.
 - `ToggleSwitch` takes the focus with Tab, toggles with Space, shows a focus ring and a disabled
   look, and tells a screen reader its role, text and state.

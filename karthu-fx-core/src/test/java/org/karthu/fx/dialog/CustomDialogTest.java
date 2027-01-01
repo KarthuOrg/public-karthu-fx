@@ -21,6 +21,7 @@ import org.karthu.fx.dialog.CustomDialog.DialogResult;
 import org.karthu.fx.dialog.CustomDialog.DialogType;
 
 import java.util.List;
+import java.util.Map;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicReference;
@@ -163,6 +164,83 @@ class CustomDialogTest {
     }
 
     @Test
+    @DisplayName("with a Cancel button beside the two, a question has three answers: Save, Discard and Keep editing")
+    void threeAnswers() throws InterruptedException {
+        onFxThread(() -> {
+            assertEquals(List.of("Keep editing", "Discard", "Save"),
+                    texts(buttons(scene(saveQuestion().build()))));
+
+            for (Map.Entry<String, DialogResult> answer : Map.of("Keep editing", DialogResult.CANCEL,
+                    "Discard", DialogResult.NO, "Save", DialogResult.YES).entrySet()) {
+                CustomDialog dialog = saveQuestion().build();
+                button(scene(dialog), answer.getKey()).fire();
+                assertEquals(answer.getValue(), dialog.getResult(), answer.getKey());
+            }
+        });
+    }
+
+    @Test
+    @DisplayName("with a Cancel button Escape and the window's close button cancel, whatever the default: no key"
+            + " presses No")
+    void escapeKeepsEditing() throws InterruptedException {
+        onFxThread(() -> {
+            List<CustomDialog.Builder> questions = List.of(saveQuestion(),
+                    saveQuestion().defaultButton(DefaultButton.CONFIRM),
+                    saveQuestion().defaultButton(DefaultButton.CANCEL));
+            for (CustomDialog.Builder question : questions) {
+                CustomDialog dialog = question.build();
+                Scene scene = scene(dialog);
+                // An answer before, to see that Escape and the close button give their own.
+                button(scene, "Discard").fire();
+                pressAndRelease(scene, KeyCode.ESCAPE);
+                assertEquals(DialogResult.CANCEL, dialog.getResult(), "Escape");
+
+                button(scene, "Discard").fire();
+                dialog.getStage().fireEvent(new WindowEvent(dialog.getStage(), WindowEvent.WINDOW_CLOSE_REQUEST));
+                assertEquals(DialogResult.CANCEL, dialog.getResult(), "the close button");
+            }
+        });
+    }
+
+    @Test
+    @DisplayName("with a Cancel button Enter presses the default button, Save or Cancel, which alone has the accent")
+    void enterPressesTheDefaultOfThree() throws InterruptedException {
+        onFxThread(() -> {
+            for (Map.Entry<DefaultButton, String> entry : Map.of(DefaultButton.CONFIRM, "Save",
+                    DefaultButton.CANCEL, "Keep editing").entrySet()) {
+                CustomDialog dialog = saveQuestion().defaultButton(entry.getKey()).build();
+                Scene scene = scene(dialog);
+                Button expected = button(scene, entry.getValue());
+
+                assertSame(expected, scene.getFocusOwner(), "the default button has the focus");
+                for (Button button : buttons(scene)) {
+                    assertEquals(button == expected, button.isDefaultButton(), button.getText());
+                    assertEquals(button == expected, button.getStyleClass().contains("primary-button"),
+                            button.getText());
+                }
+
+                button(scene, "Discard").fire();
+                pressAndRelease(scene, KeyCode.ENTER);
+                assertEquals(entry.getKey() == DefaultButton.CONFIRM ? DialogResult.YES : DialogResult.CANCEL,
+                        dialog.getResult());
+            }
+        });
+    }
+
+    @Test
+    @DisplayName("the Cancel button says Cancel by default, and the other types of dialog take none")
+    void cancelButtonOfAConfirmationAlone() throws InterruptedException {
+        onFxThread(() -> {
+            assertEquals(List.of("Cancel", "No", "Yes"), texts(buttons(scene(
+                    new CustomDialog.Builder(DialogType.CONFIRMATION).cancelButton(true).build()))));
+            assertEquals(List.of("OK"), texts(buttons(scene(
+                    new CustomDialog.Builder(DialogType.INFORMATION).cancelButton(true).build()))));
+            assertEquals(List.of("Cancel", "OK"), texts(buttons(scene(
+                    new CustomDialog.Builder(DialogType.INPUT).cancelButton(true).build()))));
+        });
+    }
+
+    @Test
     @DisplayName("an input dialog opened with show tells the text the user confirmed with OK or Enter, none after"
             + " Cancel")
     void inputValueAfterShow() throws InterruptedException {
@@ -188,6 +266,17 @@ class CustomDialogTest {
             assertEquals(DialogResult.CANCEL, cancel.getResult());
             assertNull(cancel.getInputValue());
         });
+    }
+
+    /** What an application asks before a record with changes closes: to go on editing, or one of the two ways out. */
+    private static CustomDialog.Builder saveQuestion() {
+        return new CustomDialog.Builder(DialogType.CONFIRMATION)
+                .title("Unsaved changes")
+                .headerText("Save the changes?")
+                .yesButtonText("Save")
+                .noButtonText("Discard")
+                .cancelButtonText("Keep editing")
+                .cancelButton(true);
     }
 
     /** An input dialog that asks for a folder's name, opened with show, as a component opens it. */

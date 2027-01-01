@@ -1706,6 +1706,9 @@ CustomDialog.DialogResult answer = new CustomDialog.Builder(CustomDialog.DialogT
         .contentText("Your changes are lost if you do not save them.")
         .yesButtonText("Save")
         .noButtonText("Discard")
+        .cancelButtonText("Keep editing")
+        .cancelButton(true)
+        .defaultButton(CustomDialog.DefaultButton.CONFIRM)
         .build()
         .showAndWait();
 ```
@@ -1716,6 +1719,9 @@ the owner window, so the dialog is centred on it and takes its icon. They block 
 - A destructive action is confirmed with its own button texts and `DefaultButton.CANCEL` (from
   1.1.0-RC3): Enter fires the default button, which has the focus and the accent colour, so Enter
   never deletes by mistake. Escape and the window's close button cancel.
+- A question with two ways on and one back takes `cancelButton(true)` (from 1.1.0-RC3): the answer is
+  `YES`, `NO` or `CANCEL`, and Escape and the window's close button give `CANCEL`. Read it from
+  `showAndWait()`; `showAndWaitForConfirmation()` does not tell *Discard* from *Keep editing*.
 
 ### Settings dialog
 

@@ -439,8 +439,10 @@ switch that is on too; disabled, opacity 0.5 and the default cursor, as a disabl
 **Dialogs** — pane bg surface, header + button-bar separated by 1px `-fx-control-border`.
 Icon colors: info/confirm/input = accent; warning = `-fx-status-paused`;
 error = `-fx-status-error`. Primary action = `.primary-button`; in a confirmation with a default
-button (`CustomDialog.DefaultButton`) the default button is the primary button and the other one
+button (`CustomDialog.DefaultButton`) the default button is the primary button and the others are
 plain, so *Cancel* shows in the accent where it is the default and the *Delete* beside it does not.
+A confirmation's buttons stand at the right, from left to right the *Cancel* button where the dialog
+has one (`cancelButton`), the one that says no, the one that confirms.
 
 **Status bar** — surface bg, top 1px border, padding `4 8`, 12px secondary text;
 optional colored status dot from the status tokens.

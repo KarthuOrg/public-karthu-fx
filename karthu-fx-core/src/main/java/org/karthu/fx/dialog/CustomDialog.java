@@ -39,7 +39,7 @@ public class CustomDialog {
      * The type of dialog, which determines the icon and default button layout.
      */
     public enum DialogType {
-        /** A question with Yes and No buttons. */
+        /** A question with Yes and No buttons, and a Cancel button where the builder asks for one. */
         CONFIRMATION,
         /** A message with an OK button. */
         INFORMATION,
@@ -61,7 +61,7 @@ public class CustomDialog {
         NO,
         /** The user clicked OK, or pressed Enter in the input field. */
         OK,
-        /** The user clicked Cancel or closed the dialog without choosing. */
+        /** The user clicked Cancel, pressed Escape where it presses Cancel, or closed the dialog without choosing. */
         CANCEL
     }
 
@@ -74,7 +74,10 @@ public class CustomDialog {
     public enum DefaultButton {
         /** The button that confirms, the Yes button: Enter confirms. */
         CONFIRM,
-        /** The button that cancels, the No button: Enter cancels, so it never confirms by mistake. */
+        /**
+         * The button that cancels, the No button, or the Cancel button of a dialog with one
+         * ({@link Builder#cancelButton(boolean)}): Enter cancels, so it never confirms by mistake.
+         */
         CANCEL
     }
 
@@ -250,10 +253,20 @@ public class CustomDialog {
                 dialogStage.close();
             });
             buttonBar.getChildren().addAll(spacer, noButton, yesButton);
+            // The button that leaves everything as it is: No, unless the question has a Cancel button for it
+            Button cancelButton = noButton;
+            if (builder.cancelButton) {
+                cancelButton = createButton(builder.cancelButtonText, null, () -> {
+                    result = DialogResult.CANCEL;
+                    dialogStage.close();
+                });
+                cancelButton.setCancelButton(true);
+                buttonBar.getChildren().add(1, cancelButton);
+            }
             if (builder.defaultButton != null) {
-                defaultButton = builder.defaultButton == DefaultButton.CONFIRM ? yesButton : noButton;
+                defaultButton = builder.defaultButton == DefaultButton.CONFIRM ? yesButton : cancelButton;
                 defaultButton.setDefaultButton(true);
-                noButton.setCancelButton(true);
+                cancelButton.setCancelButton(true);
                 // The accent marks the button Enter fires: with Cancel the default, a Delete in the accent would look
                 // like it.
                 yesButton.getStyleClass().remove("primary-button");
@@ -573,6 +586,7 @@ public class CustomDialog {
         private double prefHeight = 0;
         private Modality modality = Modality.APPLICATION_MODAL;
         private DefaultButton defaultButton;
+        private boolean cancelButton = false;
 
         /**
          * Creates a builder for a dialog of the given type.
@@ -661,7 +675,8 @@ public class CustomDialog {
         }
 
         /**
-         * Sets the text of the Cancel button of an {@link DialogType#INPUT} dialog.
+         * Sets the text of the Cancel button of an {@link DialogType#INPUT} dialog, and of a
+         * {@link DialogType#CONFIRMATION} dialog with one ({@link #cancelButton(boolean)}).
          *
          * @param text the button text (default "Cancel")
          * @return this builder
@@ -672,11 +687,30 @@ public class CustomDialog {
         }
 
         /**
+         * Adds a Cancel button to a {@link DialogType#CONFIRMATION} dialog, left of its two, for a question with two
+         * ways on and one back, such as <em>Save the changes?</em> with <em>Keep editing</em>, <em>Discard</em> and
+         * <em>Save</em>. It gives {@link DialogResult#CANCEL}, and so do Escape, with and without a
+         * {@linkplain #defaultButton(DefaultButton) default button}, and the window's close button; the No button then
+         * gives its {@link DialogResult#NO} by a click or as the focused button alone. Ask such a question with
+         * {@link CustomDialog#showAndWait()}: {@link CustomDialog#showAndWaitForConfirmation()} does not tell No from
+         * Cancel. Its text is {@link #cancelButtonText(String)}. Other dialog types ignore it.
+         *
+         * @param cancelButton true for a Cancel button, false for none (the default)
+         * @return this builder
+         * @since 1.1.0-RC3
+         */
+        public Builder cancelButton(boolean cancelButton) {
+            this.cancelButton = cancelButton;
+            return this;
+        }
+
+        /**
          * Chooses the default button of a {@link DialogType#CONFIRMATION} dialog: the button that Enter fires, that
          * has the focus when the dialog opens and that shows in the accent colour, the other one plain, so that the
-         * user sees what Enter does. With it Escape presses the No button, the one that cancels; without it the dialog
-         * has no default button, the Yes button shows in the accent colour and Escape does nothing. Other dialog types
-         * ignore it.
+         * user sees what Enter does. With it Escape presses the button that cancels: the No button, or the Cancel button
+         * of a dialog with one ({@link #cancelButton(boolean)}). Without it the dialog has no default button, the Yes
+         * button shows in the accent colour and Escape does nothing, unless there is a Cancel button. Other dialog
+         * types ignore it.
          *
          * @param defaultButton the default button
          * @return this builder

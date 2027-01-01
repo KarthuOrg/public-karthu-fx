@@ -145,6 +145,11 @@ The chat view sets no handler for its *Open* and *Show in folder* by itself: the
   mistake. Escape and the window's close button cancel. The builder's
   `defaultButton` does the same for a `CONFIRMATION` built with it; without it a confirmation
   keeps its Yes and No and has no default button.
+- **A question with three answers** (from 1.1.0-RC3). The builder's `cancelButton(true)` adds a
+  *Cancel* button, its text `cancelButtonText`, left of the two of a `CONFIRMATION`: *Keep editing*,
+  *Discard* and *Save*. It gives `CANCEL`, the two others `NO` and `YES` as ever, and Escape and the
+  window's close button give `CANCEL` too, so that no key discards by mistake. With
+  `DefaultButton.CANCEL` Enter presses it, with `DefaultButton.CONFIRM` the one that confirms.
 - **Result and window** (from 1.1.0-RC3). `getResult()` tells which button the user chose,
   `CANCEL` when they closed the window; `getStage()` is the window, for a dialog opened with
   `show()` whose closing the application waits for.

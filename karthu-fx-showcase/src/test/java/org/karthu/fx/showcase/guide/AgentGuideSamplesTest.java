@@ -2224,6 +2224,9 @@ class AgentGuideSamplesTest {
                 .contentText("Your changes are lost if you do not save them.")
                 .yesButtonText("Save")
                 .noButtonText("Discard")
+                .cancelButtonText("Keep editing")
+                .cancelButton(true)
+                .defaultButton(CustomDialog.DefaultButton.CONFIRM)
                 .build()
                 .showAndWait();
     }

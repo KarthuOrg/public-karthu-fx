@@ -28,6 +28,9 @@ public class DialogShowcaseController {
     private Button confirmBtn;
 
     @FXML
+    private Button threeAnswersBtn;
+
+    @FXML
     private Button inputBtn;
 
     @FXML
@@ -68,6 +71,25 @@ public class DialogShowcaseController {
             } else {
                 resultLabel.setText("Confirmation: Cancelled.");
             }
+        });
+
+        threeAnswersBtn.setOnAction(event -> {
+            CustomDialog.DialogResult answer = new CustomDialog.Builder(CustomDialog.DialogType.CONFIRMATION)
+                    .owner(threeAnswersBtn.getScene().getWindow())
+                    .title("Unsaved changes")
+                    .headerText("Save the changes?")
+                    .yesButtonText("Save")
+                    .noButtonText("Discard")
+                    .cancelButtonText("Keep editing")
+                    .cancelButton(true)
+                    .defaultButton(CustomDialog.DefaultButton.CONFIRM)
+                    .build()
+                    .showAndWait();
+            resultLabel.setText("Three answers: " + switch (answer) {
+                case YES -> "Save pressed.";
+                case NO -> "Discard pressed.";
+                default -> "Keep editing pressed, or the dialog closed.";
+            });
         });
 
         inputBtn.setOnAction(event -> {
