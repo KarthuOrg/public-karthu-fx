@@ -10,10 +10,11 @@ import org.karthu.fx.theme.scale.SceneScale;
  * the interface's scale and the render scale of the window. JavaFX rounds sizes and places by the window's alone, so in
  * a scaled document what it rounds lies between two pixels of the screen.
  *
- * @param scale how many pixels of the scene one of the node's own takes: the zoom times the interface's scale
- * @param pixel the width and height of a pixel of the screen in the node's own pixels
+ * @param zoom           the document's zoom
+ * @param interfaceScale the interface's scale
+ * @param rendered       how many pixels of the screen one of the scene's takes
  */
-record ScreenPixels(double scale, double pixel) {
+record ScreenPixels(double zoom, double interfaceScale, double rendered) {
 
     /** How much a size may miss a whole number of pixels by, in pixels, and still count as it: sums are not exact. */
     private static final double INEXACT = 1e-6;
@@ -26,20 +27,29 @@ record ScreenPixels(double scale, double pixel) {
      */
     static ScreenPixels under(Node node) {
         ZoomBox zoomBox = Ancestors.nearest(node, ZoomBox.class, null);
-        double scale = (zoomBox == null ? 1 : zoomBox.zoom()) * SceneScale.of(node);
         Scene scene = node.getScene();
         Window window = scene == null ? null : scene.getWindow();
         double rendered = window == null || window.getRenderScaleX() <= 0 ? 1 : window.getRenderScaleX();
-        return new ScreenPixels(scale, 1 / (rendered * scale));
+        return new ScreenPixels(zoomBox == null ? 1 : zoomBox.zoom(), SceneScale.of(node), rendered);
     }
 
     /**
-     * Whether JavaFX's own rounding meets the screen's pixels: nothing but the window scales the node.
+     * The width and height of a pixel of the screen.
      *
-     * @return {@code true} at a zoom and a scale of 1.0 together
+     * @return the size in the node's own pixels
+     */
+    double pixel() {
+        return 1 / (rendered * zoom * interfaceScale);
+    }
+
+    /**
+     * Whether JavaFX's own rounding meets the screen's pixels: nothing but the window scales the node. A zoom and a
+     * scale that undo each other do not: what lies between the two is rounded to pixels that are none of the screen's.
+     *
+     * @return {@code true} at a zoom of 1.0 and a scale of 1.0
      */
     boolean areJavaFx() {
-        return scale == 1;
+        return zoom == 1 && interfaceScale == 1;
     }
 
     /**
@@ -49,7 +59,7 @@ record ScreenPixels(double scale, double pixel) {
      * @return the size, as it is where JavaFX rounds
      */
     double up(double size) {
-        return areJavaFx() ? size : Math.ceil(size / pixel - INEXACT) * pixel;
+        return areJavaFx() ? size : Math.ceil(size / pixel() - INEXACT) * pixel();
     }
 
     /**
@@ -59,7 +69,7 @@ record ScreenPixels(double scale, double pixel) {
      * @return the size, as it is where JavaFX rounds
      */
     double down(double size) {
-        return areJavaFx() ? size : Math.floor(size / pixel + INEXACT) * pixel;
+        return areJavaFx() ? size : Math.floor(size / pixel() + INEXACT) * pixel();
     }
 
     /**
@@ -72,7 +82,7 @@ record ScreenPixels(double scale, double pixel) {
         if (areJavaFx()) {
             return 0;
         }
-        double onScreen = inScene / (pixel * scale);
-        return (Math.round(onScreen) - onScreen) * pixel;
+        double onScreen = inScene * rendered;
+        return (Math.round(onScreen) - onScreen) * pixel();
     }
 }

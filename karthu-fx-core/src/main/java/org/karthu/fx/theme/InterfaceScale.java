@@ -44,7 +44,9 @@ import java.util.Objects;
  * by pointer and by keyboard. A menu, submenu, list or tooltip that has no room on its side of what opened it opens on
  * the other side, or moves onto the screen, by the size it shows at, and a tooltip wider than the screen wraps its
  * text. A {@link javafx.stage.Popup} of the application is moved onto the screen by that size too, but never made
- * smaller.
+ * smaller. At a scale above 1.0 a control's tooltip opens farther from the pointer, by 10 pixels to the right and 7
+ * down times what the scale is above 1.0, and one the application shows over a window instead of a node, at a place of
+ * its own, moves by as much.
  *
  * <p><b>The scene's root.</b> At 1.0 nothing stands between a scene and the application's root, and an application
  * that never sets a scale looks and measures as it did without one. At any other scale {@link Scene#getRoot()} is a

@@ -1,9 +1,7 @@
 package org.karthu.fx.markdown;
 
-import javafx.beans.InvalidationListener;
 import javafx.geometry.Bounds;
 import javafx.geometry.Orientation;
-import javafx.geometry.Point2D;
 import javafx.scene.Node;
 import javafx.scene.control.ScrollBar;
 import javafx.scene.input.ScrollEvent;
@@ -37,9 +35,8 @@ final class TableBlock extends Region implements Searchable {
     private final MarkdownTable table;
     private final ScrollBar bar = new ScrollBar();
     private final Rectangle clip = new Rectangle();
-    /** Keeps the table's lines on whole pixels of the screen as the block moves, in a scaled document. */
-    private final InvalidationListener moved = observable -> placeTable();
-    private boolean watchesMoves;
+    /** Keeps the table's lines on whole pixels of the screen in a scaled document. */
+    private final PixelPlace pixelPlace = new PixelPlace(this);
     private final List<BlockContainer> containers;
 
     /**
@@ -102,7 +99,6 @@ final class TableBlock extends Region implements Searchable {
         clip.setY(-beyond);
         clip.setWidth(getWidth() + 2 * beyond);
         clip.setHeight(getHeight() + 2 * beyond);
-        watchMoves(!pixels.areJavaFx());
         double inside = getWidth() - snappedLeftInset() - snappedRightInset();
         double tableWidth = tableWidth(inside);
         double overflow = tableWidth - inside;
@@ -139,32 +135,13 @@ final class TableBlock extends Region implements Searchable {
     }
 
     /**
-     * Moves the table left by the bar's value and, in a scaled document, on by the part of a pixel that puts what its
-     * frame encloses, and every line with it, on whole pixels of the screen. That part is no place of the layout: it
-     * changes as the document scrolls.
+     * Moves the table left by the bar's value, and what its frame encloses, every line with it, onto whole pixels of
+     * the screen.
      */
     private void placeTable() {
         table.relocate(snappedLeftInset() - bar.getValue(), snappedTopInset());
-        ScreenPixels pixels = ScreenPixels.under(this);
-        Point2D inScene = localToScene(table.getLayoutX() + table.snappedLeftInset(),
+        pixelPlace.put(table, table.getLayoutX() + table.snappedLeftInset(),
                 table.getLayoutY() + table.snappedTopInset());
-        table.setTranslateX(pixels.toWhole(inScene.getX()));
-        table.setTranslateY(pixels.toWhole(inScene.getY()));
-    }
-
-    /**
-     * Follows every move of the block in the scene, or stops following.
-     */
-    private void watchMoves(boolean watch) {
-        if (watch == watchesMoves) {
-            return;
-        }
-        watchesMoves = watch;
-        if (watch) {
-            localToSceneTransformProperty().addListener(moved);
-        } else {
-            localToSceneTransformProperty().removeListener(moved);
-        }
     }
 
     @Override

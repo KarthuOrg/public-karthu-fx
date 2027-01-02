@@ -158,12 +158,13 @@ import java.util.function.Consumer;
  * <p><b>Scaling.</b> The view shrinks an image itself, in the background, at its exact size in screen pixels (its shown
  * size times the zoom, the interface's scale and the output scale, in whole pixels): each pixel is the average of the
  * image pixels it covers, weighted by how much of each it covers. A shrunk image shows at exactly that size, each of
- * its pixels on one screen pixel, so its shown size is made of whole screen pixels. A shrunk screenshot keeps its
- * letters readable and its thin lines free of moire, which JavaFX's own scaling does not. It averages the file's colour
- * values, premultiplied by their opacity, so a transparent pixel adds no colour to its neighbours. Where the zoom shows
- * an image beyond its natural size, JavaFX enlarges it. During a resize or a change of the zoom an image shows its last
- * bitmap scaled to the new size, and the view computes a new one once the size has not changed for 150 ms, and after a
- * change of the output scale or the interface's.
+ * its pixels on one screen pixel, so its shown size is made of whole screen pixels, and in a scaled document the view
+ * moves it by the part of a pixel that puts it on them, wherever the document is scrolled to. A shrunk screenshot keeps
+ * its letters readable and its thin lines free of moire, which JavaFX's own scaling does not. It averages the file's
+ * colour values, premultiplied by their opacity, so a transparent pixel adds no colour to its neighbours. Where the
+ * zoom shows an image beyond its natural size, JavaFX enlarges it. During a resize or a change of the zoom an image
+ * shows its last bitmap scaled to the new size, and the view computes a new one once the size has not changed for 150
+ * ms, and after a change of the output scale or the interface's.
  *
  * <p><b>Memory.</b> The view keeps the bytes of each image file and a bitmap at the size the image shows at, never the
  * whole decoded image unless it shows at its full size. It decodes one image at a time, on one background thread

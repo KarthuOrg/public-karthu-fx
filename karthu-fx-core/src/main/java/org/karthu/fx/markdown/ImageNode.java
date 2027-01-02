@@ -152,6 +152,11 @@ abstract sealed class ImageNode extends Region permits ImageBlock, InlineImage {
      */
     private Node highlighted;
 
+    /**
+     * Keeps the image on whole pixels of the screen in a scaled document, as its bitmap is made for them.
+     */
+    private final PixelPlace pixelPlace = new PixelPlace(this);
+
     private final InvalidationListener followHighlighted = observable -> placeSelectionHighlight();
 
     /**
@@ -504,6 +509,7 @@ abstract sealed class ImageNode extends Region permits ImageBlock, InlineImage {
      * Shows a node in place of what the node showed, the selection's highlight over it if there is one.
      */
     private void showContent(Node content) {
+        pixelPlace.letGo();
         getChildren().setAll(content);
         if (selectionHighlight != null) {
             getChildren().add(selectionHighlight);
@@ -597,6 +603,7 @@ abstract sealed class ImageNode extends Region permits ImageBlock, InlineImage {
             picture.setFitWidth(size.width());
             picture.setFitHeight(size.height());
             picture.relocate(left, top);
+            pixelPlace.put(picture, left, top);
             if (!bitmapFits()) {
                 images.bitmapOutdated(this);
             }

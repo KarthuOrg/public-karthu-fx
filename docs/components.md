@@ -71,10 +71,12 @@ and `drop.wav`, and their long versions `ping-long.wav`, `bell-long.wav`, `knock
 - **Popups and pictures at a scale.** A menu or a list with more entries than the screen has room for
   ends inside the screen and scrolls to its last entry, by pointer and by keyboard. A menu, submenu,
   list or tooltip without room on its side of what opened it opens on the other side or moves onto
-  the screen, and a tooltip wider than the screen wraps. A `Popup` of the application's own is moved
-  onto the screen and keeps its size. In a Markdown view images and table lines are made for the
-  pixels they show at, zoom times scale, so both stay sharp. The image window scales its bar: its
-  100 % stays one image pixel on one screen pixel, and *Fit* fills the room there is.
+  the screen, and a tooltip wider than the screen wraps. A `ChoiceBox` opens with its selected entry
+  at the box. A `Popup` of the application's own is moved onto the screen and keeps its size, and a
+  menu an application placed beside or over a node by the size it shows at stays there. In a
+  Markdown view images and table lines are made for the pixels they show at, zoom times scale, and
+  lie on whole ones, so both stay sharp. The image window scales its bar: its 100 % stays one image
+  pixel on one screen pixel, and *Fit* fills the room there is.
 - **Dialogs at a scale.** The library's dialogs scale their content, not the window's frame. At every
   scale, 100 % included, they open at most as large as the screen's area for windows and wholly on
   it, on the screen that shows the most of their owner. JavaFX's own dialogs stay at 100 %, an

@@ -117,6 +117,9 @@ final class ScaledPopupRoot extends Pane {
 
     @Override
     protected double computePrefHeight(double width) {
+        if (fit != null) {
+            fit.showEntries();
+        }
         return snapSizeY(super.computePrefHeight(width < 0 ? width : width / scale) * scale);
     }
 

@@ -1,5 +1,6 @@
 package org.karthu.fx.theme;
 
+import javafx.beans.property.SimpleDoubleProperty;
 import javafx.event.Event;
 import javafx.geometry.BoundingBox;
 import javafx.geometry.Bounds;
@@ -8,6 +9,7 @@ import javafx.geometry.Rectangle2D;
 import javafx.geometry.Side;
 import javafx.scene.Node;
 import javafx.scene.control.Button;
+import javafx.scene.control.ChoiceBox;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.ContextMenu;
 import javafx.scene.control.ListCell;
@@ -34,10 +36,12 @@ import javafx.util.Duration;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.karthu.fx.form.SuggestionInput;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.IntStream;
 
@@ -238,7 +242,7 @@ class InterfaceScalePopupTest {
             + " last entry, also after its entries changed while it was open")
     void longComboBoxList(double scale) {
         ComboBox<String> combo = onFxThread(ComboBox::new);
-        int rows = (int) (1080 / Math.max(1, scale) / 20);
+        int rows = (int) (1080 / scale / 20);
         run(() -> {
             combo.setVisibleRowCount(rows);
             combo.getItems().setAll(IntStream.rangeClosed(1, 2 * rows).mapToObj(i -> i + " of the list").toList());
@@ -270,8 +274,11 @@ class InterfaceScalePopupTest {
         Button button = onFxThread(() -> new Button("A button"));
         open(scale, new StackPane(button), 400, 200);
         double below = 1;
-        for (int place = 0; place < 2; place++) {
-            Tooltip tooltip = onFxThread(() -> new Tooltip("What the button does\nin two lines"));
+        for (int place = 0; place < 3; place++) {
+            // The last one is wider than the screen at a larger scale.
+            String text = place < 2 ? "What the button does\nin two lines"
+                    : "What the button does, told at length. ".repeat(scale > 1 ? 7 : 3);
+            Tooltip tooltip = onFxThread(() -> new Tooltip(text));
             run(() -> {
                 tooltip.setShowDelay(Duration.ONE);
                 tooltip.setHideDelay(Duration.ONE);
@@ -291,7 +298,7 @@ class InterfaceScalePopupTest {
                     tooltip.getHeight()));
             assertFalse(itsWindow.contains(pointer), itsWindow + " covers " + pointer);
             // Then the pointer as low as JavaFX's distance of 100 % leaves room for the tooltip below it.
-            below = Math.ceil(shown(tooltip).getHeight()) + 8;
+            below = place == 0 ? Math.ceil(shown(tooltip).getHeight()) + 8 : 1;
             run(() -> Event.fireEvent(button, mouse(MouseEvent.MOUSE_EXITED, Point2D.ZERO)));
             letLayOut();
         }
@@ -361,6 +368,185 @@ class InterfaceScalePopupTest {
         }
     }
 
+    @ParameterizedTest(name = "at {0}")
+    @ValueSource(doubles = {0.5, 2, 3})
+    @DisplayName("a button's tooltip whose largest width the application bound opens beside the pointer and keeps to"
+            + " it")
+    void tooltipOfABoundLargestWidth(double scale) {
+        Button button = onFxThread(() -> new Button("A button"));
+        open(scale, new StackPane(button), 400, 200);
+        SimpleDoubleProperty largest = new SimpleDoubleProperty(150);
+        Tooltip tooltip = onFxThread(() -> new Tooltip("What the button does, told at length. ".repeat(3)));
+        run(() -> {
+            tooltip.maxWidthProperty().bind(largest);
+            tooltip.setShowDelay(Duration.ONE);
+            tooltip.setHideDelay(Duration.ONE);
+            button.setTooltip(tooltip);
+        });
+        Point2D pointer = new Point2D(900, 500);
+
+        run(() -> Event.fireEvent(button, mouse(MouseEvent.MOUSE_MOVED, pointer)));
+        for (int i = 0; i < 20 && !onFxThread(tooltip::isShowing); i++) {
+            letLayOut();
+        }
+        letLayOut();
+        boolean shows = onFxThread(tooltip::isShowing);
+        Bounds shown = shown(tooltip);
+        run(() -> Event.fireEvent(button, mouse(MouseEvent.MOUSE_EXITED, Point2D.ZERO)));
+        letLayOut();
+
+        assertTrue(shows, "it stays open");
+        assertEquals(150 * scale, shown.getWidth(), ROUNDING, "as wide as it may be");
+        assertEquals(pointer.getX() + 10 * Math.max(1, scale), shown.getMinX(), ROUNDING, "beside the pointer");
+    }
+
+    @ParameterizedTest(name = "at {0}")
+    @ValueSource(doubles = {1, 0.75, 1.25, 2})
+    @DisplayName("a tooltip longer than the largest width the application gave it ends in an ellipsis on its one line")
+    void tooltipOfALargestWidth(double scale) {
+        Region content = new Region();
+        open(scale, content, 400, 200);
+        Tooltip tooltip = onFxThread(() -> new Tooltip("What the button does, told at length. ".repeat(3)));
+        run(() -> tooltip.setMaxWidth(200));
+
+        run(() -> tooltip.show(content, 500, 300));
+        letLayOut();
+
+        assertEquals(200 * scale, shown(tooltip).getWidth(), ROUNDING);
+        Text text = onFxThread(() -> (Text) tooltip.getSkin().getNode().lookup(".text"));
+        assertTrue(onFxThread(text::getText).endsWith("..."), onFxThread(text::getText));
+        assertFalse(onFxThread(text::getText).contains("\n"));
+        run(tooltip::hide);
+    }
+
+    @Test
+    @DisplayName("back at 100 % a long combo box list opens as if there had been no scale, the first time too")
+    void comboBoxListBackAtNormal() {
+        List<Bounds> opened = new ArrayList<>();
+        for (double before : new double[]{1, 3}) {
+            ComboBox<String> combo = onFxThread(ComboBox::new);
+            run(() -> {
+                combo.setVisibleRowCount(30);
+                combo.getItems().setAll(IntStream.rangeClosed(1, 30).mapToObj(i -> i + " of the list").toList());
+            });
+            open(before, new VBox(combo), 400, 500);
+            run(combo::show);
+            letLayOut();
+            run(combo::hide);
+            run(InterfaceScale::reset);
+            letLayOut();
+
+            run(combo::show);
+            letLayOut();
+
+            opened.add(onFxThread(() -> onScreen(((ComboBoxListViewSkin<?>) combo.getSkin()).getPopupContent())));
+            run(combo::hide);
+            window.close();
+        }
+        assertOnScreen(opened.getFirst());
+        assertEquals(opened.getFirst(), opened.getLast());
+    }
+
+    @ParameterizedTest(name = "at {0}")
+    @ValueSource(doubles = {1, 2, 3, 0.5})
+    @DisplayName("a menu the application placed by the size it shows at stays there: above or left of its button, or"
+            + " ending or centred with it")
+    void menuPlacedByItsRealSize(double scale) {
+        Button button = onFxThread(() -> new Button("A"));
+        open(scale, new StackPane(button), 900, 500);
+        MenuItem[] entries = items(4).toArray(MenuItem[]::new);
+        ContextMenu menu = onFxThread(() -> new ContextMenu(entries));
+        run(() -> menu.show(button, 100, 100));
+        Bounds size = shown(menu);
+        run(menu::hide);
+        Bounds from = onFxThread(() -> onScreen(button));
+
+        for (Point2D place : List.of(
+                new Point2D(from.getMinX(), from.getMinY() - size.getHeight()),
+                new Point2D(from.getMinX() - size.getWidth(), from.getMinY()),
+                new Point2D(from.getMaxX() - size.getWidth(), from.getMaxY()),
+                new Point2D(from.getCenterX() - size.getWidth() / 2, from.getMaxY()))) {
+            run(() -> menu.show(button, place.getX(), place.getY()));
+            letLayOut();
+
+            Bounds shown = shown(menu);
+            assertEquals(place.getX(), shown.getMinX(), ROUNDING);
+            assertEquals(place.getY(), shown.getMinY(), ROUNDING);
+            run(menu::hide);
+        }
+    }
+
+    @Test
+    @DisplayName("below 100 % a menu that fits the screen shows all its entries, also above its button, and follows"
+            + " entries added while it is open")
+    void menuThatFitsBelowNormal() {
+        Button button = onFxThread(() -> new Button("Attach"));
+        open(0.5, button, 400, 900);
+        List<MenuItem> entries = items(50);
+        ContextMenu menu = onFxThread(() -> new ContextMenu(entries.toArray(MenuItem[]::new)));
+        for (int opened = 0; opened < 2; opened++) {
+            run(() -> menu.show(button, Side.TOP, 0, 0));
+            letLayOut();
+
+            Node content = onFxThread(() -> menu.getSkin().getNode());
+            assertTrue(shows(content, entries.getFirst()) && shows(content, entries.getLast()), "all entries");
+            assertTrue(onFxThread(() -> arrows(content).stream().noneMatch(Node::isVisible)), "no arrows");
+            assertEquals(onFxThread(() -> onScreen(button)).getMinY(), shown(menu).getMaxY(), ROUNDING);
+            run(menu::hide);
+        }
+        run(() -> menu.show(button, 700, 100));
+        MenuItem added = onFxThread(() -> new MenuItem("One more"));
+        run(() -> menu.getItems().add(added));
+        letLayOut();
+
+        assertTrue(shows(onFxThread(() -> menu.getSkin().getNode()), added), "the entry added");
+        run(menu::hide);
+    }
+
+    @ParameterizedTest(name = "at {0}")
+    @ValueSource(doubles = {1.5, 2, 3})
+    @DisplayName("a menu whose style sheet gives it a largest height ends inside the screen, the first time too")
+    void largestHeightFromAStyleSheet(double scale) {
+        open(scale, new Region(), 400, 200);
+        run(() -> window.stage().getScene().getStylesheets()
+                .add("data:text/css,.context-menu%7B-fx-max-height:900px%7D"));
+        List<MenuItem> entries = moreThanTheScreenHolds(scale);
+        ContextMenu menu = onFxThread(() -> new ContextMenu(entries.toArray(MenuItem[]::new)));
+
+        run(() -> menu.show(opener, 700, 500));
+        letLayOut();
+
+        assertScrollsToItsLastEntry(menu, entries);
+        run(menu::hide);
+    }
+
+    @ParameterizedTest(name = "at {0}")
+    @ValueSource(doubles = {1, 1.5, 2, 3, 0.5})
+    @DisplayName("a choice box opens with its selected entry at the box")
+    void choiceBox(double scale) {
+        ChoiceBox<String> choice = onFxThread(ChoiceBox::new);
+        run(() -> {
+            choice.getItems().setAll(IntStream.rangeClosed(1, 8).mapToObj(i -> "Entry " + i).toList());
+            choice.getSelectionModel().select(5);
+        });
+        open(scale, new VBox(choice), 400, 600);
+        // JavaFX opens a choice box below itself the first time, at any scale.
+        run(choice::show);
+        letLayOut();
+        run(choice::hide);
+
+        run(choice::show);
+        letLayOut();
+
+        ContextMenu menu = onFxThread(() -> (ContextMenu) Window.getWindows().stream()
+                .filter(ContextMenu.class::isInstance).findFirst().orElseThrow());
+        Bounds entry = onFxThread(() -> onScreen(menu.getItems().get(5).getStyleableNode()));
+        Bounds box = onFxThread(() -> onScreen(choice));
+        assertEquals(box.getMaxY(), entry.getMaxY(), ROUNDING);
+        assertEquals(box.getMinX() + 2, shown(menu).getMinX(), ROUNDING);
+        run(choice::hide);
+    }
+
     private static void assertAboveTheBox(Bounds box, PopupControl popup) {
         Bounds list = shown(popup);
         assertOnScreen(list);
@@ -379,7 +565,7 @@ class InterfaceScalePopupTest {
 
     /** Entries of a menu longer than the screen, each at least 20 pixels high at 100 %. */
     private static List<MenuItem> moreThanTheScreenHolds(double scale) {
-        int count = (int) (screen().getHeight() / Math.max(1, scale) / 20);
+        int count = (int) (screen().getHeight() / scale / 20);
         return items(count);
     }
 

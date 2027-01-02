@@ -2,18 +2,22 @@ package org.karthu.fx.markdown;
 
 import javafx.geometry.Bounds;
 import javafx.scene.Node;
+import javafx.scene.Scene;
 import javafx.scene.control.TableCell;
 import javafx.scene.control.TableRow;
 import javafx.scene.control.TableView;
 import javafx.scene.control.skin.TableColumnHeader;
 import javafx.scene.image.PixelReader;
+import javafx.scene.layout.VBox;
 import javafx.scene.paint.Color;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.karthu.fx.theme.InterfaceScale;
+import org.karthu.fx.theme.ThemeManager;
 
 import java.util.Collections;
 import java.util.Comparator;
@@ -61,7 +65,7 @@ class MarkdownViewTableLinesTest {
 
     @ParameterizedTest(name = "interface {0}, zoom {1}")
     @CsvSource({"1.25, 1.0", "1.5, 1.0", "1.75, 1.0", "2.0, 1.0", "3.0, 1.0", "0.5, 1.0", "0.75, 1.0", "1.0, 1.25",
-            "1.0, 1.1", "1.25, 1.5", "1.75, 0.9", "1.0, 1.0"})
+            "1.0, 1.1", "1.25, 1.5", "1.75, 0.9", "1.0, 1.0", "0.5, 2.0", "1.25, 0.8"})
     @DisplayName("every line of a table lies on a whole pixel of the screen, wherever the document is scrolled to, and"
             + " the cells stay under their headers")
     void linesLieOnWholePixels(double interfaceScale, double zoom) {
@@ -73,11 +77,39 @@ class MarkdownViewTableLinesTest {
         relayOut(view);
 
         assertLines(view, "at the top");
-        scrollPane(view).setVvalue(0.0371);
-        relayOut(view);
-        assertLines(view, "scrolled");
+        for (double place : new double[]{0.0371, 0.0517, 0.0123}) {
+            scrollPane(view).setVvalue(place);
+            relayOut(view);
+            assertLines(view, "scrolled to " + place);
+        }
         assertEquals(0, view.lookupAll(".markdown-table .scroll-bar").stream().filter(Node::isVisible).count(),
                 "no table scrolls by itself");
+    }
+
+    @ParameterizedTest(name = "fitted to its content {0}")
+    @ValueSource(booleans = {false, true})
+    @DisplayName("they stay there when only the scale changes and the view keeps its own width")
+    void linesStayOnWholePixels(boolean fitted) {
+        // Among four widths is one whose columns have the same room at every one of the scales.
+        for (double width = 437; width < 441; width++) {
+            InterfaceScale.reset();
+            MarkdownView view = fitted ? MarkdownTestSupport.fitted(DOCUMENT) : new MarkdownView(DOCUMENT);
+            view.setMaxWidth(width);
+            if (!fitted) {
+                view.setMinWidth(width);
+            }
+            // In a box that gives it its preferred height, in a scene with room for it at every scale.
+            VBox box = new VBox(view);
+            box.setFillWidth(false);
+            ThemeManager.apply(new Scene(box, 1000, 4000));
+            relayOut(view);
+            for (double scale : new double[]{1.25, 1.5, 1.75, 1.5, 1.25, 1.0, 1.75}) {
+                InterfaceScale.setScale(scale);
+                relayOut(view);
+
+                assertLines(view, "at " + scale + " and " + width);
+            }
+        }
     }
 
     @ParameterizedTest(name = "interface {0}, zoom {1}")

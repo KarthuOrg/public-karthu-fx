@@ -30,6 +30,7 @@ import static org.karthu.fx.markdown.MarkdownTestSupport.paragraphs;
 import static org.karthu.fx.markdown.MarkdownTestSupport.relayOut;
 import static org.karthu.fx.markdown.MarkdownTestSupport.relayOutUntil;
 import static org.karthu.fx.markdown.MarkdownTestSupport.sceneBounds;
+import static org.karthu.fx.markdown.MarkdownTestSupport.scrollPane;
 import static org.karthu.fx.markdown.MarkdownTestSupport.viewWithImages;
 import static org.karthu.fx.markdown.TestImages.png;
 
@@ -247,6 +248,43 @@ class MarkdownViewImageScalingTest {
 
         assertEquals(ownWidth, view.getWidth(), "as wide as before");
         assertEquals(1.5 * width, image(view).getImage().getWidth(), 1, "one and a half times the pixels");
+    }
+
+    @ParameterizedTest(name = "interface {0}, zoom {1}")
+    @CsvSource({"1.25, 1.0", "1.5, 1.0", "1.75, 1.0", "1.0, 1.25", "1.5, 1.1", "0.5, 2.0", "1.25, 0.8"})
+    @DisplayName("a picture of a scaled document lies on whole pixels of the screen, a block of its own, in a quote and"
+            + " in a sentence, wherever the document is scrolled to")
+    void picturesLieOnWholePixels(double interfaceScale, double zoom) {
+        MarkdownView view = viewWithImages(Map.of("shot.png", screenshot(), "icon.png", png(40, 30, TestImages.BLUE)),
+                1.0);
+        view.setMarkdown("A line above them.\n\n![A screenshot](shot.png)\n\n> Quoted\n>\n> ![An icon](icon.png)\n\n"
+                + "A sentence with ![an icon](icon.png) in it.\n\n" + "A paragraph below.\n\n".repeat(20));
+        layOut(view);
+        InterfaceScale.setScale(interfaceScale);
+        view.setZoom(zoom);
+        relayOut(view);
+
+        for (double place : new double[]{0, 0.0371, 0.0517, 0.0123}) {
+            scrollPane(view).setVvalue(place);
+            relayOut(view);
+
+            List<ImageView> images = images(view);
+            assertEquals(3, images.size());
+            for (ImageView image : images) {
+                Bounds shown = sceneBounds(image);
+                assertEquals(Math.round(shown.getMinX()), shown.getMinX(), 1e-3, "scrolled to " + place);
+                assertEquals(Math.round(shown.getMinY()), shown.getMinY(), 1e-3, "scrolled to " + place);
+            }
+            Bounds shrunk = sceneBounds(images.getFirst());
+            assertEquals(Math.round(shrunk.getMaxX()), shrunk.getMaxX(), 1e-3, "scrolled to " + place);
+            assertEquals(Math.round(shrunk.getMaxY()), shrunk.getMaxY(), 1e-3, "scrolled to " + place);
+        }
+
+        InterfaceScale.reset();
+        view.setZoom(1);
+        relayOut(view);
+        images(view).forEach(image -> assertEquals(0, image.getTranslateX() + image.getTranslateY(),
+                "without a scale a picture lies where JavaFX puts it"));
     }
 
     @AfterEach
