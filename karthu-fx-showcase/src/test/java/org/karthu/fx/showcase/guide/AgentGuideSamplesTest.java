@@ -500,7 +500,7 @@ class AgentGuideSamplesTest {
 
     @Test
     @DisplayName("What the server answers, and a button beside Save: at a field, as a whole, and done")
-    void formAnswers() throws InterruptedException {
+    void formAnswers() throws Exception {
         BlockingQueue<Object> asked = new LinkedBlockingQueue<>();
         Accounts accounts = new Accounts() {
             @Override
@@ -536,17 +536,22 @@ class AgentGuideSamplesTest {
                     : FormAnswer.failed("The server did not take the mail."));
         });
 
-        form.openNew(() -> {
-            address.setValue("anna@example.org");
-            password.setValue("secret");
+        // The answers come on the toolkit's thread, so the form is used there alone.
+        onFxThread(() -> {
+            form.openNew(() -> {
+                address.setValue("anna@example.org");
+                password.setValue("secret");
+            });
+            form.save();
         });
-        form.save();
         assertEquals(new Account("anna@example.org", "secret"), asked.poll(10, TimeUnit.SECONDS));
-        form.openNew(() -> {
-            address.setValue("berta@example.org");
-            password.setValue("secret");
+        onFxThread(() -> {
+            form.openNew(() -> {
+                address.setValue("berta@example.org");
+                password.setValue("secret");
+            });
+            ((Button) form.lookup(".form-action")).fire();
         });
-        ((Button) form.lookup(".form-action")).fire();
         assertEquals("berta@example.org", asked.poll(10, TimeUnit.SECONDS));
     }
 
@@ -610,7 +615,7 @@ class AgentGuideSamplesTest {
 
     @Test
     @DisplayName("A form with tabs: one record over two tabs, whose errors are listed under their tabs")
-    void formWithTabs() throws InterruptedException {
+    void formWithTabs() throws Exception {
         BlockingQueue<String> asked = new LinkedBlockingQueue<>();
         Predicate<String> reachable = asked::add;
 
@@ -643,8 +648,11 @@ class AgentGuideSamplesTest {
         assertFalse(form.isChanged());
         assertEquals("Files", files.getTitle());
 
-        folder.setValue("out");
-        ((Button) form.lookup(".form-action")).fire();
+        // Its answer comes on the toolkit's thread, so it is asked there.
+        onFxThread(() -> {
+            folder.setValue("out");
+            ((Button) form.lookup(".form-action")).fire();
+        });
         assertEquals("files.example.org", asked.poll(10, TimeUnit.SECONDS), "the folder is not its concern");
     }
 
