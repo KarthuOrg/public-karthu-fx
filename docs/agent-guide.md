@@ -924,8 +924,8 @@ newUser.setOnAction(event -> {
 - Keep the `FormDialog` with its form and show it again: a second one around the same form throws.
   Describe the form in a method when the window shows it too, and call it twice, since a form that
   was given to a dialog stays a dialog's.
-- Open a record in the form before each showing, `openNew` for a new one. The main button is never
-  grey then; pressed too early it says what is missing.
+- Open a record in the form before each showing, `openNew` for a new one. Over a new record the main
+  button is never grey; pressed too early it says what is missing.
 - `showAndWait()` says whether the record was saved, by the save handler of the form. Store nothing
   after it, only show what is there now. The handler answers `done()`: a text in it nobody would
   see, as the dialog closes, so what there is to tell, the window behind it says.
