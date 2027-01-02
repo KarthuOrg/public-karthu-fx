@@ -70,7 +70,8 @@ public final class FormAnswer {
     }
 
     /**
-     * Returns the answer that it is done, with something to tell the reader.
+     * Returns the answer that it is done, with something to tell the reader. After <i>Save</i> in a {@link FormDialog}
+     * nobody sees it, since the dialog closes: the window behind it has to say so.
      *
      * @param text a sentence, such as <i>The mail is on its way to anna@example.org.</i>; blank or null for nothing to
      *             tell

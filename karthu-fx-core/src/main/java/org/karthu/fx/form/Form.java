@@ -43,6 +43,7 @@ import java.util.function.Supplier;
  * FormEntry<BigDecimal> port = server.add("Port", 2, new NumberInput());
  *
  * form.setOnSave(() -> backend.store(new Server(host.getValue(), port.getValue()))
+ *         .orTimeout(30, TimeUnit.SECONDS)
  *         .thenApply(stored -> FormAnswer.done()));
  * form.open(() -> {
  *     host.setValue(record.host());
@@ -498,6 +499,11 @@ public class Form extends Region {
      *
      * <p>Meant to be set as a record opens. What the reader changed before stays in the fields, unsaved, and can be
      * saved once the form is no longer read-only; until then {@link #leave(Runnable)} goes on without asking.
+     *
+     * <p>The save handler is no place for it: the form stays read-only after an answer that failed too, where the
+     * reader has neither <i>Save</i> nor <i>Discard</i>, and Escape in a {@link FormDialog} gives up what they typed
+     * without a question. That nobody changes a record once it is stored belongs to the answer's
+     * {@linkplain FormAnswer#withValues(Runnable) step}.
      *
      * @return the read-only property
      */

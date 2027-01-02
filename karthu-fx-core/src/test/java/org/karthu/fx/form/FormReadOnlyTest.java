@@ -262,6 +262,25 @@ class FormReadOnlyTest {
     }
 
     @Test
+    @DisplayName("a record nobody changes once it is stored becomes read-only with the answer, if it is stored")
+    void onceStored() {
+        List<FormAnswer> answers = new ArrayList<>(List.of(FormAnswer.failed("The server is full."),
+                FormAnswer.done("The order is on its way.").withValues(() -> form.setReadOnly(true))));
+        form.setOnSave(() -> CompletableFuture.completedFuture(answers.removeFirst()));
+        open("one");
+        reader.type("Host", "two");
+        form.save();
+        assertFalse(form.isReadOnly());
+        assertTrue(form.isChanged());
+
+        form.save();
+        assertTrue(form.isReadOnly());
+        assertFalse(form.isChanged());
+        assertEquals("The order is on its way.", reader.notice());
+        assertFalse(shows("form-save"));
+    }
+
+    @Test
     @DisplayName("without an action the whole footer goes, and with the first one it is there")
     void emptyFooter() {
         open("one");
