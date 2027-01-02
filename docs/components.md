@@ -618,6 +618,13 @@ the state of the buttons.
   takes the changes back and runs it. *Keep editing*, which Escape and the window's close button
   press, takes the reader back into their field. While the form is being saved the answer is
   awaited first. `setLeaveQuestion` replaces the dialog by a `LeaveQuestion` of the application's own.
+- **Read-only.** `setReadOnly(true)` is for a reader who may look at a record and not change it. Every
+  input is read-only, its value can be selected and copied, and *Save*, *Discard*, the status and the
+  legend go; without an action the whole footer does. Actions stay, since they change no record, and
+  no field is asked to be filled in, so a tab says only what is wrong on it. A variable shows with its
+  value of now, and one that is gone still says so. `FormEntry.setReadOnly(true)` does it for one field,
+  and what the application says of a field while the whole form is read-only holds afterwards. Leaving
+  asks nothing.
 - **In a dialog.** `new FormDialog(owner, title, form)` puts a form into a themed window of its own, such
   as *New user*. It belongs to its owner, which waits meanwhile, takes its icons, opens over its middle
   with the cursor in the first field, as large as the fields need or as `setPrefSize` says and never

@@ -8,6 +8,7 @@ import java.util.ArrayList;
 import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Consumer;
 
 /**
  * The record a form shows: what its entries hold against what is saved. It decides which entries count as changed,
@@ -62,6 +63,11 @@ final class FormRecord {
         initial.put(entry, entry.snapshot());
         saved.put(entry, entry.snapshot());
         entry.onChange(this::refresh);
+    }
+
+    /** Does something with every entry, in the order of the form. */
+    void forEach(Consumer<FormEntry<?>> action) {
+        entries.forEach(action);
     }
 
     /** Returns where the record stands. */

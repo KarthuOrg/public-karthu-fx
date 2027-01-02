@@ -116,6 +116,10 @@ import java.util.function.Supplier;
  * the cursor into the first field of a record just opened, and later into the field the reader was in last, where they
  * were in it.
  *
+ * <p><b>Read-only.</b> For a reader who may look at a record and not change it, {@link #readOnlyProperty()} keeps every
+ * field from a change and takes <i>Save</i> and <i>Discard</i> away, while the actions stay.
+ * {@link FormEntry#readOnlyProperty()} does so for a single field.
+ *
  * <p><b>In a dialog.</b> A {@link FormDialog} shows a form in a window of its own, such as <i>New user</i>. There
  * <i>Cancel</i> ({@code form-cancel}) stands in place of <i>Discard</i>, the main button has a text of the dialog's,
  * and the window closes once the record is saved.
@@ -185,6 +189,7 @@ public class Form extends Region {
 
     private final FormTexts texts;
     private final ObservableList<FormVariable> variables = FXCollections.observableArrayList();
+    private final FormMode mode = new FormMode(this);
     private final FormRecord record = new FormRecord(this::refresh);
     private final FormCall call = new FormCall();
     private final FormPress press = new FormPress(this);
@@ -194,7 +199,7 @@ public class Form extends Region {
     private final FormProblems problems;
     private final FormAsking asking;
     private final FormLeave leaving;
-    private final FormKeys keys = new FormKeys(this, record, tabs);
+    private final FormKeys keys = new FormKeys(this, record, mode, tabs);
     private final FormFooter footer;
     /** The content before the footer, which is the order of the Tab key. */
     private final VBox body;
@@ -236,10 +241,10 @@ public class Form extends Region {
         check = new FormCheck(texts, variables, this::hiding);
         FormNotice notice = new FormNotice(texts.closeNoticeTextProperty(), focus::giveBack);
         problems = new FormProblems(texts, check, notice, this::goTo);
-        leaving = new FormLeave(record, call, focus, this::askBeforeLeaving, this::save, this::discard);
+        leaving = new FormLeave(mode, record, call, focus, this::askBeforeLeaving, this::save, this::discard);
         asking = new FormAsking(texts, record, check, problems, call, this::refresh, this::goToFirst,
                 leaving::answered);
-        footer = new FormFooter(texts, record, call, focus, check, this::discard, this::save);
+        footer = new FormFooter(texts, mode, record, call, focus, check, this::discard, this::save);
         body = new VBox(tabs, notice, footer);
         getChildren().add(body);
         // A press no part of the form took ends here: a tab pane or a scroll pane around the form would take the focus
@@ -249,9 +254,10 @@ public class Form extends Region {
         record.stateProperty().addListener((observable, before, state) -> {
             changed.set(state.isChanged());
             newRecord.set(!state.stored());
-            tabs.refreshMarks(state);
+            refreshMarks();
         });
         variables.addListener((InvalidationListener) observable -> record.refresh());
+        mode.onChange(this::modeChanged);
         texts.addListener(new WeakInvalidationListener(textsListener));
         sceneProperty().addListener((observable, before, scene) -> {
             if (scene != null) {
@@ -309,6 +315,7 @@ public class Form extends Region {
         record.add(entry);
         focus.add(entry);
         check.add(entry);
+        entry.setFormReadOnly(mode.isReadOnly());
         entry.getRow().onHelpLinkActionProperty().bind(onLinkAction);
         entry.getRow().helpIconTextProperty().bind(texts.helpTextProperty());
     }
@@ -451,6 +458,50 @@ public class Form extends Region {
         return newRecord.get();
     }
 
+    // --- Read-only -----------------------------------------------------------------------------------
+
+    /**
+     * Whether nobody can change the record (default false), as for a reader without the right to. Every input is
+     * read-only then, whatever holds for a {@linkplain FormEntry#readOnlyProperty() single entry}: its value can be
+     * selected and copied. <i>Save</i>, <i>Discard</i> and the legend go, the
+     * {@linkplain #addAction(String, Supplier, FormTab...) actions} stay. Nobody is told to fill in a field, so an
+     * action is asked for also while a required one is empty. Of a variable that is gone the field still says so,
+     * since the record does not work without it.
+     *
+     * <p>Meant to be set as a record opens. What the reader changed before stays in the fields, unsaved, and can be
+     * saved once the form is no longer read-only; until then {@link #leave(Runnable)} goes on without asking.
+     *
+     * @return the read-only property
+     */
+    public BooleanProperty readOnlyProperty() {
+        return mode.readOnlyProperty();
+    }
+
+    /**
+     * Returns whether nobody can change the record.
+     *
+     * @return true while the whole form is read-only
+     */
+    public boolean isReadOnly() {
+        return mode.isReadOnly();
+    }
+
+    /**
+     * Sets whether nobody can change the record.
+     *
+     * @param value true to make the whole form read-only
+     */
+    public void setReadOnly(boolean value) {
+        mode.readOnlyProperty().set(value);
+    }
+
+    /** What the form said about saving is of no use in another mode. */
+    private void modeChanged() {
+        record.forEach(entry -> entry.setFormReadOnly(mode.isReadOnly()));
+        problems.forget();
+        refresh();
+    }
+
     // --- Saving --------------------------------------------------------------------------------------
 
     /**
@@ -486,11 +537,11 @@ public class Form extends Region {
      * Saves, as the button does: asks the {@linkplain #onSaveProperty() save handler} to store the record. With an
      * error in a field it asks nobody, but shows what is wrong, lists the fields above the buttons and takes the reader
      * to the first one. Does nothing while the form waits for an answer, of an action too, while nothing changed in a
-     * record the application has, and without a handler.
+     * record the application has, while the form is {@linkplain #readOnlyProperty() read-only}, and without a handler.
      */
     public void save() {
         Supplier<CompletionStage<FormAnswer>> handler = getOnSave();
-        if (handler != null && record.getState().isSavable()) {
+        if (handler != null && mode.offersSave() && record.getState().isSavable()) {
             asking.ask(FormRequest.save(texts, handler), this::saved);
         }
     }
@@ -542,7 +593,8 @@ public class Form extends Region {
      * });
      * }</pre>
      *
-     * <p>Without a change, also in a new record nobody typed in, the next step runs at once. With changes the
+     * <p>Without a change, also in a new record nobody typed in, the next step runs at once. So it does in a form that
+     * is {@linkplain #readOnlyProperty() read-only}. With changes the
      * {@linkplain #leaveQuestionProperty() question} asks the reader. <i>Save</i> saves, and the next step runs once
      * the application took the record. With an error in a field, or when the application says that it failed, the
      * reader stays and sees why. <i>Discard</i> brings the saved state back and runs the next step. <i>Keep editing</i>
@@ -732,9 +784,13 @@ public class Form extends Region {
         if (built) {
             check.run();
             tabs.getTabs().forEach(FormTab::refresh);
-            tabs.refreshMarks(record.getState());
+            refreshMarks();
             problems.refresh();
         }
+    }
+
+    private void refreshMarks() {
+        tabs.refreshMarks(record.getState(), mode.offersSave());
     }
 
     /** The focus came into a field: a reader who came by a key has to see it. Under the mouse it is in view. */

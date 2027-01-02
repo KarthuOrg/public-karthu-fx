@@ -112,9 +112,14 @@ final class FormTabs extends VBox {
         return front;
     }
 
-    /** Shows what is to do on each tab. */
-    void refreshMarks(FormRecord.State state) {
-        strip.getTabs().forEach(header -> ((FormTabHeader) header).refresh(state, form.getTexts()));
+    /**
+     * Shows what is to do on each tab.
+     *
+     * @param state  where the record stands
+     * @param toSave whether the reader saves what they changed
+     */
+    void refreshMarks(FormRecord.State state, boolean toSave) {
+        strip.getTabs().forEach(header -> ((FormTabHeader) header).refresh(state, toSave, form.getTexts()));
     }
 
     // --- From tab to tab -----------------------------------------------------------------------------

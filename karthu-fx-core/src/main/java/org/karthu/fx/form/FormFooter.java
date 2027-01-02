@@ -38,6 +38,7 @@ final class FormFooter extends Region {
     private static final double STATUS_ROOM = 120;
 
     private final FormTexts texts;
+    private final FormMode mode;
     private final FormRecord record;
     private final FormCall call;
     private final FormFocus focus;
@@ -56,6 +57,7 @@ final class FormFooter extends Region {
      * Creates the footer of a form.
      *
      * @param texts     the texts
+     * @param mode      whether the reader saves what they changed
      * @param record    the record the form shows
      * @param call      what the form asks of the application
      * @param focus     the focus, which a button that turns grey gives back
@@ -63,9 +65,10 @@ final class FormFooter extends Region {
      * @param onDiscard what <i>Discard</i> does
      * @param onSave    what <i>Save</i> does
      */
-    FormFooter(FormTexts texts, FormRecord record, FormCall call, FormFocus focus, FormCheck check,
+    FormFooter(FormTexts texts, FormMode mode, FormRecord record, FormCall call, FormFocus focus, FormCheck check,
                Runnable onDiscard, Runnable onSave) {
         this.texts = texts;
+        this.mode = mode;
         this.record = record;
         this.call = call;
         this.focus = focus;
@@ -82,6 +85,7 @@ final class FormFooter extends Region {
 
         status.getStyleClass().add("form-status");
         status.textProperty().bind(Bindings.createStringBinding(this::statusText, record.stateProperty(),
+                mode.readOnlyProperty(),
                 call.runningProperty(), texts.noChangesTextProperty(), texts.changedTextProperty(),
                 texts.changedInTabsTextProperty(),
                 texts.notSavedYetTextProperty(), texts.savingTextProperty(), texts.actionRunningTextProperty(),
@@ -105,12 +109,15 @@ final class FormFooter extends Region {
         check.requiredProperty().addListener(observable -> requestLayout());
         record.stateProperty().addListener((observable, before, state) -> stateChanged());
         stateChanged();
+        mode.onChange(this::modeChanged);
+        modeChanged();
     }
 
     /** Adds the button of an action after those that are there, also in the order of the Tab key. */
     void add(Button action) {
         getChildren().add(actions.size(), action);
         actions.add(action);
+        modeChanged();
     }
 
     /**
@@ -164,6 +171,9 @@ final class FormFooter extends Region {
         if (call.isRunning()) {
             return runningText();
         }
+        if (!mode.offersSave()) {
+            return "";
+        }
         if (!state.stored()) {
             return texts.getNotSavedYetText();
         }
@@ -208,6 +218,20 @@ final class FormFooter extends Region {
         status.pseudoClassStateChanged(CHANGED_PSEUDO_CLASS, state.isChanged());
     }
 
+    /** Shows the buttons the reader has a use for, and nothing at all without one. */
+    private void modeChanged() {
+        boolean offersSave = mode.offersSave();
+        if (!offersSave && (hasFocus(save) || hasFocus(discard))) {
+            focus.giveBack();
+        }
+        save.setVisible(offersSave);
+        discard.setVisible(offersSave);
+        boolean shown = offersSave || !actions.isEmpty();
+        setVisible(shown);
+        setManaged(shown);
+        requestLayout();
+    }
+
     private static boolean hasFocus(Button button) {
         return button.getScene() != null && button.getScene().getFocusOwner() == button;
     }
@@ -228,9 +252,12 @@ final class FormFooter extends Region {
         } else if (!actions.isEmpty()) {
             left += GAP;
         }
-        double right = place(save, getWidth() - snappedRightInset(), widthOf(save), top, height);
-        right = place(discard, right - GAP, widthOf(discard), top, height);
-        right -= 2 * GAP;
+        double right = getWidth() - snappedRightInset();
+        if (mode.offersSave()) {
+            right = place(save, right, widthOf(save), top, height);
+            right = place(discard, right - GAP, widthOf(discard), top, height);
+            right -= 2 * GAP;
+        }
 
         double progressRoom = PROGRESS_SIZE + GAP;
         double statusWidth = snapSizeX(status.prefWidth(-1));
@@ -268,7 +295,8 @@ final class FormFooter extends Region {
 
     /** What the progress sign and the buttons take at least, with the gaps around a status. */
     private double restWidth() {
-        return PROGRESS_SIZE + widthOf(discard) + widthOf(save) + 4 * GAP;
+        double buttons = mode.offersSave() ? widthOf(discard) + widthOf(save) + 3 * GAP : 0;
+        return PROGRESS_SIZE + GAP + buttons;
     }
 
     /** Whether the actions have no room beside the rest at a width. */

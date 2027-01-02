@@ -157,12 +157,13 @@ final class EntryVariable {
      * Says what is wrong while the field has a variable. One that is gone is an error. The value of one that is there
      * may be another at the next run or on another computer, so whatever the rules say about it is a warning.
      *
-     * @param rules the rules of the entry
-     * @param value what the entry holds, in the types of its input and its own
-     * @param texts the form's texts
-     * @param <T>   the type of the entry's value
+     * @param rules  the rules of the entry
+     * @param value  what the entry holds, in the types of its input and its own
+     * @param needed whether the value may not be empty
+     * @param texts  the form's texts
+     * @param <T>    the type of the entry's value
      */
-    <T> List<FieldMessage> judge(EntryRules<T> rules, EntryValue<?, T> value, FormTexts texts) {
+    <T> List<FieldMessage> judge(EntryRules<T> rules, EntryValue<?, T> value, boolean needed, FormTexts texts) {
         if (isGone()) {
             return List.of(FieldMessage.error(FormTexts.filled(texts.getVariableMissingText(), getName())));
         }
@@ -171,7 +172,7 @@ final class EntryVariable {
             return List.of();
         }
         String shown = inOneLine(current.value(), LENGTH_AT_FIELD, texts);
-        return rules.judge(asked, texts).stream().map(fault -> FieldMessage.warning(
+        return rules.judge(asked, needed, texts).stream().map(fault -> FieldMessage.warning(
                 FormTexts.filled(texts.getVariableWarningText(), shown, fault.text()))).toList();
     }
 

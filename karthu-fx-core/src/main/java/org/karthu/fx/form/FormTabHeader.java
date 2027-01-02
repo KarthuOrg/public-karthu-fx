@@ -67,10 +67,11 @@ final class FormTabHeader extends Tab {
     /**
      * Shows what is to do on the tab.
      *
-     * @param state where the record stands
-     * @param texts the form's texts
+     * @param state  where the record stands
+     * @param toSave whether the reader saves what they changed, or else a change is nothing to do
+     * @param texts  the form's texts
      */
-    void refresh(FormRecord.State state, FormTexts texts) {
+    void refresh(FormRecord.State state, boolean toSave, FormTexts texts) {
         List<FormEntry<?>> entries = tab.getEntries();
         int errors = FormCheck.count(entries, MessageSeverity.ERROR);
         int warnings = FormCheck.count(entries, MessageSeverity.WARNING);
@@ -80,7 +81,7 @@ final class FormTabHeader extends Tab {
             show(STAR, MISSING_PSEUDO_CLASS, texts.getRequiredEmptyText());
         } else if (warnings > 0) {
             show(String.valueOf(warnings), WARNING_PSEUDO_CLASS, texts.countOfWarnings(warnings));
-        } else if (state.stored() && state.changed().stream().anyMatch(entry -> entry.getTab() == tab)) {
+        } else if (toSave && state.stored() && state.changed().stream().anyMatch(entry -> entry.getTab() == tab)) {
             show(DOT, null, texts.getTabChangedText());
         } else {
             show("", null, "");

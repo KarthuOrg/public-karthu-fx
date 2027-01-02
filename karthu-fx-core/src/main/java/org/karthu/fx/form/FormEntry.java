@@ -1,5 +1,6 @@
 package org.karthu.fx.form;
 
+import javafx.beans.property.BooleanProperty;
 import javafx.scene.Node;
 
 import java.util.List;
@@ -52,9 +53,12 @@ public final class FormEntry<T> {
     private final EntryRules<T> rules;
     private final EntryMessages messages;
     private final EntryVariable variable;
+    private final EntryReadOnly readOnly;
     private final FormSection section;
     private boolean startsRow;
     private boolean shown = true;
+    /** Whether the whole form is read-only. */
+    private boolean formReadOnly;
     /** Whether the application sets the value: what the reader did not do brings them no message. */
     private boolean setByApplication;
 
@@ -76,6 +80,7 @@ public final class FormEntry<T> {
         report = new InputReport(input);
         messages = new EntryMessages(row, report);
         variable = new EntryVariable(label, input);
+        readOnly = new EntryReadOnly(this, input.readOnlyProperty());
         value.onChange(() -> messages.changed(!setByApplication));
         variable.onChange(() -> messages.variableChanged(!setByApplication, variable.isBound()));
     }
@@ -260,6 +265,36 @@ public final class FormEntry<T> {
      */
     public void note(String text) {
         messages.setNote(text);
+    }
+
+    /**
+     * Whether the reader cannot change this field, while they can change others (default: as its input was when it was
+     * added). The value can still be selected and copied. In a form that is {@linkplain Form#readOnlyProperty()
+     * read-only} no field can be changed, and what is set here meanwhile holds once the form can be changed again.
+     * To make a field follow a condition, bind this property and not the input's own, which the form sets.
+     *
+     * @return the read-only property
+     */
+    public BooleanProperty readOnlyProperty() {
+        return readOnly.ownProperty();
+    }
+
+    /**
+     * Returns whether the reader cannot change this field, whatever holds for the whole form.
+     *
+     * @return true for a field that is read-only by itself
+     */
+    public boolean isReadOnly() {
+        return readOnly.ownProperty().get();
+    }
+
+    /**
+     * Sets whether the reader cannot change this field.
+     *
+     * @param value true to make the field read-only
+     */
+    public void setReadOnly(boolean value) {
+        readOnly.ownProperty().set(value);
     }
 
     /**
@@ -453,23 +488,34 @@ public final class FormEntry<T> {
      */
     void judge(List<FormVariable> variables, FormTexts texts) {
         rules.decideWhetherRequired();
-        row.setRequired(rules.isRequired());
+        row.setRequired(isRequired());
         variable.follow(variables, texts);
         if (!shown) {
             messages.forgetAnswer();
         }
-        List<FieldMessage> faults = !shown ? List.of()
-                : variable.isBound() ? variable.judge(rules, value, texts) : rules.judge(value.asked(report), texts);
-        messages.setFaults(faults, variable.isGone(), variable.now(texts));
+        messages.setFaults(shown ? faults(texts) : List.of(), variable.isGone(), variable.now(texts));
     }
 
+    private List<FieldMessage> faults(FormTexts texts) {
+        return variable.isBound() ? variable.judge(rules, value, isRequired(), texts)
+                : rules.judge(value.asked(report), isRequired(), texts);
+    }
+
+    /** Whether the reader has to fill in the field. Nobody has to where nobody can. */
     boolean isRequired() {
-        return rules.isRequired();
+        return rules.isRequired() && !formReadOnly;
+    }
+
+    /** Takes whether the whole form is read-only. */
+    void setFormReadOnly(boolean readOnly) {
+        formReadOnly = readOnly;
+        this.readOnly.setForm(readOnly);
+        row.setRequired(isRequired());
     }
 
     /** Whether the field shows and is still empty although it has to be filled in. */
     boolean isMissing() {
-        return shown && rules.isRequired() && !variable.isBound() && value.isMissing();
+        return shown && isRequired() && !variable.isBound() && value.isMissing();
     }
 
     EntryMessages getMessages() {

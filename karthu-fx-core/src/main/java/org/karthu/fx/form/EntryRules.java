@@ -100,15 +100,16 @@ final class EntryRules<T> {
      * Says what is wrong with what an entry holds. A text that cannot be read and a required field that is empty say
      * only that: the rules know nothing of a value that is not there.
      *
-     * @param asked what the entry holds
-     * @param texts the form's texts
+     * @param asked  what the entry holds
+     * @param needed whether it is an error that the entry holds nothing
+     * @param texts  the form's texts
      * @return the errors, or the warnings if there is no error
      */
-    List<FieldMessage> judge(Asked<T> asked, FormTexts texts) {
+    List<FieldMessage> judge(Asked<T> asked, boolean needed, FormTexts texts) {
         if (asked.unreadable() != null) {
             return List.of(FieldMessage.error(UnreadableValueException.wordsOf(asked.unreadable(), texts)));
         }
-        if (required && asked.missing()) {
+        if (needed && asked.missing()) {
             return List.of(FieldMessage.error(FormTexts.filled(texts.getRequiredText())));
         }
         Set<String> wrong = new LinkedHashSet<>(asked.errors());

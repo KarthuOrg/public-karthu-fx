@@ -662,6 +662,9 @@ form.open(() -> {
 - Fold a section that most readers leave as it is (`foldable`, then `setFolded(true)`), and let its
   line name the values that matter, not the number of fields. Do not start one folded that has to be
   filled in.
+- A reader who may not change the record gets the same form with `form.setReadOnly(true)`, one field
+  that cannot be changed `entry.setReadOnly(true)`. Do not disable the form or its inputs: nobody
+  could select and copy a value then. Never touch an input's own read-only flag, which the form sets.
 - Do not put the form into a `ScrollPane`: its fields scroll by themselves, above a footer that stays.
   Give it the room the window has.
 - No `setDefaultButton`, no listener on Enter and none on Ctrl+S: the form has its keys. In a window

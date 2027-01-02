@@ -23,6 +23,7 @@ final class FormLeave {
         }
     }
 
+    private final FormMode mode;
     private final FormRecord record;
     private final FormCall call;
     private final FormFocus focus;
@@ -37,6 +38,7 @@ final class FormLeave {
     /**
      * Creates the way out of a form's records.
      *
+     * @param mode     whether the reader saves what they changed
      * @param record   the record the form shows
      * @param call     what the application is asked for meanwhile
      * @param focus    knows the field the reader was in
@@ -44,8 +46,9 @@ final class FormLeave {
      * @param save     saves the record
      * @param discard  brings the saved state back
      */
-    FormLeave(FormRecord record, FormCall call, FormFocus focus, Supplier<Choice> question, Runnable save,
-              Runnable discard) {
+    FormLeave(FormMode mode, FormRecord record, FormCall call, FormFocus focus, Supplier<Choice> question,
+              Runnable save, Runnable discard) {
+        this.mode = mode;
         this.record = record;
         this.call = call;
         this.focus = focus;
@@ -122,7 +125,8 @@ final class FormLeave {
     }
 
     private void decide(Wish wish) {
-        if (!record.getState().isChanged()) {
+        if (!record.getState().isChanged() || !mode.offersSave()) {
+            // Or there is a change, but nothing a reader could answer: they can neither save it nor take it back.
             go(wish);
             return;
         }

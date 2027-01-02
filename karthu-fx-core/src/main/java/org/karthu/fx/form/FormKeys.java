@@ -1,6 +1,7 @@
 package org.karthu.fx.form;
 
 import javafx.beans.binding.Bindings;
+import javafx.beans.binding.BooleanBinding;
 import javafx.beans.property.BooleanProperty;
 import javafx.beans.property.SimpleBooleanProperty;
 import javafx.beans.property.StringProperty;
@@ -58,6 +59,7 @@ final class FormKeys {
 
     private final Form form;
     private final FormRecord record;
+    private final FormMode mode;
     private final FormTabs tabs;
     private final BooleanProperty saveKeyEnabled;
     private boolean registered;
@@ -67,11 +69,13 @@ final class FormKeys {
      *
      * @param form   the form
      * @param record the record it shows
+     * @param mode   whether the reader saves it
      * @param tabs   its tabs
      */
-    FormKeys(Form form, FormRecord record, FormTabs tabs) {
+    FormKeys(Form form, FormRecord record, FormMode mode, FormTabs tabs) {
         this.form = form;
         this.record = record;
+        this.mode = mode;
         this.tabs = tabs;
         saveKeyEnabled = new SimpleBooleanProperty(form, "saveKeyEnabled", true);
         form.addEventHandler(KeyEvent.KEY_PRESSED, this::keyPressed);
@@ -88,7 +92,7 @@ final class FormKeys {
         if (ENTER.match(event)) {
             // It ends here, or it would press the default button of the window the form stands in.
             event.consume();
-        } else if (SAVE.match(event) && saveKeyEnabled.get() && !registered && record.getState().isSavable()) {
+        } else if (SAVE.match(event) && saveKeyEnabled.get() && !registered && isSavable()) {
             event.consume();
             form.save();
         }
@@ -137,8 +141,10 @@ final class FormKeys {
         Command save = registry.addCommand(group, context, saveId, texts.getSaveText(),
                 Shortcut.of(KeyCode.S, Shortcut.Modifier.CTRL), form::save);
         save.nameProperty().bind(texts.saveTextProperty());
-        save.disabledProperty().bind(Bindings.createBooleanBinding(() -> !record.getState().isSavable(),
-                record.stateProperty()));
+        BooleanBinding recordSavable = Bindings.createBooleanBinding(() -> record.getState().isSavable(),
+                record.stateProperty());
+        BooleanBinding saveOffered = Bindings.createBooleanBinding(mode::offersSave, mode.dependencies());
+        save.disabledProperty().bind(recordSavable.and(saveOffered).not());
         // The form goes on hearing them. In the registry they stand for the reader, and for a clash to be seen.
         tabKeys.forEach(key -> {
             StringProperty name = key.steps > 0 ? texts.nextTabTextProperty() : texts.previousTabTextProperty();
@@ -146,5 +152,9 @@ final class FormKeys {
                     .nameProperty().bind(name);
         });
         registered = true;
+    }
+
+    private boolean isSavable() {
+        return mode.offersSave() && record.getState().isSavable();
     }
 }
