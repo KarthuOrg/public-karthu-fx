@@ -16,51 +16,71 @@ someone who uses the library. The sections follow [Keep a Changelog](https://kee
 - `CustomDialog.getResult`, `getInputValue` and `getStage`, for a dialog opened with `show`.
 - `ToggleSwitch` takes the focus with Tab, toggles with Space, shows a focus ring and a disabled
   look, and tells a screen reader its role, text and state.
-- `SwitchInput`, the switch as a form input: in a `FormField` its label stands beside it and a
-  click on the label turns it, and it has the value, the read-only look and the error and warning
-  looks of every input. It cannot be bound to a variable. `FormInput.isLabelBeside()` lets an
-  input of the application's own have its label there too; by default the label stays above.
-- `Form`, a whole form for one record: sections of fields in six columns (`FormSection`), each
-  field an entry with a typed value (`FormEntry`, other types through a `FormConverter`), a
-  record opened in it, what of it was changed, *Discard*, *Save* through a handler that may answer
-  from any thread (`FormAnswer`), and a footer that says where things stand. Ctrl+S saves from
-  every field, or is a command of the window (`registerCommands`), Enter saves nothing by mistake,
-  and `FormTexts` holds its texts for all forms of an application. A section has a Markdown text
-  beside its fields, a field its help behind an icon (`FormEntry.help`), and the links of both go to
-  one handler. The fields scroll, the footer stays, and in a narrow place the text goes above the
-  fields and the fields below each other, while the focus and the place the reader scrolled to stay.
-  A section can fold to a line that says what it holds (`FormSection.foldable`). Each field takes
-  its rules (`FormEntry.required`, `requiredWhen`, `error`, `warning`), and the form decides when the
-  reader hears of them: after leaving a changed field, and all at once by *Save*, which then stores
-  nothing but lists the fields to put right above the buttons, each a link. A field can show only while a condition
-  holds (`showWhen`) and say what the application did to it (`note`). A rule, a condition or a
-  converter that throws is logged, and costs the reader nothing of what they typed. A form with more fields than one
-  page takes spreads them over tabs (`Form.addTab`, `FormTab`), which are one record all the same:
-  each shows the most urgent of what is to do on it, *Save* lists the fields to put right under their
-  tabs, and Ctrl+Page Down and Ctrl+Tab go round the tabs, back to the field one was in there. What the
-  server answers (`FormAnswer`) shows above the buttons or at the fields it is about, and
-  `Form.addAction` adds a button of the application's own, such as *Send a test mail*, which is asked
-  and answered like *Save* but stores nothing (`FormAction`), and may need the fields of some tabs
-  only. `Form.leave(next)` is the one call before
-  another record or the closing of the window: with changes it asks *Save the changes?*
-  (`LeaveQuestion`, which an application can replace) and goes on once nothing is lost.
-  `Form.requestFocus()` puts the cursor into the first field of a record just opened, and later into
-  the field the reader was in last. `Form.isNewRecord()` tells whether the record was never saved, such
-  as for a password that only a new user has to have.
-  `Form.setReadOnly(true)` shows a record to a reader who may not change it, without *Save* and
-  *Discard*, and `FormEntry.setReadOnly(true)` keeps a single field from a change. Without its footer
-  (`Form.setFooterVisible(false)`) a form is for settings that take effect at once:
-  `Form.setOnApplied` hears of each right value as the reader leaves the field or chooses.
+- `SwitchInput`, the switch as a form input: in a `FormField` its label stands beside it and a click
+  on the label turns it, and it has the value, the read-only look and the error and warning looks of
+  every input. It cannot be bound to a variable. `FormInput.isLabelBeside()` lets an input of the
+  application's own have its label there too; by default the label stays above.
+- `DateInput`, a form input for a date without a time of day. Its value is the text as typed;
+  `toDate()` reads it and `setDate` writes it in the short form of the system's locale with the year
+  in four digits, or in the application's `pattern`, and the ISO form is read too. A calendar icon
+  or Alt+Down opens JavaFX's calendar in the theme's look, `min` and `max` grey out its days, and
+  `getExampleText()` is a date in the field's format for a message or a help text. Style classes
+  `form-date-input` and `form-date-calendar`.
+- `FormField.help`: a text in Markdown that says what the field means, behind an icon at the label.
+  It shows under the field, or above it where the screen ends, while the mouse rests on the icon,
+  and stays open after a click on the icon or F1 in the input until Escape, which an open help uses
+  up, or a click elsewhere. Its links go to `onHelpLinkAction`, a screen reader reads it with the
+  input, and the icon's accessible text is `helpIconText`. Style classes `form-field-help`
+  (`:showing`) and `form-help-popup`.
+- `FormField.labelVisible` and `FormEntry.hideLabel()`: no label above a control with headings of
+  its own. The label still names it in the form and for a screen reader.
+- `Form`, a whole form for one record. An application describes its fields once and opens a record
+  in it (`open`, `openNew`). The form lays them out in sections of six columns (`addSection`,
+  `FormSection`), each an entry with a typed value (`FormEntry`, other types through a
+  `FormConverter`), and says in its footer what was changed. *Discard* brings back what was saved,
+  *Save* asks a handler that may answer from any thread (`setOnSave`). Ctrl+S saves from every
+  field, or is a command of the window (`registerCommands`), and Enter saves nothing by mistake.
+  `isNewRecord()` tells whether the record is new and not saved yet, such as for a password that
+  only a new user has to have. `FormTexts` holds the texts for all forms of an application.
+- `Form`: a section has a Markdown text beside its fields, a field its help behind an icon
+  (`FormEntry.help`), and the links of both go to one handler (`setOnLinkAction`). The fields scroll
+  above the footer. In a narrow place the text goes above the fields and the fields go one below the
+  other, and the focus and the place the reader scrolled to stay. A section can fold to a line that
+  says what it holds (`FormSection.foldable`).
+- `Form`: rules stand at the fields (`FormEntry.required`, `requiredWhen`, `error`, `warning`), and
+  the form decides when the reader hears of them: once they left a changed field, and of all at once
+  by *Save*, which with an error stores nothing and lists the fields to put right above the buttons,
+  each a link. A field can show only while a condition holds (`showWhen`), and say what the
+  application did to it (`note`). A rule or a converter that throws is logged, and costs the reader
+  nothing of what they typed.
+- `Form`: tabs for more fields than one page takes (`addTab`, `FormTab`), all one record with one
+  *Save*. Each shows the most urgent of what is to do on it, and Ctrl+Page Down and Ctrl+Tab go
+  round them, back to the field one was in there.
+- `Form`: what the server answers (`FormAnswer`) shows above the buttons or at the fields it is
+  about. `failed(entry, message)` and `and(entry, message)` name the fields, `and(text)` adds what
+  the form has no field for, and `cancelled()` says that the reader thought better of it.
+  `addAction` adds a button of the application's own, such as *Send a test mail*, which is asked and
+  answered like *Save* but stores nothing (`FormAction`), and may need the fields of some tabs only.
+- `Form`: `leave(next)` is the one call before another record or the closing of the window. With
+  changes it asks *Save the changes?* (`LeaveQuestion`, which an application can replace) and goes
+  on once nothing is lost. `requestFocus()` puts the cursor into the first field of a record just
+  opened, and later into the field the reader was in last.
+- `Form`: variables of the application in place of typed values. `getVariables()` takes them, each a
+  `FormVariable` with a `FormVariableType` and its current value, and a field with
+  `FormEntry.bindable()` offers those that fit its input. The record then holds the name
+  (`getVariable`, `setVariable`). Under the field stands the variable's current value, a schedule
+  also in words, and what the rules say about it is a warning. A variable that is gone is an error
+  as the record opens. A secret that comes with a value is refused, so a form never holds one.
+- `Form`: `setReadOnly(true)` shows a record to a reader who may not change it, without *Save* and
+  *Discard*, and `FormEntry.setReadOnly(true)` keeps a single field from a change.
+- `Form`: without its footer (`setFooterVisible(false)`) it is for settings that take effect at
+  once. `setOnApplied` hears of each right value as the reader leaves the field or chooses.
 - `FormDialog`, a `Form` in a themed window of its own, such as *New user*: *Cancel* in place of
   *Discard*, a main button with a text of its own, and the cursor in the first field. It closes once
   the record is saved, and `showAndWait()` says whether it was. *Cancel* closes at once, Escape and
-  the window's close button ask when something was typed. A read-only form has *Close* in place of both
-  buttons, and one without its footer has none. `FormTexts` has the texts of *Cancel* and *Close*.
-- Variables in a `Form`: `Form.getVariables()` takes the application's (`FormVariable`, with a
-  `FormVariableType` and its value of now), and a field with `FormEntry.bindable()` offers those that fit
-  its input. The record then holds the name (`getVariable`, `setVariable`). Under the field stands the value of
-  now, a schedule also in words; what the rules say about it is a warning. A variable that is gone is an
-  error as the record opens. A secret that comes with a value is refused, so a form never holds one.
+  the window's close button ask when something was typed. A read-only form has *Close* in place of
+  both buttons, and one without its footer has none. `FormTexts` has the texts of *Cancel* and
+  *Close*.
 - `NodeInput`, which makes a form input of any other control, such as a `TwinColumnSelector`: from
   the control, a property with its value and, where it is not the first, the part that takes the
   focus. An error and a warning draw a frame around the control, read-only disables it unless the
@@ -69,8 +89,6 @@ someone who uses the library. The sections follow [Keep a Changelog](https://kee
 - A list, a set or a map as the value of a `FormEntry`: it counts by what is in it, an empty one is
   nothing, the application sets and gets copies, and an observable one that the control keeps is
   changed in place.
-- `FormField.labelVisible` and `FormEntry.hideLabel()`: no label above a control with headings of
-  its own. The label still names it in the form and for a screen reader.
 - `SideBarTab.badge`, a count on the tab's stripe button, and `SideBar.menuButtonVisible`, which
   leaves out the header's menu button.
 - `SideBarAction` in `SideBar.getActions()`: a button at the foot of the stripe, below the tabs,
@@ -416,18 +434,6 @@ someone who uses the library. The sections follow [Keep a Changelog](https://kee
   keyboard, its key in the window's list of keys and in the smiley's tooltip. It is off in *Secret*;
   `emojiPicker`, on by default, leaves it out. Its texts are `ChatTexts.emojiText`,
   `emojiSearchPromptText` and `noEmojiFoundText`.
-- `DateInput`, a form input for a date without a time of day. Its value is the text as typed;
-  `toDate()` reads it and `setDate` writes it in the short form of the system's locale with the year
-  in four digits, or in the application's `pattern`, and the ISO form is read too. A calendar icon
-  or Alt+Down opens JavaFX's calendar in the theme's look, `min` and `max` grey out its days, and
-  `getExampleText()` is a date in the field's format for a message or a help text. Style classes
-  `form-date-input` and `form-date-calendar`.
-- `FormField.help`: a text in Markdown that says what the field means, behind an icon at the label.
-  It shows under the field, or above it where the screen ends, while the mouse rests on the icon,
-  and stays open after a click on the icon or F1 in the input until Escape, which an open help uses
-  up, or a click elsewhere. Its links go to `onHelpLinkAction`, a screen reader reads it with the
-  input, and the icon's accessible text is `helpIconText`. Style classes `form-field-help`
-  (`:showing`) and `form-help-popup`.
 
 ### Changed
 
@@ -446,17 +452,19 @@ someone who uses the library. The sections follow [Keep a Changelog](https://kee
   pixels Windows reports outside the screen around a window at its edge, snapped or maximized
   move nothing. On a stage that is showing maximized, `applyTo` un-maximizes it before it sets
   the bounds, and maximizes it again where the state says so.
-- `CustomDialog` opens wholly on the screen of its owner, also where the middle of the owner lies near
-  an edge, and no larger than that screen. It still opens over the owner's middle when the application
-  sets `setOnShown` on its stage, which used to replace that.
+- `CustomDialog` opens wholly on the screen of its owner, also where the middle of the owner lies
+  near an edge, and no larger than that screen. It still opens over the owner's middle when the
+  application sets `setOnShown` on its stage, which used to replace that.
 - Chat: the docs and the JavaDoc call the sound of an arriving message its *notification sound*
   and say a chat *plays* it, where they said a chat *rings*: *ring* is kept for ringing a
   conversation. No name of the API changes, and the sounds play as before.
 - `MarkdownView` and `ChatView`: `:-)`, `<3` and `:rocket:` in an existing text show as emojis now,
   except in code; `setConvertSmileys(false)` and `setConvertEmojiNames(false)` turn it off.
 - After the user chose a variable for a form input in the binding list, or removed it there, the
-  focus is in the input, as after the chip's `×`. Before, it stayed on the `{}` icon or wherever
-  it was.
+  focus is in the input, as after the chip's `×`. Before, it stayed on the `{}` icon or wherever it
+  was.
+- The days a JavaFX `DatePicker` disables in its calendar, such as by its `dayCellFactory`, are
+  dimmed now. The theme had no look for them.
 
 ### Fixed
 
@@ -495,11 +503,10 @@ someone who uses the library. The sections follow [Keep a Changelog](https://kee
   a `ScrollPane`, a `TabPane` or a `TitledPane`, which took it away, so Delete, Backspace and
   Ctrl+Space work right after the click. The press and its drag now end at the input, as a text
   field's do.
-- A form input with an error or a warning shows the focus, in a ring in the accent colour around
-  the state's border, instead of looking as without it.
-- The suggestions of a `SuggestionInput` and the calendar of a `DateInput` open above the field
-  where the screen has no room below it, as the help of a `FormField` does, instead of over it, so
-  the reader keeps the field in sight.
+- A form input with an error or a warning shows the focus, in a ring in the accent colour around the
+  state's border, instead of looking as without it.
+- The suggestions of a `SuggestionInput` open above the field where the screen has no room below it,
+  instead of over it, so the user keeps the field in sight.
 
 ## [1.1.0-RC2] - 2026-12-08
 
