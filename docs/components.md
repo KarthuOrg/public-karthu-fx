@@ -542,6 +542,10 @@ the state of the buttons.
   rule. Every change of any field asks all rules again, so a rule may
   compare two fields and goes as either is put right. A warning shows while there is no error and keeps
   nobody from saving.
+- **Functions that throw.** A rule, a condition, a converter or the line of a folded section may fail on a
+  value nobody thought of. The form logs that once and goes on: the rule says nothing, the condition
+  keeps to its last answer, the text *cannot be read*, the line is empty. What the reader typed stays a
+  change that they can save and are asked about before they leave.
 - **When messages show.** Nothing shows in a field the reader only comes through, nor while they type
   in it for the first time. What is wrong shows once they changed the field and went on to another
   control, and from then on with every change. Going to another program leaves no field, and a message

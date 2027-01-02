@@ -43,7 +43,7 @@ public final class FormEntry<T> {
     private final EntryValue<?, T> value;
     private final FormField row;
     private final InputReport report;
-    private final EntryRules<T> rules = new EntryRules<>();
+    private final EntryRules<T> rules;
     private final EntryMessages messages;
     private final FormSection section;
     private boolean startsRow;
@@ -64,6 +64,7 @@ public final class FormEntry<T> {
         this.section = section;
         this.columns = columns;
         this.value = value;
+        rules = new EntryRules<>(label);
         row = new FormField(label, input);
         report = new InputReport(input);
         messages = new EntryMessages(row, report);
@@ -125,7 +126,7 @@ public final class FormEntry<T> {
      * Adds a rule of what is wrong with a value. A form with an error is not saved. Every change of any field asks
      * every rule again, so a rule may read other entries, and a rule over two fields shows at the entry it was added
      * to, until either is put right. It is not asked about nothing, nor about a text that cannot be read as the
-     * entry's type, which is an error by itself.
+     * entry's type, which is an error by itself. A rule that throws says nothing, which is logged.
      *
      * <pre>{@code
      * until.error(end -> from.getValue() != null && end.isBefore(from.getValue())
@@ -159,7 +160,8 @@ public final class FormEntry<T> {
     /**
      * Shows the field only while a condition holds, which every change of any field asks again. A hidden field gives
      * the empty value, has no messages and counts neither as changed nor as wrong, but keeps what was typed for when
-     * it shows again. A section none of whose fields shows is hidden as a whole.
+     * it shows again. A section none of whose fields shows is hidden as a whole. A condition that throws, which is
+     * logged, keeps to its last answer, at first that the field shows.
      *
      * @param condition says whether the field shows, from the values of other entries
      * @return this entry

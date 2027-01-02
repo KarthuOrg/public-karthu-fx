@@ -33,7 +33,8 @@ someone who uses the library. The sections follow [Keep a Changelog](https://kee
   its rules (`FormEntry.required`, `error`, `warning`), and the form decides when the reader hears of
   them: after leaving a changed field, and all at once by *Save*, which then stores nothing but lists
   the fields to put right above the buttons, each a link. A field can show only while a condition
-  holds (`showWhen`) and say what the application did to it (`note`). A form with more fields than one
+  holds (`showWhen`) and say what the application did to it (`note`). A rule, a condition or a
+  converter that throws is logged, and costs the reader nothing of what they typed. A form with more fields than one
   page takes spreads them over tabs (`Form.addTab`, `FormTab`), which are one record all the same:
   each shows the most urgent of what is to do on it, *Save* lists the fields to put right under their
   tabs, and Ctrl+Page Down and Ctrl+Tab go round the tabs, back to the field one was in there. What the

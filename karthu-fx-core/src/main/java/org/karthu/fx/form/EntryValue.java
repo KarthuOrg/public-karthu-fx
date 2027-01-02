@@ -24,9 +24,17 @@ import java.util.List;
  */
 final class EntryValue<V, T> {
 
+    /** What a converter made of a value: the typed value, or why there is none. */
+    private record Reading<T>(T value, IllegalArgumentException problem) {
+    }
+
     private final Property<V> held;
     /** Between the two types, null when they are one. */
     private final FormConverter<V, T> converter;
+    private final GuardedCall converterGuard;
+    /** What counts when the converter throws what it must not, such as a {@code DateTimeException}. */
+    private final Reading<T> failed =
+            new Reading<>(null, new UnreadableValueException(FormTexts::getUnreadableText));
     /**
      * What the input holds while it holds nothing: the empty text for a text, off for a switch, an empty collection
      * for an input that began with one, else null.
@@ -47,12 +55,14 @@ final class EntryValue<V, T> {
     /**
      * Creates the value of an input.
      *
+     * @param label     the label of the field, for the log
      * @param input     the input
      * @param converter between the input's type and the entry's, null when they are one
      */
-    EntryValue(FormInput<V> input, FormConverter<V, T> converter) {
+    EntryValue(String label, FormInput<V> input, FormConverter<V, T> converter) {
         held = input.valueProperty();
         this.converter = converter;
+        converterGuard = new GuardedCall("the converter of the field \"" + label + "\"");
         nothing = nothingOf(held);
         keeps = Contents.isObservable(held.getValue());
         // Not a change listener: that one compares with the value before, and a list that was changed in place and
@@ -83,14 +93,7 @@ final class EntryValue<V, T> {
             // Without a converter the entry's type is the input's.
             return (T) value;
         }
-        if (value == null || value.equals("")) {
-            return null;
-        }
-        try {
-            return converter.read((V) value);
-        } catch (IllegalArgumentException unreadable) {
-            return null;
-        }
+        return value == null || value.equals("") ? null : read((V) value).value();
     }
 
     /**
@@ -100,15 +103,17 @@ final class EntryValue<V, T> {
      */
     IllegalArgumentException problem() {
         V value = held.getValue();
-        if (converter == null || Contents.isNothing(value) || isBlank(value)) {
-            return null;
-        }
-        try {
-            converter.read(value);
-            return null;
-        } catch (IllegalArgumentException unreadable) {
-            return unreadable;
-        }
+        return converter == null || Contents.isNothing(value) || isBlank(value) ? null : read(value).problem();
+    }
+
+    private Reading<T> read(V value) {
+        return converterGuard.ask(() -> {
+            try {
+                return new Reading<>(converter.read(value), null);
+            } catch (IllegalArgumentException unreadable) {
+                return new Reading<>(null, unreadable);
+            }
+        }, failed);
     }
 
     /** Returns the typed value of an input that holds nothing. */

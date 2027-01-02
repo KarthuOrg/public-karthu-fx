@@ -30,7 +30,9 @@ public interface FormConverter<V, T> {
      * @param value the input's value, neither null nor the empty text
      * @return the value of the entry
      * @throws IllegalArgumentException when it cannot be read; its message says so to the form's reader, in words that
-     *                                  follow the label, such as <i>is no whole number</i>
+     *                                  follow the label, such as <i>is no whole number</i>. Without a message, and
+     *                                  when a converter throws anything else, which is logged, the form says that it
+     *                                  {@linkplain FormTexts#unreadableTextProperty() <i>cannot be read</i>}
      */
     T read(V value);
 

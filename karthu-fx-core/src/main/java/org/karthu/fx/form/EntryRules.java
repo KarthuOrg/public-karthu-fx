@@ -15,11 +15,34 @@ import java.util.function.Function;
  */
 final class EntryRules<T> {
 
+    /** A rule, which says nothing while it throws. */
+    private record Rule<T>(Function<? super T, String> function, GuardedCall guard) {
+
+        private String ask(T value) {
+            return guard.ask(() -> function.apply(value), null);
+        }
+    }
+
+    /** The field the rules are about, for the log. */
+    private final String field;
     private boolean required;
-    private final List<Function<? super T, String>> errors = new ArrayList<>();
-    private final List<Function<? super T, String>> warnings = new ArrayList<>();
+    private final List<Rule<T>> errors = new ArrayList<>();
+    private final List<Rule<T>> warnings = new ArrayList<>();
     /** When the entry shows, null for always. */
     private BooleanSupplier condition;
+    private final GuardedCall conditionGuard;
+    /** What the condition said last. */
+    private boolean shows = true;
+
+    /**
+     * Creates the rules of an entry, none at first.
+     *
+     * @param label the label of its field
+     */
+    EntryRules(String label) {
+        field = "the field \"" + label + "\"";
+        conditionGuard = new GuardedCall("the condition of " + field);
+    }
 
     void require() {
         required = true;
@@ -30,11 +53,11 @@ final class EntryRules<T> {
     }
 
     void addError(Function<? super T, String> rule) {
-        errors.add(rule);
+        errors.add(new Rule<>(rule, new GuardedCall("an error rule of " + field)));
     }
 
     void addWarning(Function<? super T, String> rule) {
-        warnings.add(rule);
+        warnings.add(new Rule<>(rule, new GuardedCall("a warning rule of " + field)));
     }
 
     /** Sets when the entry shows. */
@@ -45,9 +68,12 @@ final class EntryRules<T> {
         this.condition = condition;
     }
 
-    /** Asks the application whether the entry shows now. */
+    /** Asks the application whether the entry shows now. A condition that throws keeps to its last answer. */
     boolean wantsToShow() {
-        return condition == null || condition.getAsBoolean();
+        if (condition != null) {
+            shows = conditionGuard.ask(condition::getAsBoolean, shows);
+        }
+        return shows;
     }
 
     /**
@@ -62,7 +88,7 @@ final class EntryRules<T> {
     List<FieldMessage> judge(EntryValue<?, T> value, InputReport report, FormTexts texts) {
         IllegalArgumentException unreadable = value.problem();
         if (unreadable != null) {
-            return List.of(FieldMessage.error(wordsOf(unreadable, texts)));
+            return List.of(FieldMessage.error(UnreadableValueException.wordsOf(unreadable, texts)));
         }
         T typed = value.typed();
         if (required && EntryValue.isMissing(typed)) {
@@ -80,15 +106,9 @@ final class EntryRules<T> {
         return doubtful.stream().map(FieldMessage::warning).toList();
     }
 
-    /** What the converter said. One without words still says that something is wrong. */
-    private static String wordsOf(IllegalArgumentException unreadable, FormTexts texts) {
-        String words = UnreadableValueException.wordsOf(unreadable, texts);
-        return words == null ? "" : words;
-    }
-
-    private static <T> void ask(List<Function<? super T, String>> rules, T value, Set<String> said) {
-        for (Function<? super T, String> rule : rules) {
-            String message = rule.apply(value);
+    private static <T> void ask(List<Rule<T>> rules, T value, Set<String> said) {
+        for (Rule<T> rule : rules) {
+            String message = rule.ask(value);
             if (message != null && !message.isBlank()) {
                 said.add(message);
             }

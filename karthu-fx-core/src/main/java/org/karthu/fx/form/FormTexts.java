@@ -45,6 +45,7 @@ public final class FormTexts {
     private final StringProperty tooSmallText = text("tooSmallText", "is too small");
     private final StringProperty tooLargeText = text("tooLargeText", "is too large");
     private final StringProperty noPathText = text("noPathText", "is no path");
+    private final StringProperty unreadableText = text("unreadableText", "cannot be read");
     private final StringProperty noDateText = text("noDateText", "is no date such as {0}");
     private final StringProperty pleaseCheckText = text("pleaseCheckText", "Not saved yet, please check:");
     private final StringProperty allRightText = text("allRightText", "All of it is right now:");
@@ -684,6 +685,34 @@ public final class FormTexts {
      */
     public void setNoPathText(String text) {
         noPathText.set(text);
+    }
+
+    /**
+     * What a field says of a text that its {@link FormConverter} does not take without saying why, after its label
+     * (default <i>cannot be read</i>).
+     *
+     * @return the unreadable text property
+     */
+    public StringProperty unreadableTextProperty() {
+        return unreadableText;
+    }
+
+    /**
+     * Returns the unreadable text.
+     *
+     * @return the text
+     */
+    public String getUnreadableText() {
+        return unreadableText.get();
+    }
+
+    /**
+     * Sets the unreadable text.
+     *
+     * @param text the text
+     */
+    public void setUnreadableText(String text) {
+        unreadableText.set(text);
     }
 
     /**

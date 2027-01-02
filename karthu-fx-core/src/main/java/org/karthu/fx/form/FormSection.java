@@ -47,6 +47,7 @@ public final class FormSection {
     private final BooleanProperty folded = new SimpleBooleanProperty(this, "folded", false);
     /** Gives the line of the folded section, null for a section that cannot fold. */
     private Supplier<String> summary;
+    private final GuardedCall summaryGuard;
 
     /**
      * Creates an empty section.
@@ -61,6 +62,7 @@ public final class FormSection {
         this.tab = tab;
         this.title = title;
         this.text = text;
+        summaryGuard = new GuardedCall("the line of the folded section \"" + title + "\"");
         pane = new FormSectionPane(this, grid, form.getTexts(), form.onLinkActionProperty());
         folded.addListener((observable, before, now) -> foldedChanged());
     }
@@ -88,7 +90,8 @@ public final class FormSection {
     /**
      * Lets the reader fold the section, by an icon at the title and by a click on the title. Folded, it shows its title
      * and the line of the function, which the form asks again at every change of a field, such as <i>Timeout 30 s, 3
-     * retries</i>. The section starts unfolded, unless the application {@linkplain #setFolded(boolean) folds} it.
+     * retries</i>. The section starts unfolded, unless the application {@linkplain #setFolded(boolean) folds} it. The
+     * line is empty while the function throws, which is logged.
      *
      * @param summary gives the line, from the values of the fields
      * @return this section
@@ -231,7 +234,7 @@ public final class FormSection {
             // Its new row would take it out of the place it is in, and leave that one without an input.
             throw new IllegalArgumentException("the input of the field \"" + label + "\" has a place already");
         }
-        FormEntry<T> entry = new FormEntry<>(this, label, columns, input, new EntryValue<>(input, converter));
+        FormEntry<T> entry = new FormEntry<>(this, label, columns, input, new EntryValue<>(label, input, converter));
         form.add(entry);
         grid.add(entry);
         tab.updateShown();
@@ -286,7 +289,7 @@ public final class FormSection {
             pane.setMark("", null);
         }
         if (isClosed()) {
-            pane.setSummary(summary.get());
+            pane.setSummary(summaryGuard.ask(summary, ""));
         }
     }
 }

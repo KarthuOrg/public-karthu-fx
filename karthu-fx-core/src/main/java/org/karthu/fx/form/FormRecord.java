@@ -144,9 +144,13 @@ final class FormRecord {
 
     private void entryChanged() {
         if (!filling) {
-            changed.run();
-            State before = state.get();
-            state.set(new State(before.stored(), changed(), before.savedAt()));
+            try {
+                changed.run();
+            } finally {
+                // Whatever failed there: a change nobody knows of is one the reader loses.
+                State before = state.get();
+                state.set(new State(before.stored(), changed(), before.savedAt()));
+            }
         }
     }
 

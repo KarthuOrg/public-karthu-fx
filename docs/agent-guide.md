@@ -627,10 +627,12 @@ form.open(() -> {
 - `required()` already says that a field is empty. An `error` rule is never asked about nothing, a
   `warning` rule gets null then. A rule over two fields stands at one of them and reads the other
   through its entry, whose value may be null. Rules and conditions only read: they are asked often and
-  must not change a field, ask a server or take long.
+  must not change a field, ask a server or take long. One that throws is only logged, and then the form
+  saves what the rule would have refused, so look for *A form goes on without* in the log.
 - A text that is no number, no date or no path needs no rule: the converter says so, for a date with
   an example in the field's own format. A converter of your own throws an `IllegalArgumentException`
-  with such words as its message.
+  with such words as its message. Catch what else it may run into, such as the `DateTimeException` of
+  `LocalTime.parse`: for that the form only says *cannot be read*.
 - Use `warning` for what is unusual and still allowed. Use `showWhen` for fields that mean nothing
   without another one, and let the condition read the other entry. A hidden field gives the empty
   value, so store what `getValue()` gives and do not look at the condition again.

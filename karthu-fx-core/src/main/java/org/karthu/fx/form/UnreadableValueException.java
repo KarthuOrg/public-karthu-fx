@@ -25,9 +25,10 @@ final class UnreadableValueException extends IllegalArgumentException {
         this.words = words;
     }
 
-    /** Returns what a converter said, in the words of a form's texts if it left them to the form. */
+    /** Returns what a converter said, in the words of a form's texts if it left them to the form or has none. */
     static String wordsOf(IllegalArgumentException unreadable, FormTexts texts) {
-        return unreadable instanceof UnreadableValueException own && own.words != null
+        String words = unreadable instanceof UnreadableValueException own && own.words != null
                 ? own.words.apply(texts) : unreadable.getMessage();
+        return words == null || words.isBlank() ? FormTexts.filled(texts.getUnreadableText()) : words;
     }
 }
