@@ -3,8 +3,10 @@ package org.karthu.fx.theme.scale;
 import javafx.beans.binding.Bindings;
 import javafx.collections.ListChangeListener;
 import javafx.scene.Node;
+import javafx.scene.control.PopupControl;
 import javafx.scene.layout.Pane;
 import javafx.scene.transform.Scale;
+import javafx.stage.PopupWindow;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -25,16 +27,20 @@ final class ScaledPopupRoot extends Pane {
     private final Pane original;
     /** The scale of each child. */
     private final Map<Node, Scale> transforms = new HashMap<>();
+    /** How the popup fits its screen, null for a popup that is no control. */
+    private final PopupFit fit;
     private double scale;
 
     /**
      * Creates the root, empty yet.
      *
-     * @param original the pane JavaFX gave the popup
+     * @param popup    the popup
+     * @param original the pane JavaFX gave it
      * @param scale    the scale
      */
-    ScaledPopupRoot(Pane original, double scale) {
+    ScaledPopupRoot(PopupWindow popup, Pane original, double scale) {
         this.original = original;
+        this.fit = popup instanceof PopupControl control ? new PopupFit(control) : null;
         this.scale = scale;
         // JavaFX gives a popup's pane an empty background, so that the theme's colour of a root fills none.
         setBackground(original.getBackground());
@@ -79,8 +85,18 @@ final class ScaledPopupRoot extends Pane {
         move(original, this);
     }
 
+    /** Fits the popup to its screen, once this is the root of its scene. */
+    void fitToScreen() {
+        if (fit != null) {
+            fit.fit(scale);
+        }
+    }
+
     /** Gives the popup's content back to its own pane. */
     void letGo() {
+        if (fit != null) {
+            fit.letGo();
+        }
         move(this, original);
     }
 

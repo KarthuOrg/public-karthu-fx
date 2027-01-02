@@ -1,0 +1,78 @@
+package org.karthu.fx.markdown;
+
+import javafx.scene.Node;
+import javafx.scene.Scene;
+import javafx.stage.Window;
+import org.karthu.fx.theme.scale.SceneScale;
+
+/**
+ * The pixels of the screen under a node of the document, by all that scales it: the document's zoom ({@link ZoomBox}),
+ * the interface's scale and the render scale of the window. JavaFX rounds sizes and places by the window's alone, so in
+ * a scaled document what it rounds lies between two pixels of the screen.
+ *
+ * @param scale how many pixels of the scene one of the node's own takes: the zoom times the interface's scale
+ * @param pixel the width and height of a pixel of the screen in the node's own pixels
+ */
+record ScreenPixels(double scale, double pixel) {
+
+    /** How much a size may miss a whole number of pixels by, in pixels, and still count as it: sums are not exact. */
+    private static final double INEXACT = 1e-6;
+
+    /**
+     * The pixels under a node.
+     *
+     * @param node the node
+     * @return the pixels; those of the scene while it has no window
+     */
+    static ScreenPixels under(Node node) {
+        ZoomBox zoomBox = Ancestors.nearest(node, ZoomBox.class, null);
+        double scale = (zoomBox == null ? 1 : zoomBox.zoom()) * SceneScale.of(node);
+        Scene scene = node.getScene();
+        Window window = scene == null ? null : scene.getWindow();
+        double rendered = window == null || window.getRenderScaleX() <= 0 ? 1 : window.getRenderScaleX();
+        return new ScreenPixels(scale, 1 / (rendered * scale));
+    }
+
+    /**
+     * Whether JavaFX's own rounding meets the screen's pixels: nothing but the window scales the node.
+     *
+     * @return {@code true} at a zoom and a scale of 1.0 together
+     */
+    boolean areJavaFx() {
+        return scale == 1;
+    }
+
+    /**
+     * A size rounded up to whole pixels of the screen.
+     *
+     * @param size the size in the node's own pixels
+     * @return the size, as it is where JavaFX rounds
+     */
+    double up(double size) {
+        return areJavaFx() ? size : Math.ceil(size / pixel - INEXACT) * pixel;
+    }
+
+    /**
+     * A size rounded down to whole pixels of the screen.
+     *
+     * @param size the size in the node's own pixels
+     * @return the size, as it is where JavaFX rounds
+     */
+    double down(double size) {
+        return areJavaFx() ? size : Math.floor(size / pixel + INEXACT) * pixel;
+    }
+
+    /**
+     * How far a place must move to lie on a whole pixel of the screen, the nearest.
+     *
+     * @param inScene the place in the scene
+     * @return the way in the node's own pixels, 0 where JavaFX rounds
+     */
+    double toWhole(double inScene) {
+        if (areJavaFx()) {
+            return 0;
+        }
+        double onScreen = inScene / (pixel * scale);
+        return (Math.round(onScreen) - onScreen) * pixel;
+    }
+}

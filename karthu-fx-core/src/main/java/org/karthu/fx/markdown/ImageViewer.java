@@ -20,7 +20,9 @@ import org.karthu.fx.theme.scale.SceneScale;
  * area or zoomed, which the reader zooms and moves.
  *
  * <p><b>Zoom.</b> The zoom counts screen pixels per image pixel: 1.0, 100 %, shows one image pixel per screen pixel,
- * pixel sharp, the image's pixel size divided by the output scale of the window's screen in the area's own pixels.
+ * pixel sharp, the image's pixel size divided by the scale of the area's own pixels: the output scale of the window's
+ * screen times the interface's scale ({@link org.karthu.fx.theme.InterfaceScale}), which scales the bar around the
+ * image but never the image.
  * <em>Fitted</em> the image is as large as fits the area, never beyond 100 %, and follows the area's size; a new image
  * starts fitted, which shows a small image at 100 %.
  *
@@ -93,6 +95,13 @@ final class ImageViewer extends Region {
      */
     private double imageX;
     private double imageY;
+
+    /**
+     * The screen pixels per pixel of the area and the area's size at the last layout; 0 before.
+     */
+    private double laidOutScale;
+    private double laidOutWidth;
+    private double laidOutHeight;
 
     /**
      * Whether the next layout places the image in the middle of the area, instead of where it lay.
@@ -305,7 +314,7 @@ final class ImageViewer extends Region {
             return;
         }
         // The point as a fraction of the image where the next layout would place it: several zooms may come before it.
-        double scale = outputScale();
+        double scale = screenScale();
         double oldWidth = screenWidth(currentZoom()) / scale;
         double oldHeight = screenHeight(currentZoom()) / scale;
         double left = centred ? (getWidth() - oldWidth) / 2 : place(imageX, oldWidth, getWidth());
@@ -323,7 +332,7 @@ final class ImageViewer extends Region {
     /**
      * Sets the output scale the viewer assumes instead of its window's: a scene that is never shown has no screen.
      *
-     * @param scale screen pixels per pixel of the area; 0 for the window's
+     * @param scale screen pixels per pixel of the scene; 0 for the window's
      */
     void setOutputScale(double scale) {
         assumedOutputScale = scale;
@@ -340,7 +349,14 @@ final class ImageViewer extends Region {
     }
 
     /**
-     * The output scale of the viewer's window, screen pixels per pixel of the area: 1.0 while it has none.
+     * The screen pixels per pixel of the area: the output scale times the interface's.
+     */
+    private double screenScale() {
+        return outputScale() * SceneScale.of(this);
+    }
+
+    /**
+     * The output scale of the viewer's window, screen pixels per pixel of its scene: 1.0 while it has none.
      */
     private double outputScale() {
         if (assumedOutputScale > 0) {
@@ -360,7 +376,7 @@ final class ImageViewer extends Region {
         if (image == null || width <= 0 || height <= 0) {
             return 1;
         }
-        double scale = outputScale();
+        double scale = screenScale();
         double fitting = Math.min(width * scale / image.getWidth(), height * scale / image.getHeight());
         return Math.min(1, fitting);
     }
@@ -393,7 +409,8 @@ final class ImageViewer extends Region {
         if (image == null) {
             return;
         }
-        double scale = outputScale();
+        double scale = screenScale();
+        keepMiddle(scale);
         double atZoom = currentZoom();
         shownZoom.set(atZoom);
         double width = screenWidth(atZoom) / scale;
@@ -406,13 +423,28 @@ final class ImageViewer extends Region {
         imageX = place(imageX, width, getWidth());
         imageY = place(imageY, height, getHeight());
         // On whole screen pixels of the scene, wherever the area lies in it.
-        Point2D origin = localToScene(0, 0);
-        imageX = Math.round((origin.getX() + imageX) * scale) / scale - origin.getX();
-        imageY = Math.round((origin.getY() + imageY) * scale) / scale - origin.getY();
+        Point2D origin = localToScene(0, 0).multiply(outputScale());
+        imageX = (Math.round(origin.getX() + imageX * scale) - origin.getX()) / scale;
+        imageY = (Math.round(origin.getY() + imageY * scale) - origin.getY()) / scale;
         picture.setFitWidth(width);
         picture.setFitHeight(height);
         picture.relocate(imageX, imageY);
         showBitmap(atZoom);
+    }
+
+    /**
+     * Keeps the point of the image in the middle of the area there when a pixel of the area has become another number
+     * of screen pixels, as at a change of the interface's scale: the image keeps its size on the screen, not in the
+     * area's pixels.
+     */
+    private void keepMiddle(double scale) {
+        if (laidOutScale > 0 && laidOutScale != scale) {
+            imageX = getWidth() / 2 - (laidOutWidth / 2 - imageX) * laidOutScale / scale;
+            imageY = getHeight() / 2 - (laidOutHeight / 2 - imageY) * laidOutScale / scale;
+        }
+        laidOutScale = scale;
+        laidOutWidth = getWidth();
+        laidOutHeight = getHeight();
     }
 
     /**

@@ -1,7 +1,9 @@
 package org.karthu.fx.markdown;
 
+import javafx.beans.InvalidationListener;
 import javafx.geometry.Bounds;
 import javafx.geometry.Orientation;
+import javafx.geometry.Point2D;
 import javafx.scene.Node;
 import javafx.scene.control.ScrollBar;
 import javafx.scene.input.ScrollEvent;
@@ -34,6 +36,10 @@ final class TableBlock extends Region implements Searchable {
 
     private final MarkdownTable table;
     private final ScrollBar bar = new ScrollBar();
+    private final Rectangle clip = new Rectangle();
+    /** Keeps the table's lines on whole pixels of the screen as the block moves, in a scaled document. */
+    private final InvalidationListener moved = observable -> placeTable();
+    private boolean watchesMoves;
     private final List<BlockContainer> containers;
 
     /**
@@ -50,9 +56,6 @@ final class TableBlock extends Region implements Searchable {
         bar.setUnitIncrement(20);
         bar.valueProperty().addListener(observable -> placeTable());
         getChildren().addAll(table, bar);
-        Rectangle clip = new Rectangle();
-        clip.widthProperty().bind(widthProperty());
-        clip.heightProperty().bind(heightProperty());
         setClip(clip);
         addEventFilter(ScrollEvent.SCROLL, event -> WheelPassing.passVerticalPartOn(this, event));
         addEventHandler(ScrollEvent.SCROLL, event -> scrollSideways(event));
@@ -87,15 +90,23 @@ final class TableBlock extends Region implements Searchable {
         double inside = width < 0 ? table.minWidth(-1) : width - snappedLeftInset() - snappedRightInset();
         double tableWidth = tableWidth(inside);
         double barHeight = tableWidth > inside ? snapSizeY(bar.prefHeight(-1)) : 0;
-        return snappedTopInset() + snapSizeY(table.prefHeight(tableWidth)) + barHeight + snappedBottomInset();
+        return snappedTopInset() + tableHeight(tableWidth) + barHeight + snappedBottomInset();
     }
 
     @Override
     protected void layoutChildren() {
+        ScreenPixels pixels = ScreenPixels.under(this);
+        // A table moved to a whole pixel of the screen may end a part of one beyond the block.
+        double beyond = pixels.areJavaFx() ? 0 : pixels.pixel();
+        clip.setX(-beyond);
+        clip.setY(-beyond);
+        clip.setWidth(getWidth() + 2 * beyond);
+        clip.setHeight(getHeight() + 2 * beyond);
+        watchMoves(!pixels.areJavaFx());
         double inside = getWidth() - snappedLeftInset() - snappedRightInset();
         double tableWidth = tableWidth(inside);
         double overflow = tableWidth - inside;
-        double tableHeight = snapSizeY(table.prefHeight(tableWidth));
+        double tableHeight = tableHeight(tableWidth);
         table.resize(tableWidth, tableHeight);
         bar.setVisible(overflow > 0);
         if (overflow > 0) {
@@ -115,14 +126,45 @@ final class TableBlock extends Region implements Searchable {
      * The table's width for the width inside the block: that width, or the table's minimum when it is wider.
      */
     private double tableWidth(double inside) {
-        return Math.max(inside, snapSizeX(table.minWidth(-1)));
+        double minimum = table.minWidth(-1);
+        return Math.max(table.wholeWidth(inside), ScreenPixels.under(this).areJavaFx() ? snapSizeX(minimum) : minimum);
     }
 
     /**
-     * Moves the table left by the bar's value.
+     * The table's height at a width, which a table in a scaled document makes of whole pixels of the screen itself.
+     */
+    private double tableHeight(double tableWidth) {
+        double height = table.prefHeight(tableWidth);
+        return ScreenPixels.under(this).areJavaFx() ? snapSizeY(height) : height;
+    }
+
+    /**
+     * Moves the table left by the bar's value and, in a scaled document, on by the part of a pixel that puts what its
+     * frame encloses, and every line with it, on whole pixels of the screen. That part is no place of the layout: it
+     * changes as the document scrolls.
      */
     private void placeTable() {
         table.relocate(snappedLeftInset() - bar.getValue(), snappedTopInset());
+        ScreenPixels pixels = ScreenPixels.under(this);
+        Point2D inScene = localToScene(table.getLayoutX() + table.snappedLeftInset(),
+                table.getLayoutY() + table.snappedTopInset());
+        table.setTranslateX(pixels.toWhole(inScene.getX()));
+        table.setTranslateY(pixels.toWhole(inScene.getY()));
+    }
+
+    /**
+     * Follows every move of the block in the scene, or stops following.
+     */
+    private void watchMoves(boolean watch) {
+        if (watch == watchesMoves) {
+            return;
+        }
+        watchesMoves = watch;
+        if (watch) {
+            localToSceneTransformProperty().addListener(moved);
+        } else {
+            localToSceneTransformProperty().removeListener(moved);
+        }
     }
 
     @Override

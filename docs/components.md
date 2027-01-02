@@ -68,6 +68,13 @@ and `drop.wav`, and their long versions `ping-long.wav`, `bell-long.wav`, `knock
   *Smaller* and *100 %* on Ctrl with plus, minus and 0, on the numeric keypad too. In a Markdown
   view that shows its zoom bar these keys zoom the document. As with the scheme, the application
   keeps the value and sets it before its first window shows.
+- **Popups and pictures at a scale.** A menu or a list with more entries than the screen has room for
+  ends inside the screen and scrolls to its last entry, by pointer and by keyboard. A menu, submenu,
+  list or tooltip without room on its side of what opened it opens on the other side or moves onto
+  the screen, and a tooltip wider than the screen wraps. A `Popup` of the application's own is moved
+  onto the screen and keeps its size. In a Markdown view images and table lines are made for the
+  pixels they show at, zoom times scale, so both stay sharp. The image window scales its bar: its
+  100 % stays one image pixel on one screen pixel, and *Fit* fills the room there is.
 - **What a change of the scale does.** Every themed scene takes it at once and keeps its focus and
   its selection; a window keeps its size and lays its content out in the room there is, and an open
   menu, list or tooltip closes. Sizes in code and stylesheets stay written at 100 %. At 1.0 nothing
@@ -248,10 +255,10 @@ require `javafx.web`, so no browser engine ships with the application.
   top of the view (minus and plus to the next of the presets 50, 75, 100, 125, 150 and 200 %, a
   percent field that takes a typed value and opens a list of the presets, a slider, *Reset*), Ctrl
   and the mouse wheel, and Ctrl+Plus, Ctrl+Minus and Ctrl+0. At 100 % the view looks exactly as
-  without a zoom. The application sets and reads the zoom as a factor, 1.0 being 100 %
-  (`zoomProperty()`, limited to 0.5 to 2.0 in whole percent, kept when the text changes); the bar
-  shows by default, and `zoomBarVisibleProperty()` hides it, which also takes zooming from the
-  reader.
+  without a zoom, and a table's lines are sharp at each. The application sets and reads the zoom as
+  a factor, 1.0 being 100 % (`zoomProperty()`, limited to 0.5 to 2.0 in whole percent, kept when the
+  text changes); the bar shows by default, and `zoomBarVisibleProperty()` hides it, which also takes
+  zooming from the reader.
 - **Margins** (from 1.1.0-RC2). The space left and right of the text is the theme's padding of
   `markdown-document`, 14 pixels, until the application sets its own with `leftMarginProperty()`
   and `rightMarginProperty()`, in pixels at 100 % that the zoom scales with the document; top and

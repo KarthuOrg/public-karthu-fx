@@ -5,12 +5,14 @@ import javafx.scene.Scene;
 import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
 import javafx.scene.image.PixelReader;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
+import org.karthu.fx.theme.InterfaceScale;
 
 import java.util.List;
 import java.util.Map;
@@ -201,6 +203,55 @@ class MarkdownViewImageScalingTest {
         relayOut(view);
 
         assertEquals(Math.round(2 * width), image(view).getImage().getWidth(), "twice the pixels on that screen");
+    }
+
+    @ParameterizedTest(name = "interface {0}, output scale {1}, zoom {2}")
+    @CsvSource({"2.0, 1.0, 1.0", "1.25, 1.0, 1.0", "1.5, 1.5, 1.0", "3.0, 1.0, 0.5", "0.5, 1.0, 2.0", "1.75, 1.25, 1.1"})
+    @DisplayName("the interface's scale counts as the zoom does, also when it changes while the document shows: one"
+            + " pixel of the bitmap per screen pixel")
+    void interfaceScaleCounts(double interfaceScale, double outputScale, double zoom) {
+        MarkdownView view = viewWithImages(Map.of("shot.png", screenshot(), "icon.png", png(40, 30, TestImages.BLUE)),
+                outputScale);
+        view.setMarkdown("![A screenshot](shot.png)\n\n![An icon](icon.png)");
+        layOut(view);
+        view.setZoom(zoom);
+        relayOut(view);
+        double iconWidth = sceneBounds(images(view).getLast()).getWidth();
+
+        InterfaceScale.setScale(interfaceScale);
+        relayOut(view);
+
+        ImageView image = images(view).getFirst();
+        Image bitmap = image.getImage();
+        Bounds inScene = sceneBounds(image);
+        assertTrue(inScene.getWidth() <= MarkdownTestSupport.SCENE_WIDTH, "shrunk to the view");
+        assertEquals(inScene.getWidth() * outputScale, bitmap.getWidth(), 1e-3);
+        assertEquals(inScene.getHeight() * outputScale, bitmap.getHeight(), 1e-3);
+        // A picture smaller than the view grows with the interface, as the text around it does.
+        assertEquals(iconWidth * interfaceScale, sceneBounds(images(view).getLast()).getWidth(), 1.0 / outputScale);
+    }
+
+    @Test
+    @DisplayName("a change of the interface's scale computes the bitmap anew also in a view that keeps its own width")
+    void interfaceScaleChangeComputesTheBitmapAnew() {
+        InterfaceScale.setScale(0.5);
+        MarkdownView view = viewWithImages(Map.of("shot.png", screenshot()), 1.0);
+        view.setMaxSize(250, 250);
+        view.setMarkdown("![A screenshot](shot.png)");
+        layOut(view);
+        double width = image(view).getImage().getWidth();
+        double ownWidth = view.getWidth();
+
+        InterfaceScale.setScale(0.75);
+        relayOut(view);
+
+        assertEquals(ownWidth, view.getWidth(), "as wide as before");
+        assertEquals(1.5 * width, image(view).getImage().getWidth(), 1, "one and a half times the pixels");
+    }
+
+    @AfterEach
+    void resetInterfaceScale() {
+        InterfaceScale.reset();
     }
 
     @Test

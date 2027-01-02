@@ -380,6 +380,9 @@ someone who uses the library. The sections follow [Keep a Changelog](https://kee
   `registerCommands` adds *Larger*, *Smaller* and *100 %* to an application's commands on Ctrl with
   plus, minus and 0. While the scale is not 1.0, `scene.getRoot()` is a region of the library, and
   `InterfaceScale.getRoot(scene)` gives the application's own root. Without a scale nothing changes.
+  At a scale a menu or a list longer than the screen scrolls to its last entry, popups stay on the
+  screen, and the images and table lines of `MarkdownView` are sharp. Its image window scales its
+  bar and keeps 100 % at one image pixel on one screen pixel.
 
 ### Changed
 
@@ -416,6 +419,8 @@ someone who uses the library. The sections follow [Keep a Changelog](https://kee
 - `SettingsDialog`: the first change turns Apply on, and a change back turns it off.
 - `SettingsDialog`: closing the window puts the values back, as Cancel does.
 - `MarkdownView`: coloured code with a long line leaves no empty room below its lines.
+- `MarkdownView`: the lines of a table lie on whole pixels of the screen at every zoom, where they
+  were blurred or uneven at some. Columns and rows differ by less than a pixel for it.
 - `NavigationTree` in `SELECTION` mode folds a folder on the click, not on the press: a drag
   leaves it as it was.
 - `CustomDialog`: closing a dialog shown again answers Cancel, not the earlier answer.

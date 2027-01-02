@@ -97,14 +97,16 @@ public final class SceneScale {
                 scene.setRoot(scaled.original());
             } else {
                 scaled.setScale(scale);
+                scaled.fitToScreen();
             }
         } else if (root.getClass() != Pane.class) {
             // An application that gave the popup's scene a root of its own.
             set(scene, scale);
         } else if (scale != NORMAL) {
-            ScaledPopupRoot scaled = new ScaledPopupRoot((Pane) root, scale);
+            ScaledPopupRoot scaled = new ScaledPopupRoot(popup, (Pane) root, scale);
             scaled.hold();
             scene.setRoot(scaled);
+            scaled.fitToScreen();
         }
     }
 

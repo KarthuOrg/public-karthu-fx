@@ -15,6 +15,7 @@ import javafx.geometry.Orientation;
 import javafx.scene.Node;
 import javafx.scene.control.ConstrainedColumnResizeBase;
 import javafx.scene.control.ContentDisplay;
+import javafx.scene.control.Label;
 import javafx.scene.control.ScrollBar;
 import javafx.scene.control.SelectionMode;
 import javafx.scene.control.Skin;
@@ -26,8 +27,11 @@ import javafx.scene.control.TablePosition;
 import javafx.scene.control.TableRow;
 import javafx.scene.control.TableView;
 import javafx.scene.control.skin.CellSkinBase;
+import javafx.scene.control.skin.NestedTableColumnHeader;
 import javafx.scene.control.skin.TableColumnHeader;
+import javafx.scene.control.skin.TableHeaderRow;
 import javafx.scene.control.skin.TableViewSkin;
+import javafx.scene.control.skin.VirtualFlow;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyCodeCombination;
 import javafx.scene.input.KeyCombination;
@@ -39,7 +43,6 @@ import javafx.scene.text.Font;
 import javafx.scene.text.Text;
 import javafx.scene.text.TextAlignment;
 import javafx.scene.text.TextFlow;
-import javafx.stage.Window;
 import javafx.util.Callback;
 import org.karthu.fx.markdown.emoji.EmojiNode;
 import org.karthu.fx.markdown.parser.Inline;
@@ -82,6 +85,11 @@ import java.util.function.Consumer;
  * table adds to its own children for the measurement and removes again, as JavaFX's own fit-to-content of a column
  * does, without asking its parents for a layout. Either way the theme's fonts, padding and row rules apply, so the
  * height is right in the same layout pass in which the width changes.
+ *
+ * <p><b>Whole pixels.</b> JavaFX rounds sizes and places by the window's pixels alone. In a document scaled by its
+ * zoom or the interface's scale that puts lines between two pixels of the screen, so there nothing in the table rounds
+ * as JavaFX does ({@link Region#snapToPixelProperty()}), and the table makes its columns, its header and its rows whole
+ * pixels of the screen itself ({@link ScreenPixels}). The {@link TableBlock} puts the first line on one.
  *
  * <p><b>No scroll bars of its own.</b> JavaFX's flow decides each scroll bar from the viewport of its previous layout:
  * content that fits exactly in both directions, as here, makes a bar shown once shrink the viewport and bring up the
@@ -144,6 +152,11 @@ final class MarkdownTable extends TableView<MarkdownTable.Row> implements Select
      * {@link #rowHeight(TableRow, List, double[])}.
      */
     private static final double DEFAULT_CELL_SIZE = 24;
+
+    /**
+     * What a sum of sizes that are no whole numbers may miss another by, far less than a pixel.
+     */
+    private static final double INEXACT = 1e-6;
 
     /**
      * The row of the header among the search's texts ({@link TextKey}, {@link SearchText}): before every body row.
@@ -237,6 +250,7 @@ final class MarkdownTable extends TableView<MarkdownTable.Row> implements Select
         // A table of a header alone shows nothing below the header, not the "No content in table" placeholder.
         setPlaceholder(new Region());
         setColumnResizePolicy(new FittedColumns());
+        setRowFactory(tableView -> new BodyRow(this));
         setSortPolicy(tableView -> sortRows());
         // A sort moves rows under a selection: it is cleared before the sort policy runs, while the selection model
         // still reports each change (it holds back its events while the policy runs).
@@ -878,7 +892,12 @@ final class MarkdownTable extends TableView<MarkdownTable.Row> implements Select
         runs.accept(flow, header.content());
         column.setGraphic(flow);
         column.setCellValueFactory(features -> new ReadOnlyObjectWrapper<>(features.getValue().cells().get(index)));
-        column.setCellFactory(tableColumn -> new BodyCell(textAlignment, runs));
+        column.setCellFactory(tableColumn -> {
+            BodyCell cell = new BodyCell(textAlignment, runs);
+            // Before the cell is in its row: a change there asks the flow for a layout, which lays the rows out now.
+            ((MarkdownTable) tableColumn.getTableView()).roundsWithTable(cell);
+            return cell;
+        });
         column.setComparator(new CellOrder());
         return column;
     }
@@ -926,8 +945,9 @@ final class MarkdownTable extends TableView<MarkdownTable.Row> implements Select
         } else {
             widths = columnFit.widths(available(width), columns, measure(skin), pixel());
         }
+        double rows = rowsHeight(skin, columns, widths);
         // The skin gives the flow the height below the header rounded down, so the rows' height is rounded up.
-        return snappedTopInset() + skin.headerHeight(columns, widths) + Math.ceil(rowsHeight(skin, columns, widths))
+        return snappedTopInset() + skin.headerHeight(columns, widths) + (isSnapToPixel() ? Math.ceil(rows) : rows)
                 + snappedBottomInset();
     }
 
@@ -959,10 +979,20 @@ final class MarkdownTable extends TableView<MarkdownTable.Row> implements Select
 
     @Override
     protected void layoutChildren() {
+        pixels();
         if (getSkin() instanceof TableSkin skin) {
             fitColumns(getWidth(), skin);
         }
         super.layoutChildren();
+    }
+
+    /**
+     * The largest width of the table within a width that leaves no part of a pixel of the screen beside its columns.
+     */
+    double wholeWidth(double width) {
+        ScreenPixels pixels = pixels();
+        double insets = snappedLeftInset() + snappedRightInset();
+        return pixels.areJavaFx() ? width : insets + pixels.down(width - insets);
     }
 
     /**
@@ -1053,11 +1083,11 @@ final class MarkdownTable extends TableView<MarkdownTable.Row> implements Select
      * tallest cell, at the given width of the cell's column, and at least the theme's {@code -fx-cell-size}, both with
      * the row's insets. A cell size below JavaFX's default is every row's height whatever its cells.
      */
-    private static double rowHeight(TableRow<Row> row, List<TableColumn<Row, ?>> columns, double[] widths) {
+    private double rowHeight(TableRow<Row> row, List<TableColumn<Row, ?>> columns, double[] widths) {
         double insets = row.snappedTopInset() + row.snappedBottomInset();
         double cellSize = row.getSkin() instanceof CellSkinBase<?> skin ? skin.getCellSize() : DEFAULT_CELL_SIZE;
         if (cellSize < DEFAULT_CELL_SIZE) {
-            return insets + cellSize;
+            return pixels().up(insets + cellSize);
         }
         double tallest = 0;
         for (Node child : row.getChildrenUnmodifiable()) {
@@ -1068,7 +1098,7 @@ final class MarkdownTable extends TableView<MarkdownTable.Row> implements Select
                 }
             }
         }
-        return insets + Math.max(tallest, cellSize);
+        return pixels().up(insets + Math.max(tallest, cellSize));
     }
 
     /**
@@ -1088,7 +1118,7 @@ final class MarkdownTable extends TableView<MarkdownTable.Row> implements Select
         }
         if (!measuring) {
             if (measureRow == null) {
-                measureRow = new TableRow<>();
+                measureRow = new BodyRow(this);
                 measureRow.setManaged(false);
                 measureRow.updateTableView(this);
             }
@@ -1167,11 +1197,27 @@ final class MarkdownTable extends TableView<MarkdownTable.Row> implements Select
     }
 
     /**
-     * The width of a device pixel of the table's window, 1 without a window.
+     * The width of a pixel of the screen, 1 without a window, a zoom and a scale of the interface.
      */
     private double pixel() {
-        Window window = getScene() == null ? null : getScene().getWindow();
-        return window == null || window.getRenderScaleX() <= 0 ? 1 : 1 / window.getRenderScaleX();
+        return pixels().pixel();
+    }
+
+    /**
+     * The pixels of the screen under the table. Where JavaFX's rounding misses them, the table, its header and its
+     * rows do not round by it: their sizes are whole pixels of the screen already.
+     */
+    private ScreenPixels pixels() {
+        ScreenPixels pixels = ScreenPixels.under(this);
+        setSnapToPixel(pixels.areJavaFx());
+        return pixels;
+    }
+
+    /**
+     * Has a part of the table round its places and sizes as the table does.
+     */
+    private void roundsWithTable(Region part) {
+        part.snapToPixelProperty().bind(snapToPixelProperty());
     }
 
     /**
@@ -1287,6 +1333,37 @@ final class MarkdownTable extends TableView<MarkdownTable.Row> implements Select
             super(table);
         }
 
+        @Override
+        protected VirtualFlow<TableRow<Row>> createVirtualFlow() {
+            VirtualFlow<TableRow<Row>> flow = super.createVirtualFlow();
+            MarkdownTable table = (MarkdownTable) getSkinnable();
+            table.roundsWithTable(flow);
+            for (Node part : flow.getChildrenUnmodifiable()) {
+                if (part instanceof Region region && !(part instanceof ScrollBar)) {
+                    table.roundsWithTable(region);
+                }
+            }
+            return flow;
+        }
+
+        @Override
+        protected TableHeaderRow createTableHeaderRow() {
+            return new HeaderRow(this);
+        }
+
+        /**
+         * JavaFX gives the flow the height below the header rounded down to a whole number. Where the rows round to the
+         * screen's pixels that may cut them, and a flow lower than its rows by the least part of a pixel shows a scroll
+         * bar. There the flow gets the next whole number above the rows' height, and JavaFX fills what is left below
+         * them with an empty row ({@link BodyRow#updateItem}).
+         */
+        @Override
+        protected void layoutChildren(double x, double y, double width, double height) {
+            double header = headerHeight();
+            super.layoutChildren(x, y, width, getSkinnable().isSnapToPixel() ? height
+                    : header + Math.ceil(height - header + INEXACT) + INEXACT);
+        }
+
         /**
          * The header row's height at the columns' current widths.
          */
@@ -1304,7 +1381,7 @@ final class MarkdownTable extends TableView<MarkdownTable.Row> implements Select
          * @param widths  their widths, in the same order
          */
         double headerHeight(List<TableColumn<Row, ?>> columns, double[] widths) {
-            double height = headerHeight();
+            double height = ((HeaderRow) getTableHeaderRow()).ownHeight();
             double tallestNow = 0;
             double tallest = 0;
             for (TableColumnHeader header : getTableHeaderRow().getRootHeader().getColumnHeaders()) {
@@ -1320,7 +1397,8 @@ final class MarkdownTable extends TableView<MarkdownTable.Row> implements Select
                     tallest = Math.max(tallest, now);
                 }
             }
-            return tallestNow == 0 ? height : height - tallestNow + tallest;
+            return ((MarkdownTable) getSkinnable()).pixels()
+                    .up(tallestNow == 0 ? height : height - tallestNow + tallest);
         }
 
         /**
@@ -1382,6 +1460,96 @@ final class MarkdownTable extends TableView<MarkdownTable.Row> implements Select
     }
 
     /**
+     * The header row, as tall as whole pixels of the screen, and its parts, which round as the table does.
+     */
+    private static final class HeaderRow extends TableHeaderRow {
+
+        private final MarkdownTable table;
+
+        HeaderRow(TableSkin skin) {
+            super(skin);
+            table = (MarkdownTable) skin.getSkinnable();
+            table.roundsWithTable(this);
+        }
+
+        /**
+         * Called before the table is known here: the columns' headers round as the header row does.
+         */
+        @Override
+        protected NestedTableColumnHeader createRootHeader() {
+            NestedTableColumnHeader root = new NestedTableColumnHeader(null) {
+                @Override
+                protected TableColumnHeader createTableColumnHeader(TableColumnBase column) {
+                    TableColumnHeader header = super.createTableColumnHeader(column);
+                    roundWithRow(header);
+                    for (Node part : header.getChildrenUnmodifiable()) {
+                        if (part instanceof Label label) {
+                            roundWithRow(label);
+                            roundWithRow((Region) label.getGraphic());
+                        }
+                    }
+                    return header;
+                }
+            };
+            roundWithRow(root);
+            return root;
+        }
+
+        private void roundWithRow(Region part) {
+            part.snapToPixelProperty().bind(snapToPixelProperty());
+        }
+
+        /**
+         * The height JavaFX gives the header row.
+         */
+        double ownHeight() {
+            return super.computePrefHeight(-1);
+        }
+
+        @Override
+        protected double computePrefHeight(double width) {
+            return table.pixels().up(super.computePrefHeight(width));
+        }
+    }
+
+    /**
+     * A body row, as tall as whole pixels of the screen.
+     */
+    private static final class BodyRow extends TableRow<Row> {
+
+        private final MarkdownTable table;
+
+        BodyRow(MarkdownTable table) {
+            this.table = table;
+            table.roundsWithTable(this);
+        }
+
+        /**
+         * An empty row lies over the table's lower line, where the flow is higher than its rows: it paints nothing.
+         */
+        @Override
+        protected void updateItem(Row row, boolean empty) {
+            super.updateItem(row, empty);
+            setOpacity(empty ? 0 : 1);
+        }
+
+        /**
+         * The columns together, never by an inexact sum wider than the flow they fill: the flow gives a row the larger
+         * of the two widths, and a row that changes its width while the flow lays it out asks it for another layout.
+         */
+        @Override
+        protected double computePrefWidth(double height) {
+            double columns = super.computePrefWidth(height);
+            return isSnapToPixel() ? columns : columns - INEXACT;
+        }
+
+        @Override
+        protected double computePrefHeight(double width) {
+            return table.pixels().up(super.computePrefHeight(width));
+        }
+    }
+
+    /**
      * A body cell: its graphic is a text flow of the cell's inlines; it has no text of its own.
      */
     private static final class BodyCell extends TableCell<Row, Table.Cell> {
@@ -1403,10 +1571,21 @@ final class MarkdownTable extends TableView<MarkdownTable.Row> implements Select
                 setGraphic(null);
             } else {
                 CellFlow flow = new CellFlow(this, alignment);
+                flow.snapToPixelProperty().bind(snapToPixelProperty());
                 runs.accept(flow, cell.content());
                 setGraphic(flow);
                 showSearchMatches();
             }
+        }
+
+        /**
+         * A row takes the cell of a column shown again back at the index it had: JavaFX does not fill it anew then, and
+         * the search may have changed its matches while the column was hidden.
+         */
+        @Override
+        public void updateIndex(int index) {
+            super.updateIndex(index);
+            showSearchMatches();
         }
 
         /**
@@ -1631,7 +1810,7 @@ final class MarkdownTable extends TableView<MarkdownTable.Row> implements Select
         @Override
         protected double computePrefHeight(double width) {
             double offered = width < 0 ? offeredWidth() : width;
-            HeightBasis basis = new HeightBasis(fonts(), getLineSpacing(), getInsets());
+            HeightBasis basis = new HeightBasis(fonts(), getLineSpacing(), getInsets(), isSnapToPixel());
             if (!basis.equals(heightBasis)) {
                 heightBasis = basis;
                 heights.clear();
@@ -1715,9 +1894,10 @@ final class MarkdownTable extends TableView<MarkdownTable.Row> implements Select
         }
 
         /**
-         * What a flow's height depends on besides the width: its runs' fonts, its line spacing and its padding.
+         * What a flow's height depends on besides the width: its runs' fonts, its line spacing, its padding and
+         * whether it rounds to whole pixels of its own.
          */
-        private record HeightBasis(List<Font> fonts, double lineSpacing, Insets insets) {
+        private record HeightBasis(List<Font> fonts, double lineSpacing, Insets insets, boolean rounded) {
         }
 
         /**

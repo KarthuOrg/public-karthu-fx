@@ -39,6 +39,13 @@ import java.util.Objects;
  * An open menu, list or tooltip closes, since what opened it moves; a popup that stands at a place of the screen of
  * its own, without closing by itself, follows the scale there. The focus and the selection stay.
  *
+ * <p><b>Menus and other popups stay on the screen</b> at any scale other than 1.0, at which they are as JavaFX shows
+ * them. A menu or a list with more entries than the screen has room for ends inside it and scrolls to its last entry,
+ * by pointer and by keyboard. A menu, submenu, list or tooltip that has no room on its side of what opened it opens on
+ * the other side, or moves onto the screen, by the size it shows at, and a tooltip wider than the screen wraps its
+ * text. A {@link javafx.stage.Popup} of the application is moved onto the screen by that size too, but never made
+ * smaller.
+ *
  * <p><b>The scene's root.</b> At 1.0 nothing stands between a scene and the application's root, and an application
  * that never sets a scale looks and measures as it did without one. At any other scale {@link Scene#getRoot()} is a
  * region of the library around the application's root, which lays that root out at the scene's size divided by the
@@ -74,10 +81,6 @@ import java.util.Objects;
 public final class InterfaceScale {
 
     private static final double NORMAL = 1.0;
-
-    /** How far from the pointer JavaFX opens the tooltip of a control, in pixels of the screen. */
-    private static final double TOOLTIP_RIGHT_OF_POINTER = 10;
-    private static final double TOOLTIP_BELOW_POINTER = 7;
 
     private static final List<Double> STEPS = List.of(0.5, 0.75, NORMAL, 1.25, 1.5, 1.75, 2.0, 2.5, 3.0);
 
@@ -317,25 +320,10 @@ public final class InterfaceScale {
         while (change.next()) {
             for (Window window : change.getAddedSubList()) {
                 if (window instanceof PopupWindow popup) {
-                    double scale = isThemed(popup) ? getScale() : NORMAL;
-                    SceneScale.set(popup, scale);
-                    if (popup instanceof Tooltip tooltip && tooltip.getOwnerNode() == null && scale > NORMAL) {
-                        keepOffThePointer(tooltip, scale);
-                    }
+                    SceneScale.set(popup, isThemed(popup) ? getScale() : NORMAL);
                 }
             }
         }
-    }
-
-    /**
-     * Moves a control's tooltip that opens under the pointer away from it by the scale. JavaFX opens it at a fixed
-     * distance that leaves room for the shadow at 1.0 alone: at a larger scale the shadow would lie under the pointer,
-     * which would leave the control by that, and the tooltip would close as it opens. JavaFX gives such a tooltip no
-     * owner node; one the application shows at a place of its own stands there.
-     */
-    private static void keepOffThePointer(Tooltip tooltip, double scale) {
-        tooltip.setAnchorX(tooltip.getAnchorX() + TOOLTIP_RIGHT_OF_POINTER * (scale - NORMAL));
-        tooltip.setAnchorY(tooltip.getAnchorY() + TOOLTIP_BELOW_POINTER * (scale - NORMAL));
     }
 
     /**
