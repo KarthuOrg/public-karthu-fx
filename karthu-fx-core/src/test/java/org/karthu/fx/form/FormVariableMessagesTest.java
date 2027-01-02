@@ -313,8 +313,8 @@ class FormVariableMessagesTest {
         FormEntry<String> times = section.add("Times", 6, new CronInput()).bindable()
                 .error(text -> text.startsWith("x") ? "is no schedule" : null);
         add("every.night", FormVariableType.SCHEDULE, "0 0 2 * * ?");
-        form.openNew(() -> times.setValue("x y"));
-        form.save();
+        form.openNew(() -> { });
+        reader.typeAndLeave("Times", "x y");
         List<String> wrong = reader.messages("Times");
         assertTrue(wrong.contains("is no schedule"), wrong.toString());
         reader.choose("Times", "every.night");
@@ -324,6 +324,51 @@ class FormVariableMessagesTest {
         reader.field("Name").requestFocus();
         reader.layOut();
         assertEquals(wrong, reader.messages("Times"));
+    }
+
+    @Test
+    @DisplayName("what Save or an action asked for stays shown as the reader takes the variable away, as in its list")
+    void askedFor() {
+        FormEntry<String> host = section.add("Host", 3, new TextInput()).required().bindable();
+        FormAction test = form.addAction("Test connection", () -> CompletableFuture.completedFuture(FormAnswer.done()));
+        for (Runnable asks : List.<Runnable>of(form::save, test::run)) {
+            form.openNew(() -> host.setVariable("old.host"));
+            asks.run();
+            String listed = reader.notice();
+            assertTrue(listed.endsWith("[Host]"), listed);
+            assertEquals(List.of("1 error"), reader.marks());
+
+            reader.removeVariable("Host");
+            assertEquals(List.of("is required"), reader.messages("Host"));
+            assertEquals(List.of("1 error"), reader.marks());
+            assertEquals(listed, reader.notice());
+        }
+        form.open(() -> host.setVariable("old.host"));
+        reader.removeVariable("Host");
+        assertEquals(List.of(), reader.messages("Host"), "nobody asked about this record");
+    }
+
+    @Test
+    @DisplayName("without that, and again after a save, a field whose variable is gone waits until it is left")
+    void notAskedFor() {
+        add("north.host", FormVariableType.TEXT, "files.example.org");
+        FormEntry<String> host = section.add("Host", 3, new TextInput()).required().bindable()
+                .warning(text -> text.startsWith("files.") ? "is slow" : null);
+        form.open(() -> host.setVariable("old.host"));
+        reader.removeVariable("Host");
+        assertEquals(List.of(), reader.messages("Host"));
+        assertEquals(List.of(""), reader.marks());
+        reader.field("Name").requestFocus();
+        assertEquals(List.of("is required"), reader.messages("Host"));
+
+        reader.choose("Host", "north.host");
+        form.save();
+        assertEquals(1, stored.size());
+        assertEquals(List.of("now files.example.org, is slow"), reader.messages("Host"), "a warning goes on showing");
+        reader.removeVariable("Host");
+        assertEquals(List.of(), reader.messages("Host"));
+        reader.field("Name").requestFocus();
+        assertEquals(List.of("is required"), reader.messages("Host"));
     }
 
     // --- The application's answer --------------------------------------------------------------------

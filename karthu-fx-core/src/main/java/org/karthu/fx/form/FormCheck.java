@@ -77,7 +77,7 @@ final class FormCheck {
      */
     void reveal(Predicate<FormEntry<?>> needed) {
         entries.forEach(entry -> entry.getMessages().forgetAnswer());
-        entries.stream().filter(FormEntry::isShown).filter(needed).forEach(entry -> entry.getMessages().reveal());
+        entries.stream().filter(FormEntry::isShown).filter(needed).forEach(entry -> entry.getMessages().ask());
     }
 
     /**

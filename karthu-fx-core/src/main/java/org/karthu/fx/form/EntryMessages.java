@@ -22,6 +22,8 @@ final class EntryMessages {
     private FieldMessage answer;
     /** Whether the reader was told what is wrong, by leaving the field or by asking for it. */
     private boolean revealed;
+    /** Whether they asked for it, by what needs the field to be right, since the record was opened or saved. */
+    private boolean asked;
     /** Whether the reader changed the field since its faults were last held back. */
     private boolean edited;
     /** What the application did to the field, null for nothing. */
@@ -50,12 +52,13 @@ final class EntryMessages {
 
     /**
      * The field takes its value from another variable, or from none any more. Who chose one is done with the field, and
-     * sees at once what is unusual about it. Who took it away is in a field they have yet to fill in.
+     * sees at once what is unusual about it. Who took it away is in a field they have yet to fill in, unless they asked
+     * what is wrong: then the field says so as long as the list above the buttons does.
      */
     void variableChanged(boolean byReader, boolean bound) {
         changed(byReader);
         if (byReader) {
-            revealed = bound;
+            revealed = bound || asked;
         }
     }
 
@@ -68,8 +71,14 @@ final class EntryMessages {
         return edited && reveal();
     }
 
+    /** The reader wants to save, or something else that needs the field to be right. */
+    void ask() {
+        asked = true;
+        reveal();
+    }
+
     /**
-     * The reader asked for everything that is wrong.
+     * The reader sees what is wrong from now on.
      *
      * @return whether that shows them more than before
      */
@@ -84,6 +93,7 @@ final class EntryMessages {
      * done as in a field they come into first, so its faults are held back again. One that it has now goes on showing.
      */
     void stored() {
+        asked = false;
         if (faults.isEmpty()) {
             revealed = false;
             edited = false;
@@ -93,6 +103,7 @@ final class EntryMessages {
     /** Another record shows: nothing is left of what happened to the one before. */
     void forget() {
         revealed = false;
+        asked = false;
         edited = false;
         note = null;
         answer = null;
