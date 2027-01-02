@@ -72,8 +72,27 @@ final class FormCaret {
     private void note() {
         Scene scene = control.getScene();
         if (scene != null && scene.getFocusOwner() == control) {
-            int caret = text.getCaretPosition();
-            place = new Place(text.getText(), text.getAnchor(), caret, caret == text.getLength());
+            place = placeIn(text);
+        }
+    }
+
+    private static Place placeIn(TextInputControl text) {
+        int caret = text.getCaretPosition();
+        return new Place(text.getText(), text.getAnchor(), caret, caret == text.getLength());
+    }
+
+    /**
+     * Changes fields while the reader may be in one of them, who then goes on where they are in its text.
+     *
+     * @param control the control that has the focus, null while none has
+     * @param change  changes the fields
+     */
+    static void keep(Node control, Runnable change) {
+        TextInputControl text = textOf(control);
+        Place before = text == null ? null : placeIn(text);
+        change.run();
+        if (text != null && !before.equals(placeIn(text))) {
+            select(text, before);
         }
     }
 

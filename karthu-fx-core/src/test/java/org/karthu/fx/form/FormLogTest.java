@@ -47,7 +47,7 @@ class FormLogTest {
     @DisplayName("in a form without a password everything a function says when it fails is in the log")
     void withoutPassword() {
         List<String> named = failEverywhere(new TextInput());
-        assertEquals(12, named.size(), named::toString);
+        assertEquals(13, named.size(), named::toString);
         for (String line : lines) {
             assertTrue(line.contains("IllegalStateException: no answer for hunter2"), line);
             assertTrue(line.contains("Caused by: java.lang.IllegalArgumentException: hunter2"), line);
@@ -149,6 +149,9 @@ class FormLogTest {
         form.addAction("Test", () -> {
             throw failure(password);
         }).run();
+        form.addAction("Fetch", () -> CompletableFuture.completedFuture(FormAnswer.done().withValues(() -> {
+            throw failure(password);
+        }))).run();
         form.setOnApplied(entry -> {
             throw failure(password);
         });

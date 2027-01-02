@@ -13,6 +13,7 @@ import java.util.Objects;
  * <pre>{@code
  * FormAnswer.done();
  * FormAnswer.done("The mail is on its way to anna@example.org.");
+ * FormAnswer.done().withValues(() -> number.setValue("4711"));
  * FormAnswer.failed("No server answers at this host and port.");
  * FormAnswer.failed(password, "was not accepted by the server");
  * FormAnswer.failed("The account was not created.").and(user, "is taken already").and(mail, "is unknown");
@@ -34,18 +35,21 @@ public final class FormAnswer {
 
     private enum Outcome { DONE, FAILED, CANCELLED }
 
-    private static final FormAnswer DONE = new FormAnswer(Outcome.DONE, "", Map.of());
-    private static final FormAnswer CANCELLED = new FormAnswer(Outcome.CANCELLED, "", Map.of());
+    private static final FormAnswer DONE = new FormAnswer(Outcome.DONE, "", Map.of(), null);
+    private static final FormAnswer CANCELLED = new FormAnswer(Outcome.CANCELLED, "", Map.of(), null);
 
     private final Outcome outcome;
     private final String text;
     /** What is wrong with single entries, in the order the application named them. */
     private final Map<FormEntry<?>, String> messages;
+    /** Sets what is saved besides what the form handed over, null for nothing. */
+    private final Runnable values;
 
-    private FormAnswer(Outcome outcome, String text, Map<FormEntry<?>, String> messages) {
+    private FormAnswer(Outcome outcome, String text, Map<FormEntry<?>, String> messages, Runnable values) {
         this.outcome = outcome;
         this.text = text;
         this.messages = messages;
+        this.values = values;
     }
 
     /**
@@ -66,7 +70,50 @@ public final class FormAnswer {
      * @throws NullPointerException when the text is null
      */
     public static FormAnswer done(String text) {
-        return new FormAnswer(Outcome.DONE, Objects.requireNonNull(text, "text"), Map.of());
+        return new FormAnswer(Outcome.DONE, Objects.requireNonNull(text, "text"), Map.of(), null);
+    }
+
+    /**
+     * Returns this answer with values that are saved already, for what the application learnt as it stored the record:
+     * the number a server gave it, a name in the server's spelling, a password that does not stay in the field once it
+     * is stored. This answer stays as it is.
+     *
+     * <pre>{@code
+     * return users.store(name.getValue(), password.getValue())
+     *         .orTimeout(30, TimeUnit.SECONDS)
+     *         .thenApply(stored -> FormAnswer.done().withValues(() -> {
+     *             number.setValue(stored.number());
+     *             password.setValue("");
+     *         }));
+     * }</pre>
+     *
+     * <p>The step runs on the form's thread, before the form takes what it holds as the saved state. What it sets is
+     * no change of the reader's: the field counts as unchanged, shows no message because of it and, in a form without
+     * a footer, does not apply. A field the reader changed since the form asked keeps what they typed, and that is a
+     * change of the value set here. So take the values from what was stored and not from the fields. A step that throws
+     * is logged, and the record is saved all the same. It does not run when the answer comes too late, since the form
+     * shows another record by then.
+     *
+     * <p>An {@linkplain Form#addAction(String, java.util.function.Supplier, FormTab...) action} can set values this
+     * way too, such as a key the server just renewed: they are saved, and everything else the reader changed stays a
+     * change. What an action only proposes, and the reader still has to save, it sets on the form's thread by
+     * {@link FormEntry#setValue(Object)} instead.
+     *
+     * @param values sets values of entries; it runs after what this answer sets already
+     * @return an answer that sets them
+     * @throws NullPointerException  when the step is null
+     * @throws IllegalStateException when this answer does not say that it is done
+     */
+    public FormAnswer withValues(Runnable values) {
+        Objects.requireNonNull(values, "values");
+        if (outcome != Outcome.DONE) {
+            throw new IllegalStateException("only what is done has values that are saved");
+        }
+        Runnable before = this.values;
+        return new FormAnswer(outcome, text, messages, before == null ? values : () -> {
+            before.run();
+            values.run();
+        });
     }
 
     /**
@@ -90,7 +137,7 @@ public final class FormAnswer {
      * @throws NullPointerException when the text is null
      */
     public static FormAnswer failed(String text) {
-        return new FormAnswer(Outcome.FAILED, Objects.requireNonNull(text, "text"), Map.of());
+        return new FormAnswer(Outcome.FAILED, Objects.requireNonNull(text, "text"), Map.of(), null);
     }
 
     /**
@@ -121,7 +168,7 @@ public final class FormAnswer {
         requireFailure(Objects.requireNonNull(message, "message"));
         Map<FormEntry<?>, String> more = new LinkedHashMap<>(messages);
         more.put(entry, message);
-        return new FormAnswer(Outcome.FAILED, text, Collections.unmodifiableMap(more));
+        return new FormAnswer(Outcome.FAILED, text, Collections.unmodifiableMap(more), null);
     }
 
     /**
@@ -141,7 +188,7 @@ public final class FormAnswer {
      */
     public FormAnswer and(String text) {
         requireFailure(Objects.requireNonNull(text, "text"));
-        return new FormAnswer(Outcome.FAILED, this.text.isBlank() ? text : this.text + "\n" + text, messages);
+        return new FormAnswer(Outcome.FAILED, this.text.isBlank() ? text : this.text + "\n" + text, messages, null);
     }
 
     private void requireFailure(String words) {
@@ -171,5 +218,10 @@ public final class FormAnswer {
     /** Returns what is wrong with single entries, in the order the application named them. */
     Map<FormEntry<?>, String> getMessages() {
         return messages;
+    }
+
+    /** Returns what sets values that are saved already, null for nothing. */
+    Runnable getValues() {
+        return values;
     }
 }

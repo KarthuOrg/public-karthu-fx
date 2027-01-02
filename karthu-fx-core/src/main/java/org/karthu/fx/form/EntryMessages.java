@@ -95,9 +95,15 @@ final class EntryMessages {
     void stored() {
         asked = false;
         if (faults.isEmpty()) {
-            revealed = false;
-            edited = false;
+            given();
         }
+    }
+
+    /** The application gave the field its value: what is wrong with it is held back until the reader is at it. */
+    void given() {
+        revealed = false;
+        asked = false;
+        edited = false;
     }
 
     /** Another record shows: nothing is left of what happened to the one before. */

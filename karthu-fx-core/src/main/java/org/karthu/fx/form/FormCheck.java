@@ -91,6 +91,20 @@ final class FormCheck {
                 .forEach(entry -> entry.getMessages().stored());
     }
 
+    /**
+     * The application set fields itself: what may be wrong with them is none of the reader's doing, and held back where
+     * they see it in place of their own.
+     *
+     * @param given what it set, by the entries
+     */
+    void given(Map<FormEntry<?>, Object> given) {
+        given.forEach((entry, held) -> {
+            if (entry.isSame(held)) {
+                entry.getMessages().given();
+            }
+        });
+    }
+
     /** Another record shows: what is wrong is held back again, from the next run on. */
     void forget() {
         entries.forEach(entry -> entry.getMessages().forget());

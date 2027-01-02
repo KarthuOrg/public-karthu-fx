@@ -78,9 +78,9 @@ final class FormApply {
         wrong = check.wrong(entry -> true);
     }
 
-    /** The application stored what the entries held at a {@linkplain FormRecord#snapshot() snapshot}. */
+    /** The application has what some entries, or all of them, held at a {@linkplain FormRecord#snapshot() snapshot}. */
     void saved(Map<FormEntry<?>, Object> stored) {
-        entries.forEach(entry -> taken.put(entry, entry.givenOf(stored.get(entry))));
+        stored.forEach((entry, held) -> taken.put(entry, entry.givenOf(held)));
     }
 
     /** The reader left the field they were in, or is about to leave the record: what they typed is their last word. */

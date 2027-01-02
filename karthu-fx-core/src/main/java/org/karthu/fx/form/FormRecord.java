@@ -120,6 +120,42 @@ final class FormRecord {
     }
 
     /**
+     * The application sets values that are saved already, such as a number it gave the record. That is no change of the
+     * reader's, who keeps what they changed since the application was asked.
+     *
+     * @param asked  what every entry held as the application was asked
+     * @param values sets the values
+     * @return what it set, by the entries; what each of them is saved with, whatever it holds for the reader
+     */
+    Map<FormEntry<?>, Object> take(Map<FormEntry<?>, Object> asked, Runnable values) {
+        Map<FormEntry<?>, Object> given = new IdentityHashMap<>();
+        fill(() -> {
+            Map<FormEntry<?>, Object> before = snapshot();
+            Map<FormEntry<?>, Integer> timesSet = new IdentityHashMap<>();
+            entries.forEach(entry -> timesSet.put(entry, entry.getTimesSet()));
+            values.run();
+            Map<FormEntry<?>, Object> kept = snapshot();
+            for (FormEntry<?> entry : entries) {
+                // Counted too, since the reader may have typed just what the application sets.
+                if (entry.getTimesSet() != timesSet.get(entry) || !entry.isSame(before.get(entry))) {
+                    given.put(entry, kept.get(entry));
+                }
+                if (!FormEntry.same(asked.get(entry), before.get(entry))) {
+                    kept.put(entry, before.get(entry));
+                }
+            }
+            restore(kept);
+        });
+        return given;
+    }
+
+    /** Some entries are saved with other values than before, whatever becomes of the record. */
+    void setSaved(Map<FormEntry<?>, Object> given) {
+        saved.putAll(given);
+        updateState();
+    }
+
+    /**
      * The application took one entry by itself, whatever becomes of the others.
      *
      * @param entry the entry

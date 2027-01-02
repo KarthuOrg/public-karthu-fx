@@ -61,6 +61,8 @@ public final class FormEntry<T> {
     private boolean formReadOnly;
     /** Whether the application sets the value: what the reader did not do brings them no message. */
     private boolean setByApplication;
+    /** How often the application set the value or the variable. */
+    private int timesSet;
 
     /**
      * Creates an entry with its row.
@@ -348,6 +350,7 @@ public final class FormEntry<T> {
      * @param value the value, null for nothing
      */
     public void setValue(T value) {
+        timesSet++;
         setByApplication = true;
         try {
             this.value.setTyped(value);
@@ -377,6 +380,7 @@ public final class FormEntry<T> {
      *                               reader could not choose another then
      */
     public void setVariable(String name) {
+        timesSet++;
         setByApplication = true;
         try {
             variable.setName(name);
@@ -414,6 +418,11 @@ public final class FormEntry<T> {
     /** Returns everything the entry holds, which {@link #restore(Object)} takes back and {@link #isSame} compares. */
     Object snapshot() {
         return new Held(value.snapshot(), variable.getName());
+    }
+
+    /** Returns how often the application set the value or the variable, which tells whether it did in between. */
+    int getTimesSet() {
+        return timesSet;
     }
 
     /** Has the entry hold again what it held at a {@link #snapshot()}, also what waits under a variable. */

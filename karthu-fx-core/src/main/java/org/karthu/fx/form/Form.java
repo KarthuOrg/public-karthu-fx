@@ -24,7 +24,6 @@ import org.karthu.fx.form.LeaveQuestion.Choice;
 import org.slf4j.Logger;
 
 import java.time.Clock;
-import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -212,6 +211,7 @@ public class Form extends Region {
     private final FormAsking asking;
     private final FormLeave leaving;
     private final FormApply apply;
+    private final FormDone done;
     private final FormKeys keys = new FormKeys(this, record, mode, tabs);
     private final FormFooter footer;
     /** The content before the footer, which is the order of the Tab key. */
@@ -257,6 +257,7 @@ public class Form extends Region {
         problems = new FormProblems(texts, check, notice, this::goTo);
         apply = new FormApply(texts, mode, record, focus, check, this::refresh, onApplied,
                 this::applied, log);
+        done = new FormDone(record, check, apply, focus, log, () -> clock);
         leaving = new FormLeave(mode, record, call, focus, this::askBeforeLeaving, this::save, this::discard);
         asking = new FormAsking(texts, record, check, problems, call, focus, this::refresh, this::goToFirst,
                 leaving::answered);
@@ -583,12 +584,8 @@ public class Form extends Region {
     }
 
     /** The application stored what the fields held as it was asked. */
-    private void saved(Map<FormEntry<?>, Object> stored) {
-        record.saved(stored, LocalDateTime.now(clock));
-        apply.saved(stored);
-        check.stored(stored);
-        // No field changed, but what the application says may go by the record being stored.
-        refresh();
+    private void saved(FormWait asked, FormAnswer answer) {
+        done.saved(asked, answer);
         if (dialog != null) {
             dialog.saved();
             leaving.saved(dialog::close);
@@ -832,7 +829,7 @@ public class Form extends Region {
         // Which fields an action needs is decided here alone.
         FormAction action = new FormAction(Objects.requireNonNull(text, "text"), texts,
                 Objects.requireNonNull(handler, "handler"), entry -> needs.isEmpty() || needs.contains(entry.getTab()),
-                request -> asking.ask(request, held -> { }));
+                request -> asking.ask(request, done::did));
         footer.add(action.getButton());
         return action;
     }

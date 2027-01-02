@@ -56,9 +56,9 @@ final class FormAsking {
      * awaited.
      *
      * @param request what the reader wants
-     * @param done    gets what every entry held as the application was asked, once it answered that it is done
+     * @param done    gets what the application was asked about, and its answer, once it answered that it is done
      */
-    void ask(FormRequest request, Consumer<Map<FormEntry<?>, Object>> done) {
+    void ask(FormRequest request, BiConsumer<FormWait, FormAnswer> done) {
         if (call.isRunning()) {
             return;
         }
@@ -73,7 +73,7 @@ final class FormAsking {
         }
         call.ask(request, () -> new FormWait(focus, record.snapshot()), (wait, answer) -> {
             if (answer.isDone()) {
-                done.accept(wait.getHeld());
+                done.accept(wait, answer);
                 succeeded(request, answer);
             } else if (!answer.isCancelled()) {
                 failed(request, answer, wait);
