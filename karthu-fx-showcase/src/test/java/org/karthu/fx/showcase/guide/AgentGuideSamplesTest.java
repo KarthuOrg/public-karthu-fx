@@ -510,6 +510,11 @@ class AgentGuideSamplesTest {
         Stored store(Account account);
 
         boolean sendMail(String recipient);
+
+        /** What is wrong with an account, by the server's names. */
+        default Map<String, String> check(Account account) {
+            return Map.of();
+        }
     }
 
     @Test
@@ -568,6 +573,71 @@ class AgentGuideSamplesTest {
             ((Button) form.lookup(".form-action")).fire();
         });
         assertEquals("berta@example.org", asked.poll(10, TimeUnit.SECONDS));
+    }
+
+    @Test
+    @DisplayName("A server that answers by its own names: at the fields of the form, and else about the whole")
+    void formAnswersByName() throws Exception {
+        Accounts accounts = new Accounts() {
+            @Override
+            public Stored store(Account account) {
+                return Stored.STORED;
+            }
+
+            @Override
+            public boolean sendMail(String recipient) {
+                return true;
+            }
+
+            @Override
+            public Map<String, String> check(Account account) {
+                return Map.of("mail_address", "belongs to another account", "quota", "is used up");
+            }
+        };
+        CompletableFuture<Runnable> answered = new CompletableFuture<>();
+        onFxThread(() -> {
+            Form form = new Form();
+            FormSection section = form.addSection("Account");
+            FormEntry<String> address = section.add("Address", 3, new TextInput()).required();
+            FormEntry<String> password = section.add("Password", 3, new PasswordInput()).required();
+
+            Map<String, FormEntry<?>> fields = Map.of("mail_address", address, "password", password);
+
+            form.setOnSave(() -> {
+                Account changed = new Account(address.getValue(), password.getValue());
+                return CompletableFuture.supplyAsync(() -> {
+                    Map<String, String> problems = accounts.check(changed);
+                    if (problems.isEmpty()) {
+                        return FormAnswer.done();
+                    }
+                    FormAnswer answer = FormAnswer.failed("");
+                    for (Map.Entry<String, String> problem : problems.entrySet()) {
+                        FormEntry<?> field = fields.get(problem.getKey());
+                        answer = field == null ? answer.and(problem.getKey() + ": " + problem.getValue())
+                                : answer.and(field, problem.getValue());
+                    }
+                    return answer;
+                }).orTimeout(30, TimeUnit.SECONDS);
+            });
+
+            form.openNew(() -> {
+                address.setValue("anna@example.org");
+                password.setValue("secret");
+            });
+            form.applyCss();
+            form.lookup(".form-progress").visibleProperty().addListener((observable, before, asks) -> {
+                if (!asks) {
+                    answered.complete(() -> {
+                        assertEquals("Not saved: quota: is used up",
+                                ((Label) form.lookup(".form-notice-text")).getText());
+                        assertEquals(List.of("Address"), form.lookupAll(".form-notice-link").stream()
+                                .map(link -> ((Hyperlink) link).getText()).toList());
+                    });
+                }
+            });
+            form.save();
+        });
+        onFxThread(answered.get(10, TimeUnit.SECONDS));
     }
 
     @Test

@@ -96,6 +96,31 @@ class FormAnswerTest {
     }
 
     @Test
+    @DisplayName("an answer takes more about the whole, each on a line of its own, beside the messages for fields")
+    void moreAboutTheWhole() throws InterruptedException {
+        FormAnswer first = FormAnswer.failed(user, "is taken already");
+        FormAnswer both = first.and("quota: is used up").and(host, "is unknown").and("The line is slow.");
+        save("User", "berta");
+        answer(both);
+        assertEquals("Not saved: quota: is used up\nThe line is slow. [Host] [User]", reader.notice());
+        assertEquals(List.of("is taken already"), reader.messages("User"));
+        assertEquals(List.of("is unknown"), reader.messages("Host"));
+
+        form.save();
+        answer(FormAnswer.failed("The account was not created.").and("The line is slow."));
+        assertEquals("Not saved: The account was not created.\nThe line is slow.", reader.notice());
+
+        form.save();
+        answer(first);
+        assertEquals("Not saved: [User]", reader.notice(), "an answer stays as it was made");
+
+        assertThrows(IllegalArgumentException.class, () -> first.and(" "));
+        assertThrows(NullPointerException.class, () -> first.and(null));
+        assertThrows(IllegalStateException.class, () -> FormAnswer.done().and("The line is slow."));
+        assertThrows(IllegalStateException.class, () -> FormAnswer.cancelled().and("The line is slow."));
+    }
+
+    @Test
     @DisplayName("a stage with a limit ends the wait for a server that never answers, and who wanted to leave stays")
     void limit() throws InterruptedException {
         CountDownLatch over = new CountDownLatch(1);

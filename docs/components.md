@@ -597,16 +597,17 @@ the state of the buttons.
   is logged.
 - **Answers.** `FormAnswer.done()` and `done(text)` say that it is done, `failed(text)` that the whole
   failed, and `failed(entry, message)` what the server did not take of a field; `and(entry, message)`
-  adds another field. `cancelled()` is for a handler that asked the reader something more, such as
-  which file to import, and they closed the dialog: the form says nothing, changes stay changes, and a
-  reader who was about to leave stays. A text about the whole stands above the buttons, in as many
-  lines as it needs. A message stands at its field until the field changes or the form asks again, and
-  above the buttons the form lists exactly those fields. It goes to the first one only if the reader
-  waited, with tabs as after *Save*: to one on the tab in front, or else the first one's tab comes to
-  the front. Who typed on or went elsewhere meanwhile, to another tab too, keeps their place. A message
-  for a field that does not show, or that was changed meanwhile, joins the text. Without any answer the
-  form says that something went wrong. What stands above the buttons has an icon that closes it, and the
-  next message takes its place.
+  adds another field and `and(text)` another line about the whole, such as what a server says about
+  something the form has no field for. `cancelled()` is for a handler that asked the reader something
+  more, such as which file to import, and they closed the dialog: the form says nothing, changes stay
+  changes, and a reader who was about to leave stays. A text about the whole stands above the buttons,
+  in as many lines as it needs. A message stands at its field until the field changes or the form asks
+  again, and above the buttons the form lists exactly those fields. It goes to the first one only if
+  the reader waited, with tabs as after *Save*: to one on the tab in front, or else the first one's tab
+  comes to the front. Who typed on or went elsewhere meanwhile, to another tab too, keeps their place. A
+  message for a field that does not show, or that was changed meanwhile, joins the text. Without any
+  answer the form says that something went wrong. What stands above the buttons has an icon that closes
+  it, and the next message takes its place.
 - **Actions.** `addAction(text, handler)` adds a button at the left of the footer, such as *Send a test
   mail*. Like *Save* it first has every field that shows be right, works with what stands in the
   fields, is answered with a `FormAnswer` and names itself in the status meanwhile. It changes nothing

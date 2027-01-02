@@ -754,6 +754,35 @@ form.addAction("Send a test mail", () -> {
   buttons. Say with `done(text)` what came out of it. After *Save* the status says enough, so `done()`
   is the usual answer.
 
+A server that answers with names of its own, such as the fields of its JSON, and a message for each:
+
+```java
+Map<String, FormEntry<?>> fields = Map.of("mail_address", address, "password", password);
+
+form.setOnSave(() -> {
+    Account changed = new Account(address.getValue(), password.getValue());
+    return CompletableFuture.supplyAsync(() -> {
+        Map<String, String> problems = accounts.check(changed);
+        if (problems.isEmpty()) {
+            return FormAnswer.done();
+        }
+        FormAnswer answer = FormAnswer.failed("");
+        for (Map.Entry<String, String> problem : problems.entrySet()) {
+            FormEntry<?> field = fields.get(problem.getKey());
+            answer = field == null ? answer.and(problem.getKey() + ": " + problem.getValue())
+                    : answer.and(field, problem.getValue());
+        }
+        return answer;
+    }).orTimeout(30, TimeUnit.SECONDS);
+});
+```
+
+- Keep the names in one map beside the form, and ask it about each name. A name without a field goes to
+  the whole with `and(text)`: a server learns new names before the form does. `and(null, message)`
+  throws, and with the stage every other message would be lost.
+- The messages are the server's words. Where they are no words for a reader, or in another language
+  than the form's, turn them into yours by the code the server gives beside them.
+
 ### Leaving a record
 
 ```java

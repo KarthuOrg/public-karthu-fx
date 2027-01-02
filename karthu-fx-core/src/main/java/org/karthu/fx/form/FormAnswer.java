@@ -118,15 +118,39 @@ public final class FormAnswer {
      */
     public FormAnswer and(FormEntry<?> entry, String message) {
         Objects.requireNonNull(entry, "entry");
-        if (Objects.requireNonNull(message, "message").isBlank()) {
-            throw new IllegalArgumentException("a message needs words");
-        }
-        if (outcome != Outcome.FAILED) {
-            throw new IllegalStateException("only what failed has something wrong with an entry");
-        }
+        requireFailure(Objects.requireNonNull(message, "message"));
         Map<FormEntry<?>, String> more = new LinkedHashMap<>(messages);
         more.put(entry, message);
         return new FormAnswer(Outcome.FAILED, text, Collections.unmodifiableMap(more));
+    }
+
+    /**
+     * Returns this answer with one more thing to say about the whole, on a line of its own. This answer stays as it is.
+     * It is the place for what a server says about something the form has no field for:
+     *
+     * <pre>{@code
+     * FormEntry<?> entry = entries.get(name);
+     * answer = entry == null ? answer.and(name + ": " + message) : answer.and(entry, message);
+     * }</pre>
+     *
+     * @param text what there is to say
+     * @return an answer that says both
+     * @throws NullPointerException     when the text is null
+     * @throws IllegalArgumentException when the text is blank
+     * @throws IllegalStateException    when this answer does not say that it failed
+     */
+    public FormAnswer and(String text) {
+        requireFailure(Objects.requireNonNull(text, "text"));
+        return new FormAnswer(Outcome.FAILED, this.text.isBlank() ? text : this.text + "\n" + text, messages);
+    }
+
+    private void requireFailure(String words) {
+        if (words.isBlank()) {
+            throw new IllegalArgumentException("a message needs words");
+        }
+        if (outcome != Outcome.FAILED) {
+            throw new IllegalStateException("only what failed has something wrong");
+        }
     }
 
     /** Returns whether it is done. */
