@@ -190,11 +190,17 @@ final class PopupFit {
             return;
         }
         // One left or right of its owner starts with it on the way down, any other lies above or below it.
-        boolean startsWithOwner = across.isBeside(popup.getAnchorX(), foundWidth);
-        popup.setAnchorX(across.place(popup.getAnchorX(), foundWidth, shownWidth, true));
+        boolean leftOrRight = across.isBeside(popup.getAnchorX(), foundWidth);
+        boolean aboveOrBelow = down.isBeside(popup.getAnchorY(), foundHeight);
+        if (!across.isAlignedWithOwner(popup.getAnchorX(), foundWidth, shownWidth, aboveOrBelow)) {
+            popup.setAnchorX(across.place(popup.getAnchorX(), foundWidth, shownWidth, true));
+        }
         double selectedEnd = owner instanceof ChoiceBox<?> box ? endOfSelected(box) : 0;
-        popup.setAnchorY(selectedEnd > 0 ? beside.getMaxY() - selectedEnd * scale
-                : down.place(popup.getAnchorY(), foundHeight, shownHeight, startsWithOwner));
+        if (selectedEnd > 0) {
+            popup.setAnchorY(beside.getMaxY() - selectedEnd * scale);
+        } else if (!down.isAlignedWithOwner(popup.getAnchorY(), foundHeight, shownHeight, leftOrRight)) {
+            popup.setAnchorY(down.place(popup.getAnchorY(), foundHeight, shownHeight, leftOrRight));
+        }
     }
 
     /**
@@ -291,8 +297,20 @@ final class PopupFit {
             return Math.abs(found + shown - ownerStart) <= TOUCHING;
         }
 
-        /** Whether a popup ends with its owner, or lies in the middle of it, by the size it really has. */
-        private boolean isAlignedWithOwner(double found, double shown) {
+        /**
+         * Whether a popup ends with its owner, or lies in the middle of it, by the size it really has: the application
+         * put it there. One that touches the owner by the size JavaFX found, and would cover it by its real size, was
+         * put there by JavaFX, and its sizes only happen to fit.
+         *
+         * @param found           where it would start by JavaFX
+         * @param size            the size JavaFX found that by
+         * @param shown           the size it really has
+         * @param besideOtherwise whether it lies beside the owner along the other axis, and so covers none of it
+         */
+        private boolean isAlignedWithOwner(double found, double size, double shown, boolean besideOtherwise) {
+            if (!besideOtherwise && Math.abs(found + size - ownerStart) <= TOUCHING) {
+                return false;
+            }
             return Math.abs(found + shown - ownerEnd) <= TOUCHING
                     || Math.abs(found + shown / 2 - (ownerStart + ownerEnd) / 2) <= TOUCHING;
         }
@@ -312,9 +330,6 @@ final class PopupFit {
          * @return its start
          */
         private double place(double found, double size, double shown, boolean startsWithOwner) {
-            if (isAlignedWithOwner(found, shown)) {
-                return found;
-            }
             double afterOwner = found - ownerEnd;
             double beforeOwner = ownerStart - found - size;
             if (afterOwner >= -TOUCHING) {

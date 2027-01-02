@@ -5,6 +5,7 @@ import javafx.event.Event;
 import javafx.geometry.BoundingBox;
 import javafx.geometry.Bounds;
 import javafx.geometry.Point2D;
+import javafx.geometry.Pos;
 import javafx.geometry.Rectangle2D;
 import javafx.geometry.Side;
 import javafx.scene.Node;
@@ -38,8 +39,10 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.karthu.fx.form.SuggestionInput;
+import org.karthu.fx.theme.scale.Menus;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -168,6 +171,47 @@ class InterfaceScalePopupTest {
             }
             run(menu::hide);
             window.close();
+        }
+    }
+
+    @ParameterizedTest(name = "{0} of a button as large as the menu at 100 %: {1}")
+    @CsvSource({"TOP, false", "TOP, true", "LEFT, false", "LEFT, true"})
+    @DisplayName("a menu filled anew opens at the same side of its button each time, at a scale and back at normal,"
+            + " however large the button is")
+    void menuOpenedAgain(Side side, boolean asLargeAsTheMenu) {
+        Button button = onFxThread(() -> new Button("Attach"));
+        StackPane root = onFxThread(() -> new StackPane(button));
+        root.setAlignment(Pos.TOP_LEFT);
+        open(2, root, 600, 900);
+        ContextMenu menu = onFxThread(ContextMenu::new);
+        Bounds atNormal = null;
+        for (double scale : new double[]{2, 2, 3, 1, 1}) {
+            Bounds size = asLargeAsTheMenu ? atNormal : null;
+            run(() -> {
+                InterfaceScale.setScale(scale);
+                if (size != null) {
+                    button.setMinSize(size.getWidth() / scale, size.getHeight() / scale);
+                    button.setMaxSize(size.getWidth() / scale, size.getHeight() / scale);
+                }
+            });
+            letLayOut();
+            List<MenuItem> entries = items(2);
+            run(() -> {
+                menu.getItems().setAll(entries);
+                Menus.showBeside(menu, button, side);
+            });
+
+            Bounds shown = shown(menu);
+            Bounds from = onFxThread(() -> onScreen(button));
+            if (side == Side.TOP) {
+                assertEquals(from.getMinX(), shown.getMinX(), ROUNDING, "at " + scale);
+                assertEquals(from.getMinY(), shown.getMaxY(), ROUNDING, "at " + scale);
+            } else {
+                assertEquals(from.getMinX(), shown.getMaxX(), ROUNDING, "at " + scale);
+                assertEquals(from.getMinY(), shown.getMinY(), ROUNDING, "at " + scale);
+            }
+            run(menu::hide);
+            atNormal = new BoundingBox(0, 0, shown.getWidth() / scale, shown.getHeight() / scale);
         }
     }
 

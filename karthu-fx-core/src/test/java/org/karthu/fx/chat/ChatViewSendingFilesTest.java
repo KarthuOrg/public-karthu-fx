@@ -1,5 +1,7 @@
 package org.karthu.fx.chat;
 
+import javafx.application.Platform;
+import javafx.geometry.Bounds;
 import javafx.scene.Node;
 import javafx.scene.control.Button;
 import javafx.scene.control.ContextMenu;
@@ -54,8 +56,8 @@ import static org.karthu.fx.chat.ChatViewSecretInputTest.labelField;
 import static org.karthu.fx.chat.ChatViewSecretInputTest.secretMode;
 
 /**
- * Attaching files through the chat view's public interface, driven by a small test host in a themed scene that is
- * never shown: the paperclip, which chooses several files, or with the host's further sources opens a menu of them
+ * Attaching files through the chat view's public interface, driven by a small test host in a themed scene that only
+ * the test of the menu's place shows: the paperclip, which chooses several files, or with the host's further sources opens a menu of them
  * after <i>From this computer...</i>, and files dragged onto the conversation, with the frame that says what a drop
  * does and that folders are not attached. Both attach the files to the input, which sends them when the reader sends
  * ({@link ChatViewAttachedFilesTest}). A test cannot answer a file dialog, so the tests answer the file chooser
@@ -75,6 +77,8 @@ class ChatViewSendingFilesTest {
     @BeforeAll
     static void initToolkit() throws InterruptedException {
         ChatTestHost.startToolkit();
+        // Some tests show a window and close it again: the toolkit must not end with it, as the tests after need it.
+        Platform.setImplicitExit(false);
     }
 
     // --- The paperclip -----------------------------------------------------------------------------------------------
@@ -267,6 +271,33 @@ class ChatViewSendingFilesTest {
         paperclip(view).fire();
         assertEquals(List.of("Attach files for Family"), titles);
         assertEquals(List.of(), handed);
+    }
+
+    @Test
+    @DisplayName("in a shown window the menu opens above the paperclip each time, its entries filled anew, and never"
+            + " over it")
+    void menuAboveThePaperclipEachTime() {
+        ChatTestHost host = new ChatTestHost();
+        host.model.setOpenRoom(host.direct(host.anna));
+        ChatView view = laidOut(host.viewSendingFiles());
+        view.getFileSources().add(new ChatFileSource("From my files...", room -> { }));
+        Stage window = new Stage();
+        window.setScene(view.getScene());
+        window.show();
+        try {
+            for (int opening = 1; opening <= 3; opening++) {
+                paperclip(view).fire();
+
+                Bounds button = paperclip(view).localToScreen(paperclip(view).getLayoutBounds());
+                Node entries = paperclipMenu(view).getSkin().getNode();
+                Bounds menu = entries.localToScreen(entries.getLayoutBounds());
+                assertEquals(button.getMinY(), menu.getMaxY(), 1, "opening " + opening);
+                assertEquals(button.getMinX(), menu.getMinX(), 1, "opening " + opening);
+                paperclipMenu(view).hide();
+            }
+        } finally {
+            window.hide();
+        }
     }
 
     @ParameterizedTest(name = "{0}")

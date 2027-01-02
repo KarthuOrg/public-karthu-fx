@@ -445,6 +445,10 @@ someone who uses the library. The sections follow [Keep a Changelog](https://kee
   background only inside its bounds: no ring of the field colour outside its border, and no
   longer over the border of what lies beside it, such as a side panel's divider next to the
   list of a `ChatView` while one of its messages has the keyboard focus.
+- The menu of a `SideBar` tab, the binding list of an input and the menu of `ChatView`'s paperclip
+  open at their button every time. From the second time on they covered it where they open above
+  it, as the first two do near the screen's lower edge, and those two stood beside it in an
+  interface from right to left.
 - `ChatList`: a room's title and a folder's name stand in the middle of their row, level with the
   avatar and the unread count, no longer about 5px above it.
 - `ChatView` no longer throws a `NullPointerException` on the JavaFX Application Thread when the

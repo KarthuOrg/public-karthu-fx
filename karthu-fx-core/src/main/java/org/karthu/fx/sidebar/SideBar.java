@@ -42,6 +42,7 @@ import javafx.stage.Window;
 import org.karthu.fx.command.Command;
 import org.karthu.fx.command.CommandGroup;
 import org.karthu.fx.command.CommandRegistry;
+import org.karthu.fx.theme.scale.Menus;
 import org.kordamp.ikonli.Ikon;
 import org.kordamp.ikonli.bootstrapicons.BootstrapIcons;
 import org.kordamp.ikonli.javafx.FontIcon;
@@ -1196,7 +1197,7 @@ public class SideBar extends HBox {
             return;
         }
         if (request == null) {
-            shown.show(anchor, Side.BOTTOM, 0, 0);
+            Menus.showBeside(shown, anchor, Side.BOTTOM);
         } else {
             shown.show(anchor, request.getScreenX(), request.getScreenY());
         }
