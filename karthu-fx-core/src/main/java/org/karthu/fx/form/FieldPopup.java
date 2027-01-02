@@ -15,7 +15,8 @@ import javafx.stage.Window;
 /**
  * The window of an input's own popup, a suggestion input's rows or a date input's calendar: a {@link PopupControl}
  * whose content is the input's popup content, shown at the input, in a shown window only, as a popup needs one: under
- * it, above it where the screen has no room below, and never over it ({@link PopupPlace}).
+ * it, above it where the screen has no room below, and over it only where neither side has enough for a calendar
+ * ({@link PopupPlace}).
  * While it shows, it watches the window around it: when that window moves the popup closes, and every press of the
  * mouse in that window goes to the input first, which decides whether the press closes the popup. A press in the popup
  * itself is the popup window's own and never reaches the window around it.
@@ -39,6 +40,10 @@ final class FieldPopup {
     private final PopupControl popup = new PopupControl();
     /** The input the popup shows at: the popup's owner node. */
     private final Region field;
+    /** What the popup shows. */
+    private final Region content;
+    /** Whether the content can do with less height than it asks for. */
+    private final boolean scrolls;
     /** What the input does when the popup's window hid, by the input or by itself (the window around it hiding). */
     private final Runnable hidden;
     /** Closes the input's popup when the window around it moves. */
@@ -53,12 +58,17 @@ final class FieldPopup {
      *
      * @param field   the input the popup shows at
      * @param content the popup's content, which the window shows
+     * @param scrolls whether the content can do with less height than it asks for, as a list: it is then never higher
+     *                than the room beside the input
      * @param closer  what closes the input's popup, the input's own closing, which then hides this window
      * @param hidden  what the input does when the popup's window hid
      * @param pressed what a press in the window around the popup does, while the popup's window shows
      */
-    FieldPopup(Region field, Region content, Runnable closer, Runnable hidden, EventHandler<MouseEvent> pressed) {
+    FieldPopup(Region field, Region content, boolean scrolls, Runnable closer, Runnable hidden,
+               EventHandler<MouseEvent> pressed) {
         this.field = field;
+        this.content = content;
+        this.scrolls = scrolls;
         this.hidden = hidden;
         this.pressed = pressed;
         this.windowMoved = observable -> closer.run();
@@ -88,6 +98,7 @@ final class FieldPopup {
         // A popup above the input ends at it, whatever its size: rows come and go while the user types.
         popup.widthProperty().addListener(observable -> position());
         popup.heightProperty().addListener(observable -> position());
+        content.heightProperty().addListener(observable -> position());
     }
 
     /**
@@ -101,6 +112,7 @@ final class FieldPopup {
             return;
         }
         Bounds bounds = field.localToScreen(field.getLayoutBounds());
+        fit(bounds);
         popup.show(field, bounds.getMinX(), bounds.getMaxY());
         // Its size is known once it shows, and it moves to its place before anything of it is drawn.
         position();
@@ -113,7 +125,14 @@ final class FieldPopup {
     private void position() {
         Bounds bounds = popup.isShowing() ? field.localToScreen(field.getLayoutBounds()) : null;
         if (bounds != null) {
-            PLACE.move(popup, bounds, bounds.getMinX());
+            fit(bounds);
+            PLACE.at(field).move(popup, bounds, bounds.getMinX());
+        }
+    }
+
+    private void fit(Bounds bounds) {
+        if (scrolls) {
+            content.setMaxHeight(PLACE.at(field).room(bounds));
         }
     }
 

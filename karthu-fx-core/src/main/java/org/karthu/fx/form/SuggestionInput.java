@@ -64,8 +64,8 @@ import java.util.function.Function;
  * nothing matches, the popup stays open with one line, the {@linkplain #noMatchesTextProperty() <i>No matches</i>}, so
  * that it does not flicker away while the user types. It shows under the field, or above it where the screen has no
  * room below, never over it, as wide as the field, up to
- * {@linkplain #visibleRowCountProperty() eight rows}, each as high as it is, then scrolls; its window shows only in a
- * shown window.
+ * {@linkplain #visibleRowCountProperty() eight rows}, each as high as it is, and never higher than the screen has room
+ * on that side, then scrolls; its window shows only in a shown window.
  *
  * <p><b>Rows.</b> By default a row shows the item text on one line, through {@link #highlight(String)}, its marks bold;
  * a text longer than the row is clipped after the last character that fits, with an ellipsis (&hellip;).
@@ -201,7 +201,7 @@ public class SuggestionInput<T> extends SearchInput {
      * window around it moves, and hands every press in that window to {@link #pressedInWindow(MouseEvent)}.
      */
     private final FieldPopup popupWindow =
-            new FieldPopup(this, content, this::hidePopup, this::popupWindowHidden, this::pressedInWindow);
+            new FieldPopup(this, content, true, this::hidePopup, this::popupWindowHidden, this::pressedInWindow);
     /**
      * The chevron, the last of the field's own controls, at its right end after the clear button: shown while turned
      * on, it opens and closes the popup.

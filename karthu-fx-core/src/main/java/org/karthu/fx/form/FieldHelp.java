@@ -327,7 +327,7 @@ final class FieldHelp {
         };
         // Its size is known once it shows, and it moves to its place before anything of it is drawn.
         Bounds field = fieldOnScreen();
-        content.setRoom(PLACE.room(field));
+        content.setRoom(PLACE.at(row).room(field));
         popup.show(row, field.getMinX(), field.getMaxY());
         // A popup gives its first focusable node the focus, which a screen reader would follow away from the field.
         content.requestFocus();
@@ -373,8 +373,9 @@ final class FieldHelp {
         if (field == null || iconBounds == null) {
             return;
         }
-        content.setRoom(PLACE.room(field));
-        PLACE.move(popup, field, iconBounds.getMinX());
+        PopupPlace place = PLACE.at(row);
+        content.setRoom(place.room(field));
+        place.move(popup, field, iconBounds.getMinX());
     }
 
     /**

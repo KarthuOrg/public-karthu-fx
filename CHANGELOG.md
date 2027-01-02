@@ -550,7 +550,8 @@ someone who uses the library. The sections follow [Keep a Changelog](https://kee
 - A form input with an error or a warning shows the focus, in a ring in the accent colour around the
   state's border, instead of looking as without it.
 - The suggestions of a `SuggestionInput` open above the field where the screen has no room below it,
-  instead of over it, so the user keeps the field in sight.
+  instead of over it, so the user keeps the field in sight. Where neither side has room for all its
+  rows, the list ends with the screen and scrolls.
 
 ## [1.1.0-RC2] - 2026-12-08
 

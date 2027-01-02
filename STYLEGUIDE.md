@@ -1821,11 +1821,12 @@ dates in the short form of the system's locale with the year in four digits, or 
 change of the pattern writes the field's date in the new format and leaves any other text.
 
 *Calendar*: the icon, or Alt+Down, opens JavaFX's calendar under the field, above it where the
-screen has no room below, and never over it, in the look of the date picker's popup
-(`date-picker-popup`): at the month of the field's date with that day selected, else at today. A day
-chosen is written into the field, the calendar closes and the focus stays in the text. Days outside
-`min` and `max` are greyed out, in `-fx-text-disabled-color` at half opacity, and cannot be chosen;
-the bounds check nothing that is typed. Details in the JavaDoc of `DateInput`.
+screen has no room below, and over it only where neither side has room for a whole calendar, as in
+an interface shown large, in the look of the date picker's popup (`date-picker-popup`): at the
+month of the field's date with that day selected, else at today. A day chosen is written into the
+field, the calendar closes and the focus stays in the text. Days outside `min` and `max` are greyed
+out, in `-fx-text-disabled-color` at half opacity, and cannot be chosen; the bounds check nothing
+that is typed. Details in the JavaDoc of `DateInput`.
 
 | Style class | On | Look |
 |---|---|---|
@@ -2032,7 +2033,8 @@ its mark).
   place.
 - **Popup:** under the field, above it where the screen has no room below, and never over it; as
   wide as the field, up to `visibleRowCountProperty()` rows (default 8; below 1 counts as 1), each
-  as high as it is, then it scrolls; Page Up and Page Down move as many rows. The height is measured
+  as high as it is, and never higher than the screen has room on that side, then it scrolls; Page Up
+  and Page Down move as many rows. The height is measured
   from the rows' own heights, already before the list has laid out a row, so the popup's window
   opens at its final height. Its content is a `PopupControl`'s, built at once; its window shows only
   in a shown window. The list never takes the focus: the field handles the keys (see *Keyboard*), so

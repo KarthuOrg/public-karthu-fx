@@ -48,15 +48,31 @@ class PopupPlaceTest {
     }
 
     @Test
-    @DisplayName("higher than the room on both sides, on the side with more room, still not over the field")
-    void goesWhereMoreRoomIs() {
+    @DisplayName("one that cannot be lower and fits on neither side ends with the screen on the side with more room, and"
+            + " covers no more of the field than it has to")
+    void staysOnTheScreenWhereNeitherSideHasRoom() {
         Bounds high = new BoundingBox(100, 300, 300, 60);
-        assertEquals(362, FieldHelp.PLACE.of(high, 140, size(320, 700), SCREEN).getY());
-        assertEquals(360, FieldPopup.PLACE.of(high, 100, size(320, 700), SCREEN).getY());
+        assertEquals(1000 - 700, FieldPopup.PLACE.of(high, 100, size(320, 700), SCREEN).getY());
 
         Bounds low = new BoundingBox(100, 600, 300, 60);
-        assertEquals(600 - 2 - 700, FieldHelp.PLACE.of(low, 140, size(320, 700), SCREEN).getY());
-        assertEquals(600 - 700, FieldPopup.PLACE.of(low, 100, size(320, 700), SCREEN).getY());
+        assertEquals(0, FieldPopup.PLACE.of(low, 100, size(320, 700), SCREEN).getY());
+
+        // Higher than the screen: its beginning shows.
+        assertEquals(0, FieldPopup.PLACE.of(high, 100, size(320, 1200), SCREEN).getY());
+    }
+
+    @Test
+    @DisplayName("at a scale the gap and the inset grow with the field, and the room is in the popup's own pixels")
+    void atAScale() {
+        Bounds field = new BoundingBox(200, 400, 600, 120);
+        PopupPlace twice = FieldHelp.PLACE.at(2);
+
+        assertEquals(new Point2D(280 - 16, 520 + 4), twice.of(field, 280, size(640, 160), SCREEN));
+        assertEquals((1000 - 520) / 2 - 2, twice.room(field, SCREEN));
+        // A popup of that height shows twice as high, and ends with the screen.
+        assertEquals(524, twice.of(field, 280, size(640, 476), SCREEN).getY());
+        assertEquals(40, twice.room(new BoundingBox(200, 20, 600, 960), SCREEN), "a line, as at 100 %");
+        assertEquals((1000 - 520) * 2 - 2, FieldHelp.PLACE.at(0.5).room(field, SCREEN));
     }
 
     @Test
