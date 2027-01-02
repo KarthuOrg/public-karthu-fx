@@ -35,7 +35,9 @@ local build needs no key. Central wants the signing key on a public keyserver.
 ## The workflows
 
 - `.github/workflows/build.yml` ("Build karthu-fx") builds and tests the whole reactor under
-  `xvfb-run` on every push to `main` and on every pull request.
+  `xvfb-run` on every push to `main` and on every pull request. Its screen is 1920 x 1080: some
+  tests show windows at up to three times their size, for which the 1280 x 1024 of a plain
+  `xvfb-run` are too small.
 - `.github/workflows/publish.yml` ("Publish karthu-fx") runs on a tag `v*`, on Temurin 25. It
   refuses a tag that does not name the reactor version, and a tag whose version has no section in
   `CHANGELOG.md`, then runs `mvn -Prelease deploy` under `xvfb-run`. It needs four repository
@@ -67,7 +69,7 @@ into the version's (step 1 below), and the release on GitHub shows the section.
    `## [Unreleased]` above it. The dependency snippets of `docs/getting-started.md` and
    `docs/agent-guide.md` name the newest version on Maven Central: set them to `X.Y.Z`.
 2. Build the full reactor, and do not commit or tag unless it is green: `mvn clean verify`, on
-   Linux under `xvfb-run -a`. `verify` packages too, so this build also checks the JavaDoc of
+   Linux under `xvfb-run -a -s "-screen 0 1920x1080x24"`. `verify` packages too, so this build also checks the JavaDoc of
    `karthu-fx-core` and builds its `-sources` and `-javadoc` jars.
 3. Check that only the three POMs, the changelog and the two snippets changed, commit them by
    name, tag and push. All of them have LF line endings in the index: `git diff --stat` shows a
@@ -93,7 +95,7 @@ into the version's (step 1 below), and the release on GitHub shows the section.
 6. Move to the next development version the same way, and build before you commit and push:
    `versions:set` to `X.Y.(Z+1)-SNAPSHOT` (or `X.(Y+1).0-SNAPSHOT`; after a release candidate
    back to `X.Y.Z-SNAPSHOT`), then `mvn clean verify`
-   (under `xvfb-run -a` on Linux), `git status --short`, the three POMs by name, commit and push.
+   (under `xvfb-run` on Linux, as in step 2), `git status --short`, the three POMs by name, commit and push.
    Snapshots are not published: `mvn install` puts one into the local Maven repository.
 
 About half an hour after *Publish*, `central.sonatype.com` lists the version, and a project

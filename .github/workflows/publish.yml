@@ -67,9 +67,9 @@ jobs:
           fi
 
       - name: Build, test, sign and upload
-        # xvfb: the tests start the JavaFX toolkit. The profile "release" signs with the key from
-        # MAVEN_GPG_KEY (BouncyCastle signer, no gpg agent needed).
-        run: xvfb-run -a mvn -B -Prelease deploy
+        # xvfb: the tests start the JavaFX toolkit, on a screen of the size build.yml explains. The profile
+        # "release" signs with the key from MAVEN_GPG_KEY (BouncyCastle signer, no gpg agent needed).
+        run: xvfb-run -a -s "-screen 0 1920x1080x24" mvn -B -Prelease deploy
         env:
           CENTRAL_USERNAME: ${{ secrets.CENTRAL_USERNAME }}
           CENTRAL_TOKEN: ${{ secrets.CENTRAL_TOKEN }}

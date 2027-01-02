@@ -28,5 +28,6 @@ jobs:
           cache: maven
 
       - name: Build and test
-        # xvfb: the tests start the JavaFX toolkit.
-        run: xvfb-run -a mvn -B verify
+        # xvfb: the tests start the JavaFX toolkit. Some show windows at up to three times their size, for which the
+        # screen of xvfb-run, 1280 x 1024, is too small.
+        run: xvfb-run -a -s "-screen 0 1920x1080x24" mvn -B verify

@@ -196,9 +196,20 @@ final class MarkdownTestSupport {
      * @return the view
      */
     static MarkdownView layOutFitted(MarkdownView view) {
+        return layOutFitted(view, SCENE_WIDTH);
+    }
+
+    /**
+     * Lays a fitted view out as {@link #layOutFitted(MarkdownView)} does, in a scene of another width.
+     *
+     * @param view  the view
+     * @param width the scene's width, the most the view can take
+     * @return the view
+     */
+    static MarkdownView layOutFitted(MarkdownView view, double width) {
         VBox root = new VBox(view);
         root.setFillWidth(false);
-        Scene scene = new Scene(root, SCENE_WIDTH, 2000);
+        Scene scene = new Scene(root, width, 2000);
         ThemeManager.apply(scene);
         relayOut(view);
         return view;

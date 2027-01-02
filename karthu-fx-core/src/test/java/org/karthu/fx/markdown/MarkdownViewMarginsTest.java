@@ -420,11 +420,12 @@ class MarkdownViewMarginsTest {
         MarkdownView view = fitted(line);
         view.setLeftMargin(40);
         view.setRightMargin(25);
-        layOutFitted(view);
+        // Room for the line in a wide font too.
+        layOutFitted(view, 600);
 
         TextFlow paragraph = paragraphs(view).getFirst();
         assertTrue(paragraph.prefWidth(-1) > 300, () -> "the line's width " + paragraph.prefWidth(-1));
-        assertEquals(paragraph.prefHeight(-1), paragraph.getHeight(), 0.5, "one line");
+        assertEquals(paragraph.prefHeight(-1), paragraph.getHeight(), 1, "one line, in whole pixels");
         assertText(view, 40, 25, 1.0);
         assertShowsWholeDocument(view);
     }

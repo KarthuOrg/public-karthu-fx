@@ -158,7 +158,7 @@ class ChatViewImportanceTest {
             assertTrue(bubble.getMaxY() - bounds.getMaxY() <= 10.5, () -> bounds + " not at the bottom of " + bubble);
             assertTrue(sign.getGraphic() instanceof FontIcon icon && icon.getStyleClass().contains(
                     "chat-important-icon"), "without the exclamation sign");
-            assertEquals(sign.prefWidth(-1), sign.getWidth(), 0.5, "the sign is cut off");
+            assertEquals(Math.ceil(sign.prefWidth(-1)), sign.getWidth(), 0.5, "the sign is cut off");
         }
         Region card = card(view, "The plan is ready.");
         assertTrue(sceneBounds(sign(card)).getMinY() >= sceneBounds(shownNode(card, ".chat-reactions")).getMaxY(),

@@ -315,12 +315,26 @@ class FormLayoutTest {
         double save = reader.saveButton().getWidth();
         assertTrue(save >= 80, "a short word still gives a button to aim at: " + save);
 
-        reader.resize(420);
-        assertFalse(reader.node("form-legend").isVisible());
-        assertFalse(status.isTextTruncated());
+        // The widths at which each of them goes depend on the font.
+        double width = 600;
+        while (reader.node("form-legend").isVisible()) {
+            assertTrue(width > 300, "the legend never goes");
+            assertFalse(status.isTextTruncated(), "the legend goes first, not at " + width);
+            width -= 10;
+            reader.resize(width);
+        }
+        double withoutLegend = width;
+        assertFalse(status.isTextTruncated(), "without the legend the status has room again, at " + width);
 
-        reader.resize(300);
-        assertTrue(status.isTextTruncated());
+        while (!status.isTextTruncated()) {
+            assertTrue(width > 250, "the status is never cut");
+            assertNull(status.getTooltip());
+            width -= 10;
+            reader.resize(width);
+            assertFalse(reader.node("form-legend").isVisible());
+        }
+        assertTrue(withoutLegend - width >= 30, "the status has the legend's room before it is cut: from "
+                + withoutLegend + " to " + width);
         assertEquals("Changed: Name of the server", status.getTooltip().getText());
         assertEquals(save, reader.saveButton().getWidth());
         assertTrue(place(status).getMaxX() <= place(reader.discardButton()).getMinX());

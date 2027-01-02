@@ -107,7 +107,9 @@ class FormShowcaseTest {
     @DisplayName("the list of the records ends where the form ends")
     void listEndsWithTheForm() throws IOException {
         Parent root = layOut();
-        assertEquals(place(form(root)).getMaxY(), place(records(root)).getMaxY(), 0.5);
+        ListView<?> records = records(root);
+        // Its own height: in a wide font its scroll bar draws a pixel beyond it.
+        assertEquals(place(form(root)).getMaxY(), records.localToScene(records.getLayoutBounds()).getMaxY(), 0.5);
     }
 
     @Test

@@ -299,7 +299,9 @@ class MarkdownViewZoomTest {
         Bounds after = sceneCharacterBounds(paragraph, character);
         double cutAfter = (top - after.getMinY()) / after.getHeight();
         assertTrue(cutBefore > 0 && cutBefore < 1, () -> "the line was cut by the top edge: " + cutBefore);
-        assertEquals(cutBefore, cutAfter, 0.05, "the line is still at the top, cut as far down");
+        // What shows lies on whole pixels, before and after, which is more of a small line than of a large one.
+        double rounding = 0.5 / before.getHeight() + 0.5 / after.getHeight();
+        assertEquals(cutBefore, cutAfter, rounding, "the line is still at the top, cut as far down");
     }
 
     @ParameterizedTest(name = "{0}")

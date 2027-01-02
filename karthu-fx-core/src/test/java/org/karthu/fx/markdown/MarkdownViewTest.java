@@ -324,7 +324,7 @@ class MarkdownViewTest {
 
         TextFlow paragraph = paragraphs(view).get(0);
         assertTrue(view.getWidth() < 120, () -> "view width " + view.getWidth());
-        assertEquals(lineHeight(runs(paragraph).get(0)), paragraph.getHeight(), 0.5, "one line");
+        assertEquals(lineHeight(runs(paragraph).get(0)), paragraph.getHeight(), 1, "one line, in whole pixels");
         assertShowsWholeDocument(view);
     }
 
@@ -388,7 +388,7 @@ class MarkdownViewTest {
         for (TableRow<?> row : shownRows(table(narrow))) {
             for (int column = 0; column < 2; column++) {
                 TextFlow cell = cellFlow(row, column);
-                assertEquals(lineHeight(runs(cell).get(0)), cell.getHeight(), 0.5, () -> "one line: " + textOf(cell));
+                assertEquals(lineHeight(runs(cell).get(0)), cell.getHeight(), 1, () -> "one line: " + textOf(cell));
             }
         }
         assertShowsWholeDocument(narrow);

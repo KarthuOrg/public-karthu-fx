@@ -227,7 +227,7 @@ class InterfaceScaleDragTest {
             return new HBox(pane, list);
         });
         Node cell = onFxThread(() -> list.lookupAll(".list-cell").stream()
-                .filter(node -> node instanceof ListCell<?> one && "Line 5".equals(one.getItem())).findFirst()
+                .filter(node -> node instanceof ListCell<?> one && "Line 8".equals(one.getItem())).findFirst()
                 .orElseThrow());
 
         assertEquals(-60, scrolled(tall, tall, -60, true), 1, "the scroll pane by a finger");

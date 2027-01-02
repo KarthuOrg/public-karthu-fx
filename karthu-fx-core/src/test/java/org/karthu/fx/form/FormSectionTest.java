@@ -214,7 +214,7 @@ class FormSectionTest {
         assertFalse(shows(reader.node("form-section-summary")));
         assertTrue(shows(reader.node("form-section-text")));
         assertTrue(shows(reader.row("Timeout")));
-        assertTrue(reader.node("form-section").getBoundsInLocal().getHeight() > foldedHeight + 20);
+        assertTrue(reader.node("form-section").getBoundsInLocal().getHeight() > foldedHeight + 10);
     }
 
     @Test

@@ -579,7 +579,8 @@ class ChatViewFilesTabTest {
         ChatFile letter = fileAt("Brief an Jörg, Kopie.txt", 6, host.anna, today(9, 0));
         room.getFiles().add(letter);
         host.model.setOpenRoom(room);
-        ChatView view = laidOut(host.viewSavingFiles(), 800, 600);
+        // Room for the whole line in a wide font too.
+        ChatView view = laidOut(host.viewSavingFiles(), 1000, 600);
 
         letter.setTransfer(new ChatTransfer.Done());
         letter.setSavedTo(Path.of("/home/lena/Documents/Family/Letters/Brief an Jörg, Kopie.txt"));
@@ -587,7 +588,7 @@ class ChatViewFilesTabTest {
         showFiles(view);
 
         Label line = info(stateOf(row(view, "Brief an Jörg, Kopie.txt")));
-        assertEquals("Saved to /home/lena/Documents/Family/Letters", line.getText());
+        assertEquals("Saved to " + letter.getSavedTo().getParent(), line.getText());
         assertWhole(line);
     }
 
@@ -600,7 +601,8 @@ class ChatViewFilesTabTest {
         ChatFile letter = fileAt("Brief an Jörg, Kopie.txt", 6, host.anna, today(9, 0));
         room.getFiles().add(letter);
         host.model.setOpenRoom(room);
-        ChatView view = laidOut(host.viewSavingFiles(), 800, 600);
+        // Room for the whole line in a wide font too.
+        ChatView view = laidOut(host.viewSavingFiles(), 1000, 600);
         showFiles(view);
 
         letter.setTransfer(new ChatTransfer.Moving(4_500_000, 18_000_000, 2_500_000, Duration.ofSeconds(6)));
@@ -624,7 +626,7 @@ class ChatViewFilesTabTest {
         letter.setSavedTo(Path.of("/home/lena/Documents/Family/Letters/Brief an Jörg, Kopie.txt"));
         room.getFiles().add(letter);
         host.model.setOpenRoom(room);
-        ChatView view = laidOut(host.viewSavingFiles(), 560, 600);
+        ChatView view = laidOut(host.viewSavingFiles(), 480, 600);
         showFiles(view);
         search(view).setText("jörg");
         relayOut(view);
