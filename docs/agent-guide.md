@@ -644,7 +644,9 @@ form.open(() -> {
   without another one, and let the condition read the other entry. A hidden field gives the empty
   value, so store what `getValue()` gives and do not look at the condition again.
 - When a listener of yours sets another field, say so with `note` right after `setValue`:
-  `port.note("Set to 465 for SSL/TLS.")`.
+  `port.note("Set to 465 for SSL/TLS.")`. Not at a field above the one the reader is clicking in: the
+  note takes a line, and what they aim at moves. In the function of `open`, set the field the listener
+  is on first and the one it sets after it, or the listener replaces what the record holds.
 - Do not disable a button or a field because something is wrong, and do not show a dialog with the
   errors: *Save* says what to fix and leads there.
 - Read the entries in the save handler itself, on its thread, and only then hand the record to
