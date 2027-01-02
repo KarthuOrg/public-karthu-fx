@@ -14,34 +14,34 @@ import java.util.stream.Collectors;
  * the application is asked, and then the reader sees what it answered. It decides where each part of an answer stands,
  * at a field or above the buttons.
  */
-final class FormAsking {
+final class FormRequestFlow {
 
     private final FormTexts texts;
     private final FormRecord record;
     private final FormCheck check;
     private final FormProblems problems;
-    private final FormCall call;
+    private final ApplicationCall call;
     private final FormFocus focus;
     private final Runnable refresh;
     private final Consumer<List<FormEntry<?>>> goToFirst;
-    private final BiConsumer<FormAnswer, FormWait> answered;
+    private final BiConsumer<RequestSnapshot, FormAnswer> answered;
 
     /**
      * Creates the way of the requests of a form.
      *
-     * @param texts    the form's texts
-     * @param record   the record the form shows
-     * @param check    what is wrong with the fields
-     * @param problems what stands above the buttons
-     * @param call     asks the application
-     * @param focus    knows where the reader is
-     * @param refresh  has the fields show what is wrong with them now
+     * @param texts     the form's texts
+     * @param record    the record the form shows
+     * @param check     what is wrong with the fields
+     * @param problems  what stands above the buttons
+     * @param call      asks the application
+     * @param focus     knows where the reader is
+     * @param refresh   has the fields show what is wrong with them now
      * @param goToFirst takes the reader to the first of some fields
-     * @param answered hears of the application's answer, once the reader sees it, and whether they waited for it
+     * @param answered  gets how the form was as the application was asked, and its answer, once the reader sees it
      */
-    FormAsking(FormTexts texts, FormRecord record, FormCheck check, FormProblems problems, FormCall call,
-               FormFocus focus, Runnable refresh, Consumer<List<FormEntry<?>>> goToFirst,
-               BiConsumer<FormAnswer, FormWait> answered) {
+    FormRequestFlow(FormTexts texts, FormRecord record, FormCheck check, FormProblems problems, ApplicationCall call,
+                    FormFocus focus, Runnable refresh, Consumer<List<FormEntry<?>>> goToFirst,
+                    BiConsumer<RequestSnapshot, FormAnswer> answered) {
         this.texts = texts;
         this.record = record;
         this.check = check;
@@ -58,9 +58,9 @@ final class FormAsking {
      * awaited.
      *
      * @param request what the reader wants
-     * @param done    gets what the application was asked about, and its answer, once it answered that it is done
+     * @param done    gets how the form was as the application was asked, and its answer, if that says that it is done
      */
-    void ask(FormRequest request, BiConsumer<FormWait, FormAnswer> done) {
+    void ask(FormRequest request, BiConsumer<RequestSnapshot, FormAnswer> done) {
         if (call.isRunning()) {
             return;
         }
@@ -74,17 +74,17 @@ final class FormAsking {
             return;
         }
         int shown = record.getNumber();
-        call.ask(request, () -> new FormWait(focus, shown, record.snapshot()), (wait, answer) -> {
+        call.ask(request, () -> new RequestSnapshot(focus, shown, record.snapshot()), (asked, answer) -> {
             if (answer.isDone()) {
                 call.within(() -> {
-                    done.accept(wait, answer);
+                    done.accept(asked, answer);
                     return null;
                 });
                 succeeded(request, answer);
             } else if (!answer.isCancelled()) {
-                failed(request, answer, wait);
+                failed(request, asked, answer);
             }
-            answered.accept(answer, wait);
+            answered.accept(asked, answer);
         });
     }
 
@@ -101,13 +101,13 @@ final class FormAsking {
      * the reader still learns of it, among what there is to say about the whole. They are taken to the first field
      * only while they wait, and otherwise find it in what stands above the buttons.
      */
-    private void failed(FormRequest request, FormAnswer answer, FormWait wait) {
-        Map<FormEntry<?>, Held> asked = wait.getHeld();
+    private void failed(FormRequest request, RequestSnapshot asked, FormAnswer answer) {
+        Map<FormEntry<?>, Held> held = asked.getHeld();
         List<String> whole = new ArrayList<>(answer.getTexts());
         List<FormEntry<?>> atTheirFields = new ArrayList<>();
         answer.getMessages().forEach((entry, words) -> {
             String message = words.isEmpty() ? FormTexts.filled(texts.getNotAcceptedText()) : words;
-            if (asked.containsKey(entry) && entry.isShown() && entry.isSame(asked.get(entry))) {
+            if (held.containsKey(entry) && entry.isShown() && entry.isSame(held.get(entry))) {
                 entry.getMessages().setAnswer(message);
                 atTheirFields.add(entry);
             } else {
@@ -121,7 +121,7 @@ final class FormAsking {
         } else {
             problems.say(FormNotice.Kind.ERROR, () -> request.failed().get() + " " + reason(whole), wrong);
         }
-        if (!wrong.isEmpty() && wait.isWaiting()) {
+        if (!wrong.isEmpty() && asked.isReaderWaiting()) {
             goToFirst.accept(wrong);
         }
     }

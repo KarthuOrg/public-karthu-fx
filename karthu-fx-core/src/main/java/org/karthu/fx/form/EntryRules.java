@@ -100,27 +100,27 @@ final class EntryRules<T> {
      * Says what is wrong with what an entry holds. A text that cannot be read and a required field that is empty say
      * only that: the rules know nothing of a value that is not there.
      *
-     * @param asked  what the entry holds
+     * @param held   what the entry holds
      * @param needed whether it is an error that the entry holds nothing
      * @param texts  the form's texts
      * @return the errors, or the warnings if there is no error
      */
-    List<FieldMessage> judge(Asked<T> asked, boolean needed, FormTexts texts) {
-        if (asked.unreadable() != null) {
-            return List.of(FieldMessage.error(UnreadableValueException.wordsOf(asked.unreadable(), texts)));
+    List<FieldMessage> judge(ValueToCheck<T> held, boolean needed, FormTexts texts) {
+        if (held.unreadable() != null) {
+            return List.of(FieldMessage.error(UnreadableValueException.wordsOf(held.unreadable(), texts)));
         }
-        if (needed && asked.missing()) {
+        if (needed && held.missing()) {
             return List.of(FieldMessage.error(FormTexts.filled(texts.getRequiredText())));
         }
-        Set<String> wrong = new LinkedHashSet<>(asked.errors());
-        if (!Contents.isNothing(asked.value())) {
-            ask(errors, asked.value(), wrong);
+        Set<String> wrong = new LinkedHashSet<>(held.errors());
+        if (!CollectionValues.isNothing(held.value())) {
+            ask(errors, held.value(), wrong);
         }
         if (!wrong.isEmpty()) {
             return wrong.stream().map(FieldMessage::error).toList();
         }
-        Set<String> doubtful = new LinkedHashSet<>(asked.warnings());
-        ask(warnings, asked.value(), doubtful);
+        Set<String> doubtful = new LinkedHashSet<>(held.warnings());
+        ask(warnings, held.value(), doubtful);
         return doubtful.stream().map(FieldMessage::warning).toList();
     }
 

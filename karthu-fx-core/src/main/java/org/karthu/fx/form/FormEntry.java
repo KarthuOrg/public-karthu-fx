@@ -525,7 +525,7 @@ public final class FormEntry<T> {
 
     private List<FieldMessage> faults(FormTexts texts) {
         return variable.isBound() ? variable.judge(rules, value, isRequired(), texts)
-                : rules.judge(value.asked(kind), isRequired(), texts);
+                : rules.judge(value.toCheck(kind), isRequired(), texts);
     }
 
     /** Whether the reader has to fill in the field. Nobody has to where nobody can. */

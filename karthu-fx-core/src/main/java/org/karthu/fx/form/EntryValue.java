@@ -17,7 +17,7 @@ import java.util.List;
  *
  * <p><b>Collections.</b> What the input holds as the entry is made decides once how a list, a set or a map is set. An
  * observable one is the control's own, which looks at what is in it: the entry changes that and puts no other in its
- * place. In every other input the value is replaced, always by a copy ({@link Contents#copy(Object)}).
+ * place. In every other input the value is replaced, always by a copy ({@link CollectionValues#copy(Object)}).
  *
  * @param <V> the type of the input's value
  * @param <T> the type of the entry's value
@@ -69,7 +69,7 @@ final class EntryValue<V, T> {
         converterGuard = new GuardedCall("the converter of the field \"" + label + "\"", log);
         secret = kind.isSecret();
         nothing = nothingOf(held);
-        keeps = Contents.isObservable(held.getValue());
+        keeps = CollectionValues.isObservable(held.getValue());
         // Not a change listener: that one compares with the value before, and a list that was changed in place and
         // then replaced by another with the same content is equal to it.
         held.addListener(weakListener);
@@ -80,7 +80,7 @@ final class EntryValue<V, T> {
         if (held instanceof StringProperty) {
             return "";
         }
-        return held instanceof BooleanProperty ? Boolean.FALSE : Contents.emptyLike(held.getValue());
+        return held instanceof BooleanProperty ? Boolean.FALSE : CollectionValues.emptyLike(held.getValue());
     }
 
     // --- The typed value -----------------------------------------------------------------------------
@@ -109,8 +109,8 @@ final class EntryValue<V, T> {
      *
      * @param kind the kind of the input, for what it says about it by itself
      */
-    Asked<T> asked(InputKind kind) {
-        return asked(held(), kind.texts(MessageSeverity.ERROR), kind.texts(MessageSeverity.WARNING));
+    ValueToCheck<T> toCheck(InputKind kind) {
+        return toCheck(held(), kind.texts(MessageSeverity.ERROR), kind.texts(MessageSeverity.WARNING));
     }
 
     /**
@@ -120,14 +120,15 @@ final class EntryValue<V, T> {
      * @param errors   what the input would find wrong with it
      * @param warnings what the input would find unusual about it
      */
-    Asked<T> asked(Object value, List<String> errors, List<String> warnings) {
-        return new Asked<>(typed(value), problem(value), isMissing(value), errors, warnings);
+    ValueToCheck<T> toCheck(Object value, List<String> errors, List<String> warnings) {
+        return new ValueToCheck<>(typed(value), problem(value), isMissing(value), errors, warnings);
     }
 
     /** Returns what the converter says; null for what it can read, and for nothing, as a text of blanks. */
     @SuppressWarnings("unchecked")
     private IllegalArgumentException problem(Object value) {
-        return converter == null || Contents.isNothing(value) || isBlank(value) ? null : read((V) value).problem();
+        return converter == null || CollectionValues.isNothing(value) || isBlank(value)
+                ? null : read((V) value).problem();
     }
 
     private Reading<T> read(V value) {
@@ -152,12 +153,12 @@ final class EntryValue<V, T> {
     /** Returns the typed value of an input that holds nothing. */
     @SuppressWarnings("unchecked")
     T empty() {
-        return converter == null ? (T) Contents.copy(nothing) : null;
+        return converter == null ? (T) CollectionValues.copy(nothing) : null;
     }
 
     /** Returns what the input holds while it holds nothing. */
     Object nothing() {
-        return Contents.copy(nothing);
+        return CollectionValues.copy(nothing);
     }
 
     /**
@@ -173,7 +174,7 @@ final class EntryValue<V, T> {
             return true;
         }
         T typed = typed(value);
-        return Contents.isNothing(typed) || isBlank(typed);
+        return CollectionValues.isNothing(typed) || isBlank(typed);
     }
 
     private static boolean isBlank(Object value) {
@@ -194,7 +195,7 @@ final class EntryValue<V, T> {
     /** Returns what the input holds, as it is at this moment: no later change reaches it. */
     private Object held() {
         V value = held.getValue();
-        return Contents.copy(value == null ? nothing : value);
+        return CollectionValues.copy(value == null ? nothing : value);
     }
 
     /**
@@ -224,16 +225,16 @@ final class EntryValue<V, T> {
     @SuppressWarnings("unchecked")
     private void hold(Object value) {
         // Copied first: it may be a view of the very collection that is changed.
-        Object next = Contents.copy(value == null ? nothing : value);
+        Object next = CollectionValues.copy(value == null ? nothing : value);
         V now = held.getValue();
-        if (keeps && Contents.isObservable(now)) {
+        if (keeps && CollectionValues.isObservable(now)) {
             change(now, next);
             return;
         }
         if (keeps) {
             // The control put none, or one that tells of no change, in the place of its own.
-            Object own = Contents.emptyLike(nothing);
-            Contents.change(own, next);
+            Object own = CollectionValues.emptyLike(nothing);
+            CollectionValues.change(own, next);
             next = own;
         }
         held.setValue((V) next);
@@ -242,7 +243,7 @@ final class EntryValue<V, T> {
     private void change(Object collection, Object content) {
         changing = true;
         try {
-            Contents.change(collection, content);
+            CollectionValues.change(collection, content);
         } finally {
             changing = false;
             heldChanged();
@@ -272,7 +273,7 @@ final class EntryValue<V, T> {
     /** Listens to the observable collection in the property, and no more to the one before. */
     private void follow() {
         V value = held.getValue();
-        Observable now = Contents.isObservable(value) ? (Observable) value : null;
+        Observable now = CollectionValues.isObservable(value) ? (Observable) value : null;
         if (now != followed) {
             if (followed != null) {
                 followed.removeListener(weakListener);
@@ -293,6 +294,6 @@ final class EntryValue<V, T> {
      * @param other the snapshot of another moment
      */
     static boolean same(Object one, Object other) {
-        return Contents.same(one, other);
+        return CollectionValues.same(one, other);
     }
 }

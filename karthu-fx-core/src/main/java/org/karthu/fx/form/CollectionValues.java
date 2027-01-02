@@ -30,9 +30,9 @@ import java.util.function.UnaryOperator;
  * with the application or a control that gets another with each value. It goes for the collections in a collection too;
  * every other entry is taken as it is, as a value that does not change.
  */
-final class Contents {
+final class CollectionValues {
 
-    private Contents() {
+    private CollectionValues() {
     }
 
     /** Whether a value is nothing a reader filled in: null, the empty text or an empty collection. */
@@ -63,9 +63,9 @@ final class Contents {
     /** Returns a value with classes of collections that compare by what is in them, as a queue does not. */
     private static Object plain(Object value) {
         return switch (value) {
-            case Set<?> set -> filled(new HashSet<>(), set, Contents::plain);
-            case Collection<?> others -> filled(new ArrayList<>(), others, Contents::plain);
-            case Map<?, ?> map -> filled(new HashMap<>(), map, Contents::plain);
+            case Set<?> set -> filled(new HashSet<>(), set, CollectionValues::plain);
+            case Collection<?> others -> filled(new ArrayList<>(), others, CollectionValues::plain);
+            case Map<?, ?> map -> filled(new HashMap<>(), map, CollectionValues::plain);
             case null, default -> value;
         };
     }
@@ -110,7 +110,7 @@ final class Contents {
      */
     static Object copy(Object value) {
         Object copy = emptyLike(value);
-        return copy == null ? value : filled(copy, value, Contents::copy);
+        return copy == null ? value : filled(copy, value, CollectionValues::copy);
     }
 
     @SuppressWarnings("unchecked")

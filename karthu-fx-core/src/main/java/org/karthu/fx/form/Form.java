@@ -203,16 +203,16 @@ public class Form extends Region {
     private final FormLog log = new FormLog();
     private final FormMode mode = new FormMode(this);
     private final FormRecord record = new FormRecord(this::refresh);
-    private final FormCall call = new FormCall(log);
+    private final ApplicationCall call = new ApplicationCall(log);
     private final FormPress press = new FormPress(this);
     private final FormFocus focus = new FormFocus(this, this::front, this::entered, this::left);
     private final FormTabs tabs = new FormTabs(this, this::enter);
     private final FormCheck check;
     private final FormProblems problems;
-    private final FormAsking asking;
+    private final FormRequestFlow requests;
     private final FormLeave leaving;
     private final FormApply apply;
-    private final FormDone done;
+    private final SavedStateUpdate savedState;
     private final FormKeys keys = new FormKeys(this, record, mode, tabs);
     private final FormFooter footer;
     /** The content before the footer, which is the order of the Tab key. */
@@ -256,11 +256,10 @@ public class Form extends Region {
         check = new FormCheck(texts, variables, this::hiding);
         FormNotice notice = new FormNotice(texts.closeNoticeTextProperty(), focus::giveBack);
         problems = new FormProblems(texts, check, notice, this::goTo);
-        apply = new FormApply(texts, mode, record, focus, check, this::refresh, onApplied,
-                this::applied, log);
-        done = new FormDone(record, check, apply, focus, log, () -> clock);
+        apply = new FormApply(texts, mode, record, focus, check, this::refresh, onApplied, this::applied, log);
+        savedState = new SavedStateUpdate(record, check, apply, focus, log, () -> clock);
         leaving = new FormLeave(mode, record, call, focus, this::askBeforeLeaving, this::save, this::discard);
-        asking = new FormAsking(texts, record, check, problems, call, focus, this::refresh, this::goToFirst,
+        requests = new FormRequestFlow(texts, record, check, problems, call, focus, this::refresh, this::goToFirst,
                 leaving::answered);
         footer = new FormFooter(texts, mode, record, call, focus, check, this::discard, this::save);
         body = new VBox(tabs, notice, footer);
@@ -594,13 +593,13 @@ public class Form extends Region {
     public void save() {
         Supplier<CompletionStage<FormAnswer>> handler = getOnSave();
         if (handler != null && mode.offersSave() && record.getState().isSavable()) {
-            asking.ask(FormRequest.save(texts, handler), this::saved);
+            requests.ask(FormRequest.save(texts, handler), this::saved);
         }
     }
 
     /** The application stored what the fields held as it was asked. */
-    private void saved(FormWait asked, FormAnswer answer) {
-        done.saved(asked, answer);
+    private void saved(RequestSnapshot asked, FormAnswer answer) {
+        savedState.afterSave(asked, answer);
         if (dialog != null) {
             dialog.saved();
             leaving.saved(dialog::close);
@@ -855,7 +854,7 @@ public class Form extends Region {
         FormAction action = new FormAction(Objects.requireNonNull(text, "text"), texts,
                 Objects.requireNonNull(handler, "handler"),
                 entry -> !isReadOnly() && (needs.isEmpty() || needs.contains(entry.getTab())),
-                request -> asking.ask(request, done::did));
+                request -> requests.ask(request, savedState::afterAction));
         footer.add(action.getButton());
         return action;
     }

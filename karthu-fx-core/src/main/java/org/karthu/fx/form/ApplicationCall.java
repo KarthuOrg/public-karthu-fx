@@ -15,7 +15,7 @@ import java.util.function.Supplier;
  * brings the answer, which may come on any thread, back to the thread the form is used on. Every call comes to an
  * answer, also when the application gives none.
  */
-final class FormCall {
+final class ApplicationCall {
 
     private final FormLog log;
     private final ReadOnlyBooleanWrapper running = new ReadOnlyBooleanWrapper(this, "running", false);
@@ -41,7 +41,7 @@ final class FormCall {
      *
      * @param log takes note of each that stays without an answer
      */
-    FormCall(FormLog log) {
+    ApplicationCall(FormLog log) {
         this.log = log;
     }
 
@@ -72,13 +72,12 @@ final class FormCall {
      * Asks the application.
      *
      * @param request what to ask for; a handler that throws, gives null or whose stage fails is logged
-     * @param asked   notes what the application was asked about. Asked once the handler is through, which may set
-     *                fields itself: what it read of them afterwards is what it sends
+     * @param asked   notes how the form was as the application was asked. Called once the handler is through, which may
+     *                set fields itself: what it read of them afterwards is what it sends
      * @param then    gets that and the answer, unless it came too late: a failure without words where the application
      *                gave none
-     * @param <A>     the type of what is noted
      */
-    <A> void ask(FormRequest request, Supplier<A> asked, BiConsumer<A, FormAnswer> then) {
+    void ask(FormRequest request, Supplier<RequestSnapshot> asked, BiConsumer<RequestSnapshot, FormAnswer> then) {
         Call call = new Call(request);
         current = call;
         running.set(true);
@@ -93,8 +92,8 @@ final class FormCall {
         if (stage == null) {
             stage = CompletableFuture.completedStage(null);
         }
-        A about = asked.get();
-        Consumer<FormAnswer> heard = answer -> then.accept(about, answer);
+        RequestSnapshot snapshot = asked.get();
+        Consumer<FormAnswer> heard = answer -> then.accept(snapshot, answer);
         stage.whenComplete((answer, failure) -> {
             if (Thread.currentThread() == formThread) {
                 try {

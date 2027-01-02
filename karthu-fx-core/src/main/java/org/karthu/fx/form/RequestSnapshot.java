@@ -7,11 +7,11 @@ import org.karthu.fx.form.FormEntry.Held;
 import java.util.Map;
 
 /**
- * Where the reader was and what the fields held as the application was asked. Its answer may take a while, and the
- * reader can go on meanwhile. Only whoever still waits is taken to what the answer is about: the next key of a reader
- * who types on would otherwise replace the text of another field.
+ * How a form was as the application was asked: where the reader was and what the fields held. The answer may take a
+ * while, and the reader can go on meanwhile. Only whoever still waits is taken to what the answer is about: the next
+ * key of a reader who types on would otherwise replace the text of another field.
  */
-final class FormWait {
+final class RequestSnapshot {
 
     private final FormFocus focus;
     /** The tab in front. */
@@ -31,7 +31,7 @@ final class FormWait {
      *               another than the one that shows if the handler opened one
      * @param held   what every entry holds
      */
-    FormWait(FormFocus focus, int record, Map<FormEntry<?>, Held> held) {
+    RequestSnapshot(FormFocus focus, int record, Map<FormEntry<?>, Held> held) {
         this.focus = focus;
         this.record = record;
         this.tab = focus.getTab();
@@ -51,7 +51,7 @@ final class FormWait {
     }
 
     /** Returns whether the reader is where they were, and nothing was typed or chosen since. */
-    boolean isWaiting() {
+    boolean isReaderWaiting() {
         return focus.getTab() == tab && focus.getControl() == place
                 && (typed == null || typed.equals(typedInto(place)))
                 && held.entrySet().stream().allMatch(entry -> entry.getKey().isSame(entry.getValue()));

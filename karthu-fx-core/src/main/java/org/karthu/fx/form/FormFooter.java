@@ -40,7 +40,7 @@ final class FormFooter extends Region {
     private final FormTexts texts;
     private final FormMode mode;
     private final FormRecord record;
-    private final FormCall call;
+    private final ApplicationCall call;
     private final FormFocus focus;
     private final FormCheck check;
     private final Label legend = new Label();
@@ -65,8 +65,8 @@ final class FormFooter extends Region {
      * @param onDiscard what <i>Discard</i> does
      * @param onSave    what <i>Save</i> does
      */
-    FormFooter(FormTexts texts, FormMode mode, FormRecord record, FormCall call, FormFocus focus, FormCheck check,
-               Runnable onDiscard, Runnable onSave) {
+    FormFooter(FormTexts texts, FormMode mode, FormRecord record, ApplicationCall call, FormFocus focus,
+               FormCheck check, Runnable onDiscard, Runnable onSave) {
         this.texts = texts;
         this.mode = mode;
         this.record = record;

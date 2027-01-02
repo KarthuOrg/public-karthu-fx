@@ -164,12 +164,13 @@ final class EntryVariable {
         if (isGone()) {
             return List.of(FieldMessage.error(FormTexts.filled(texts.getVariableMissingText(), getName())));
         }
-        Asked<T> asked = isSecret() || current.value() == null ? null : kind.asked(current.value(), value);
-        if (asked == null) {
+        ValueToCheck<T> toCheck =
+                isSecret() || current.value() == null ? null : kind.toCheck(current.value(), value);
+        if (toCheck == null) {
             return List.of();
         }
         String shown = inOneLine(current.value(), LENGTH_AT_FIELD, texts);
-        return rules.judge(asked, needed, texts).stream().map(fault -> FieldMessage.warning(
+        return rules.judge(toCheck, needed, texts).stream().map(fault -> FieldMessage.warning(
                 FormTexts.filled(texts.getVariableWarningText(), shown, fault.text()))).toList();
     }
 

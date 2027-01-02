@@ -25,7 +25,7 @@ final class FormLeave {
 
     private final FormMode mode;
     private final FormRecord record;
-    private final FormCall call;
+    private final ApplicationCall call;
     private final FormFocus focus;
     private final Supplier<Choice> question;
     private final Runnable save;
@@ -46,7 +46,7 @@ final class FormLeave {
      * @param save     saves the record
      * @param discard  brings the saved state back
      */
-    FormLeave(FormMode mode, FormRecord record, FormCall call, FormFocus focus, Supplier<Choice> question,
+    FormLeave(FormMode mode, FormRecord record, ApplicationCall call, FormFocus focus, Supplier<Choice> question,
               Runnable save, Runnable discard) {
         this.mode = mode;
         this.record = record;
@@ -109,10 +109,10 @@ final class FormLeave {
     /**
      * The application answered, and the form shows what.
      *
+     * @param asked  how the form was as it was asked, which tells whether the reader waited or went on where they are
      * @param answer what it answered
-     * @param wait   whether the reader waited for it, who otherwise goes on where they are
      */
-    void answered(FormAnswer answer, FormWait wait) {
+    void answered(RequestSnapshot asked, FormAnswer answer) {
         Wish wish = current;
         if (wish == null || asking) {
             // While the question shows it is an action that answered: what becomes of the changes the reader is saying.
@@ -122,7 +122,7 @@ final class FormLeave {
         boolean cancelled = answer.isCancelled() && wish.choice != Choice.DISCARD;
         if (cancelled || wish.choice == Choice.SAVE && !answer.isDone()) {
             current = null;
-            if (wait.isWaiting()) {
+            if (asked.isReaderWaiting()) {
                 focus.giveBack();
             }
         } else {

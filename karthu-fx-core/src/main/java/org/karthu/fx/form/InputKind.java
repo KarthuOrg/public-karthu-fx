@@ -106,12 +106,12 @@ sealed class InputKind {
      * @return what they are asked about, null for an input of the application's own that holds no text: nobody knows
      *         what it would make of one
      */
-    <T> Asked<T> asked(String value, EntryValue<?, T> entry) {
+    <T> ValueToCheck<T> toCheck(String value, EntryValue<?, T> entry) {
         if (!(input.valueProperty() instanceof StringProperty)) {
             return null;
         }
         String problem = value.isBlank() ? "" : problemOf(value);
-        return entry.asked(written(value), problem.isEmpty() ? List.of() : List.of(problem), List.of());
+        return entry.toCheck(written(value), problem.isEmpty() ? List.of() : List.of(problem), List.of());
     }
 
     // --- The inputs that differ ----------------------------------------------------------------------
@@ -197,11 +197,11 @@ sealed class InputKind {
         }
 
         @Override
-        <T> Asked<T> asked(String value, EntryValue<?, T> entry) {
+        <T> ValueToCheck<T> toCheck(String value, EntryValue<?, T> entry) {
             Optional<?> chosen = choice.read(value);
             return chosen.isEmpty() && !value.isBlank()
-                    ? Asked.unreadable(new UnreadableValueException(FormTexts::getUnreadableText))
-                    : entry.asked(chosen.orElse(null), List.of(), List.of());
+                    ? ValueToCheck.unreadable(new UnreadableValueException(FormTexts::getUnreadableText))
+                    : entry.toCheck(chosen.orElse(null), List.of(), List.of());
         }
     }
 }

@@ -13,11 +13,11 @@ import java.util.List;
  * @param warnings   what the input itself finds unusual about it
  * @param <T>        the type of the entry's value
  */
-record Asked<T>(T value, IllegalArgumentException unreadable, boolean missing, List<String> errors,
-                List<String> warnings) {
+record ValueToCheck<T>(T value, IllegalArgumentException unreadable, boolean missing, List<String> errors,
+                       List<String> warnings) {
 
     /** Something that cannot be read as the entry's type. */
-    static <T> Asked<T> unreadable(IllegalArgumentException why) {
-        return new Asked<>(null, why, false, List.of(), List.of());
+    static <T> ValueToCheck<T> unreadable(IllegalArgumentException why) {
+        return new ValueToCheck<>(null, why, false, List.of(), List.of());
     }
 }

@@ -9,10 +9,10 @@ import java.util.Map;
 import java.util.function.Supplier;
 
 /**
- * What counts as saved once the application answered that it is done: what the record held as the application was
- * asked to store it, and whatever the answer sets itself.
+ * Brings the saved state up to date once the application answered that it is done: with what the record held as the
+ * application was asked to store it, and with whatever the answer sets itself.
  */
-final class FormDone {
+final class SavedStateUpdate {
 
     private final FormRecord record;
     private final FormCheck check;
@@ -22,7 +22,7 @@ final class FormDone {
     private final Supplier<Clock> clock;
 
     /**
-     * Creates what takes the answers in.
+     * Creates the update for the answers of a form.
      *
      * @param record the record the form shows
      * @param check  what is wrong with the fields
@@ -31,8 +31,8 @@ final class FormDone {
      * @param log    takes note of values that fail
      * @param clock  gives the time of the status
      */
-    FormDone(FormRecord record, FormCheck check, FormApply apply, FormFocus focus, FormLog log,
-             Supplier<Clock> clock) {
+    SavedStateUpdate(FormRecord record, FormCheck check, FormApply apply, FormFocus focus, FormLog log,
+                     Supplier<Clock> clock) {
         this.record = record;
         this.check = check;
         this.apply = apply;
@@ -45,10 +45,10 @@ final class FormDone {
      * The application stored the record. Did it open another one meanwhile, in its handler or with its answer, that one
      * shows as it was opened.
      *
-     * @param asked  what it was asked about
+     * @param asked  how the form was as it was asked
      * @param answer what it answered
      */
-    void saved(FormWait asked, FormAnswer answer) {
+    void afterSave(RequestSnapshot asked, FormAnswer answer) {
         Map<FormEntry<?>, Held> given = take(asked, answer);
         int shown = record.getNumber();
         if (shown == asked.getRecord()) {
@@ -67,10 +67,10 @@ final class FormDone {
     /**
      * The application did something else with the record than to store it.
      *
-     * @param asked  what it was asked about
+     * @param asked  how the form was as it was asked
      * @param answer what it answered
      */
-    void did(FormWait asked, FormAnswer answer) {
+    void afterAction(RequestSnapshot asked, FormAnswer answer) {
         Map<FormEntry<?>, Held> given = take(asked, answer);
         if (!given.isEmpty()) {
             int shown = record.getNumber();
@@ -87,7 +87,7 @@ final class FormDone {
      * asked, and in any case their place in the text they are in. A step that throws is logged and takes nothing from
      * what the application said: it is done.
      */
-    private Map<FormEntry<?>, Held> take(FormWait asked, FormAnswer answer) {
+    private Map<FormEntry<?>, Held> take(RequestSnapshot asked, FormAnswer answer) {
         Runnable values = answer.getValues();
         if (values == null) {
             return Map.of();
