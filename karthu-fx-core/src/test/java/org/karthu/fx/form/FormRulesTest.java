@@ -1,6 +1,7 @@
 package org.karthu.fx.form;
 
 import javafx.css.PseudoClass;
+import javafx.scene.control.CheckBox;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -71,6 +72,54 @@ class FormRulesTest {
         assertEquals(List.of(), reader.messages("Terms"));
         reader.type("Folder", "mails");
         assertEquals(List.of(), reader.messages("Folder"));
+    }
+
+    @Test
+    @DisplayName("No is an answer to a required choice, while a switch has to be on, whatever its value is read as")
+    void requiredNo() {
+        ComboInput<Boolean> choice = new ComboInput<>();
+        choice.getItems().addAll(true, false);
+        FormEntry<Boolean> smoker = section.add("Smoker", 3, choice).required();
+        FormEntry<Boolean> driver = section.add("Driver", 3, new TextInput(), new FormConverter<String, Boolean>() {
+            @Override
+            public Boolean read(String text) {
+                return text.equals("yes");
+            }
+
+            @Override
+            public String write(Boolean yes) {
+                return yes ? "yes" : "no";
+            }
+        }).required();
+        FormEntry<String> terms = section.add("Terms", 3, new SwitchInput(), new FormConverter<Boolean, String>() {
+            @Override
+            public String read(Boolean on) {
+                return on ? "accepted" : "refused";
+            }
+
+            @Override
+            public Boolean write(String terms) {
+                return terms.equals("accepted");
+            }
+        }).required();
+        CheckBox own = new CheckBox();
+        section.add("Privacy", 3, new NodeInput<>(own, own.selectedProperty())).required();
+        FormReader reader = checked();
+        for (String label : List.of("Smoker", "Driver", "Terms", "Privacy")) {
+            assertEquals(List.of("is required"), reader.messages(label), label);
+        }
+
+        smoker.setValue(false);
+        driver.setValue(false);
+        assertEquals(List.of(), reader.messages("Smoker"));
+        assertEquals(List.of(), reader.messages("Driver"));
+        smoker.setValue(null);
+        assertEquals(List.of("is required"), reader.messages("Smoker"));
+
+        terms.setValue("accepted");
+        assertEquals(List.of(), reader.messages("Terms"));
+        own.setSelected(true);
+        assertEquals(List.of(), reader.messages("Privacy"));
     }
 
     @Test

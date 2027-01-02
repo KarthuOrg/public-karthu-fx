@@ -112,7 +112,8 @@ public final class FormEntry<T> {
     /**
      * Has the reader fill in the field: an asterisk stands after its label, and while it is empty it has the error
      * {@linkplain FormTexts#requiredTextProperty() <i>is required</i>} and no other. A text of blanks is empty here,
-     * and a switch has to be on.
+     * and a switch has to be on, as has every input whose property is a {@code BooleanProperty}. A false chosen in a
+     * {@link ComboInput} is an answer.
      *
      * @return this entry
      */
@@ -339,7 +340,7 @@ public final class FormEntry<T> {
 
     /** Whether the field shows and is still empty although it has to be filled in. */
     boolean isMissing() {
-        return shown && rules.isRequired() && EntryValue.isMissing(value.typed());
+        return shown && rules.isRequired() && value.isMissing();
     }
 
     EntryMessages getMessages() {

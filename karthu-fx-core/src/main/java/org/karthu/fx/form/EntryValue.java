@@ -123,11 +123,15 @@ final class EntryValue<V, T> {
     }
 
     /**
-     * Whether a typed value is none for a field that has to be filled in: nothing, a text of blanks, or a switch that
-     * is off.
+     * Whether the input still has to be filled in where that is asked for: it holds nothing or a text of blanks, or is
+     * a switch that is off. Off is what a switch holds as nothing, while a No that was chosen in a list is an answer.
      */
-    static boolean isMissing(Object typed) {
-        return Contents.isNothing(typed) || isBlank(typed) || Boolean.FALSE.equals(typed);
+    boolean isMissing() {
+        if (Boolean.FALSE.equals(nothing) && nothing.equals(held())) {
+            return true;
+        }
+        T typed = typed();
+        return Contents.isNothing(typed) || isBlank(typed);
     }
 
     private static boolean isBlank(Object value) {

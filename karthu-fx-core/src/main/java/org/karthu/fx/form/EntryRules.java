@@ -90,10 +90,10 @@ final class EntryRules<T> {
         if (unreadable != null) {
             return List.of(FieldMessage.error(UnreadableValueException.wordsOf(unreadable, texts)));
         }
-        T typed = value.typed();
-        if (required && EntryValue.isMissing(typed)) {
+        if (required && value.isMissing()) {
             return List.of(FieldMessage.error(FormTexts.filled(texts.getRequiredText())));
         }
+        T typed = value.typed();
         Set<String> wrong = new LinkedHashSet<>(report.texts(MessageSeverity.ERROR));
         if (!Contents.isNothing(typed)) {
             ask(errors, typed, wrong);
