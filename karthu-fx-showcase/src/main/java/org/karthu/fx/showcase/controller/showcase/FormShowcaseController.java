@@ -12,9 +12,9 @@ import javafx.scene.control.ListView;
 import javafx.scene.layout.BorderPane;
 import org.karthu.fx.components.ToggleSwitch;
 import org.karthu.fx.form.Form;
-import org.karthu.fx.showcase.viewmodel.Connection;
 import org.karthu.fx.showcase.viewmodel.FormShowcaseViewModel;
 import org.karthu.fx.showcase.viewmodel.FormShowcaseViewModel.Entry;
+import org.karthu.fx.showcase.viewmodel.NamedRecord;
 import org.karthu.fx.showcase.viewmodel.ServerAnswer;
 
 /**
@@ -83,7 +83,7 @@ public class FormShowcaseController {
         exampleWindow.setCenter(chosen.form());
     }
 
-    private <C extends Connection> Example exampleOf(String name, String hint, FormShowcaseViewModel<C> viewModel) {
+    private <R extends NamedRecord> Example exampleOf(String name, String hint, FormShowcaseViewModel<R> viewModel) {
         Form form = viewModel.getForm();
         BorderPane.setAlignment(form, Pos.TOP_LEFT);
         form.maxWidthProperty().bind(Bindings.when(narrowPlace.selectedProperty())
@@ -91,7 +91,7 @@ public class FormShowcaseController {
         // One choice for both examples.
         serverAnswer.valueProperty().bindBidirectional(viewModel.serverAnswerProperty());
 
-        ListView<Entry<C>> records = new ListView<>(viewModel.getEntries());
+        ListView<Entry<R>> records = new ListView<>(viewModel.getEntries());
         records.setId("recordList");
         records.setStyle("-fx-border-width: 1 0 0 0;");
         records.setCellFactory(list -> new RecordCell<>());
@@ -109,24 +109,24 @@ public class FormShowcaseController {
     }
 
     /** Makes a record in a dialog, and goes on to the one that was made. */
-    private <C extends Connection> void makeNew(FormShowcaseViewModel<C> viewModel) {
+    private <R extends NamedRecord> void makeNew(FormShowcaseViewModel<R> viewModel) {
         if (viewModel.newDialog(exampleWindow.getScene().getWindow()).showAndWait()) {
             viewModel.show(viewModel.getEntries().getLast());
         }
     }
 
     /** The list goes on to mark the record the form shows until the reader left it: they may stay. */
-    private static <C extends Connection> void leaveFor(FormShowcaseViewModel<C> viewModel, ListView<Entry<C>> records,
-                                                        Entry<C> entry) {
+    private static <R extends NamedRecord> void leaveFor(FormShowcaseViewModel<R> viewModel, ListView<Entry<R>> records,
+                                                        Entry<R> entry) {
         records.getSelectionModel().select(viewModel.shownProperty().get());
         viewModel.show(entry);
     }
 
     /** Names a record, also after a save gave it another name. */
-    private static final class RecordCell<C extends Connection> extends ListCell<Entry<C>> {
+    private static final class RecordCell<R extends NamedRecord> extends ListCell<Entry<R>> {
 
         @Override
-        protected void updateItem(Entry<C> entry, boolean empty) {
+        protected void updateItem(Entry<R> entry, boolean empty) {
             super.updateItem(entry, empty);
             textProperty().unbind();
             if (empty || entry == null) {

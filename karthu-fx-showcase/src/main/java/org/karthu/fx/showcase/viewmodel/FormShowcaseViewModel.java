@@ -27,9 +27,9 @@ import java.util.function.Supplier;
  * stands in the list from the start and leaves it when the reader gives it up. Nothing is stored outside the page, and
  * no server is asked.
  *
- * @param <C> the kind of the records
+ * @param <R> the kind of the records
  */
-public final class FormShowcaseViewModel<C extends Connection> {
+public final class FormShowcaseViewModel<R extends NamedRecord> {
 
     /** How long the pretended server takes. */
     private static final Duration SERVER_TIME = Duration.millis(900);
@@ -37,11 +37,11 @@ public final class FormShowcaseViewModel<C extends Connection> {
     /**
      * A record of the list, which keeps its place there while what it holds is replaced.
      *
-     * @param <C> the kind of the record
+     * @param <R> the kind of the record
      */
-    public static final class Entry<C extends Connection> {
+    public static final class Entry<R extends NamedRecord> {
 
-        private final ObjectProperty<C> connection = new SimpleObjectProperty<>(this, "connection");
+        private final ObjectProperty<R> record = new SimpleObjectProperty<>(this, "record");
         private final ObservableValue<String> name;
 
         /**
@@ -50,9 +50,9 @@ public final class FormShowcaseViewModel<C extends Connection> {
          * @param stored  what is stored, null for a new record
          * @param newName what a new record is called
          */
-        private Entry(C stored, String newName) {
-            name = connection.map(Connection::name).orElse(newName);
-            connection.set(stored);
+        private Entry(R stored, String newName) {
+            name = record.map(NamedRecord::name).orElse(newName);
+            record.set(stored);
         }
 
         /**
@@ -69,8 +69,8 @@ public final class FormShowcaseViewModel<C extends Connection> {
          *
          * @return the record, null for a new one
          */
-        public C getConnection() {
-            return connection.get();
+        public R getRecord() {
+            return record.get();
         }
 
         /**
@@ -78,8 +78,8 @@ public final class FormShowcaseViewModel<C extends Connection> {
          *
          * @return the record property
          */
-        public ReadOnlyObjectProperty<C> connectionProperty() {
-            return connection;
+        public ReadOnlyObjectProperty<R> recordProperty() {
+            return record;
         }
     }
 
@@ -93,15 +93,15 @@ public final class FormShowcaseViewModel<C extends Connection> {
     private record Wording(String newName, String dialogTitle, String dialogButton) {
     }
 
-    private final ObservableList<Entry<C>> entries = FXCollections.observableArrayList();
+    private final ObservableList<Entry<R>> entries = FXCollections.observableArrayList();
     /** The entry the form shows. */
-    private final ReadOnlyObjectWrapper<Entry<C>> shown = new ReadOnlyObjectWrapper<>(this, "shown");
+    private final ReadOnlyObjectWrapper<Entry<R>> shown = new ReadOnlyObjectWrapper<>(this, "shown");
     private final ObjectProperty<ServerAnswer> serverAnswer =
             new SimpleObjectProperty<>(this, "serverAnswer", ServerAnswer.DONE);
     private final Wording wording;
     /** Describes the form, for the window and once more for each dialog. */
-    private final Function<ConnectionServer<C>, ConnectionForm<C>> description;
-    private final ConnectionForm<C> connectionForm;
+    private final Function<ConnectionServer<R>, RecordForm<R>> description;
+    private final RecordForm<R> recordForm;
     private final Consumer<Runnable> server;
 
     /**
@@ -112,13 +112,13 @@ public final class FormShowcaseViewModel<C extends Connection> {
      * @param stored      the records
      * @param server      runs what the server does, once it is its time
      */
-    private FormShowcaseViewModel(Wording wording, Function<ConnectionServer<C>, ConnectionForm<C>> description,
-                                  List<C> stored, Consumer<Runnable> server) {
+    private FormShowcaseViewModel(Wording wording, Function<ConnectionServer<R>, RecordForm<R>> description,
+                                  List<R> stored, Consumer<Runnable> server) {
         this.wording = wording;
         this.description = description;
         this.server = server;
-        connectionForm = description.apply(new PretendedServer(shown::get));
-        stored.forEach(connection -> entries.add(new Entry<>(connection, wording.newName())));
+        recordForm = description.apply(new PretendedServer(shown::get));
+        stored.forEach(held -> entries.add(new Entry<>(held, wording.newName())));
         show(entries.get(0));
     }
 
@@ -191,7 +191,7 @@ public final class FormShowcaseViewModel<C extends Connection> {
      *
      * @return the records, in the order of the list
      */
-    public ObservableList<Entry<C>> getEntries() {
+    public ObservableList<Entry<R>> getEntries() {
         return FXCollections.unmodifiableObservableList(entries);
     }
 
@@ -200,7 +200,7 @@ public final class FormShowcaseViewModel<C extends Connection> {
      *
      * @return the shown property
      */
-    public ReadOnlyObjectProperty<Entry<C>> shownProperty() {
+    public ReadOnlyObjectProperty<Entry<R>> shownProperty() {
         return shown.getReadOnlyProperty();
     }
 
@@ -210,7 +210,7 @@ public final class FormShowcaseViewModel<C extends Connection> {
      * @return the form, the same on every call
      */
     public Form getForm() {
-        return connectionForm.getForm();
+        return recordForm.getForm();
     }
 
     /**
@@ -219,11 +219,11 @@ public final class FormShowcaseViewModel<C extends Connection> {
      *
      * @param entry the record
      */
-    public void show(Entry<C> entry) {
+    public void show(Entry<R> entry) {
         Objects.requireNonNull(entry, "entry");
         if (shown.get() != entry) {
             getForm().leave(() -> {
-                connectionForm.open(entry.getConnection());
+                recordForm.open(entry.getRecord());
                 change(entry);
             });
         }
@@ -235,9 +235,9 @@ public final class FormShowcaseViewModel<C extends Connection> {
      */
     public void showNew() {
         getForm().leave(() -> {
-            Entry<C> added = new Entry<>(null, wording.newName());
+            Entry<R> added = new Entry<>(null, wording.newName());
             entries.add(added);
-            connectionForm.openNew();
+            recordForm.openNew();
             change(added);
             getForm().requestFocus();
         });
@@ -251,8 +251,8 @@ public final class FormShowcaseViewModel<C extends Connection> {
      * @return the dialog, which is not shown
      */
     public FormDialog newDialog(Window owner) {
-        Entry<C> added = new Entry<>(null, wording.newName());
-        ConnectionForm<C> made = description.apply(new PretendedServer(() -> added));
+        Entry<R> added = new Entry<>(null, wording.newName());
+        RecordForm<R> made = description.apply(new PretendedServer(() -> added));
         made.openNew();
         FormDialog dialog = new FormDialog(owner, wording.dialogTitle(), made.getForm());
         dialog.setSaveText(wording.dialogButton());
@@ -260,10 +260,10 @@ public final class FormShowcaseViewModel<C extends Connection> {
     }
 
     /** The form shows another record. A new one the reader left without saving it was given up. */
-    private void change(Entry<C> entry) {
-        Entry<C> before = shown.get();
+    private void change(Entry<R> entry) {
+        Entry<R> before = shown.get();
         shown.set(entry);
-        if (before != null && before.getConnection() == null) {
+        if (before != null && before.getRecord() == null) {
             entries.remove(before);
         }
     }
@@ -305,19 +305,19 @@ public final class FormShowcaseViewModel<C extends Connection> {
     }
 
     /** The server as a form sees it: what it stores becomes the record the form shows. */
-    private final class PretendedServer implements ConnectionServer<C> {
+    private final class PretendedServer implements ConnectionServer<R> {
 
-        private final Supplier<Entry<C>> shownThere;
+        private final Supplier<Entry<R>> shownThere;
 
-        private PretendedServer(Supplier<Entry<C>> shownThere) {
+        private PretendedServer(Supplier<Entry<R>> shownThere) {
             this.shownThere = shownThere;
         }
 
         @Override
-        public CompletionStage<ServerAnswer> store(C connection) {
-            Entry<C> target = shownThere.get();
+        public CompletionStage<ServerAnswer> store(R record) {
+            Entry<R> target = shownThere.get();
             return ask(() -> {
-                target.connection.set(connection);
+                target.record.set(record);
                 // A dialog's joins the list now, and only once: the reader may save again what they typed meanwhile.
                 if (!entries.contains(target)) {
                     entries.add(target);

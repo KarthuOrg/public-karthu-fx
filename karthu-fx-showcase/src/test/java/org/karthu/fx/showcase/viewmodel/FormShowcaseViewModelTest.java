@@ -108,7 +108,7 @@ class FormShowcaseViewModelTest {
     @DisplayName("every record comes out of the form as it went in")
     void recordsPassUnchanged() {
         for (FormShowcaseViewModel.Entry<MailConnection> entry : viewModel.getEntries()) {
-            MailConnection before = entry.getConnection();
+            MailConnection before = entry.getRecord();
             viewModel.show(entry);
             assertFalse(form.isChanged(), before.name());
 
@@ -120,7 +120,7 @@ class FormShowcaseViewModelTest {
             form.save();
             server.remove().run();
 
-            assertEquals(before, entry.getConnection());
+            assertEquals(before, entry.getRecord());
         }
     }
 
@@ -284,7 +284,7 @@ class FormShowcaseViewModelTest {
         server.remove().run();
         assertEquals("The test mail is on its way to office@example.org.", notice());
         assertEquals("Changed: Address", status());
-        assertEquals("noreply@example.org", viewModel.getEntries().get(0).getConnection().senderMail());
+        assertEquals("noreply@example.org", viewModel.getEntries().get(0).getRecord().senderMail());
 
         viewModel.setServerAnswer(ServerAnswer.WRONG_PASSWORD);
         button("form-action").fire();
@@ -338,7 +338,7 @@ class FormShowcaseViewModelTest {
         assertFalse(field(form, "Password").isVisible());
         form.save();
         server.remove().run();
-        MailConnection stored = viewModel.getEntries().get(0).getConnection();
+        MailConnection stored = viewModel.getEntries().get(0).getRecord();
         assertEquals("", stored.user());
         assertEquals("", stored.password());
     }

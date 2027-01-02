@@ -3,11 +3,11 @@ package org.karthu.fx.showcase.viewmodel;
 import java.util.concurrent.CompletionStage;
 
 /**
- * What a form of the page asks the pretended server for.
+ * What the form of a connection asks the pretended server for.
  *
- * @param <C> the kind of the records
+ * @param <C> the kind of the connections
  */
-interface ConnectionServer<C extends Connection> {
+interface ConnectionServer<C> {
 
     /** Stores a record, and answers on the thread of the form once it did. */
     CompletionStage<ServerAnswer> store(C connection);

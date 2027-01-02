@@ -136,7 +136,7 @@ class SftpFormTest {
                 new SftpConnection.SignIn("carrier", SftpForm.PRIVATE_KEY, "", "keys/id_ed25519", "sample-321", ""),
                 new SftpConnection.Advanced(30, 3, "UTF-8", false, "", null),
                 new SftpConnection.Files("/out", "data/in/west", SftpForm.DELETE, "", "*", 0, false),
-                new SftpConnection.Schedule(true, "0 5 * * *", 10, false, "")), added.getConnection());
+                new SftpConnection.Schedule(true, "0 5 * * *", 10, false, "")), added.getRecord());
     }
 
     @Test
@@ -194,7 +194,7 @@ class SftpFormTest {
     @DisplayName("every record comes out of the form as it went in")
     void recordsPassUnchanged() {
         for (Entry<SftpConnection> entry : viewModel.getEntries()) {
-            SftpConnection before = entry.getConnection();
+            SftpConnection before = entry.getRecord();
             viewModel.show(entry);
             assertEquals("No changes", status(), before.name());
             form.save();
@@ -206,7 +206,7 @@ class SftpFormTest {
             type("Name", before.name());
             form.save();
             server.remove().run();
-            assertEquals(before, entry.getConnection());
+            assertEquals(before, entry.getRecord());
         }
     }
 
