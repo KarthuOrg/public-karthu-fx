@@ -83,12 +83,17 @@ Keep these; most mistakes come from breaking one of them.
    form built from `FormField`s: heights, frames and states would differ. For a record that is
    opened, changed and saved, take a `Form` (from 1.1.0-RC3), which makes the rows itself, and
    do not build the changed state, *Discard* and *Save* again around single rows.
-7. **The library never validates.** The application checks the values and sets the messages of
-   the row (`FormField.getMessages()`); the row then colours the input. The one exception is
-   `CronInput`, which checks its expression and reports about it itself.
+7. **Only a `Form` checks values, and only by your rules.** An input and a single row never
+   validate: the application checks the value and sets the messages of the row
+   (`FormField.getMessages()`), which then colours the input. In a `Form` do neither: give the rules
+   to the entries (`required()`, `error(...)`, `warning(...)`), and the form asks them, shows what
+   they say and does not save while there is an error. `CronInput` checks its expression by itself,
+   in a row and in a `Form`.
 8. **A form input's value is what the user typed.** `NumberInput` keeps a text that is no number;
    read the number with `toNumber()`. `PathInput` keeps the text; read the path with `toPath()`.
-   `DateInput` keeps the text; read the date with `toDate()`.
+   `DateInput` keeps the text; read the date with `toDate()`. In a `Form` read the `FormEntry`
+   and not the input: its `getValue()` has the type already (a path with `FormConverter.path()`),
+   and a text that cannot be read is an error without a rule of yours.
 9. **The library stores nothing**, except `ConfigService` (window place and locale, Java
    Preferences) and a `DirectoryMemory` the application sets up. Settings, form values, the
    Markdown text, the colour scheme and the keys the user chose
@@ -331,7 +336,7 @@ Keep these; most mistakes come from breaking one of them.
 | Free text with suggestions | `EditableComboInput` |
 | Several lines of text | `TextAreaInput` |
 | A file or a directory | `PathInput` |
-| A date without a time of day | `DateInput`, not JavaFX's `DatePicker` |
+| A date without a time of day | `DateInput` (from 1.1.0-RC3), not JavaFX's `DatePicker` |
 | A schedule as a cron expression | `CronInput` |
 | On or off, in a form | `SwitchInput` (from 1.1.0-RC3) |
 | A control of your own, or another one that is no form input, in a form | `NodeInput<T>` (from 1.1.0-RC3) |
@@ -615,64 +620,78 @@ form.open(() -> {
 });
 ```
 
+Records and values:
+
 - Describe the form once, keep it, and call `open` for every record, `openNew` for one that is not
-  stored yet. `open` sets every field back to what its input held when it was added, so give an input
-  its usual value before `add`, and set in the function what the record holds.
+  stored yet. `open` sets every field back to what its input held when it was added, so give an
+  input its usual value before `add`, and set in the function what the record holds.
 - Keep the `FormEntry` of each field and read and set values through it, not through the input: it
-  has the type, such as `LocalDate` for a `DateInput`. `null` is nothing, and also a text that cannot
-  be read as the type.
-- Put every rule at its entry and write no listener, no message and no check in the save handler for it:
-  the form asks all rules at every change, decides when the reader hears of them, and calls the
+  has the type, such as `LocalDate` for a `DateInput`. `null` is nothing, and also a text that
+  cannot be read as the type.
+- Read the entries in the save handler itself, on its thread, and only then hand the record to
+  another thread. The stage may complete on any thread. Do not open the record again after saving:
+  what was saved is the saved state already, and the reader may have typed on meanwhile.
+- `changedProperty()` tells whether there are changes, such as for a mark in the window's title. Do
+  not ask the reader yourself before you open another record over them: see *Leaving a record*
+  below.
+
+Rules and messages:
+
+- Put every rule at its entry and write no listener, no message and no check in the save handler for
+  it: the form asks all rules at every change, decides when the reader hears of them, and calls the
   handler only while there is no error. A rule gives the message or null, in words that follow the
-  label without repeating it, and says what to type instead: *must be a whole number from 1 to 65535*,
-  not *is invalid*.
-- `required()` already says that a field is empty. Say with `requiredWhen` that one of two fields has to
-  be filled in, `phone.requiredWhen(() -> mail.getValue().isEmpty())` and the other way round, or a
-  password only for a new user, `password.requiredWhen(form::isNewRecord)`: an `error` rule cannot, since
-  it is never asked about nothing. Keep no note of your own of whether the record is new.
-- A `warning` rule is asked about nothing too. It gets the empty text from a field for a text, an empty
-  collection from one for a collection, and else null. A switch that is off is a value, and rules of
-  both kinds are asked about its false.
-- A rule over two fields stands at one of them and reads the other through its entry, whose value may be
-  null. Rules and conditions only read: they are asked often and must not change a field, ask a server or
-  take long. One that throws is only logged, and then the form saves what the rule would have refused, so
-  look for *A form goes on without* in the log.
+  label without repeating it, and says what to type instead: *must be a whole number from 1 to
+  65535*, not *is invalid*.
+- `required()` already says that a field is empty. Say with `requiredWhen` that one of two fields
+  has to be filled in, `phone.requiredWhen(() -> mail.getValue().isEmpty())` and the other way
+  round, or a password only for a new user, `password.requiredWhen(form::isNewRecord)`: an `error`
+  rule cannot, since it is never asked about nothing. Keep no note of your own of whether the record
+  is new.
+- A `warning` rule is asked about nothing too. It gets the empty text from a field for a text, an
+  empty collection from one for a collection, and else null. A switch that is off is a value, and
+  rules of both kinds are asked about its false.
+- A rule over two fields stands at one of them and reads the other through its entry, whose value
+  may be null. Rules and conditions only read: they are asked often and must not change a field, ask
+  a server or take long. One that throws is only logged, and then the form saves what the rule would
+  have refused, so look for *A form goes on without* in the log.
 - A text that is no number, no date or no path needs no rule: the converter says so, for a date with
   an example in the field's own format. A converter of your own throws an `IllegalArgumentException`
-  with such words as its message. Catch what else it may run into, such as the `DateTimeException` of
-  `LocalTime.parse`: for that the form only says *cannot be read*.
+  with such words as its message. Catch what else it may run into, such as the `DateTimeException`
+  of `LocalTime.parse`: for that the form only says *cannot be read*.
 - Use `warning` for what is unusual and still allowed. Use `showWhen` for fields that mean nothing
   without another one, and let the condition read the other entry. A hidden field gives the empty
   value, so store what `getValue()` gives and do not look at the condition again.
 - When a listener of yours sets another field, say so with `note` right after `setValue`:
-  `port.note("Set to 465 for SSL/TLS.")`. Not at a field above the one the reader is clicking in: the
-  note takes a line, and what they aim at moves. In the function of `open`, set the field the listener
-  is on first and the one it sets after it, or the listener replaces what the record holds.
+  `port.note("Set to 465 for SSL/TLS.")`. Not at a field above the one the reader is clicking in:
+  the note takes a line, and what they aim at moves. In the function of `open`, set the field the
+  listener is on first and the one it sets after it, or the listener replaces what the record holds.
 - Do not disable a button or a field because something is wrong, and do not show a dialog with the
   errors: *Save* says what to fix and leads there.
-- Read the entries in the save handler itself, on its thread, and only then hand the record to
-  another thread. The stage may complete on any thread. Do not open the record again after saving:
-  what was saved is the saved state already, and the reader may have typed on meanwhile.
+
+Fields and sections:
+
 - A field takes 1 to 6 of six columns and follows the one before. Do not put fields into layouts of
   your own. `startRow()` begins a new line. Every label is different from the others of the form,
   since the footer names the changed fields by it.
-- What holds for a whole section, or what the reader has to know before the first field, belongs into
-  the section's text, as Markdown: a list, a small table, an example. What a single field means goes
-  behind its icon with `help`. Neither repeats the label, and a field that is plain by its label has
-  no help. Give the form `setOnLinkAction` once a text holds a link.
+- What holds for a whole section, or what the reader has to know before the first field, belongs
+  into the section's text, as Markdown: a list, a small table, an example. What a single field means
+  goes behind its icon with `help`. Neither repeats the label, and a field that is plain by its
+  label has no help. Give the form `setOnLinkAction` once a text holds a link.
 - Fold a section that most readers leave as it is (`foldable`, then `setFolded(true)`), and let its
   line name the values that matter, not the number of fields. Do not start one folded that has to be
   filled in.
 - A reader who may not change the record gets the same form with `form.setReadOnly(true)`, one field
   that cannot be changed `entry.setReadOnly(true)`. Do not disable the form or its inputs: nobody
-  could select and copy a value then. Never touch an input's own read-only flag, which the form sets.
-- Do not put the form into a `ScrollPane`: its fields scroll by themselves, above a footer that stays.
-  Give it the room the window has.
+  could select and copy a value then. Never touch an input's own read-only flag, which the form
+  sets.
+
+The form in its window:
+
+- Do not put the form into a `ScrollPane`: its fields scroll by themselves, above a footer that
+  stays. Give it the room the window has.
 - No `setDefaultButton`, no listener on Enter and none on Ctrl+S: the form has its keys. In a window
   with a `CommandRegistry`, call `form.registerCommands(registry, group, "server.form")`, so that
   the window's list of keys shows *Save*.
-- `changedProperty()` tells whether there are changes, such as for a mark in the window's title. Do
-  not ask the reader yourself before you open another record over them: see *Leaving a record* below.
 - Texts in another language: one `FormTexts` for all forms, `new Form(texts)`.
 
 ### A form with tabs
@@ -698,20 +717,21 @@ form.addAction("Test connection", () -> {
 }, connection);
 ```
 
-- Take tabs when the fields do not fit on one page and fall into parts a reader looks for by name. Up
-  to a dozen fields, one page with sections, a rarely used one folded, is easier to take in.
+- Take tabs when the fields do not fit on one page and fall into parts a reader looks for by name.
+  Up to a dozen fields, one page with sections, a rarely used one folded, is easier to take in.
 - All tabs are one record: one `open`, one `setOnSave`, one *Save*. Do not build a form for each tab
   and do not put a `Form` into a `TabPane`. The form knows what is wrong on a tab behind, and leads
   there.
-- A form has tabs or sections of its own, not both. Add all tabs before the form shows. The first one
-  holds what a new record needs first, since every record opens with it.
-- Name with an action the tabs it needs, when it does not need them all. What is wrong on another tab then
-  neither stops it nor shows because of it, so its handler reads the fields of its own tabs only.
-- A tab is never taken out of the strip. Give the fields that mean nothing now their `showWhen`; the tab
-  says by itself when none is left.
+- A form has tabs or sections of its own, not both. Add all tabs before the form shows. The first
+  one holds what a new record needs first, since every record opens with it.
+- Name with an action the tabs it needs, when it does not need them all. What is wrong on another
+  tab then neither stops it nor shows because of it, so its handler reads the fields of its own tabs
+  only.
+- A tab is never taken out of the strip. Give the fields that mean nothing now their `showWhen`; the
+  tab says by itself when none is left.
 - Keep titles short, a word or two: the footer, the list of what to fix and the strip all show them.
-- The form has the keys that change the tab (Ctrl+Page Up, Ctrl+Page Down, Ctrl+Tab, Ctrl+Shift+Tab).
-  Give them to no command of the window while such a form is in it.
+- The form has the keys that change the tab (Ctrl+Page Up, Ctrl+Page Down, Ctrl+Tab,
+  Ctrl+Shift+Tab). Give them to no command of the window while such a form is in it.
 
 ### What the server answers, and a button beside *Save*
 
@@ -734,13 +754,14 @@ form.addAction("Send a test mail", () -> {
 });
 ```
 
-- Answer in every case. What the server says about a field goes to its entry, in words that follow the
-  label like those of a rule, and only what is about the whole into a sentence. Show no dialog and no
-  label of your own for it: the form shows the answer, lists the fields and goes to the first one,
-  unless the reader went on meanwhile. So move no focus yourself when an answer comes.
-- Give every stage a limit, as `orTimeout` does. The form waits as long as the stage does, and so does a
-  reader who wants to leave. After the limit it says that something went wrong; with
+- Every stage ends with an answer, so give each a limit, as `orTimeout` does. The form waits as long
+  as the stage does, and so does a reader who wants to leave or to close a dialog. After the limit
+  it says that something went wrong; with
   `completeOnTimeout(FormAnswer.failed(...), 30, TimeUnit.SECONDS)` you say what.
+- What the server says about a field goes to its entry, in words that follow the label like those of
+  a rule, and only what is about the whole into a sentence. Show no dialog and no label of your own
+  for it: the form shows the answer, lists the fields and goes to the first one, unless the reader
+  went on meanwhile. So move no focus yourself when an answer comes.
 - Give a reader words they can act on, never the message of an exception. A handler that throws or a
   stage that fails is logged, and the form only says that something went wrong.
 - What only the server knows, such as a name that is taken, is its answer. What the form can know
@@ -748,11 +769,11 @@ form.addAction("Send a test mail", () -> {
 - `addAction` is for what works with the record but does not store it: test a connection, send a
   sample, calculate something. Put no button of your own beside the form for it. An action gets the
   fields right first, as *Save* does, and reads the entries in its handler on the form's thread.
-- A handler that asks for something first, such as a file to import, answers `FormAnswer.cancelled()`
-  when the reader closes that dialog. `done()` would say that it was done.
-- Name an action by what it does, as its button says it: the form names it in the status and above the
-  buttons. Say with `done(text)` what came out of it. After *Save* the status says enough, so `done()`
-  is the usual answer.
+- A handler that asks for something first, such as a file to import, answers
+  `FormAnswer.cancelled()` when the reader closes that dialog. `done()` would say that it was done.
+- Name an action by what it does, as its button says it: the form names it in the status and above
+  the buttons. Say with `done(text)` what came out of it. After *Save* the status says enough, so
+  `done()` is the usual answer.
 
 A server that answers with names of its own, such as the fields of its JSON, and a message for each:
 
@@ -777,9 +798,9 @@ form.setOnSave(() -> {
 });
 ```
 
-- Keep the names in one map beside the form, and ask it about each name. A name without a field goes to
-  the whole with `and(text)`: a server learns new names before the form does. `and(null, message)`
-  throws, and with the stage every other message would be lost.
+- Keep the names in one map beside the form, and ask it about each name. A name without a field goes
+  to the whole with `and(text)`: a server learns new names before the form does.
+  `and(null, message)` throws, and with the stage every other message would be lost.
 - The messages are the server's words. Where they are no words for a reader, or in another language
   than the form's, turn them into yours by the code the server gives beside them.
 
@@ -812,15 +833,15 @@ stage.setOnCloseRequest(event -> {
 
 - Every way out of a record goes through `form.leave(next)`: another record, a new one, closing the
   window, another page in its place. Put everything that belongs to the next record into `next`, and
-  write no question, no check of `isChanged()` and no dialog of your own. Without changes `next` runs
-  at once.
-- The form tells nobody that the reader stays. So a list beside the form marks the shown record until
-  `next` runs: set its selection back first, in a `Platform.runLater`, since a listener must not
-  change the selection that is changing.
-- `next` may run later, once the server took the record, and may never run. Do nothing after the call
-  that counts on it.
-- After `openNew` call `form.requestFocus()`, so that the reader can type at once. After `open` from a
-  list do not: the reader may go on through the list with the arrow keys.
+  write no question, no check of `isChanged()` and no dialog of your own. Without changes `next`
+  runs at once.
+- The form tells nobody that the reader stays. So a list beside the form marks the shown record
+  until `next` runs: set its selection back first, in a `Platform.runLater`, since a listener must
+  not change the selection that is changing.
+- `next` may run later, once the server took the record, and may never run. Do nothing after the
+  call that counts on it.
+- After `openNew` call `form.requestFocus()`, so that the reader can type at once. After `open` from
+  a list do not: the reader may go on through the list with the arrow keys.
 - In a test replace the question, or a dialog opens and waits:
   `form.setLeaveQuestion(request -> LeaveQuestion.Choice.DISCARD)`.
 
@@ -852,11 +873,11 @@ form.open(() -> {
 - Values you set yourself after `open`, such as a port that follows the encryption, come to the
   handler too. So it is the only place that stores.
 - A field that hides comes with the empty value, and with its own again once it shows.
-- The handler is quick, as it runs while the reader goes on to the next field. One that throws did not
-  take the value, and the field says so.
+- The handler is quick, as it runs while the reader goes on to the next field. One that throws did
+  not take the value, and the field says so.
 - Close the window and change the page through `form.leave(next)` here too: it applies the field the
-  reader is still in, and asks nothing. Opening another record does so as well, so turn to that record
-  inside the function given to `open`.
+  reader is still in, and asks nothing. Opening another record does so as well, so turn to that
+  record inside the function given to `open`.
 
 ### A form in a dialog
 
@@ -872,23 +893,23 @@ newUser.setOnAction(event -> {
 });
 ```
 
-- The dialog takes an ordinary `Form` and does the rest: *Cancel* in place of *Discard*, the cursor in
-  the first field, closing once the record is saved, and the question when the reader closes the window
-  over something typed. Add no buttons, no close handler and no `form.leave` of your own.
-- Describe the form in a method when the window shows it too, and call it twice: a form stands in one
-  place, and one that was given to a dialog stays a dialog's.
-- Open a record in the form before each showing, `openNew` for a new one. The main button is never grey
-  then; pressed too early it says what is missing.
+- The dialog takes an ordinary `Form` and does the rest: *Cancel* in place of *Discard*, the cursor
+  in the first field, closing once the record is saved, and the question when the reader closes the
+  window over something typed. Add no buttons, no close handler and no `form.leave` of your own.
+- Describe the form in a method when the window shows it too, and call it twice: a form stands in
+  one place, and one that was given to a dialog stays a dialog's.
+- Open a record in the form before each showing, `openNew` for a new one. The main button is never
+  grey then; pressed too early it says what is missing.
 - `showAndWait()` says whether the record was saved, by the save handler of the form. Store nothing
   after it, only show what is there now.
-- The save handler answers in every case, also when the server does not: the dialog stays open until
-  then. It may be asked again for the same record, when the reader typed on while it was being
-  saved: store that one again, and do not create a second.
-- A form for reading only (`form.setReadOnly(true)`) gets *Close* by itself. One whose changes apply at
-  once has no button: the reader closes the window, which applies the field they are in, and
+- The dialog stays open until the save handler's stage ends, so the limit of *What the server
+  answers* above counts here too. The handler may be asked again for the same record, when the
+  reader typed on while it was being saved: store that one again, and do not create a second.
+- A form for reading only (`form.setReadOnly(true)`) gets *Close* by itself. One whose changes apply
+  at once has no button: the reader closes the window, which applies the field they are in, and
   `showAndWait()` says whether any value applied.
-- In a test the dialog is not shown: `dialog.getStage().getScene()` holds the form and its buttons, by
-  the style classes `form-save` and `form-cancel`, and `dialog.isSaved()` says what came of it.
+- In a test the dialog is not shown: `dialog.getStage().getScene()` holds the form and its buttons,
+  by the style classes `form-save` and `form-cancel`, and `dialog.isSaved()` says what came of it.
 
 ### Values from variables in a form
 
@@ -921,28 +942,31 @@ form.open(() -> {
 });
 ```
 
-- For an application that has variables, such as settings kept for each environment. The form gets them
-  in `getVariables()`, with a type and, where it is known, the value of now: a date in ISO form, a number with
-  a point. Change the list whenever they change; what the fields offer and say follows.
-- Each field that may take one gets `bindable()`, and then offers those of its input's type: numbers in a
-  `NumberInput`, dates in a `DateInput`, schedules in a `CronInput`, secrets in a `PasswordInput`, texts
-  in every other. `bindable(filter)` offers fewer. A switch and a `NodeInput` take none.
-- Ask `getVariable()` before `getValue()`, wherever you read such a field: with a variable it gives the
-  name, and the value is the empty one. Store the name and look its value up when you use the record,
-  never store the value of now. In `open` set both, as above: a name that is null is none.
-- Do not make a field bindable that decides about others in a `showWhen` or a `requiredWhen`, such as the
-  way to sign in: with a variable its value is the empty one, and the other fields show as if nothing was
-  chosen. A rule that reads another field that is bindable finds nothing there, as in an empty one.
-- A listener of yours that sets another field asks for its variable first, and leaves it alone if it has
-  one.
-- Write the rules as for a typed value. The form asks them about the value of now too, and says what they
-  say as a warning, since the value may be another one when it is used. A variable that is gone is an error
-  by itself: write no rule for it.
-- A secret is a `FormVariableType.SECRET` and has no value: one that comes with a value is refused. Do not
-  hand it in as a text to have it shown or checked. What only the server can say about it goes to the field
-  with `FormAnswer.failed(password, "was not accepted")`.
-- Leave the inputs' `getBinding()` alone in a form, but for its texts: the form keeps the candidates and
-  says what is missing.
+- For an application that has variables, such as settings kept for each environment. The form gets
+  them in `getVariables()`, with a type and, where it is known, the current value: a date in ISO
+  form, a number with a point. Change the list whenever they change; what the fields offer and say
+  follows.
+- Each field that may take one gets `bindable()`, and then offers those of its input's type: numbers
+  in a `NumberInput`, dates in a `DateInput`, schedules in a `CronInput`, secrets in a
+  `PasswordInput`, texts in every other. `bindable(filter)` offers fewer. A switch and a `NodeInput`
+  take none.
+- Ask `getVariable()` before `getValue()`, wherever you read such a field: with a variable it gives
+  the name, and the value is the empty one. Store the name and look its value up when you use the
+  record, never store its current value. In `open` set both, as above: a name that is null is none.
+- Do not make a field bindable that decides about others in a `showWhen` or a `requiredWhen`, such
+  as the way to sign in: with a variable its value is the empty one, and the other fields show as if
+  nothing was chosen. A rule that reads another field that is bindable finds nothing there, as in an
+  empty one.
+- A listener of yours that sets another field asks for its variable first, and leaves it alone if it
+  has one.
+- Write the rules as for a typed value. The form asks them about the variable's current value too,
+  and says what they say as a warning, since it may be another one when it is used. A variable that
+  is gone is an error by itself: write no rule for it.
+- A secret is a `FormVariableType.SECRET` and has no value: one that comes with a value is refused.
+  Do not hand it in as a text to have it shown or checked. What only the server can say about it
+  goes to the field with `FormAnswer.failed(password, "was not accepted")`.
+- Leave the inputs' `getBinding()` alone in a form, but for its texts: the form keeps the candidates
+  and says what is missing.
 
 ### Any other control in a form
 
@@ -965,32 +989,32 @@ FormEntry<List<String>> groups = permissions
         .add("Groups", 6, new NodeInput<>(selector, memberOf)).hideLabel();
 ```
 
-- `NodeInput` takes the control and a property with its value. Where the control has such a property,
-  that is all: `new NodeInput<>(picker, picker.valueProperty())` for a `ColorPicker`. Where it has
-  none, write the two listeners: what the user does goes into the property, and what is set in the
-  property is shown.
+- `NodeInput` takes the control and a property with its value. Where the control has such a
+  property, that is all: `new NodeInput<>(picker, picker.valueProperty())` for a `ColorPicker`.
+  Where it has none, write the two listeners: what the user does goes into the property, and what is
+  set in the property is shown.
 - A list, a set or a map counts by what is in it. What the property holds when the entry is added
   decides for good how the form sets it. Begin with `List.of()`, as above, and the form sets another
   list with each value: set a new one with each change of the user too, as `List.copyOf` above.
-- Begin with an `ObservableList` only where the control keeps that very list and shows every change in
-  it, such as the items of a `ListView`:
+- Begin with an `ObservableList` only where the control keeps that very list and shows every change
+  in it, such as the items of a `ListView`:
   `new NodeInput<>(list, new SimpleObjectProperty<List<String>>(list.getItems()))`. The form then
-  changes what is in that list and never sets the property, so a control that listens to the property
-  alone is told of nothing.
-- **Do not begin with `TwinColumnSelector.getSelectedItems()` or `KeyValueEditor.getEntries()`.** The
-  selector would show a chosen item in both columns, and the editor's list does not tell of an edit
-  in a row, so *Save* would stay disabled. Write the listeners, as above and below.
+  changes what is in that list and never sets the property, so a control that listens to the
+  property alone is told of nothing.
+- **Do not begin with `TwinColumnSelector.getSelectedItems()` or `KeyValueEditor.getEntries()`.**
+  The selector would show a chosen item in both columns, and the editor's list does not tell of an
+  edit in a row, so *Save* would stay disabled. Write the listeners, as above and below.
 - An empty collection counts as nothing. Where the property began with a collection, `getValue()`
   never gives `null`, and `setValue(null)` sets an empty one.
-- The form copies every collection in and out, as a usual list, set or map. Let the type of the entry
-  be an interface, such as `List<String>`, not a class of your own.
+- The form copies every collection in and out, as a usual list, set or map. Let the type of the
+  entry be an interface, such as `List<String>`, not a class of your own.
 - `hideLabel()` is for a control with headings of its own. Give the label all the same: it names the
   field in the footer and for a screen reader.
 - The focus goes to the first part that takes it. Name another one as the third argument.
 - Read-only disables the control, and it cannot be bound to a variable. An input of the library is a
   `FormInput` already: do not wrap it.
-- A disabled list or table does not scroll. Where the control can be read-only by itself, switch that
-  off with `setDisabledWhenReadOnly(false)` and bind the control's own property, as below.
+- A disabled list or table does not scroll. Where the control can be read-only by itself, switch
+  that off with `setDisabledWhenReadOnly(false)` and bind the control's own property, as below.
 
 A control whose entries change themselves, here the rows of a `KeyValueEditor`:
 
@@ -1016,8 +1040,8 @@ editor.editableProperty().bind(input.readOnlyProperty().not());
 FormEntry<List<KeyValueEntry.Snapshot>> headers = request.add("Headers", 6, input).hideLabel();
 ```
 
-- The value is a list of `Snapshot`s, which do not change. `rows` tells of every edit in a row, which
-  `getEntries()` does not.
+- The value is a list of `Snapshot`s, which do not change. `rows` tells of every edit in a row,
+  which `getEntries()` does not.
 
 ### File or directory
 
@@ -1045,9 +1069,9 @@ String example = due.getExampleText();
 ```
 
 The field writes and reads dates as the system's locale does, with the year in four digits, and
-reads the ISO form too; `setPattern("dd/MM/yyyy")` sets another format. `toDate()` is empty when
-the text is no date; report that with a message that shows `getExampleText()`, such as *Write it as
-in 31.12.2026*. Minimum and maximum grey out days of the calendar and check nothing: a date outside
+reads the ISO form too; `setPattern("dd/MM/yyyy")` sets another format. `toDate()` is empty when the
+text is no date; report that with a message that shows `getExampleText()`, such as *Write it as in
+31.12.2026*. Minimum and maximum grey out days of the calendar and check nothing: a date outside
 them is the application's to report.
 
 ### Cron expression
@@ -1077,10 +1101,10 @@ customer.getBinding().boundNameProperty().addListener(
         (observable, oldName, newName) -> boundNames.add(newName));
 ```
 
-A bindable input shows a `{}` icon that lets the user pick one of the candidates in place of a
-typed value. karthu-fx knows a variable by its name only: what the name means, and its value at
-run time, are the application's. Use this only when the application has such variables. In a `Form` give
-the variables to the form instead: see *Values from variables in a form*.
+A bindable input shows a `{}` icon that lets the user pick one of the candidates in place of a typed
+value. karthu-fx knows a variable by its name only: what the name means, and its value at run time,
+are the application's. Use this only when the application has such variables. In a `Form` give the
+variables to the form instead: see *Values from variables in a form*.
 
 ### Search
 
@@ -2116,10 +2140,10 @@ the owner window, so the dialog is centred on it and takes its icon. They block 
 - A destructive action is confirmed with its own button texts and `DefaultButton.CANCEL` (from
   1.1.0-RC3): Enter fires the default button, which has the focus and the accent colour, so Enter
   never deletes by mistake. Escape and the window's close button cancel.
-- A question with two ways on and one back takes `cancelButton(true)` (from 1.1.0-RC3): the answer is
-  `YES`, `NO` or `CANCEL`, and Escape and the window's close button give `CANCEL`. Read it from
-  `showAndWait()`; `showAndWaitForConfirmation()` does not tell *Discard* from *Keep editing*. For the
-  changes in a `Form` this question is there already: `form.leave(next)`.
+- A question with two ways on and one back takes `cancelButton(true)` (from 1.1.0-RC3): the answer
+  is `YES`, `NO` or `CANCEL`, and Escape and the window's close button give `CANCEL`. Read it from
+  `showAndWait()`; `showAndWaitForConfirmation()` does not tell *Discard* from *Keep editing*. For
+  the changes in a `Form` this question is there already: `form.leave(next)`.
 
 ### Settings dialog
 
@@ -2176,10 +2200,11 @@ new SettingsDialog.Builder()
 - No colour, font size or border is hardcoded where a token or a style class exists.
 - Form inputs sit in `FormField`s; required fields and wrong values produce a `FieldMessage`, in a
   `Form` by `required()` and the rules of the entries.
-- A record that is opened, changed and saved has a `Form`, whose save handler answers in every case
-  and whose command is registered where the window has a `CommandRegistry`. Every way out of the
+- A record that is opened, changed and saved has a `Form`. The stages of its handlers have a limit,
+  and its *Save* is registered where the window has a `CommandRegistry`. Every way out of the
   record, closing the window too, goes through `form.leave(next)`.
-- Numbers and paths are read with `toNumber()` and `toPath()`, and the empty case is handled.
+- Numbers, dates and paths are read from the entries of the `Form`, or outside one with
+  `toNumber()`, `toDate()` and `toPath()`, and the empty case is handled.
 - Nothing from a package outside section 1 is imported.
 - Dialogs are `CustomDialog`s with an owner, not `Alert`s, and one with fields is a `FormDialog`.
 - Every key of the application is a command of the window's `CommandRegistry`, menu items and
