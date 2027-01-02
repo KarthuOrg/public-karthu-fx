@@ -85,7 +85,7 @@ final class FormFooter extends Region {
 
         status.getStyleClass().add("form-status");
         status.textProperty().bind(Bindings.createStringBinding(this::statusText, record.stateProperty(),
-                mode.readOnlyProperty(),
+                mode.readOnlyProperty(), mode.footerVisibleProperty(),
                 call.runningProperty(), texts.noChangesTextProperty(), texts.changedTextProperty(),
                 texts.changedInTabsTextProperty(),
                 texts.notSavedYetTextProperty(), texts.savingTextProperty(), texts.actionRunningTextProperty(),
@@ -221,12 +221,13 @@ final class FormFooter extends Region {
     /** Shows the buttons the reader has a use for, and nothing at all without one. */
     private void modeChanged() {
         boolean offersSave = mode.offersSave();
-        if (!offersSave && (hasFocus(save) || hasFocus(discard))) {
+        boolean shown = mode.isFooterVisible() && (offersSave || !actions.isEmpty());
+        if (!offersSave && (hasFocus(save) || hasFocus(discard))
+                || !shown && actions.stream().anyMatch(FormFooter::hasFocus)) {
             focus.giveBack();
         }
         save.setVisible(offersSave);
         discard.setVisible(offersSave);
-        boolean shown = offersSave || !actions.isEmpty();
         setVisible(shown);
         setManaged(shown);
         requestLayout();

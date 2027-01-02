@@ -786,6 +786,40 @@ stage.setOnCloseRequest(event -> {
 - In a test replace the question, or a dialog opens and waits:
   `form.setLeaveQuestion(request -> LeaveQuestion.Choice.DISCARD)`.
 
+### Settings that apply at once
+
+```java
+Form form = new Form();
+form.setFooterVisible(false);
+FormSection general = form.addSection("General");
+FormEntry<Boolean> updates = general.add("Look for updates", 6, new SwitchInput());
+FormEntry<Integer> days = general.add("Days to keep the log", 3, new NumberInput(),
+                FormConverter.wholeNumber()).required()
+        .error(number -> number < 1 ? "must be 1 or more" : null);
+
+Map<FormEntry<?>, String> keys = Map.of(updates, "updates", days, "log.days");
+form.setOnApplied(entry -> settings.setProperty(keys.get(entry), String.valueOf(entry.getValue())));
+form.open(() -> {
+    updates.setValue(Boolean.valueOf(settings.getProperty("updates", "true")));
+    days.setValue(Integer.valueOf(settings.getProperty("log.days", "30")));
+});
+```
+
+- Take this only where each setting holds by itself and a wrong step is easily taken back. A record
+  whose fields belong together, or that goes to a server, gets the footer with *Save*.
+- The handler gets the entry to take, one at a time: only right values, each once, and a text once
+  the reader left the field. Take `entry.getValue()` of that entry alone: another one may hold
+  something wrong or half typed. Write no listener on an input for it. Of a bindable field ask
+  `entry.getVariable()` first.
+- Values you set yourself after `open`, such as a port that follows the encryption, come to the
+  handler too. So it is the only place that stores.
+- A field that hides comes with the empty value, and with its own again once it shows.
+- The handler is quick, as it runs while the reader goes on to the next field. One that throws did not
+  take the value, and the field says so.
+- Close the window and change the page through `form.leave(next)` here too: it applies the field the
+  reader is still in, and asks nothing. Opening another record does so as well, so turn to that record
+  inside the function given to `open`.
+
 ### A form in a dialog
 
 ```java

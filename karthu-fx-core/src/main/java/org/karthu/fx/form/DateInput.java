@@ -519,7 +519,7 @@ public class DateInput extends FieldFrame implements FormInput<String> {
     /** The user chose a day: the calendar closes, and the day goes into the field, where the focus is. */
     private void chooseDay(LocalDate day) {
         closeCalendar();
-        if (setValueByUser(value, write(day))) {
+        if (chooseValueByUser(value, write(day))) {
             getTextField().end();
         }
     }

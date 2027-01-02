@@ -48,7 +48,9 @@ someone who uses the library. The sections follow [Keep a Changelog](https://kee
   the field the reader was in last. `Form.isNewRecord()` tells whether the record was never saved, such
   as for a password that only a new user has to have.
   `Form.setReadOnly(true)` shows a record to a reader who may not change it, without *Save* and
-  *Discard*, and `FormEntry.setReadOnly(true)` keeps a single field from a change.
+  *Discard*, and `FormEntry.setReadOnly(true)` keeps a single field from a change. Without its footer
+  (`Form.setFooterVisible(false)`) a form is for settings that take effect at once:
+  `Form.setOnApplied` hears of each right value as the reader leaves the field or chooses.
 - `FormDialog`, a `Form` in a themed window of its own, such as *New user*: *Cancel* in place of
   *Discard*, a main button with a text of its own, and the cursor in the first field. It closes once
   the record is saved, and `showAndWait()` says whether it was. *Cancel* closes at once, Escape and

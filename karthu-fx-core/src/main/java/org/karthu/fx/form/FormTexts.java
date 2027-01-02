@@ -73,6 +73,7 @@ public final class FormTexts {
     private final StringProperty emptyTabText = text("emptyTabText", "Nothing to fill in here now.");
     private final StringProperty savedWithWarningsText = text("savedWithWarningsText", "Saved {0}, {1}");
     private final StringProperty saveFailedText = text("saveFailedText", "Not saved:");
+    private final StringProperty notAppliedText = text("notAppliedText", "could not be applied");
     private final StringProperty unexpectedText = text("unexpectedText", "Something went wrong. Please try again.");
     private final StringProperty actionRunningText = text("actionRunningText", "{0} ...");
     private final StringProperty actionCheckText = text("actionCheckText", "Fix this first, then press \"{0}\" again:");
@@ -1281,6 +1282,35 @@ public final class FormTexts {
      */
     public void setSaveFailedText(String text) {
         saveFailedText.set(text);
+    }
+
+    /**
+     * What stands at a field whose value the application failed to take in a form
+     * {@linkplain Form#footerVisibleProperty() without a footer}, in words that follow the label (default <i>could not
+     * be applied</i>).
+     *
+     * @return the not applied text property
+     */
+    public StringProperty notAppliedTextProperty() {
+        return notAppliedText;
+    }
+
+    /**
+     * Returns the not applied text.
+     *
+     * @return the text
+     */
+    public String getNotAppliedText() {
+        return notAppliedText.get();
+    }
+
+    /**
+     * Sets the not applied text.
+     *
+     * @param text the text
+     */
+    public void setNotAppliedText(String text) {
+        notAppliedText.set(text);
     }
 
     /**

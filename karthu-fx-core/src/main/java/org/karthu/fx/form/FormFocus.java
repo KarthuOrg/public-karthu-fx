@@ -35,6 +35,8 @@ final class FormFocus {
     private FormEntry<?> passed;
     /** Whether the reader comes back to a place, which then stays as they left it. */
     private boolean comingBack;
+    /** The control that has the focus, in a field or not. */
+    private Node control;
 
     /**
      * Follows the focus of the form's scene, also when the form moves to another one.
@@ -127,6 +129,11 @@ final class FormFocus {
         }
     }
 
+    /** Returns whether the reader is in a control they type a text into. */
+    boolean isInText() {
+        return FormCaret.textOf(control) != null;
+    }
+
     /**
      * Another control got the focus of the scene. A window that loses the focus leaves its scene's as it is, so a
      * reader who looks something up in another program has left no field.
@@ -137,6 +144,7 @@ final class FormFocus {
         }
         FormEntry<?> before = current;
         current = entryOf(owner);
+        control = owner;
         if (before != null && before != current) {
             if (before != passed) {
                 // Known already, unless another record opened around the reader.

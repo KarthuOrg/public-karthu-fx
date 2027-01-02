@@ -429,9 +429,28 @@ public final class FormEntry<T> {
      * with the same variable it does not matter what waits under it.
      */
     boolean isSame(Object snapshot) {
-        Held held = (Held) snapshot;
-        return Objects.equals(variable.getName(), held.variable())
-                && (variable.isBound() || EntryValue.same(value.snapshot(), held.typed()));
+        return same(snapshot(), snapshot);
+    }
+
+    /** Whether an entry had the same value at two {@linkplain #snapshot() snapshots}, by the same rule. */
+    static boolean same(Object one, Object other) {
+        Held held = (Held) one;
+        Held later = (Held) other;
+        return Objects.equals(held.variable(), later.variable())
+                && (held.variable() != null || EntryValue.same(held.typed(), later.typed()));
+    }
+
+    /**
+     * Returns what an application has that took the entry as it was at a {@link #snapshot()}: nothing and no variable
+     * while the field is hidden, as {@link #getValue()} and {@link #getVariable()} give it.
+     */
+    Object givenOf(Object snapshot) {
+        return shown ? snapshot : new Held(value.nothing(), null);
+    }
+
+    /** Returns whether the value that changes right now was chosen as a whole, in a field that also takes typing. */
+    boolean isChoosing() {
+        return getInput() instanceof FieldShell shell && shell.isChoosing();
     }
 
     /** Runs a reaction at every change of what the entry holds, and of what its input says about it. */

@@ -157,6 +157,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Properties;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.BlockingQueue;
@@ -623,6 +624,37 @@ class AgentGuideSamplesTest {
             });
         });
         onFxThread(afterwards.get());
+    }
+
+    @Test
+    @DisplayName("Settings that apply at once: each right value is stored by itself, and read again")
+    void settingsThatApplyAtOnce() {
+        Properties settings = new Properties();
+        settings.setProperty("log.days", "7");
+
+        Form form = new Form();
+        form.setFooterVisible(false);
+        FormSection general = form.addSection("General");
+        FormEntry<Boolean> updates = general.add("Look for updates", 6, new SwitchInput());
+        FormEntry<Integer> days = general.add("Days to keep the log", 3, new NumberInput(),
+                        FormConverter.wholeNumber()).required()
+                .error(number -> number < 1 ? "must be 1 or more" : null);
+
+        Map<FormEntry<?>, String> keys = Map.of(updates, "updates", days, "log.days");
+        form.setOnApplied(entry -> settings.setProperty(keys.get(entry), String.valueOf(entry.getValue())));
+        form.open(() -> {
+            updates.setValue(Boolean.valueOf(settings.getProperty("updates", "true")));
+            days.setValue(Integer.valueOf(settings.getProperty("log.days", "30")));
+        });
+
+        assertTrue(updates.getValue());
+        assertEquals(7, days.getValue());
+        assertEquals(Map.of("log.days", "7"), settings);
+        updates.setValue(false);
+        days.setValue(0);
+        assertEquals(Map.of("log.days", "7", "updates", "false"), settings);
+        days.setValue(14);
+        assertEquals(Map.of("log.days", "14", "updates", "false"), settings);
     }
 
     @Test

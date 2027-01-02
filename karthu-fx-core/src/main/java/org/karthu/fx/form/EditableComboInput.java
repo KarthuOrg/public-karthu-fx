@@ -380,7 +380,7 @@ public class EditableComboInput extends FieldShell implements FormInput<String> 
      */
     private void choose(String suggestion) {
         hideList();
-        if (setValueByUser(value, suggestion)) {
+        if (chooseValueByUser(value, suggestion)) {
             editor.positionCaret(editor.getLength());
         }
     }

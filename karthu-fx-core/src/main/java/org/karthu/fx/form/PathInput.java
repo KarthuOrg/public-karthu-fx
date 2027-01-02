@@ -532,7 +532,7 @@ public class PathInput extends FieldFrame implements FormInput<String> {
      * @return true when the choice was entered
      */
     private boolean enterChoice(Path chosen) {
-        if (!setValueByUser(value, PathRules.choiceText(chosen, baseDirectory.get()))) {
+        if (!chooseValueByUser(value, PathRules.choiceText(chosen, baseDirectory.get()))) {
             return false;
         }
         // A choice shows its file name also while the field has the focus.

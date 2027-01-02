@@ -119,6 +119,19 @@ final class FormRecord {
         state.set(new State(true, changed(), time));
     }
 
+    /**
+     * The application took one entry by itself, whatever becomes of the others.
+     *
+     * @param entry the entry
+     * @param held  what it held then, which counts as saved from now on
+     * @return what counted as saved before
+     */
+    Object setSaved(FormEntry<?> entry, Object held) {
+        Object before = saved.put(entry, held);
+        updateState();
+        return before;
+    }
+
     /** Brings back the saved state. */
     void discard() {
         fill(() -> restore(saved));
@@ -147,6 +160,11 @@ final class FormRecord {
         }
     }
 
+    /** Returns whether the entries are being filled, which is no change of any of them. */
+    boolean isFilling() {
+        return filling;
+    }
+
     /** An entry holds something else, or other rules go for it: looks again at what follows, and at what is changed. */
     void refresh() {
         if (!filling) {
@@ -154,10 +172,14 @@ final class FormRecord {
                 changed.run();
             } finally {
                 // Whatever failed there: a change nobody knows of is one the reader loses.
-                State before = state.get();
-                state.set(new State(before.stored(), changed(), before.savedAt()));
+                updateState();
             }
         }
+    }
+
+    private void updateState() {
+        State before = state.get();
+        state.set(new State(before.stored(), changed(), before.savedAt()));
     }
 
     private List<FormEntry<?>> changed() {

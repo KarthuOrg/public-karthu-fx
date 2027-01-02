@@ -189,6 +189,8 @@ public abstract class FieldShell extends Region {
 
     private final ObjectProperty<FieldState> state = new SimpleObjectProperty<>(this, "state", FieldState.NORMAL);
     private final BooleanProperty readOnly = new SimpleBooleanProperty(this, "readOnly", false);
+    /** Whether a value the user chose is being written. */
+    private boolean choosing;
 
     // The binding (see "Binding" below): the {} icon after the trailing icons, the chip over the content while bound.
     private final FieldBinding binding = new FieldBinding();
@@ -560,6 +562,30 @@ public abstract class FieldShell extends Region {
         }
         property.setValue(newValue);
         return true;
+    }
+
+    /**
+     * Writes a value the user chose as a whole, such as a day of the calendar, while the focus is in the text they
+     * might also have typed it into. As {@link #setValueByUser(Property, Object)}, and whoever hears of the change can
+     * tell it from typing by {@link #isChoosing()}.
+     *
+     * @param property the input's value property
+     * @param chosen   the value the user chose
+     * @param <T>      the type of the value
+     * @return true when the value was written; false when the user's change was left out
+     */
+    final <T> boolean chooseValueByUser(Property<T> property, T chosen) {
+        choosing = true;
+        try {
+            return setValueByUser(property, chosen);
+        } finally {
+            choosing = false;
+        }
+    }
+
+    /** Returns whether the value that changes right now was chosen as a whole. */
+    final boolean isChoosing() {
+        return choosing;
     }
 
     /**

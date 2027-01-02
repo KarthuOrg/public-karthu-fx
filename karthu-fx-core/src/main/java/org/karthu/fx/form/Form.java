@@ -120,6 +120,11 @@ import java.util.function.Supplier;
  * field from a change and takes <i>Save</i> and <i>Discard</i> away, while the actions stay.
  * {@link FormEntry#readOnlyProperty()} does so for a single field.
  *
+ * <p><b>Without Save.</b> Settings that take effect at once need no footer: {@link #footerVisibleProperty()} takes it
+ * away, and {@link #onAppliedProperty()} hears of each entry whose value the application should take, a text once the
+ * reader left the field, a switch or a choice at once. A wrong value stays in the field with its message, and the
+ * application keeps the last right one. Nobody is asked before they leave.
+ *
  * <p><b>In a dialog.</b> A {@link FormDialog} shows a form in a window of its own, such as <i>New user</i>. There
  * <i>Cancel</i> ({@code form-cancel}) stands in place of <i>Discard</i>, the main button has a text of the dialog's,
  * and the window closes once the record is saved.
@@ -199,6 +204,7 @@ public class Form extends Region {
     private final FormProblems problems;
     private final FormAsking asking;
     private final FormLeave leaving;
+    private final FormApply apply;
     private final FormKeys keys = new FormKeys(this, record, mode, tabs);
     private final FormFooter footer;
     /** The content before the footer, which is the order of the Tab key. */
@@ -207,6 +213,7 @@ public class Form extends Region {
     private final ReadOnlyBooleanWrapper newRecord = new ReadOnlyBooleanWrapper(this, "newRecord", false);
     private final ObjectProperty<Supplier<CompletionStage<FormAnswer>>> onSave =
             new SimpleObjectProperty<>(this, "onSave");
+    private final ObjectProperty<Consumer<FormEntry<?>>> onApplied = new SimpleObjectProperty<>(this, "onApplied");
     private final ObjectProperty<LeaveQuestion> leaveQuestion =
             new SimpleObjectProperty<>(this, "leaveQuestion", LeaveQuestion.standard());
     private final ObjectProperty<Consumer<String>> onLinkAction = new SimpleObjectProperty<>(this, "onLinkAction");
@@ -241,6 +248,7 @@ public class Form extends Region {
         check = new FormCheck(texts, variables, this::hiding);
         FormNotice notice = new FormNotice(texts.closeNoticeTextProperty(), focus::giveBack);
         problems = new FormProblems(texts, check, notice, this::goTo);
+        apply = new FormApply(texts, mode, record, focus, check, this::refresh, onApplied);
         leaving = new FormLeave(mode, record, call, focus, this::askBeforeLeaving, this::save, this::discard);
         asking = new FormAsking(texts, record, check, problems, call, this::refresh, this::goToFirst,
                 leaving::answered);
@@ -256,12 +264,15 @@ public class Form extends Region {
             newRecord.set(!state.stored());
             refreshMarks();
         });
-        variables.addListener((InvalidationListener) observable -> record.refresh());
+        variables.addListener((InvalidationListener) observable -> variablesChanged());
         mode.onChange(this::modeChanged);
         texts.addListener(new WeakInvalidationListener(textsListener));
         sceneProperty().addListener((observable, before, scene) -> {
             if (scene != null) {
                 begin();
+            } else {
+                // As with a page of settings that gives way to another one: the focus went with the form.
+                apply.left();
             }
         });
     }
@@ -315,6 +326,7 @@ public class Form extends Region {
         record.add(entry);
         focus.add(entry);
         check.add(entry);
+        apply.add(entry);
         entry.setFormReadOnly(mode.isReadOnly());
         entry.getRow().onHelpLinkActionProperty().bind(onLinkAction);
         entry.getRow().helpIconTextProperty().bind(texts.helpTextProperty());
@@ -396,6 +408,7 @@ public class Form extends Region {
 
     private void open(boolean stored, Runnable fill) {
         Objects.requireNonNull(fill, "fill");
+        apply.left();
         begin();
         call.forget();
         leaving.forget();
@@ -403,6 +416,7 @@ public class Form extends Region {
             record.open(stored, fill);
         } finally {
             forgetFaults();
+            apply.opened();
             showFromTheStart();
         }
     }
@@ -495,11 +509,18 @@ public class Form extends Region {
         mode.readOnlyProperty().set(value);
     }
 
+    /** The application has other variables. One that is there again can make right what did not apply so far. */
+    private void variablesChanged() {
+        record.refresh();
+        apply.run();
+    }
+
     /** What the form said about saving is of no use in another mode. */
     private void modeChanged() {
         record.forEach(entry -> entry.setFormReadOnly(mode.isReadOnly()));
         problems.forget();
         refresh();
+        apply.run();
     }
 
     // --- Saving --------------------------------------------------------------------------------------
@@ -537,7 +558,8 @@ public class Form extends Region {
      * Saves, as the button does: asks the {@linkplain #onSaveProperty() save handler} to store the record. With an
      * error in a field it asks nobody, but shows what is wrong, lists the fields above the buttons and takes the reader
      * to the first one. Does nothing while the form waits for an answer, of an action too, while nothing changed in a
-     * record the application has, while the form is {@linkplain #readOnlyProperty() read-only}, and without a handler.
+     * record the application has, while the form is {@linkplain #readOnlyProperty() read-only} or has
+     * {@linkplain #footerVisibleProperty() no footer}, and without a handler.
      */
     public void save() {
         Supplier<CompletionStage<FormAnswer>> handler = getOnSave();
@@ -549,6 +571,7 @@ public class Form extends Region {
     /** The application stored what the fields held as it was asked. */
     private void saved(Map<FormEntry<?>, Object> stored) {
         record.saved(stored, LocalDateTime.now(clock));
+        apply.saved(stored);
         check.stored(stored);
         // No field changed, but what the application says may go by the record being stored.
         refresh();
@@ -578,6 +601,83 @@ public class Form extends Region {
         this.clock = Objects.requireNonNull(clock, "clock");
     }
 
+    // --- Without Save --------------------------------------------------------------------------------
+
+    /**
+     * Whether the form has its footer (default true), with <i>Save</i>, <i>Discard</i> and the actions. Without it, as
+     * for an application's settings, there is nothing to save and nothing to take back: each change applies by itself,
+     * and the application hears of it by {@link #onAppliedProperty()}. Meant to be set as the form is built; what is
+     * changed and not saved yet as the footer goes applies then.
+     *
+     * @return the footer visible property
+     */
+    public BooleanProperty footerVisibleProperty() {
+        return mode.footerVisibleProperty();
+    }
+
+    /**
+     * Returns whether the form has its footer.
+     *
+     * @return true while it has
+     */
+    public boolean isFooterVisible() {
+        return mode.isFooterVisible();
+    }
+
+    /**
+     * Sets whether the form has its footer.
+     *
+     * @param value false for a form whose changes apply at once
+     */
+    public void setFooterVisible(boolean value) {
+        mode.footerVisibleProperty().set(value);
+    }
+
+    /**
+     * What takes the values of a form {@linkplain #footerVisibleProperty() without its footer} (default null: nobody).
+     * It gets the entry whose {@linkplain FormEntry#getValue() value}, or {@linkplain FormEntry#getVariable() variable}
+     * in place of it, the application should take now, one at a time:
+     *
+     * <ul>
+     *   <li>a text once the reader left the field, and a switch, a choice, a day of the calendar, a chosen file or a
+     *       variable at once. Who takes a variable away is about to type, so that applies once they left;</li>
+     *   <li>only a value that is right and another one than the application has. A wrong one stays in the field with
+     *       its message, and applies once it is right, also by a change of another field;</li>
+     *   <li>a field that {@linkplain FormEntry#showWhen(java.util.function.BooleanSupplier) hides} with the empty
+     *       value, and with its own again as it shows: the application has what <i>Save</i> would have given it;</li>
+     *   <li>a value the application set after the record was opened, as the reader's.</li>
+     * </ul>
+     *
+     * <p>A value that applied is the saved one, whether there is a handler or not. A handler that throws did not take
+     * it: that is logged, for a {@link PasswordInput} without the message of the exception, and the field says so until
+     * it changes again. The handler runs on the form's thread, also from within {@link #leave(Runnable)} and
+     * {@link #open(Runnable)}, which apply the field the reader is in first. So an application that stores values by
+     * record turns to the next one inside the function it gives these two.
+     *
+     * @return the applied handler property
+     */
+    public ObjectProperty<Consumer<FormEntry<?>>> onAppliedProperty() {
+        return onApplied;
+    }
+
+    /**
+     * Returns what takes the values of a form without its footer.
+     *
+     * @return the handler, or null
+     */
+    public Consumer<FormEntry<?>> getOnApplied() {
+        return onApplied.get();
+    }
+
+    /**
+     * Sets what takes the values of a form without its footer.
+     *
+     * @param handler the handler, which gets the entry whose value applies, or null
+     */
+    public void setOnApplied(Consumer<FormEntry<?>> handler) {
+        onApplied.set(handler);
+    }
+
     // --- Leaving -------------------------------------------------------------------------------------
 
     /**
@@ -594,7 +694,8 @@ public class Form extends Region {
      * }</pre>
      *
      * <p>Without a change, also in a new record nobody typed in, the next step runs at once. So it does in a form that
-     * is {@linkplain #readOnlyProperty() read-only}. With changes the
+     * is {@linkplain #readOnlyProperty() read-only}, and in one {@linkplain #footerVisibleProperty() without a footer},
+     * which applies the field the reader is in first, if it is right. With changes the
      * {@linkplain #leaveQuestionProperty() question} asks the reader. <i>Save</i> saves, and the next step runs once
      * the application took the record. With an error in a field, or when the application says that it failed, the
      * reader stays and sees why. <i>Discard</i> brings the saved state back and runs the next step. <i>Keep editing</i>
@@ -609,7 +710,9 @@ public class Form extends Region {
      * @throws NullPointerException when the next step is null
      */
     public void leave(Runnable next) {
-        leaving.leave(Objects.requireNonNull(next, "next"));
+        Objects.requireNonNull(next, "next");
+        apply.left();
+        leaving.leave(next);
     }
 
     /**
@@ -771,6 +874,7 @@ public class Form extends Region {
         if (!built) {
             built = true;
             refresh();
+            apply.opened();
         }
     }
 
@@ -821,6 +925,7 @@ public class Form extends Region {
             if (entry.getMessages().left()) {
                 refresh();
             }
+            apply.left();
         });
     }
 

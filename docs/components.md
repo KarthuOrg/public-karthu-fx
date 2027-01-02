@@ -625,6 +625,16 @@ the state of the buttons.
   value of now, and one that is gone still says so. `FormEntry.setReadOnly(true)` does it for one field,
   and what the application says of a field while the whole form is read-only holds afterwards. Leaving
   asks nothing.
+- **Without Save.** `setFooterVisible(false)` is for settings that take effect at once: there is no
+  *Save*, no *Discard* and no action. `setOnApplied(handler)` gets each entry whose value the
+  application should take: a text once the reader left the field, a switch, a choice, a day of the
+  calendar, a chosen file or a variable at once. It hears of no value twice and of none that did not
+  change. A wrong value stays in the field with its message, the application keeps the last right one,
+  and it applies once it is right, also by a change elsewhere, as a variable that was gone does once the
+  application has it. While the reader types nothing applies, in the other fields neither. A field that
+  hides applies as empty, and with its own value as it shows again. An applied value is the saved one.
+  Leaving, and opening another record, apply the field the reader is in and ask nothing. Where the
+  handler throws, the field says that the value could not be applied.
 - **In a dialog.** `new FormDialog(owner, title, form)` puts a form into a themed window of its own, such
   as *New user*. It belongs to its owner, which waits meanwhile, takes its icons, opens over its middle
   with the cursor in the first field, as large as the fields need or as `setPrefSize` says and never

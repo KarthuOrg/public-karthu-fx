@@ -141,6 +141,11 @@ final class EntryValue<V, T> {
         return converter == null ? (T) Contents.copy(nothing) : null;
     }
 
+    /** Returns what the input holds while it holds nothing. */
+    Object nothing() {
+        return Contents.copy(nothing);
+    }
+
     /**
      * Whether the input still has to be filled in where that is asked for: it holds nothing or a text of blanks, or is
      * a switch that is off. Off is what a switch holds as nothing, while a No that was chosen in a list is an answer.
