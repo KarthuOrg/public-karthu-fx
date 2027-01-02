@@ -112,7 +112,7 @@ final class FieldPopup {
             return;
         }
         Bounds bounds = field.localToScreen(field.getLayoutBounds());
-        fit(bounds);
+        fit(PLACE.at(field), bounds);
         popup.show(field, bounds.getMinX(), bounds.getMaxY());
         // Its size is known once it shows, and it moves to its place before anything of it is drawn.
         position();
@@ -125,14 +125,15 @@ final class FieldPopup {
     private void position() {
         Bounds bounds = popup.isShowing() ? field.localToScreen(field.getLayoutBounds()) : null;
         if (bounds != null) {
-            fit(bounds);
-            PLACE.at(field).move(popup, bounds, bounds.getMinX());
+            PopupPlace place = PLACE.at(popup);
+            fit(place, bounds);
+            place.move(popup, bounds, bounds.getMinX());
         }
     }
 
-    private void fit(Bounds bounds) {
+    private void fit(PopupPlace place, Bounds bounds) {
         if (scrolls) {
-            content.setMaxHeight(PLACE.at(field).room(bounds));
+            content.setMaxHeight(place.room(bounds));
         }
     }
 

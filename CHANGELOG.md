@@ -483,9 +483,8 @@ someone who uses the library. The sections follow [Keep a Changelog](https://kee
   pixels Windows reports outside the screen around a window at its edge, snapped or maximized
   move nothing. On a stage that is showing maximized, `applyTo` un-maximizes it before it sets
   the bounds, and maximizes it again where the state says so.
-- `CustomDialog` opens wholly on the screen of its owner, also where the middle of the owner lies
-  near an edge, and no larger than that screen. It still opens over the owner's middle when the
-  application sets `setOnShown` on its stage, which used to replace that.
+- `CustomDialog` still opens over its owner's middle when the application sets `setOnShown` on its
+  stage, which used to replace that.
 - Chat: the docs and the JavaDoc call the sound of an arriving message its *notification sound*
   and say a chat *plays* it, where they said a chat *rings*: *ring* is kept for ringing a
   conversation. No name of the API changes, and the sounds play as before.
@@ -551,7 +550,8 @@ someone who uses the library. The sections follow [Keep a Changelog](https://kee
   state's border, instead of looking as without it.
 - The suggestions of a `SuggestionInput` open above the field where the screen has no room below it,
   instead of over it, so the user keeps the field in sight. Where neither side has room for all its
-  rows, the list ends with the screen and scrolls.
+  rows, the list ends with the screen and scrolls, and Page Up and Page Down move by the rows that
+  show.
 
 ## [1.1.0-RC2] - 2026-12-08
 

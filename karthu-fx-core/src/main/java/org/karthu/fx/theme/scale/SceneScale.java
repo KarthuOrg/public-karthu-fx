@@ -19,6 +19,9 @@ public final class SceneScale {
     /** The scale without a region: 100 %. */
     public static final double NORMAL = 1.0;
 
+    /** What a scene holds among its properties while its content moves into a region or out of it. */
+    private static final Object MOVING = new Object();
+
     private SceneScale() {
     }
 
@@ -47,6 +50,27 @@ public final class SceneScale {
     }
 
     /**
+     * Whether the content of a scene moves into the region of its scale right now, or out of it. Every node of it has
+     * no scene for that moment, and is in the same one again before anything else happens: a node that takes the loss of
+     * its scene for the user's leaving asks here.
+     *
+     * @param scene the scene
+     * @return true while a change of the scale moves the content
+     */
+    public static boolean isMoving(Scene scene) {
+        return scene.hasProperties() && scene.getProperties().containsKey(MOVING);
+    }
+
+    private static void move(Scene scene, Runnable change) {
+        scene.getProperties().put(MOVING, Boolean.TRUE);
+        try {
+            change.run();
+        } finally {
+            scene.getProperties().remove(MOVING);
+        }
+    }
+
+    /**
      * The root the application gave a scene.
      *
      * @param root what the scene says its root is, null for none
@@ -69,17 +93,21 @@ public final class SceneScale {
         Parent root = scene.getRoot();
         if (root instanceof ScaledRoot scaled) {
             if (scale == NORMAL && !scene.rootProperty().isBound()) {
-                scaled.letGo();
-                scene.setRoot(scaled.content());
+                move(scene, () -> {
+                    scaled.letGo();
+                    scene.setRoot(scaled.content());
+                });
             } else {
                 scaled.setScale(scale);
                 scaled.hold();
             }
         } else if (scale != NORMAL && !scene.rootProperty().isBound() && !(root instanceof DialogPane)) {
             ScaledRoot scaled = new ScaledRoot(root, scale);
-            // The region first: the content leaves the scene as its root before it gets a parent.
-            scene.setRoot(scaled);
-            scaled.hold();
+            move(scene, () -> {
+                // The region first: the content leaves the scene as its root before it gets a parent.
+                scene.setRoot(scaled);
+                scaled.hold();
+            });
         }
     }
 

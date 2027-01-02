@@ -7,6 +7,7 @@ import javafx.geometry.Rectangle2D;
 import javafx.scene.Node;
 import javafx.scene.control.PopupControl;
 import javafx.scene.layout.Region;
+import javafx.stage.PopupWindow;
 import javafx.stage.Screen;
 import org.karthu.fx.theme.scale.SceneScale;
 
@@ -14,21 +15,23 @@ import java.util.List;
 
 /**
  * Where the popup of a field goes, for the help of a row as for the popup of an input: under the field; above it where
- * the screen has no room below. Never over the field, since whoever fills in a field wants to see it: a popup that can do
- * with less height than it asks for gets the {@linkplain #room(Bounds) room} of the side with more, and scrolls. JavaFX's
- * own way of keeping a popup on the screen ({@code autoFix}) pushes it over the field at once, so a popup placed here has
- * that turned off. Only one that cannot be lower and fits on neither side, as a calendar in a large interface, covers the
- * field as far as it has to, to stay on the screen: a day that cannot be reached is worse than a field that is covered.
+ * the screen has no room below. Never over the field, since whoever fills in a field wants to see it: a popup that can
+ * do with less height than it asks for gets the {@linkplain #room(Bounds) room} of the side with more, and scrolls.
+ * JavaFX's own way of keeping a popup on the screen ({@code autoFix}) pushes it over the field at once, so a popup
+ * placed here has that turned off. Only one that cannot be lower and fits on neither side, as a calendar in a large
+ * interface, covers the field as far as it has to, to stay on the screen: a day that cannot be reached is worse than a
+ * field that is covered.
  *
  * <p>The popup starts where its owner says, as far as the screen's width allows, and where it is wider than the screen,
  * its beginning shows.
  *
  * <p>The field, the start and the popup's size are those on the screen, at the scale of the interface they show at. The
- * gap, the inset and the room are lengths of the popup's own, at 100 %.
+ * gap, the inset and the room are lengths of the popup's own, at 100 %. The popup's scale is the field's, except over a
+ * window that cannot take the interface's, such as a dialog of JavaFX.
  *
  * @param gap   the room between the field and the popup
  * @param inset how far the popup begins left of its start, such as its border and padding, for its text to begin there
- * @param scale the scale the field and its popup show at, 1.0 for 100 %
+ * @param scale the scale the popup shows at, 1.0 for 100 %
  */
 record PopupPlace(double gap, double inset, double scale) {
 
@@ -46,13 +49,23 @@ record PopupPlace(double gap, double inset, double scale) {
     }
 
     /**
-     * Returns this place for a field at the scale it shows at.
+     * Returns this place for the popup of a field, before it opens: at the scale the field shows at.
      *
      * @param field the field, or a node of it
      * @return the place, the gap and the inset scaled with the field
      */
     PopupPlace at(Node field) {
         return at(SceneScale.of(field));
+    }
+
+    /**
+     * Returns this place for a popup that shows, at the scale it does.
+     *
+     * @param popup the popup
+     * @return the place, the gap and the inset scaled with the popup
+     */
+    PopupPlace at(PopupWindow popup) {
+        return at(SceneScale.of(popup.getScene()));
     }
 
     /** As {@link #at(Node)}, for a scale. */

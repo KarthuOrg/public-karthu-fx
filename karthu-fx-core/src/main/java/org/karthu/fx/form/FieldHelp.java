@@ -373,7 +373,7 @@ final class FieldHelp {
         if (field == null || iconBounds == null) {
             return;
         }
-        PopupPlace place = PLACE.at(row);
+        PopupPlace place = PLACE.at(popup);
         content.setRoom(place.room(field));
         place.move(popup, field, iconBounds.getMinX());
     }

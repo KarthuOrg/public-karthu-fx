@@ -125,7 +125,10 @@ final class FormFocus {
         }
         if (scene != null) {
             scene.focusOwnerProperty().addListener(ownerListener);
-            ownerChanged(scene.getFocusOwner());
+            // A form that comes back with the reader where they were, as at a change of the scale, was not left.
+            if (scene.getFocusOwner() != control) {
+                ownerChanged(scene.getFocusOwner());
+            }
         }
     }
 

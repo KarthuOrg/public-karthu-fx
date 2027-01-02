@@ -43,14 +43,37 @@ final class SuggestionRowsSkin<E> extends ListViewSkin<E> {
     }
 
     /**
-     * The rows the popup shows at most before it scrolls, and the rows Page Up and Page Down move: the visible row
-     * count, at least one.
+     * The rows the popup shows at most before it scrolls: the visible row count, at least one.
      *
      * @param visibleRowCount the field's visible row count
      * @return the rows, at least one
      */
     static int rowsAtMost(int visibleRowCount) {
         return Math.max(1, visibleRowCount);
+    }
+
+    /**
+     * The rows that show whole, which are fewer than {@linkplain #rowsAtMost(int) at most} where the screen has no room
+     * for them.
+     *
+     * @return the rows, at least one; as many as at most before the first layout
+     */
+    int rowsShown() {
+        VirtualFlow<ListCell<E>> flow = getVirtualFlow();
+        ListCell<E> first = flow.getFirstVisibleCell();
+        ListCell<E> last = flow.getLastVisibleCell();
+        int atMost = rowsAtMost(visibleRowCount.get());
+        if (first == null || last == null) {
+            return atMost;
+        }
+        int whole = 0;
+        for (int index = first.getIndex(); index <= last.getIndex(); index++) {
+            ListCell<E> row = flow.getCell(index);
+            if (row.getLayoutY() > -1 && row.getLayoutY() + row.getHeight() < flow.getHeight() + 1) {
+                whole++;
+            }
+        }
+        return Math.clamp(whole, 1, atMost);
     }
 
     @Override

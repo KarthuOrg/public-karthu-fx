@@ -467,9 +467,9 @@ shell, the form row that holds any of them, and a whole form for a record. No ne
   zeros, and the ISO form (`2026-12-31`). A year of two digits is no date, as its century would be a
   guess. `getExampleText()` is a date in the field's format, for the application's message or help.
   A calendar icon inside the field, or Alt+Down, opens JavaFX's calendar in the theme's look, under
-  the field or above it where the screen ends; a click or Enter on a day writes it into the field,
-  Escape closes the calendar. Minimum and maximum grey out days of the calendar and never limit
-  typing.
+  the field or above it where the screen ends, and over it only where neither side has room for the
+  whole calendar; a click or Enter on a day writes it into the field, Escape closes the calendar.
+  Minimum and maximum grey out days of the calendar and never limit typing.
 - `CronInput`, a schedule as a Unix or Quartz cron expression (`CronFormat`), checked by rules of
   its own, without a library: the expression in a monospace font (the same font choice as the
   Markdown view's code), a small format selector inside the field (or the format as plain text

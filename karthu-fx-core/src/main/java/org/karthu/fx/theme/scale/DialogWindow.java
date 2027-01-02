@@ -144,10 +144,17 @@ public final class DialogWindow {
 
     private void size() {
         limit();
+        Rectangle2D screen = screen();
         if (!sizing) {
+            // Its own size, unless it was made larger on another screen, or by the application.
+            if (stage.getWidth() > screen.getWidth() && !stage.isMaximized()) {
+                stage.setWidth(screen.getWidth());
+            }
+            if (stage.getHeight() > screen.getHeight() && !stage.isMaximized()) {
+                stage.setHeight(screen.getHeight());
+            }
             return;
         }
-        Rectangle2D screen = screen();
         Parent root = stage.getScene().getRoot();
         root.applyCss();
         double width = prefWidth > 0 ? scaled(prefWidth, frame.getWidth(), scale, screen.getWidth())

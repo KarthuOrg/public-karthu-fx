@@ -95,16 +95,16 @@ import java.util.function.Function;
  * close</i>.
  *
  * <p><b>Keys while the popup is open</b>, all handled by the field: the text field keeps the focus and the caret
- * while the user moves through the popup. Up and Down move the preselection one row, Page Up and Page Down as many rows
- * as the popup shows at most ({@linkplain #visibleRowCountProperty() eight} by default), Home and End to the first and
- * the last row, each stopping at the ends; Enter applies the preselected entry (with
- * nothing to apply, when nothing matches, it only closes the popup); Escape closes the popup and keeps the text, and a
- * second Escape empties the field (see {@link SearchInput}); Tab closes the popup without applying and moves the focus
- * on as always. These keys are consumed, Tab excepted; with a modifier down (Shift, Control, Alt, the meta key) they
- * are the text field's, so Shift+Home still selects. With the popup closed every key is the text field's, Down and
- * Alt+Down excepted. A field that searches a view (see {@link SearchInput}) goes to the view's next match with Enter
- * only while the popup is closed; while it shows, Enter applies the preselected entry, and Shift+Enter goes to the
- * previous match.
+ * while the user moves through the popup. Up and Down move the preselection one row, Page Up and Page Down as many
+ * rows as the popup shows ({@linkplain #visibleRowCountProperty() eight} at most by default, fewer where the screen
+ * has no room for them), Home and End to the first and the last row, each stopping at the ends; Enter applies the
+ * preselected entry (with nothing to apply, when nothing matches, it only closes the popup); Escape closes the popup
+ * and keeps the text, and a second Escape empties the field (see {@link SearchInput}); Tab closes the popup without
+ * applying and moves the focus on as always. These keys are consumed, Tab excepted; with a modifier down (Shift,
+ * Control, Alt, the meta key) they are the text field's, so Shift+Home still selects. With the popup closed every key
+ * is the text field's, Down and Alt+Down excepted. A field that searches a view (see {@link SearchInput}) goes to the
+ * view's next match with Enter only while the popup is closed; while it shows, Enter applies the preselected entry,
+ * and Shift+Enter goes to the previous match.
  *
  * <p><b>Mouse.</b> A click on a row applies its entry. The popup closes when the text field loses the focus, the
  * window moves, the field becomes disabled or read-only, or the user presses the mouse in the window outside the field
@@ -862,6 +862,12 @@ public class SuggestionInput<T> extends SearchInput {
         }
     }
 
+    /** The rows of the popup the user sees, by which Page Up and Page Down move. */
+    private int rowsOfPage() {
+        return list.getSkin() instanceof SuggestionRowsSkin<?> rows ? rows.rowsShown()
+                : SuggestionRowsSkin.rowsAtMost(visibleRowCount.get());
+    }
+
     /** Moves the preselection by rows, down for a positive number, stopping at the first and the last row. */
     private void movePreselection(int rows) {
         if (matches.isEmpty()) {
@@ -910,8 +916,8 @@ public class SuggestionInput<T> extends SearchInput {
         switch (code) {
             case UP -> movePreselection(-1);
             case DOWN -> movePreselection(1);
-            case PAGE_UP -> movePreselection(-SuggestionRowsSkin.rowsAtMost(visibleRowCount.get()));
-            case PAGE_DOWN -> movePreselection(SuggestionRowsSkin.rowsAtMost(visibleRowCount.get()));
+            case PAGE_UP -> movePreselection(-rowsOfPage());
+            case PAGE_DOWN -> movePreselection(rowsOfPage());
             case HOME -> movePreselection(-matches.size());
             case END -> movePreselection(matches.size());
             case ENTER -> applyPreselected();

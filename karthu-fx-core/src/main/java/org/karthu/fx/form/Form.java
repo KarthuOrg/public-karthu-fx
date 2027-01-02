@@ -21,6 +21,7 @@ import javafx.scene.layout.VBox;
 import org.karthu.fx.command.CommandGroup;
 import org.karthu.fx.command.CommandRegistry;
 import org.karthu.fx.form.LeaveQuestion.Choice;
+import org.karthu.fx.theme.scale.SceneScale;
 import org.slf4j.Logger;
 
 import java.time.Clock;
@@ -277,7 +278,7 @@ public class Form extends Region {
         sceneProperty().addListener((observable, before, scene) -> {
             if (scene != null) {
                 begin();
-            } else {
+            } else if (!SceneScale.isMoving(before)) {
                 // As with a page of settings that gives way to another one: the focus went with the form.
                 apply.left();
             }
