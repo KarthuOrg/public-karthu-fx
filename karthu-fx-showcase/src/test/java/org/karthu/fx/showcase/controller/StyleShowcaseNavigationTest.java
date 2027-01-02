@@ -611,8 +611,10 @@ class StyleShowcaseNavigationTest {
             double bottom = place(window.contentArea.lookup(".form-footer")).getMaxY();
             double edge = place(view).getMaxY();
             assertTrue(bottom < edge, name + ": the footer ends at " + bottom + ", the page's view at " + edge);
-            assertEquals(place(formRow(window, "Host")).getMinY(), place(formRow(window, "Port")).getMinY(),
-                    name + ": Host and Port stand side by side");
+            List<String> pair = name.toString().equals("User")
+                    ? List.of("First name", "Last name") : List.of("Host", "Port");
+            assertEquals(place(formRow(window, pair.get(0))).getMinY(), place(formRow(window, pair.get(1))).getMinY(),
+                    name + ": " + pair + " stand side by side");
             Button newRecord = (Button) window.contentArea.lookup("#newRecord");
             assertFalse(newRecord.isTextTruncated(), name + ": the button says " + newRecord.getText());
         }

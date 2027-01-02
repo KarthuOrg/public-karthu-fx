@@ -156,7 +156,7 @@ class FormShowcaseTest {
     }
 
     @Test
-    @DisplayName("what the pretended server answers is chosen above the example for both, at first that it is done")
+    @DisplayName("what the pretended server answers is chosen above the example for all, at first that it is done")
     void serverAnswer() throws Exception {
         Parent root = layOut();
         ComboBox<?> answers = (ComboBox<?>) root.lookup("#serverAnswer");
@@ -189,7 +189,7 @@ class FormShowcaseTest {
         Form mail = form(root);
         choose(root, 1);
         ComboBox<?> example = (ComboBox<?>) root.lookup("#example");
-        assertEquals(List.of("Mail server", "SFTP connection"),
+        assertEquals(List.of("Mail server", "SFTP connection", "User"),
                 example.getItems().stream().map(Object::toString).toList());
 
         example.getSelectionModel().select(1);
@@ -211,6 +211,25 @@ class FormShowcaseTest {
         assertSame(mail, form(root));
         assertEquals("Newsletter", text(mail, "Name"));
         assertEquals(1, records(root).getSelectionModel().getSelectedIndex());
+    }
+
+    @Test
+    @DisplayName("the users are shown beside their list, and the one button for a new one opens a dialog")
+    void users() throws Exception {
+        Parent root = layOut();
+        ((ComboBox<?>) root.lookup("#example")).getSelectionModel().select(2);
+        root.applyCss();
+        root.layout();
+        Form form = form(root);
+        assertEquals("Anna", text(form, "First name"));
+        choose(root, 1);
+        assertEquals("Ben", text(form, "First name"));
+        assertEquals("New user", ((Button) root.lookup("#newRecord")).getText());
+        assertFalse(root.lookup("#newRecordInDialog").isVisible(), "there is only the dialog");
+        assertFalse(root.lookup("#newRecordInDialog").isManaged());
+
+        ((ComboBox<?>) root.lookup("#example")).getSelectionModel().select(0);
+        assertTrue(root.lookup("#newRecordInDialog").isVisible());
     }
 
     // --- Support -------------------------------------------------------------------------------------

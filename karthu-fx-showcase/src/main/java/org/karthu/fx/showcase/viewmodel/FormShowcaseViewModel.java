@@ -13,12 +13,14 @@ import javafx.util.Duration;
 import org.karthu.fx.form.Form;
 import org.karthu.fx.form.FormDialog;
 
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Objects;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionStage;
 import java.util.function.Consumer;
 import java.util.function.Function;
+import java.util.function.Predicate;
 import java.util.function.Supplier;
 
 /**
@@ -100,7 +102,7 @@ public final class FormShowcaseViewModel<R extends NamedRecord> {
             new SimpleObjectProperty<>(this, "serverAnswer", ServerAnswer.DONE);
     private final Wording wording;
     /** Describes the form, for the window and once more for each dialog. */
-    private final Function<ConnectionServer<R>, RecordForm<R>> description;
+    private final Function<PretendedServer, RecordForm<R>> description;
     private final RecordForm<R> recordForm;
     private final Consumer<Runnable> server;
 
@@ -112,7 +114,7 @@ public final class FormShowcaseViewModel<R extends NamedRecord> {
      * @param stored      the records
      * @param server      runs what the server does, once it is its time
      */
-    private FormShowcaseViewModel(Wording wording, Function<ConnectionServer<R>, RecordForm<R>> description,
+    private FormShowcaseViewModel(Wording wording, Function<PretendedServer, RecordForm<R>> description,
                                   List<R> stored, Consumer<Runnable> server) {
         this.wording = wording;
         this.description = description;
@@ -178,6 +180,56 @@ public final class FormShowcaseViewModel<R extends NamedRecord> {
                         new SftpConnection.Advanced(120, 3, "ISO-8859-1", true, "proxy.example.org", 3128),
                         new SftpConnection.Files("/archive", "data/archive", SftpForm.LEAVE, "", "*", 15, true),
                         new SftpConnection.Schedule(false, "", 10, false, ""))), server);
+    }
+
+    /**
+     * Creates the example of the users: a form with tabs, a table of ticks and a choice in two columns, whose server
+     * knows which user names are taken. The server takes a moment.
+     *
+     * @return the example
+     */
+    public static FormShowcaseViewModel<User> users() {
+        return users(FormShowcaseViewModel::afterAMoment);
+    }
+
+    /**
+     * Creates the example of the users with a server of its own time.
+     *
+     * @param server runs what the server does, once it is its time
+     */
+    static FormShowcaseViewModel<User> users(Consumer<Runnable> server) {
+        Wording wording = new Wording("New user", "New user", "Create user");
+        return new FormShowcaseViewModel<>(wording, pretended -> new UserForm(user -> store(pretended, user)), List.of(
+                new User(new User.Person("Anna", "Keller", "anna.keller@example.org", "English"),
+                        new User.Account("anna.keller", "", true, LocalDate.of(2026, 3, 1), null),
+                        User.Role.VIEWER, User.Role.VIEWER.getPermissions(), List.of("Sales", "Support"),
+                        new User.Notifications(true, false, "")),
+                new User(new User.Person("Ben", "Arnold", "ben.arnold@example.org", "German"),
+                        new User.Account("ben.arnold", "", true, LocalDate.of(2026, 9, 1), LocalDate.of(2027, 8, 31)),
+                        User.Role.EDITOR, User.Role.EDITOR.getPermissions(), List.of("Logistics"),
+                        new User.Notifications(true, true, "logistics@example.org")),
+                new User(new User.Person("Carla", "Diaz", "carla.diaz@example.org", "English"),
+                        new User.Account("carla.diaz", "", true, null, null),
+                        User.Role.ADMINISTRATOR, User.Role.ADMINISTRATOR.getPermissions(), List.of(),
+                        new User.Notifications(false, false, ""))), server);
+    }
+
+    /** Stores a user unless another one has the user name, which the server alone can tell for certain. */
+    private static CompletionStage<UserServer.Answer> store(FormShowcaseViewModel<User>.PretendedServer server,
+                                                            User user) {
+        Entry<User> target = server.getTarget();
+        return server.ask(answer -> switch (answer) {
+            case DONE -> {
+                if (server.isAnother(target, other ->
+                        other.account().userName().equals(user.account().userName()))) {
+                    yield UserServer.Answer.NAME_TAKEN;
+                }
+                server.keep(target, user.withoutPassword());
+                yield UserServer.Answer.DONE;
+            }
+            case WRONG_PASSWORD -> UserServer.Answer.PASSWORD_REFUSED;
+            case NOBODY -> UserServer.Answer.NOBODY;
+        });
     }
 
     private static void afterAMoment(Runnable work) {
@@ -315,31 +367,44 @@ public final class FormShowcaseViewModel<R extends NamedRecord> {
 
         @Override
         public CompletionStage<ServerAnswer> store(R record) {
-            Entry<R> target = shownThere.get();
-            return ask(() -> {
-                target.record.set(record);
-                // A dialog's joins the list now, and only once: the reader may save again what they typed meanwhile.
-                if (!entries.contains(target)) {
-                    entries.add(target);
+            Entry<R> target = getTarget();
+            return ask(answer -> {
+                if (answer == ServerAnswer.DONE) {
+                    keep(target, record);
                 }
+                return answer;
             });
         }
 
         @Override
         public CompletionStage<ServerAnswer> tryOut() {
-            return ask(() -> { });
+            return ask(Function.identity());
         }
-    }
 
-    /** Has the server do something, unless it is to answer that it cannot. */
-    private CompletionStage<ServerAnswer> ask(Runnable work) {
-        CompletableFuture<ServerAnswer> answer = new CompletableFuture<>();
-        server.accept(() -> {
-            if (getServerAnswer() == ServerAnswer.DONE) {
-                work.run();
+        /** Returns the entry that what the form hands over now belongs to. */
+        private Entry<R> getTarget() {
+            return shownThere.get();
+        }
+
+        /** Has the server do something once it is its time, by what the reader chose that it answers. */
+        private <A> CompletionStage<A> ask(Function<ServerAnswer, A> work) {
+            CompletableFuture<A> answer = new CompletableFuture<>();
+            server.accept(() -> answer.complete(work.apply(getServerAnswer())));
+            return answer;
+        }
+
+        private void keep(Entry<R> target, R record) {
+            target.record.set(record);
+            // A dialog's joins the list now, and only once: the reader may save again what they typed meanwhile.
+            if (!entries.contains(target)) {
+                entries.add(target);
             }
-            answer.complete(getServerAnswer());
-        });
-        return answer;
+        }
+
+        /** Whether one of the other stored records is such a one. */
+        private boolean isAnother(Entry<R> target, Predicate<R> such) {
+            return entries.stream().filter(entry -> entry != target).map(Entry::getRecord)
+                    .filter(Objects::nonNull).anyMatch(such);
+        }
     }
 }

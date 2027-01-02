@@ -19,8 +19,9 @@ import org.karthu.fx.showcase.viewmodel.ServerAnswer;
 
 /**
  * Showcase page of the form: an example window with a list of records on the left and the form of the selected one
- * beside it, as an application places the two. The user chooses between two examples, a form of one page and one with
- * tabs. What an example does is its view model's, the page only connects it.
+ * beside it, as an application places the two. The user chooses between three examples: a form of one page, one with
+ * tabs, and one with controls that are no form inputs. What an example does is its view model's, the page only connects
+ * it.
  */
 public class FormShowcaseController {
 
@@ -30,16 +31,16 @@ public class FormShowcaseController {
     /**
      * An example as the page shows it. Each keeps its list and its form while the user looks at the other.
      *
-     * @param name    what the choice calls it
-     * @param newName what the button for a new record says
-     * @param hint    what there is to try
-     * @param records the list on the left
-     * @param showNew shows a new record beside the list
-     * @param makeNew makes a new record in a dialog
-     * @param form    the form beside the list
+     * @param name        what the choice calls it
+     * @param newName     what the button for a new record says
+     * @param hint        what there is to try
+     * @param records     the list on the left
+     * @param newRecord   what that button does
+     * @param newInDialog makes a new record in a dialog, null where the button for a new record does
+     * @param form        the form beside the list
      */
-    private record Example(String name, String newName, String hint, ListView<?> records, Runnable showNew,
-                           Runnable makeNew, Form form) {
+    private record Example(String name, String newName, String hint, ListView<?> records, Runnable newRecord,
+                           Runnable newInDialog, Form form) {
 
         @Override
         public String toString() {
@@ -64,12 +65,18 @@ public class FormShowcaseController {
                         + " asks. Empty the host and save, and it says what to fix. Another encryption brings its"
                         + " usual port. Send a test mail before you save, and choose above what the server answers; no"
                         + " mail is sent. The same form makes a new record in a dialog, too.",
-                        FormShowcaseViewModel.mailServers()),
+                        FormShowcaseViewModel.mailServers(), true),
                 exampleOf("SFTP connection", "Save a new connection at once: the list names what is missing, tab by"
                         + " tab, and a link leads to it. Ctrl+Page Down goes to the next tab, back to the field you"
                         + " were in there. Test connection asks for the tab Connection alone; choose above what the"
                         + " server answers.",
-                        FormShowcaseViewModel.sftpConnections()));
+                        FormShowcaseViewModel.sftpConnections(), true),
+                // A user has more to it than one begins by the way beside the list.
+                exampleOf("User", "Choose a role on the tab Permissions and change a tick: the role is"
+                        + " Custom then. Let the account end before it begins. Give a new user a name that somebody"
+                        + " has, such as anna.keller, and create them from another tab: the server's answer leads back"
+                        + " to the field.",
+                        FormShowcaseViewModel.users(), false));
         example.valueProperty().addListener((observable, before, chosen) -> show(chosen));
         example.getSelectionModel().selectFirst();
     }
@@ -77,18 +84,22 @@ public class FormShowcaseController {
     private void show(Example chosen) {
         hint.setText(chosen.hint());
         newRecord.setText(chosen.newName());
-        newRecord.setOnAction(event -> chosen.showNew().run());
-        newRecordInDialog.setOnAction(event -> chosen.makeNew().run());
+        newRecord.setOnAction(event -> chosen.newRecord().run());
+        newRecordInDialog.setOnAction(event -> chosen.newInDialog().run());
+        newRecordInDialog.setVisible(chosen.newInDialog() != null);
+        newRecordInDialog.setManaged(chosen.newInDialog() != null);
         recordSide.setCenter(chosen.records());
         exampleWindow.setCenter(chosen.form());
     }
 
-    private <R extends NamedRecord> Example exampleOf(String name, String hint, FormShowcaseViewModel<R> viewModel) {
+    /** Connects an example, whose new records stand in the form beside the list too or in a dialog alone. */
+    private <R extends NamedRecord> Example exampleOf(String name, String hint, FormShowcaseViewModel<R> viewModel,
+                                                      boolean newBesideTheList) {
         Form form = viewModel.getForm();
         BorderPane.setAlignment(form, Pos.TOP_LEFT);
         form.maxWidthProperty().bind(Bindings.when(narrowPlace.selectedProperty())
                 .then(NARROW).otherwise(Double.MAX_VALUE));
-        // One choice for both examples.
+        // One choice for all examples.
         serverAnswer.valueProperty().bindBidirectional(viewModel.serverAnswerProperty());
 
         ListView<Entry<R>> records = new ListView<>(viewModel.getEntries());
@@ -104,8 +115,9 @@ public class FormShowcaseController {
         viewModel.shownProperty().addListener((observable, before, entry) ->
                 records.getSelectionModel().select(entry));
         records.getSelectionModel().select(viewModel.shownProperty().get());
-        return new Example(name, viewModel.getNewName(), hint, records, viewModel::showNew,
-                () -> makeNew(viewModel), form);
+        Runnable inDialog = () -> makeNew(viewModel);
+        return new Example(name, viewModel.getNewName(), hint, records,
+                newBesideTheList ? viewModel::showNew : inDialog, newBesideTheList ? inDialog : null, form);
     }
 
     /** Makes a record in a dialog, and goes on to the one that was made. */

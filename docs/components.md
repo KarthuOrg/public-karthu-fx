@@ -649,9 +649,11 @@ Input*, *Text Area Input*, *Path Input*, *Cron Input*, *Search Input*) with ever
 to try out; the *Search Input* page also filters a list and shows person cards built from the
 public API. A search field connected to a Markdown view is on the *Markdown* page. The *Form* page
 shows a whole form beside a list of records, with a pretended server that stores them and tries them
-out; what it answers can be chosen. There are two examples: a mail server on one page and an SFTP
-connection on three tabs. Another record over a change asks first. The same
-form makes a new record in a dialog.
+out; what it answers can be chosen. There are three examples: a mail server on one page, an SFTP
+connection on three tabs, and a user, whose permissions are a table of ticks that a role sets and
+whose groups are chosen in two columns, both controls that are no form inputs (`NodeInput`). Another
+record over a change asks first. The same form makes a new record in a dialog; a new user is made
+only there, and a user name that somebody has comes back from the server to its field.
 
 ## Commands and keyboard shortcuts
 
