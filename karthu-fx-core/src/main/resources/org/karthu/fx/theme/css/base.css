@@ -3448,6 +3448,67 @@ Text {
     -fx-padding: 0;
 }
 
+/* The strip of the tabs stands on the footer's ground, its first title over
+ * the edge of the cards. */
+.form-tabs {
+    -fx-tab-min-height: 28;
+    -fx-tab-max-height: 28;
+}
+
+.form-tabs .tab-header-area {
+    -fx-padding: 0 0 0 4;
+}
+
+/* The title and the mark are one line of the form's own; the tab's text, which
+ * says the mark in words, is for a screen reader and the strip's menu. */
+.form-tabs .tab .tab-label {
+    -fx-content-display: graphic-only;
+}
+
+.form-tabs .tab .form-tab-room {
+    -fx-font-weight: bold;
+}
+
+.form-tabs .tab .form-tab-title {
+    -fx-text-fill: -fx-text-secondary-color;
+}
+
+.form-tabs .tab:hover .form-tab-title,
+.form-tabs .tab:selected .form-tab-title {
+    -fx-text-fill: -fx-text-color;
+}
+
+/* What is to do on a tab: a number on its message's colour, or a sign. */
+.form-tab-mark {
+    -fx-min-width: 15;
+    -fx-min-height: 15;
+    -fx-max-height: 15;
+    -fx-alignment: center;
+    -fx-font-size: 11px;
+    -fx-font-weight: bold;
+    -fx-background-radius: 8;
+    -fx-padding: 0 3;
+    -fx-text-fill: -fx-text-secondary-color;
+}
+
+.form-tab-mark:missing {
+    -fx-text-fill: -fx-status-error;
+}
+
+.form-tab-mark:error {
+    -fx-background-color: -fx-status-error;
+    -fx-text-fill: -fx-canvas-color;
+}
+
+.form-tab-mark:warning {
+    -fx-background-color: -fx-status-paused;
+    -fx-text-fill: -fx-canvas-color;
+}
+
+.form-tab-note {
+    -fx-text-fill: -fx-text-secondary-color;
+}
+
 /* No wider than a line of fields can be read across. The padding at the right
  * is where the scroll bar comes and goes. */
 .form-content {
@@ -3555,6 +3616,12 @@ Text {
 .form-notice-box:success > .ikonli-font-icon,
 .form-notice-solved .ikonli-font-icon {
     -fx-icon-color: -fx-status-normal;
+}
+
+/* The title of a tab before its fields in the list. */
+.form-notice-tab {
+    -fx-text-fill: -fx-text-secondary-color;
+    -fx-padding: 0 0 0 8;
 }
 
 /* As high as the link it stands for, with the link's border, so that the box

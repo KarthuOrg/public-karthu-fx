@@ -1,6 +1,8 @@
 package org.karthu.fx.form;
 
 import javafx.scene.Node;
+import javafx.scene.control.ComboBox;
+import javafx.scene.control.TextInputControl;
 
 import java.util.List;
 import java.util.Objects;
@@ -304,8 +306,21 @@ public final class FormEntry<T> {
         return getInput().getFocusTarget();
     }
 
+    /** Returns the control whose text the reader types, null for a field without one. */
+    TextInputControl getTextControl() {
+        Node target = getFocusTarget();
+        if (target instanceof TextInputControl text) {
+            return text;
+        }
+        return target instanceof ComboBox<?> box && box.isEditable() ? box.getEditor() : null;
+    }
+
     FormSection getSection() {
         return section;
+    }
+
+    FormTab getTab() {
+        return section.getTab();
     }
 
     /** Asks the rules what is wrong with what the entry holds. A hidden field has no faults, nor an answer. */
@@ -318,6 +333,11 @@ public final class FormEntry<T> {
 
     boolean isRequired() {
         return rules.isRequired();
+    }
+
+    /** Whether the field shows and is still empty although it has to be filled in. */
+    boolean isMissing() {
+        return shown && rules.isRequired() && EntryValue.isMissing(value.typed());
     }
 
     EntryMessages getMessages() {

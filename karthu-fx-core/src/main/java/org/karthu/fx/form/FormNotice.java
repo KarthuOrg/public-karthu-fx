@@ -145,7 +145,9 @@ final class FormNotice extends StackPane {
     /** Nothing here has the focus as it appears, so a screen reader is told of the whole text. */
     private void tellScreenReader(List<? extends Labeled> parts) {
         String whole = (text.getText() + " "
-                + parts.stream().map(Labeled::getText).collect(Collectors.joining(", "))).strip();
+                + parts.stream().map(Labeled::getText).collect(Collectors.joining(", "))).strip()
+                // No comma after the title of a tab, whose fields follow.
+                .replace(":, ", ": ");
         if (!whole.equals(box.getAccessibleText())) {
             box.setAccessibleText(whole);
             box.notifyAccessibleAttributeChanged(AccessibleAttribute.TEXT);

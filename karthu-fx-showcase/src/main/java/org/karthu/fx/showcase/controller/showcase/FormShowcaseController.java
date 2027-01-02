@@ -4,74 +4,117 @@ import javafx.application.Platform;
 import javafx.beans.binding.Bindings;
 import javafx.fxml.FXML;
 import javafx.geometry.Pos;
+import javafx.scene.control.Button;
 import javafx.scene.control.ComboBox;
+import javafx.scene.control.Label;
 import javafx.scene.control.ListCell;
 import javafx.scene.control.ListView;
 import javafx.scene.layout.BorderPane;
 import org.karthu.fx.components.ToggleSwitch;
 import org.karthu.fx.form.Form;
+import org.karthu.fx.showcase.viewmodel.Connection;
 import org.karthu.fx.showcase.viewmodel.FormShowcaseViewModel;
 import org.karthu.fx.showcase.viewmodel.FormShowcaseViewModel.Entry;
 import org.karthu.fx.showcase.viewmodel.ServerAnswer;
 
 /**
  * Showcase page of the form: an example window with a list of records on the left and the form of the selected one
- * beside it, as an application places the two. What the page does is its view model's, the page only connects it.
+ * beside it, as an application places the two. The user chooses between two examples, a form of one page and one with
+ * tabs. What an example does is its view model's, the page only connects it.
  */
 public class FormShowcaseController {
 
     /** As wide as a side panel or a small window. */
     private static final double NARROW = 420;
 
+    /**
+     * An example as the page shows it. Each keeps its list and its form while the user looks at the other.
+     *
+     * @param name    what the choice calls it
+     * @param newName what the button for a new record says
+     * @param hint    what there is to try
+     * @param records the list on the left
+     * @param showNew shows a new record
+     * @param form    the form beside the list
+     */
+    private record Example(String name, String newName, String hint, ListView<?> records, Runnable showNew,
+                           Form form) {
+
+        @Override
+        public String toString() {
+            return name;
+        }
+    }
+
+    @FXML private ComboBox<Example> example;
+    @FXML private Label hint;
     @FXML private ComboBox<ServerAnswer> serverAnswer;
     @FXML private ToggleSwitch narrowPlace;
     @FXML private BorderPane exampleWindow;
-    @FXML private ListView<Entry> recordList;
-
-    private final FormShowcaseViewModel viewModel = new FormShowcaseViewModel();
+    @FXML private BorderPane recordSide;
+    @FXML private Button newRecord;
 
     @FXML
     private void initialize() {
+        serverAnswer.getItems().setAll(ServerAnswer.values());
+        example.getItems().addAll(
+                exampleOf("Mail server", "Change a field and save with Ctrl+S, or choose another record, and the form"
+                        + " asks. Empty the host and save, and it says what to fix. Another encryption brings its"
+                        + " usual port. Send a test mail before you save, and choose above what the server answers; no"
+                        + " mail is sent.",
+                        FormShowcaseViewModel.mailServers()),
+                exampleOf("SFTP connection", "Save a new connection at once: the list names what is missing, tab by"
+                        + " tab, and a link leads to it. Ctrl+Page Down goes to the next tab, back to the field you"
+                        + " were in there.",
+                        FormShowcaseViewModel.sftpConnections()));
+        example.valueProperty().addListener((observable, before, chosen) -> show(chosen));
+        example.getSelectionModel().selectFirst();
+    }
+
+    private void show(Example chosen) {
+        hint.setText(chosen.hint());
+        newRecord.setText(chosen.newName());
+        newRecord.setOnAction(event -> chosen.showNew().run());
+        recordSide.setCenter(chosen.records());
+        exampleWindow.setCenter(chosen.form());
+    }
+
+    private <C extends Connection> Example exampleOf(String name, String hint, FormShowcaseViewModel<C> viewModel) {
         Form form = viewModel.getForm();
-        exampleWindow.setCenter(form);
         BorderPane.setAlignment(form, Pos.TOP_LEFT);
         form.maxWidthProperty().bind(Bindings.when(narrowPlace.selectedProperty())
                 .then(NARROW).otherwise(Double.MAX_VALUE));
-        serverAnswer.getItems().setAll(ServerAnswer.values());
+        // One choice for both examples.
         serverAnswer.valueProperty().bindBidirectional(viewModel.serverAnswerProperty());
-        recordList.setItems(viewModel.getEntries());
-        recordList.setCellFactory(list -> new RecordCell());
-        recordList.getSelectionModel().selectedItemProperty().addListener((observable, before, entry) -> {
+
+        ListView<Entry<C>> records = new ListView<>(viewModel.getEntries());
+        records.setId("recordList");
+        records.setStyle("-fx-border-width: 1 0 0 0;");
+        records.setCellFactory(list -> new RecordCell<>());
+        records.getSelectionModel().selectedItemProperty().addListener((observable, before, entry) -> {
             if (entry != null && entry != viewModel.shownProperty().get()) {
                 // Not within the change of the selection, which the list has to finish first.
-                Platform.runLater(() -> leaveFor(entry));
+                Platform.runLater(() -> leaveFor(viewModel, records, entry));
             }
         });
-        viewModel.shownProperty().addListener((observable, before, entry) -> select(entry));
-        select(viewModel.shownProperty().get());
+        viewModel.shownProperty().addListener((observable, before, entry) ->
+                records.getSelectionModel().select(entry));
+        records.getSelectionModel().select(viewModel.shownProperty().get());
+        return new Example(name, viewModel.getNewName(), hint, records, viewModel::showNew, form);
     }
 
     /** The list goes on to mark the record the form shows until the reader left it: they may stay. */
-    private void leaveFor(Entry entry) {
-        select(viewModel.shownProperty().get());
+    private static <C extends Connection> void leaveFor(FormShowcaseViewModel<C> viewModel, ListView<Entry<C>> records,
+                                                        Entry<C> entry) {
+        records.getSelectionModel().select(viewModel.shownProperty().get());
         viewModel.show(entry);
     }
 
-    /** Marks the record the form shows. */
-    private void select(Entry entry) {
-        recordList.getSelectionModel().select(entry);
-    }
-
-    @FXML
-    private void showNew() {
-        viewModel.showNew();
-    }
-
     /** Names a record, also after a save gave it another name. */
-    private static final class RecordCell extends ListCell<Entry> {
+    private static final class RecordCell<C extends Connection> extends ListCell<Entry<C>> {
 
         @Override
-        protected void updateItem(Entry entry, boolean empty) {
+        protected void updateItem(Entry<C> entry, boolean empty) {
             super.updateItem(entry, empty);
             textProperty().unbind();
             if (empty || entry == null) {

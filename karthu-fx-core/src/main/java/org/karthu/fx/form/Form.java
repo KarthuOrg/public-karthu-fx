@@ -10,9 +10,6 @@ import javafx.beans.property.SimpleObjectProperty;
 import javafx.geometry.HPos;
 import javafx.geometry.Orientation;
 import javafx.geometry.VPos;
-import javafx.scene.Node;
-import javafx.scene.control.ComboBox;
-import javafx.scene.control.TextInputControl;
 import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
@@ -23,7 +20,6 @@ import org.karthu.fx.form.LeaveQuestion.Choice;
 
 import java.time.Clock;
 import java.time.LocalDateTime;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 import java.util.concurrent.CompletionStage;
@@ -53,6 +49,12 @@ import java.util.function.Supplier;
  * of a {@link FormSection}, which give a {@link FormEntry} with the field's typed value. The order of the code is the
  * order on the screen and of the Tab key. A form is built once, before it is shown; nothing is taken out of it.
  *
+ * <p><b>Tabs.</b> A form with more fields than one page takes has tabs, {@link #addTab(String)}, each a
+ * {@link FormTab} with sections of its own. They are one record with one <i>Save</i>. At the title of each stands what
+ * is to do on it. The reader chooses one in the strip at the top or goes round with Ctrl+Page Down, Ctrl+Page Up,
+ * Ctrl+Tab and Ctrl+Shift+Tab, and comes back to the field they were in on that tab. Another record shows from the
+ * first tab on. <i>Save</i> and <i>Discard</i> leave the reader on theirs, unless what has to be fixed is on another.
+ *
  * <p><b>Explaining.</b> A section's text stands beside its fields, in Markdown with lists, tables, code and links: what
  * holds for all of them. What a single field means stands behind an icon at its label
  * ({@link FormEntry#help(String)}). The links of both go to one {@linkplain #onLinkActionProperty() handler}.
@@ -67,8 +69,9 @@ import java.util.function.Supplier;
  * {@link FormEntry#warning(java.util.function.Function)}. The form decides when the reader hears of it: never in a
  * field they only came through, but once they changed it and went on to another control, and from then on with every
  * change. <i>Save</i> shows everything there is, lists the fields with an error above the buttons, each a link to its
- * field, and takes the reader to the first. A field that is right by then keeps its place in the list with a tick. A
- * warning keeps nobody from saving. A field can show only
+ * field, and takes the reader to the first, in a form with tabs to the first on the tab in front if there is one. A
+ * field that is right by then keeps its place in the list with a tick. A warning keeps nobody from saving. A field can
+ * show only
  * {@linkplain FormEntry#showWhen(java.util.function.BooleanSupplier) while a condition holds}.
  *
  * <p><b>Records.</b> {@link #open(Runnable)} shows a record the application has, {@link #openNew(Runnable)} one it does
@@ -100,9 +103,10 @@ import java.util.function.Supplier;
  * the cursor into the first field of a record just opened, and later into the field the reader was in last.
  *
  * <p><b>Footer.</b> The status says <i>No changes</i>, names the changed fields, or says <i>Not saved yet</i> for a new
- * record and <i>Saved 14:02</i> after saving. <i>Save</i> and <i>Discard</i> are grey only while there is nothing to
- * save or to discard. While it is narrow, the legend goes first, then the actions take a line of their own, then the
- * end of the status goes, which the status's tooltip shows whole.
+ * record and <i>Saved 14:02</i> after saving. More than three changed fields of a form with tabs are told by their
+ * number and the titles of their tabs. <i>Save</i> and <i>Discard</i> are grey only while there is nothing to save or
+ * to discard. While it is narrow, the legend goes first, then the actions take a line of their own, then the end of the
+ * status goes, which the status's tooltip shows whole.
  *
  * <p><b>Keys.</b> Ctrl+S saves from every field. {@link #registerCommands(CommandRegistry, CommandGroup, String)} hands
  * the key to the window's registry of commands, where the reader can change it, and {@link #saveKeyEnabledProperty()}
@@ -114,7 +118,15 @@ import java.util.function.Supplier;
  * <a href="https://github.com/KarthuOrg/public-karthu-fx/blob/main/STYLEGUIDE.md">STYLEGUIDE.md</a>, <i>Form</i>).
  * <ul>
  *   <li>{@code form}: the form</li>
- *   <li>{@code form-scroll}: the view on the sections, a {@link javafx.scene.control.ScrollPane}</li>
+ *   <li>{@code form-tabs}: the strip of the tabs, a {@link javafx.scene.control.TabPane} without content, shown from
+ *       the second tab on</li>
+ *   <li>{@code form-tab-title}: the title of a tab, a {@link javafx.scene.control.Label}</li>
+ *   <li>{@code form-tab-mark}: what is to do on a tab, a {@code Label} after the title, with the pseudo-class
+ *       {@code :error}, {@code :missing} (an empty required field) or {@code :warning}, and none of them for
+ *       changes</li>
+ *   <li>{@code form-tab-note}: the line of a tab with nothing to fill in, a {@code Label}</li>
+ *   <li>{@code form-scroll}: the view on the sections, one for each tab, a
+ *       {@link javafx.scene.control.ScrollPane}</li>
  *   <li>{@code form-content}: the sections, one below the other</li>
  *   <li>{@code form-section}: a section, with its title, its text and its fields, and the pseudo-class
  *       {@code :foldable} for one that can fold</li>
@@ -132,6 +144,7 @@ import java.util.function.Supplier;
  *   <li>{@code form-notice-text}: its words, a {@code Label}</li>
  *   <li>{@code form-notice-link}: a field of the list that is wrong, a {@link javafx.scene.control.Hyperlink}</li>
  *   <li>{@code form-notice-solved}: a field of the list that is right by now, a {@code Label} with a tick</li>
+ *   <li>{@code form-notice-tab}: the title of a tab before its fields in the list, a {@code Label}</li>
  *   <li>{@code form-notice-close}: the icon that closes what stands there, a {@link javafx.scene.control.Button}
  *       (also with the class {@code icon-button})</li>
  *   <li>{@code form-grid}: the fields of a section; each is a {@link FormField}</li>
@@ -156,14 +169,13 @@ public class Form extends Region {
     private final FormRecord record = new FormRecord(this::refresh);
     private final FormCall call = new FormCall();
     private final FormPress press = new FormPress(this);
-    private final FormFocus focus = new FormFocus(this, this::entered, this::left, this::nextTo);
+    private final FormFocus focus = new FormFocus(this, this::front, this::entered, this::left);
+    private final FormTabs tabs = new FormTabs(this, focus::keepCursor, this::enter);
     private final FormCheck check;
     private final FormProblems problems;
     private final FormAsking asking;
     private final FormLeave leaving;
-    private final FormKeys keys = new FormKeys(this, record);
-    private final List<FormSection> sections = new ArrayList<>();
-    private final FormScroll scroll = new FormScroll(this::landmarks);
+    private final FormKeys keys = new FormKeys(this, record, tabs);
     private final FormFooter footer;
     /** The content before the footer, which is the order of the Tab key. */
     private final VBox body;
@@ -198,20 +210,24 @@ public class Form extends Region {
     public Form(FormTexts texts) {
         this.texts = Objects.requireNonNull(texts, "texts");
         getStyleClass().add("form");
-        VBox.setVgrow(scroll, Priority.ALWAYS);
+        VBox.setVgrow(tabs, Priority.ALWAYS);
         check = new FormCheck(texts, this::hiding);
         FormNotice notice = new FormNotice(texts.closeNoticeTextProperty(), focus::giveBack);
         problems = new FormProblems(texts, check, notice, this::goTo);
         leaving = new FormLeave(record, call, focus, this::askBeforeLeaving, this::save, this::discard);
-        asking = new FormAsking(texts, record, check, problems, call, this::refresh, this::goTo, leaving::answered);
+        asking = new FormAsking(texts, record, check, problems, call, this::refresh, this::goToFirst,
+                leaving::answered);
         footer = new FormFooter(texts, record, call, focus, check, this::discard, this::save);
-        body = new VBox(scroll, notice, footer);
+        body = new VBox(tabs, notice, footer);
         getChildren().add(body);
         // A press no part of the form took ends here: a tab pane or a scroll pane around the form would take the focus
         // out of the field. So does its drag, which such a parent would measure from another press.
         addEventHandler(MouseEvent.MOUSE_PRESSED, MouseEvent::consume);
         addEventHandler(MouseEvent.MOUSE_DRAGGED, MouseEvent::consume);
-        record.stateProperty().addListener((observable, before, state) -> changed.set(state.isChanged()));
+        record.stateProperty().addListener((observable, before, state) -> {
+            changed.set(state.isChanged());
+            tabs.refreshMarks(state);
+        });
         texts.addListener(new WeakInvalidationListener(textsListener));
         sceneProperty().addListener((observable, before, scene) -> {
             if (scene != null) {
@@ -223,11 +239,29 @@ public class Form extends Region {
     // --- Building ------------------------------------------------------------------------------------
 
     /**
+     * Adds a tab after the others, for a form with more fields than one page takes. A form with one tab looks like one
+     * without: the strip of the tabs shows from the second on.
+     *
+     * @param title the title
+     * @return the tab, which takes the sections
+     * @throws NullPointerException     when the title is null
+     * @throws IllegalArgumentException when the title is blank
+     * @throws IllegalStateException    when the form has sections of its own
+     */
+    public FormTab addTab(String title) {
+        if (Objects.requireNonNull(title, "title").isBlank()) {
+            throw new IllegalArgumentException("a tab has a title");
+        }
+        return tabs.add(title);
+    }
+
+    /**
      * Adds a section without a text below the others.
      *
      * @param title the title, empty for none
      * @return the section, which takes the fields
-     * @throws NullPointerException when the title is null
+     * @throws NullPointerException  when the title is null
+     * @throws IllegalStateException when the form has tabs, which take the sections then
      */
     public FormSection addSection(String title) {
         return addSection(title, "");
@@ -239,14 +273,11 @@ public class Form extends Region {
      * @param title the title, empty for none
      * @param text  what the reader should know before filling in the fields, in Markdown, empty for none
      * @return the section, which takes the fields
-     * @throws NullPointerException when the title or the text is null
+     * @throws NullPointerException  when the title or the text is null
+     * @throws IllegalStateException when the form has tabs, which take the sections then
      */
     public FormSection addSection(String title, String text) {
-        FormSection section = new FormSection(this, Objects.requireNonNull(title, "title"),
-                Objects.requireNonNull(text, "text"));
-        sections.add(section);
-        scroll.add(section.getPane());
-        return section;
+        return tabs.only().addSection(title, text);
     }
 
     /** Takes an entry a section made into the form. */
@@ -325,12 +356,20 @@ public class Form extends Region {
         begin();
         call.forget();
         leaving.forget();
-        focus.forget();
         try {
             record.open(stored, fill);
         } finally {
             forgetFaults();
-            scroll.toTop();
+            showFromTheStart();
+        }
+    }
+
+    /** From the first tab on, each tab from its top. */
+    private void showFromTheStart() {
+        tabs.getTabs().forEach(tab -> tab.getPage().toTop());
+        if (!tabs.getTabs().isEmpty()) {
+            // The focus may be elsewhere in the window, where the reader chose the record. There it stays.
+            tabs.show(tabs.getTabs().getFirst(), focus::forget);
         }
     }
 
@@ -560,9 +599,14 @@ public class Form extends Region {
      * context's follow the form's {@linkplain FormTexts texts}. The form gives its own key up. One registry per window,
      * as for any command; a form registers its commands once.
      *
+     * <p>A form with tabs, which are added before, registers the keys that change the tab as well, so that they show in
+     * the list of keys: {@code <prefix>.tab.next} on Ctrl+Page Down, {@code <prefix>.tab.previous} on Ctrl+Page Up,
+     * {@code <prefix>.tab.next.2} on Ctrl+Tab and {@code <prefix>.tab.previous.2} on Ctrl+Shift+Tab. They are fixed:
+     * the form itself hears them in every field, registered or not.
+     *
      * @param registry the command registry of the form's window
-     * @param group    the group the command is shown in, one of the registry's
-     * @param idPrefix the start of the command's id and the id of its context, such as {@code server.form}
+     * @param group    the group the commands are shown in, one of the registry's
+     * @param idPrefix the start of the commands' ids and the id of its context, such as {@code server.form}
      * @throws NullPointerException     when the registry, the group or the prefix is null
      * @throws IllegalArgumentException when the prefix is blank, the group is not one of the registry's, or the
      *                                  registry has a context or a command with one of the ids already, or a context
@@ -586,7 +630,8 @@ public class Form extends Region {
     void refresh() {
         if (built) {
             check.run();
-            sections.forEach(FormSection::refresh);
+            tabs.getTabs().forEach(FormTab::refresh);
+            tabs.refreshMarks(record.getState());
             problems.refresh();
         }
     }
@@ -607,7 +652,7 @@ public class Form extends Region {
             applyCss();
             layout();
         }
-        scroll.show(entry.getRow());
+        entry.getTab().getPage().show(entry.getRow());
     }
 
     /**
@@ -625,8 +670,10 @@ public class Form extends Region {
     /** A field hides. The reader who is in it goes on to the next one, and not to where JavaFX puts the focus. */
     private void hiding(FormEntry<?> entry) {
         if (focus.getCurrent() == entry) {
-            FormEntry<?> next = check.nextTo(entry);
-            if (next != null) {
+            FormEntry<?> next = entry.getTab().reachableAfter(entry);
+            if (next == null) {
+                entry.getTab().getPage().requestFocus();
+            } else {
                 next.getFocusTarget().requestFocus();
             }
         }
@@ -642,27 +689,34 @@ public class Form extends Region {
                 getScene() == null ? null : getScene().getWindow()));
     }
 
-    private FormEntry<?> nextTo(FormEntry<?> entry) {
-        return check.nextTo(entry);
+    private FormTab front() {
+        return tabs.getFront();
     }
 
-    /** Takes the reader to a field, with its text marked so that typing replaces it. */
-    private void goTo(FormEntry<?> entry) {
-        entry.getSection().fold(false);
-        bringIntoView(entry);
-        Node target = entry.getFocusTarget();
-        target.requestFocus();
-        if (target instanceof TextInputControl text) {
-            text.selectAll();
-        } else if (target instanceof ComboBox<?> box && box.isEditable()) {
-            box.getEditor().selectAll();
+    /** Puts the focus into a tab that came to the front, whose place stays unless the reader's field is gone. */
+    private void enter(FormTab tab) {
+        FormEntry<?> instead = focus.enter(tab);
+        if (instead != null) {
+            bringIntoView(instead);
         }
     }
 
-    private List<Node> landmarks() {
-        List<Node> landmarks = new ArrayList<>();
-        sections.forEach(section -> landmarks.addAll(section.getPane().landmarks()));
-        return landmarks;
+    /** Takes the reader to the first of some fields: on the tab in front if one is there, or else by the tabs. */
+    private void goToFirst(List<FormEntry<?>> entries) {
+        goTo(entries.stream().filter(entry -> entry.getTab() == front()).findFirst()
+                .orElseGet(() -> entries.stream().min(FormTabs.BY_TAB).orElseThrow()));
+    }
+
+    /** Takes the reader to a field, on whichever tab it is, with its text marked so that typing replaces it. */
+    private void goTo(FormEntry<?> entry) {
+        entry.getSection().fold(false);
+        tabs.show(entry.getTab(), () -> {
+            bringIntoView(entry);
+            entry.getFocusTarget().requestFocus();
+            if (entry.getTextControl() != null) {
+                entry.getTextControl().selectAll();
+            }
+        });
     }
 
     // --- Region --------------------------------------------------------------------------------------

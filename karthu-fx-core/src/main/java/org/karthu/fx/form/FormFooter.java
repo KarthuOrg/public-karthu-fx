@@ -26,6 +26,8 @@ final class FormFooter extends Region {
 
     private static final PseudoClass CHANGED_PSEUDO_CLASS = PseudoClass.getPseudoClass("changed");
     private static final DateTimeFormatter DEFAULT_TIME = DateTimeFormatter.ofPattern("HH:mm");
+    /** So many changed fields the status names, also where they stand on several tabs. */
+    private static final int NAMED_FIELDS = 3;
     private static final double GAP = 8;
     private static final double PROGRESS_SIZE = 16;
     /**
@@ -78,6 +80,7 @@ final class FormFooter extends Region {
         status.getStyleClass().add("form-status");
         status.textProperty().bind(Bindings.createStringBinding(this::statusText, record.stateProperty(),
                 call.runningProperty(), texts.noChangesTextProperty(), texts.changedTextProperty(),
+                texts.changedInTabsTextProperty(),
                 texts.notSavedYetTextProperty(), texts.savingTextProperty(), texts.actionRunningTextProperty(),
                 texts.savedTextProperty(),
                 texts.timeFormatTextProperty(), texts.savedWithWarningsTextProperty(), texts.oneWarningTextProperty(),
@@ -114,10 +117,19 @@ final class FormFooter extends Region {
         return call.isRunning() ? call.getRequest().running().get() : "";
     }
 
-    /** Names the changed fields, for the status and for the question before the reader leaves them. */
+    /**
+     * Says what was changed, for the status and for the question before the reader leaves it: the names of the fields,
+     * or for many of them on several tabs, their number and the tabs' titles.
+     */
     String changedText() {
-        String labels = record.getState().changed().stream().map(FormEntry::getLabel).collect(Collectors.joining(", "));
-        return FormTexts.filled(texts.getChangedText(), labels);
+        List<FormEntry<?>> changed = record.getState().changed();
+        if (changed.size() > NAMED_FIELDS && changed.getFirst().getTab().isOneOfSeveral()) {
+            String tabs = changed.stream().sorted(FormTabs.BY_TAB).map(entry -> entry.getTab().getTitle()).distinct()
+                    .collect(Collectors.joining(", "));
+            return FormTexts.filled(texts.getChangedInTabsText(), Integer.toString(changed.size()), tabs);
+        }
+        return FormTexts.filled(texts.getChangedText(),
+                changed.stream().map(FormEntry::getLabel).collect(Collectors.joining(", ")));
     }
 
     private String statusText() {

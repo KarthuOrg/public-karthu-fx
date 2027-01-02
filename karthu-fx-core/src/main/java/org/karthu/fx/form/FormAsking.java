@@ -19,7 +19,7 @@ final class FormAsking {
     private final FormProblems problems;
     private final FormCall call;
     private final Runnable refresh;
-    private final Consumer<FormEntry<?>> goTo;
+    private final Consumer<List<FormEntry<?>>> goToFirst;
     private final Consumer<Boolean> answered;
 
     /**
@@ -31,18 +31,18 @@ final class FormAsking {
      * @param problems what stands above the buttons
      * @param call     asks the application
      * @param refresh  has the fields show what is wrong with them now
-     * @param goTo     takes the reader to a field
+     * @param goToFirst takes the reader to the first of some fields
      * @param answered hears whether the application did what it was asked for, once the reader sees its answer
      */
     FormAsking(FormTexts texts, FormRecord record, FormCheck check, FormProblems problems, FormCall call,
-               Runnable refresh, Consumer<FormEntry<?>> goTo, Consumer<Boolean> answered) {
+               Runnable refresh, Consumer<List<FormEntry<?>>> goToFirst, Consumer<Boolean> answered) {
         this.texts = texts;
         this.record = record;
         this.check = check;
         this.problems = problems;
         this.call = call;
         this.refresh = refresh;
-        this.goTo = goTo;
+        this.goToFirst = goToFirst;
         this.answered = answered;
     }
 
@@ -63,7 +63,7 @@ final class FormAsking {
         List<FormEntry<?>> wrong = check.wrong(request.needs());
         if (!wrong.isEmpty()) {
             problems.list(request.checkFirst(), wrong, request.needs());
-            goTo.accept(wrong.getFirst());
+            goToFirst.accept(wrong);
             return;
         }
         Map<FormEntry<?>, Object> asked = record.snapshot();
@@ -114,7 +114,7 @@ final class FormAsking {
             problems.say(FormNotice.Kind.ERROR, () -> request.failed().get() + " " + reason.get(), wrong);
         }
         if (!wrong.isEmpty()) {
-            goTo.accept(wrong.getFirst());
+            goToFirst.accept(wrong);
         }
     }
 }

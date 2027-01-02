@@ -494,6 +494,16 @@ the state of the buttons.
   `startRow()` begins a line earlier. Nobody places a field by line and column. A message wraps at
   the width of its field, and a switch stands on the line of the inputs beside it. A form is built
   once, before it shows, and nothing is taken out of it.
+- **Tabs.** For more fields than one page takes, `Form.addTab(title)` gives a `FormTab`, which takes the
+  sections; sections of the form itself beside tabs are refused. All tabs are one record with one
+  *Save*. The strip shows from the second tab on, and every tab stays in it: one without a field that
+  shows says so in a short line. A record opens with the first tab, and after *Save* and *Discard* the
+  tab stays. At its title stands one mark, the most urgent: the number of errors, a star while a
+  required field is empty, the number of warnings, a dot while a stored record is changed there. Errors
+  and warnings count once the reader has seen them at their fields. The mark has a place of its own, so
+  no tab moves, and the tooltip and a screen reader say it in words. Who changes the tab, by a click or
+  by Ctrl+Page Down, Ctrl+Page Up, Ctrl+Tab and Ctrl+Shift+Tab, comes back to the field they were in
+  there, with the cursor and the scrolled place as they were, or else into the first field.
 - **Text and help.** `Form.addSection(title, text)` puts a Markdown text beside the fields, with lists,
   tables, code and links: what holds for the whole section. `FormEntry.help(markdown)` puts what a
   single field means behind an icon at its label. The links of both go to one handler of the form,
@@ -548,6 +558,8 @@ the state of the buttons.
   with its error as tooltip: it unfolds the section, scrolls to the field and marks its text. A field
   that is right by now keeps its place with a tick, one that gets an error meanwhile joins at the end,
   and with the last one put right the list says so. A screen reader is told of the list as it appears.
+  In a form with tabs the fields stand after the title of their tab, and *Save* goes to the first one on
+  the tab in front, or else to the first tab with one.
   Each section says at its title how many of its fields have an error that shows, or else a warning.
 - **Records.** `open(fill)` shows a record the application has, `openNew(fill)` one it does not have
   yet. Every field first goes back to the value its input had when it was added, then the function
@@ -585,7 +597,8 @@ the state of the buttons.
   focus, so the arrow keys go on through a list beside the form.
 - **Footer.** The actions, the legend of the asterisk, the progress sign, the status, *Discard* and
   *Save*. The status says *No changes*, names the changed fields, or says *Not saved yet* for a new
-  record and *Saved 14:02* after saving, with the number of warnings if there are any. The legend
+  record and *Saved 14:02* after saving, with the number of warnings if there are any. More than three
+  changed fields of a form with tabs are told by their number and the titles of their tabs. The legend
   shows while a field shows that has to be filled in. The buttons are grey only while there is
   nothing to do. Where it is narrow the legend goes first, then the actions take a line of their
   own, then the end of the status goes, which a tooltip shows whole.
@@ -593,7 +606,8 @@ the state of the buttons.
   command of the window instead, and `setSaveKeyEnabled(false)` leaves it to the application, as in
   a window with several forms. Enter does nothing, so nobody saves half a form by mistake, and it
   does not reach the default button of a window around the form. A text area and an open list keep
-  it.
+  it. The keys that change the tab are the form's in every field, a text area too, and
+  `registerCommands` shows them in the window's list of keys.
 - **Texts.** `FormTexts` holds every text of the form's own, and one object can serve every form of
   an application: `new Form(texts)`.
 
@@ -612,8 +626,9 @@ one page per type (*Text Input*, *Password Input*, *Number Input*, *Combo Input*
 Input*, *Text Area Input*, *Path Input*, *Cron Input*, *Search Input*) with every state and a field
 to try out; the *Search Input* page also filters a list and shows person cards built from the
 public API. A search field connected to a Markdown view is on the *Markdown* page. The *Form* page
-shows a whole form beside a list of records, with a pretended server that stores them and sends a test
-mail; what it answers can be chosen. Another record over a change asks first.
+shows a whole form beside a list of records, with a pretended server that stores them and tries them
+out; what it answers can be chosen. There are two examples: a mail server on one page and an SFTP
+connection on three tabs. Another record over a change asks first.
 
 ## Commands and keyboard shortcuts
 

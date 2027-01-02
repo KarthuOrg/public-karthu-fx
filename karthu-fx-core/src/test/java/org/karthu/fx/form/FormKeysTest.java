@@ -106,6 +106,7 @@ class FormKeysTest {
         CommandRegistry registry = new CommandRegistry(reader.scene());
         CommandGroup group = registry.addGroup("edit", "Edit");
         form.registerCommands(registry, group, "server.form");
+        assertEquals(1, registry.getCommands().size(), "without tabs there is nothing but Save");
         Command save = registry.getCommands().get(0);
         assertEquals("server.form.save", save.getId());
         assertEquals("Save", save.getName());
@@ -156,6 +157,33 @@ class FormKeysTest {
 
         form.registerCommands(registry, group, "form");
         assertThrows(IllegalStateException.class, () -> form.registerCommands(registry, group, "again"));
+    }
+
+    @Test
+    @DisplayName("the keys of the tabs stand in the registry, fixed, and the form goes on hearing them itself")
+    void tabKeysRegistered() {
+        Form tabs = new Form();
+        tabs.addTab("Connection").addSection("Server").add("Host", 6, new TextInput());
+        tabs.addTab("Files").addSection("Folders").add("Folder", 6, new TextInput());
+        FormReader other = new FormReader(tabs);
+        CommandRegistry registry = new CommandRegistry(other.scene());
+        CommandGroup group = registry.addGroup("edit", "Edit");
+        Command taken = registry.addCommand(group, "form.tab.previous", "Other", null, () -> { });
+        assertThrows(IllegalArgumentException.class, () -> tabs.registerCommands(registry, group, "form"));
+        assertEquals(List.of(taken), registry.getCommands());
+
+        tabs.registerCommands(registry, group, "sftp");
+        List<Command> commands = registry.getCommands().stream().skip(2).toList();
+        assertEquals(List.of("sftp.tab.next Next tab Ctrl+Page Down", "sftp.tab.previous Previous tab Ctrl+Page Up",
+                "sftp.tab.next.2 Next tab Ctrl+Tab", "sftp.tab.previous.2 Previous tab Ctrl+Shift+Tab"),
+                commands.stream().map(each -> each.getId() + " " + each.getName() + " "
+                        + each.getShortcut().toText()).toList());
+        assertTrue(commands.stream().allMatch(Command::isFixed));
+        tabs.getTexts().setNextTabText("Nächster Reiter");
+        assertEquals("Nächster Reiter", commands.get(0).getName());
+
+        other.press("Host", FormTestSupport.shortcutKeyPressed(KeyCode.PAGE_DOWN));
+        assertEquals("Files", other.frontTab());
     }
 
     @Test

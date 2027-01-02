@@ -5,13 +5,14 @@ import javafx.beans.property.SimpleBooleanProperty;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.util.List;
 import java.util.Objects;
 import java.util.function.Supplier;
 
 /**
  * A part of a {@link Form}: the fields that belong together, in six columns, and beside them a title and a text that
- * says what they are about. An application gets it from {@link Form#addSection(String, String)} and adds its fields in
- * the order the reader goes through them.
+ * says what they are about. An application gets it from {@link Form#addSection(String, String)}, or in a form with tabs
+ * from {@link FormTab#addSection(String, String)}, and adds its fields in the order the reader goes through them.
  *
  * <pre>{@code
  * FormSection server = form.addSection("Server", "The server that takes the mails.");
@@ -38,6 +39,7 @@ import java.util.function.Supplier;
 public final class FormSection {
 
     private final Form form;
+    private final FormTab tab;
     private final String title;
     private final String text;
     private final FormGrid grid = new FormGrid();
@@ -50,11 +52,13 @@ public final class FormSection {
      * Creates an empty section.
      *
      * @param form  the form it is a part of
+     * @param tab   the tab it stands on
      * @param title the title, empty for none
      * @param text  the text in Markdown, empty for none
      */
-    FormSection(Form form, String title, String text) {
+    FormSection(Form form, FormTab tab, String title, String text) {
         this.form = form;
+        this.tab = tab;
         this.title = title;
         this.text = text;
         pane = new FormSectionPane(this, grid, form.getTexts(), form.onLinkActionProperty());
@@ -230,10 +234,20 @@ public final class FormSection {
         FormEntry<T> entry = new FormEntry<>(this, label, columns, input, new EntryValue<>(input, converter));
         form.add(entry);
         grid.add(entry);
+        tab.updateShown();
         return entry;
     }
 
     // --- For the form --------------------------------------------------------------------------------
+
+    FormTab getTab() {
+        return tab;
+    }
+
+    /** Returns the entries, in the order of the screen. */
+    List<FormEntry<?>> getEntries() {
+        return grid.getEntries();
+    }
 
     /** Returns the card that shows the section. */
     FormSectionPane getPane() {
@@ -257,6 +271,7 @@ public final class FormSection {
         boolean shown = grid.getEntries().stream().anyMatch(FormEntry::isShown);
         pane.setVisible(shown);
         pane.setManaged(shown);
+        tab.updateShown();
     }
 
     /** Follows the values of the fields and what is wrong with them. */

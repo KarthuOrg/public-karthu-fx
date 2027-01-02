@@ -12,9 +12,9 @@ import java.util.List;
 import java.util.function.Supplier;
 
 /**
- * The view on the sections of a form, which scroll while the footer stays. It decides what stands at its top edge: the
- * field the reader scrolled to stays there while the form gets another width or something above it grows, and a field
- * the reader goes to comes into view with its label and its messages.
+ * The view on the sections of a tab, which scroll while the strip and the footer stay. It decides what stands at its
+ * top edge: the field the reader scrolled to stays there while the form gets another width or something above it grows,
+ * and a field the reader goes to comes into view with its label and its messages.
  */
 final class FormScroll extends ScrollPane {
 

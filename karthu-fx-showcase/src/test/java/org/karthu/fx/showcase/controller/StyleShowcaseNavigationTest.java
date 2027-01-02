@@ -9,6 +9,8 @@ import javafx.geometry.Side;
 import javafx.scene.Node;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
+import javafx.scene.control.Button;
+import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
 import javafx.scene.control.ScrollPane;
 import javafx.scene.control.TextField;
@@ -26,6 +28,7 @@ import javafx.scene.text.TextFlow;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.karthu.fx.form.FormField;
 import org.karthu.fx.form.SearchInput;
 import org.karthu.fx.showcase.viewmodel.NavigationEntry;
 import org.karthu.fx.showcase.viewmodel.ShowcaseItem;
@@ -589,21 +592,39 @@ class StyleShowcaseNavigationTest {
     }
 
     @Test
-    @DisplayName("the form's page shows its example down to the form's footer in a window of 1300 by 940 pixels")
-    void formsExampleInView() throws IOException {
+    @DisplayName("the form's page shows each example whole in a window of 1300 by 940 pixels")
+    void formsExamplesInView() throws IOException {
         Window window = load();
         // What the frame of a window of that size leaves its content.
         Scene scene = new Scene(window.root, 1284, 900);
         ThemeManager.apply(scene);
         window.viewModel.selectedItemProperty().set(page(window, "Form"));
         window.root.applyCss();
-        window.root.layout();
 
         ScrollPane view = (ScrollPane) window.root.lookup("#contentScrollPane");
-        Node footer = window.contentArea.lookup(".form-footer");
-        double bottom = footer.localToScene(footer.getBoundsInLocal()).getMaxY();
-        double edge = view.localToScene(view.getBoundsInLocal()).getMaxY();
-        assertTrue(bottom < edge, "the footer ends at " + bottom + ", the page's view at " + edge);
+        ComboBox<?> example = (ComboBox<?>) window.contentArea.lookup("#example");
+        for (Object name : example.getItems()) {
+            example.getSelectionModel().select(example.getItems().indexOf(name));
+            window.root.applyCss();
+            window.root.layout();
+
+            double bottom = place(window.contentArea.lookup(".form-footer")).getMaxY();
+            double edge = place(view).getMaxY();
+            assertTrue(bottom < edge, name + ": the footer ends at " + bottom + ", the page's view at " + edge);
+            assertEquals(place(formRow(window, "Host")).getMinY(), place(formRow(window, "Port")).getMinY(),
+                    name + ": Host and Port stand side by side");
+            Button newRecord = (Button) window.contentArea.lookup("#newRecord");
+            assertFalse(newRecord.isTextTruncated(), name + ": the button says " + newRecord.getText());
+        }
+    }
+
+    private static Node formRow(Window window, String label) {
+        return window.contentArea.lookupAll(".form-field").stream()
+                .filter(row -> ((FormField) row).getLabel().equals(label)).findFirst().orElseThrow();
+    }
+
+    private static Bounds place(Node node) {
+        return node.localToScene(node.getBoundsInLocal());
     }
 
     /** Puts the window into a scene that is never shown, in the theme, laid out tall enough for every row. */

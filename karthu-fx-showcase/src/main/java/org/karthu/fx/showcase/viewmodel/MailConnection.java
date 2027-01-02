@@ -16,7 +16,8 @@ package org.karthu.fx.showcase.viewmodel;
  * @param replyTo      the address answers go to, empty for the sender's
  */
 public record MailConnection(String name, String host, Integer port, String encryption, boolean signInNeeded,
-                             String user, String password, String senderName, String senderMail, String replyTo) {
+                             String user, String password, String senderName, String senderMail, String replyTo)
+        implements Connection {
 
     @Override
     public String toString() {

@@ -106,6 +106,7 @@ import org.karthu.fx.form.FormConverter;
 import org.karthu.fx.form.FormEntry;
 import org.karthu.fx.form.FormField;
 import org.karthu.fx.form.FormSection;
+import org.karthu.fx.form.FormTab;
 import org.karthu.fx.form.LeaveQuestion;
 import org.karthu.fx.form.NodeInput;
 import org.karthu.fx.form.NumberInput;
@@ -604,6 +605,32 @@ class AgentGuideSamplesTest {
             });
         });
         onFxThread(afterwards.get());
+    }
+
+    @Test
+    @DisplayName("A form with tabs: one record over two tabs, whose errors are listed under their tabs")
+    void formWithTabs() {
+        Form form = new Form();
+
+        FormTab connection = form.addTab("Connection");
+        FormSection server = connection.addSection("Server", "Where the files are.");
+        FormEntry<String> host = server.add("Host", 4, new TextInput()).required();
+
+        FormTab files = form.addTab("Files");
+        FormSection folders = files.addSection("Folders");
+        FormEntry<String> folder = folders.add("Remote folder", 6, new TextInput()).required()
+                .error(path -> path.startsWith("/") ? null : "must start with /");
+
+        form.setOnSave(() -> CompletableFuture.completedFuture(FormAnswer.done()));
+        form.openNew(() -> folder.setValue("out"));
+        form.save();
+        assertEquals(List.of("Host", "Remote folder"), form.lookupAll(".form-notice-link").stream()
+                .map(link -> ((Hyperlink) link).getText()).toList());
+        host.setValue("files.example.org");
+        folder.setValue("/out");
+        form.save();
+        assertFalse(form.isChanged());
+        assertEquals("Files", files.getTitle());
     }
 
     @Test

@@ -11,6 +11,8 @@ import javafx.scene.control.Button;
 import javafx.scene.control.Hyperlink;
 import javafx.scene.control.Labeled;
 import javafx.scene.control.ScrollPane;
+import javafx.scene.control.Tab;
+import javafx.scene.control.TabPane;
 import javafx.scene.control.TextInputControl;
 import javafx.scene.input.KeyEvent;
 import javafx.scene.input.MouseButton;
@@ -150,6 +152,46 @@ final class FormReader {
         return true;
     }
 
+    /** The labels of the fields the reader has before them, in the order of the form. */
+    List<String> shownLabels() {
+        return nodes("form-field").stream().filter(FormReader::isShown).map(row -> ((FormField) row).getLabel())
+                .toList();
+    }
+
+    /** The tabs of the strip, each with its mark if it has one, the one in front in brackets; none without a strip. */
+    List<String> tabs() {
+        List<String> tabs = new ArrayList<>();
+        for (Node tab : nodes("tab")) {
+            String title = ((Labeled) tab.lookup(".form-tab-title")).getText();
+            Labeled mark = (Labeled) tab.lookup(".form-tab-mark");
+            String shown = tab.getPseudoClassStates().stream().anyMatch(each -> each.toString().equals("selected"))
+                    ? "[" + title + "]" : title;
+            tabs.add((shown + " " + mark.getText()).strip());
+        }
+        return tabs;
+    }
+
+    /** The title of the tab in front. */
+    String frontTab() {
+        String front = tabs().stream().filter(tab -> tab.startsWith("[")).findFirst().orElseThrow();
+        return front.substring(1, front.indexOf(']'));
+    }
+
+    /** A tab in the strip, where the reader clicks on it. */
+    Node tabNode(String title) {
+        for (Node tab : nodes("tab")) {
+            if (((Labeled) tab.lookup(".form-tab-title")).getText().equals(title)) {
+                return tab;
+            }
+        }
+        throw new AssertionError("no tab " + title);
+    }
+
+    /** A tab as the strip's control has it, in the order of the strip. */
+    Tab tabOf(String title) {
+        return ((TabPane) node("form-tabs")).getTabs().get(nodes("tab").indexOf(tabNode(title)));
+    }
+
     /** What the form says above its footer, each field of a list in square brackets, or after a tick if it is right. */
     String notice() {
         if (!isShown(node("form-notice"))) {
@@ -161,6 +203,8 @@ final class FormReader {
                 said.append(" [").append(((Labeled) part).getText()).append("]");
             } else if (part.getStyleClass().contains("form-notice-solved")) {
                 said.append(" \u2713").append(((Labeled) part).getText());
+            } else if (part.getStyleClass().contains("form-notice-tab")) {
+                said.append(" ").append(((Labeled) part).getText());
             }
         }
         return said.toString();
@@ -216,6 +260,12 @@ final class FormReader {
         ((Node) target).fireEvent(key);
     }
 
+    /** Clicks on a tab. */
+    void clickTab(String title) {
+        click(tabNode(title));
+        layOut();
+    }
+
     /** Presses the primary mouse button on a node and holds it. */
     void pressMouse(Node node) {
         node.fireEvent(mouse(MouseEvent.MOUSE_PRESSED, true));
@@ -248,9 +298,9 @@ final class FormReader {
         layOut();
     }
 
-    /** What the fields scroll in. */
+    /** What the fields the reader has before them scroll in. */
     ScrollPane scroll() {
-        return (ScrollPane) node("form-scroll");
+        return (ScrollPane) nodes("form-scroll").stream().filter(FormReader::isShown).findFirst().orElseThrow();
     }
 
     /** Waits until the JavaFX Application Thread has done what was handed to it so far. */

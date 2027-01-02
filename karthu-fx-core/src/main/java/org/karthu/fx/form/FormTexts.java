@@ -29,6 +29,7 @@ public final class FormTexts {
     private final StringProperty requiredLegendText = text("requiredLegendText", "* required");
     private final StringProperty noChangesText = text("noChangesText", "No changes");
     private final StringProperty changedText = text("changedText", "Changed: {0}");
+    private final StringProperty changedInTabsText = text("changedInTabsText", "Changed: {0} fields in {1}");
     private final StringProperty notSavedYetText = text("notSavedYetText", "Not saved yet");
     private final StringProperty savingText = text("savingText", "Saving ...");
     private final StringProperty savedText = text("savedText", "Saved {0}");
@@ -51,6 +52,9 @@ public final class FormTexts {
     private final StringProperty errorsText = text("errorsText", "{0} errors");
     private final StringProperty oneWarningText = text("oneWarningText", "1 warning");
     private final StringProperty warningsText = text("warningsText", "{0} warnings");
+    private final StringProperty requiredEmptyText = text("requiredEmptyText", "Required fields are empty");
+    private final StringProperty tabChangedText = text("tabChangedText", "Changed, not saved yet");
+    private final StringProperty emptyTabText = text("emptyTabText", "Nothing to fill in here now.");
     private final StringProperty savedWithWarningsText = text("savedWithWarningsText", "Saved {0}, {1}");
     private final StringProperty saveFailedText = text("saveFailedText", "Not saved:");
     private final StringProperty unexpectedText = text("unexpectedText", "Something went wrong. Please try again.");
@@ -64,6 +68,8 @@ public final class FormTexts {
     private final StringProperty leaveNoteText =
             text("leaveNoteText", "Discarded changes cannot be brought back.");
     private final StringProperty keepEditingText = text("keepEditingText", "Keep editing");
+    private final StringProperty nextTabText = text("nextTabText", "Next tab");
+    private final StringProperty previousTabText = text("previousTabText", "Previous tab");
     private final StringProperty commandContextText = text("commandContextText", "Form");
 
     /**
@@ -237,6 +243,35 @@ public final class FormTexts {
      */
     public void setChangedText(String text) {
         changedText.set(text);
+    }
+
+    /**
+     * The status while more than three fields differ from what is saved and the form has several tabs, with their
+     * number in place of {@code {0}} and the titles of their tabs in place of {@code {1}} (default <i>Changed: {0}
+     * fields in {1}</i>).
+     *
+     * @return the changed in tabs text property
+     */
+    public StringProperty changedInTabsTextProperty() {
+        return changedInTabsText;
+    }
+
+    /**
+     * Returns the changed in tabs text.
+     *
+     * @return the text
+     */
+    public String getChangedInTabsText() {
+        return changedInTabsText.get();
+    }
+
+    /**
+     * Sets the changed in tabs text.
+     *
+     * @param text the text
+     */
+    public void setChangedInTabsText(String text) {
+        changedInTabsText.set(text);
     }
 
     /**
@@ -845,6 +880,87 @@ public final class FormTexts {
     }
 
     /**
+     * What the star at a tab means: a field there has to be filled in (default <i>Required fields are empty</i>).
+     *
+     * @return the required empty text property
+     */
+    public StringProperty requiredEmptyTextProperty() {
+        return requiredEmptyText;
+    }
+
+    /**
+     * Returns the required empty text.
+     *
+     * @return the text
+     */
+    public String getRequiredEmptyText() {
+        return requiredEmptyText.get();
+    }
+
+    /**
+     * Sets the required empty text.
+     *
+     * @param text the text
+     */
+    public void setRequiredEmptyText(String text) {
+        requiredEmptyText.set(text);
+    }
+
+    /**
+     * What the dot at a tab means: a field there was changed (default <i>Changed, not saved yet</i>).
+     *
+     * @return the tab changed text property
+     */
+    public StringProperty tabChangedTextProperty() {
+        return tabChangedText;
+    }
+
+    /**
+     * Returns the tab changed text.
+     *
+     * @return the text
+     */
+    public String getTabChangedText() {
+        return tabChangedText.get();
+    }
+
+    /**
+     * Sets the tab changed text.
+     *
+     * @param text the text
+     */
+    public void setTabChangedText(String text) {
+        tabChangedText.set(text);
+    }
+
+    /**
+     * What stands on a tab while none of its fields shows (default <i>Nothing to fill in here now.</i>).
+     *
+     * @return the empty tab text property
+     */
+    public StringProperty emptyTabTextProperty() {
+        return emptyTabText;
+    }
+
+    /**
+     * Returns the empty tab text.
+     *
+     * @return the text
+     */
+    public String getEmptyTabText() {
+        return emptyTabText.get();
+    }
+
+    /**
+     * Sets the empty tab text.
+     *
+     * @param text the text
+     */
+    public void setEmptyTabText(String text) {
+        emptyTabText.set(text);
+    }
+
+    /**
      * The status after saving while there are warnings: the time takes the place of {@code {0}}, and {@code {1}} that
      * of the warnings, by their own text (default <i>Saved {0}, {1}</i>).
      *
@@ -1179,6 +1295,60 @@ public final class FormTexts {
      */
     public void setKeepEditingText(String text) {
         keepEditingText.set(text);
+    }
+
+    /**
+     * The name of the keys of the next tab in the window's list of keys (default <i>Next tab</i>).
+     *
+     * @return the next tab text property
+     */
+    public StringProperty nextTabTextProperty() {
+        return nextTabText;
+    }
+
+    /**
+     * Returns the next tab text.
+     *
+     * @return the text
+     */
+    public String getNextTabText() {
+        return nextTabText.get();
+    }
+
+    /**
+     * Sets the next tab text.
+     *
+     * @param text the text
+     */
+    public void setNextTabText(String text) {
+        nextTabText.set(text);
+    }
+
+    /**
+     * The name of the keys of the previous tab in the window's list of keys (default <i>Previous tab</i>).
+     *
+     * @return the previous tab text property
+     */
+    public StringProperty previousTabTextProperty() {
+        return previousTabText;
+    }
+
+    /**
+     * Returns the previous tab text.
+     *
+     * @return the text
+     */
+    public String getPreviousTabText() {
+        return previousTabText.get();
+    }
+
+    /**
+     * Sets the previous tab text.
+     *
+     * @param text the text
+     */
+    public void setPreviousTabText(String text) {
+        previousTabText.set(text);
     }
 
     /**

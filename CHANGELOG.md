@@ -33,13 +33,17 @@ someone who uses the library. The sections follow [Keep a Changelog](https://kee
   its rules (`FormEntry.required`, `error`, `warning`), and the form decides when the reader hears of
   them: after leaving a changed field, and all at once by *Save*, which then stores nothing but lists
   the fields to put right above the buttons, each a link. A field can show only while a condition
-  holds (`showWhen`) and say what the application did to it (`note`). What the server answers
-  (`FormAnswer`) shows above the buttons or at the fields it is about, and `Form.addAction` adds a
-  button of the application's own, such as *Send a test mail*, which is asked and answered like *Save*
-  but stores nothing (`FormAction`). `Form.leave(next)` is the one call before another record or the
-  closing of the window: with changes it asks *Save the changes?* (`LeaveQuestion`, which an
-  application can replace) and goes on once nothing is lost. `Form.requestFocus()` puts the cursor
-  into the first field of a record just opened, and later into the field the reader was in last.
+  holds (`showWhen`) and say what the application did to it (`note`). A form with more fields than one
+  page takes spreads them over tabs (`Form.addTab`, `FormTab`), which are one record all the same:
+  each shows the most urgent of what is to do on it, *Save* lists the fields to put right under their
+  tabs, and Ctrl+Page Down and Ctrl+Tab go round the tabs, back to the field one was in there. What the
+  server answers (`FormAnswer`) shows above the buttons or at the fields it is about, and
+  `Form.addAction` adds a button of the application's own, such as *Send a test mail*, which is asked
+  and answered like *Save* but stores nothing (`FormAction`). `Form.leave(next)` is the one call before
+  another record or the closing of the window: with changes it asks *Save the changes?*
+  (`LeaveQuestion`, which an application can replace) and goes on once nothing is lost.
+  `Form.requestFocus()` puts the cursor into the first field of a record just opened, and later into
+  the field the reader was in last.
 - `NodeInput`, which makes a form input of any other control, such as a `TwinColumnSelector`: from
   the control, a property with its value and, where it is not the first, the part that takes the
   focus. An error and a warning draw a frame around the control, read-only disables it unless the

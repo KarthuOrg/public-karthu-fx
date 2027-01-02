@@ -2157,6 +2157,13 @@ a *Row* of the form fields, so nothing of a field's look is the form's.
   ellipsis and has its whole text as tooltip. The buttons keep their width.
 - Only *Save* has the accent colour. Changes that are not saved are no error, so the status names
   them in the warning colour and the quiet text colour comes back once they are saved.
+- The tabs stand in a strip at the top, 28px high, on the ground of the footer, and the first title
+  begins over the edge of the cards. The strip is the theme's tab pane, and no title stands above it.
+  One tab alone has no strip.
+- After a tab's title, 3px away, is a place of 20px for its mark, also while there is none, and the
+  title has the room it takes in bold. So no tab moves when a mark comes or another tab is chosen. A
+  number stands on the colour of its message, a star for an empty required field has the error colour,
+  and a dot for changes is quiet.
 - A section says at the right end of its title's line how many of its fields have an error, or else a
   warning, in the colour of a message of that kind. Only what the reader sees under the fields counts.
 - Above the footer, on the same ground and with a line of its own above, stands the list of the
@@ -2164,7 +2171,8 @@ a *Row* of the form fields, so nothing of a field's look is the form's.
   apart, in as many lines as they need. The box has the colour of its kind at the edge, 3px wide at
   the left, and no coloured ground, since the links in it have to be read. A field that is right by
   now is no link any more but quiet text after a tick, in the same place and as high as the link, so
-  that the box keeps its height. A link that was followed looks like the others.
+  that the box keeps its height. A link that was followed looks like the others. With several tabs the
+  quiet title of each stands before its fields.
 - An answer of the server about the whole stands in the same box, as a text that wraps, up to 110px
   high and then with its whole text as tooltip. Fields after a text of several lines stand on a line
   below it. At the right end of the box, in the middle of its height, an icon closes it. An error and
@@ -2176,7 +2184,11 @@ a *Row* of the form fields, so nothing of a field's look is the form's.
 | Style class | On | Look |
 |---|---|---|
 | `form` | the form, a `Region` | `-fx-canvas-color` |
-| `form-scroll` | the view on the sections, a `ScrollPane` | transparent, no border, no padding |
+| `form-tabs` | the strip of the tabs, a `tab-pane` without content, from the second tab on | the theme's tab pane, 28px high, 4px before the first tab |
+| `form-tab-title` | the title of a tab, a `Label` | `-fx-text-secondary-color`; `-fx-text-color` under the mouse, and bold as well in front |
+| `form-tab-mark` | the mark after the title, a `Label` | 11px, bold, 15px high, radius 8, `-fx-text-secondary-color` |
+| `form-tab-note` | the line of a tab with nothing to fill in, a `Label` | `-fx-text-secondary-color` |
+| `form-scroll` | the view on the sections, one for each tab, a `ScrollPane` | transparent, no border, no padding |
 | `form-content` | the sections, one below the other | padding `12 16 16 16`, spacing 12, at most 860px wide |
 | `form-section` | a section: its title, its text and its fields | `-fx-surface-color`, 1px `-fx-control-border`, radius 3, padding `12 14 14 14` |
 | `form-section-head` | the line of the title; none for a section without one | spacing 6 |
@@ -2191,6 +2203,7 @@ a *Row* of the form fields, so nothing of a field's look is the form's.
 | `form-notice-text` | the words, a `Label` | the theme's label |
 | `form-notice-link` | a field of the list that is wrong, a `Hyperlink` | the theme's link |
 | `form-notice-solved` | a field of the list that is right by now, a `Label` after Bootstrap `CHECK` | `-fx-text-secondary-color`, the tick `-fx-status-normal` |
+| `form-notice-tab` | the title of a tab before its fields in the list, a `Label` | `-fx-text-secondary-color`, 8px more before it |
 | `form-notice-close` | the icon that closes what stands there, a `Button` beside `icon-button`, Bootstrap `X` | the theme's icon button, 16px icon, padding 2 |
 | `form-footer` | the line below the sections | `-fx-surface-color`, a 1px `-fx-control-border` line above, padding `8 16` |
 | `form-action` | the button of an action, a `Button` | the theme's button |
@@ -2206,6 +2219,9 @@ a *Row* of the form fields, so nothing of a field's look is the form's.
 | `:changed` | `form-status`, while a field is changed | `-fx-status-paused` |
 | `:error` | `form-section-state`, while it counts errors | `-fx-status-error` |
 | `:warning` | `form-section-state`, while it counts warnings | `-fx-status-paused` |
+| `:error` | `form-tab-mark`, while it counts errors | `-fx-canvas-color` on `-fx-status-error` |
+| `:missing` | `form-tab-mark`, while a required field is empty and no error shows | `-fx-status-error` |
+| `:warning` | `form-tab-mark`, while it counts warnings | `-fx-canvas-color` on `-fx-status-paused` |
 | `:error` | `form-notice-box`, while something keeps the record from being saved or what was asked for failed | border and icon `-fx-status-error` |
 | `:success` | `form-notice-box`, once all of it is right or an action is done | border and icon `-fx-status-normal` |
 

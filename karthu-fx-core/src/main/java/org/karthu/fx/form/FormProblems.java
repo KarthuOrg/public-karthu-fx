@@ -8,7 +8,10 @@ import org.kordamp.ikonli.bootstrapicons.BootstrapIcons;
 import org.kordamp.ikonli.javafx.FontIcon;
 
 import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.IdentityHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.function.Consumer;
 import java.util.function.Predicate;
 import java.util.function.Supplier;
@@ -17,7 +20,7 @@ import java.util.function.Supplier;
  * What a form says above its buttons: the list of the fields that keep the record from being saved, each a link to its
  * field, or a text about the whole, which may come with such fields. It decides which fields stand in it, and in which
  * order: a field that is right by now keeps its place, with a tick, so that the reader sees how far they got, and one
- * that gets an error meanwhile joins at the end.
+ * that gets an error meanwhile joins at the end, in a form with tabs at the end of its tab's.
  */
 final class FormProblems {
 
@@ -59,6 +62,8 @@ final class FormProblems {
     private final Consumer<FormEntry<?>> goTo;
     /** The fields of the list in their places, empty while there is none. */
     private final List<Problem> problems = new ArrayList<>();
+    /** The titles of the tabs in the list, each the same label as long as it stands there, as the fields are. */
+    private final Map<FormTab, Label> tabNames = new IdentityHashMap<>();
     /** What stands before the fields, asked again as the texts change; null while nothing shows. */
     private Supplier<String> words;
     /** What a text about the whole is, null for a list: that is an error until the last of its fields is right. */
@@ -149,7 +154,28 @@ final class FormProblems {
                 && problems.stream().noneMatch(problem -> problem.entry.getMessages().hasError());
         FormNotice.Kind unsolved = kind == null ? FormNotice.Kind.ERROR : kind;
         notice.show(solved ? FormNotice.Kind.SUCCESS : unsolved,
-                solved ? FormTexts.filled(texts.getAllRightText()) : words.get(),
-                problems.stream().map(Problem::node).toList());
+                solved ? FormTexts.filled(texts.getAllRightText()) : words.get(), parts());
+    }
+
+    /** The fields in their places, where the form has several tabs those of each after its title. */
+    private List<Labeled> parts() {
+        List<Labeled> parts = new ArrayList<>();
+        FormTab named = null;
+        for (Problem problem : problems.stream().sorted(Comparator.comparing(each -> each.entry, FormTabs.BY_TAB))
+                .toList()) {
+            FormTab tab = problem.entry.getTab();
+            if (tab.isOneOfSeveral() && tab != named) {
+                named = tab;
+                parts.add(tabNames.computeIfAbsent(tab, FormProblems::nameOf));
+            }
+            parts.add(problem.node());
+        }
+        return parts;
+    }
+
+    private static Label nameOf(FormTab tab) {
+        Label name = new Label(tab.getTitle() + ":");
+        name.getStyleClass().add("form-notice-tab");
+        return name;
     }
 }

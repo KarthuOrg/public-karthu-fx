@@ -48,7 +48,7 @@ class FormShowcaseViewModelTest {
     private final List<String> asked = new ArrayList<>();
     /** What the reader answers to it. */
     private Choice choice;
-    private FormShowcaseViewModel viewModel;
+    private FormShowcaseViewModel<MailConnection> viewModel;
     private Form form;
 
     @BeforeAll
@@ -66,7 +66,7 @@ class FormShowcaseViewModelTest {
 
     @BeforeEach
     void createPage() {
-        viewModel = new FormShowcaseViewModel(server::add);
+        viewModel = FormShowcaseViewModel.mailServers(server::add);
         form = viewModel.getForm();
         ThemeManager.apply(new Scene(form));
         form.applyCss();
@@ -105,7 +105,7 @@ class FormShowcaseViewModelTest {
     @Test
     @DisplayName("every record comes out of the form as it went in")
     void recordsPassUnchanged() {
-        for (FormShowcaseViewModel.Entry entry : viewModel.getEntries()) {
+        for (FormShowcaseViewModel.Entry<MailConnection> entry : viewModel.getEntries()) {
             MailConnection before = entry.getConnection();
             viewModel.show(entry);
             assertFalse(form.isChanged(), before.name());

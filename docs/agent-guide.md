@@ -660,6 +660,34 @@ form.open(() -> {
   not ask the reader yourself before you open another record over them: see *Leaving a record* below.
 - Texts in another language: one `FormTexts` for all forms, `new Form(texts)`.
 
+### A form with tabs
+
+```java
+Form form = new Form();
+
+FormTab connection = form.addTab("Connection");
+FormSection server = connection.addSection("Server", "Where the files are.");
+FormEntry<String> host = server.add("Host", 4, new TextInput()).required();
+
+FormTab files = form.addTab("Files");
+FormSection folders = files.addSection("Folders");
+FormEntry<String> folder = folders.add("Remote folder", 6, new TextInput()).required()
+        .error(path -> path.startsWith("/") ? null : "must start with /");
+```
+
+- Take tabs when the fields do not fit on one page and fall into parts a reader looks for by name. Up
+  to a dozen fields, one page with sections, a rarely used one folded, is easier to take in.
+- All tabs are one record: one `open`, one `setOnSave`, one *Save*. Do not build a form for each tab
+  and do not put a `Form` into a `TabPane`. The form knows what is wrong on a tab behind, and leads
+  there.
+- A form has tabs or sections of its own, not both. Add all tabs before the form shows. The first one
+  holds what a new record needs first, since every record opens with it.
+- A tab is never taken out of the strip. Give the fields that mean nothing now their `showWhen`; the tab
+  says by itself when none is left.
+- Keep titles short, a word or two: the footer, the list of what to fix and the strip all show them.
+- The form has the keys that change the tab (Ctrl+Page Up, Ctrl+Page Down, Ctrl+Tab, Ctrl+Shift+Tab).
+  Give them to no command of the window while such a form is in it.
+
 ### What the server answers, and a button beside *Save*
 
 ```java

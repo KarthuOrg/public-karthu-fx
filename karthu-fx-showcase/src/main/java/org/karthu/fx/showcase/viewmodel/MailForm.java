@@ -12,9 +12,6 @@ import org.karthu.fx.form.SwitchInput;
 import org.karthu.fx.form.TextInput;
 
 import java.util.Map;
-import java.util.concurrent.CompletionStage;
-import java.util.function.Function;
-import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
@@ -24,13 +21,10 @@ import java.util.stream.Stream;
  * them, a sign-in whose fields show only while the server asks for one, a port that follows the encryption while it
  * is a usual one, and a test mail that goes out before anything is stored.
  */
-public final class MailForm {
+final class MailForm implements ConnectionForm<MailConnection> {
 
     /** The encryptions with the port that is usual for each. */
     private static final Map<String, Integer> USUAL_PORTS = Map.of("STARTTLS", 587, "SSL/TLS", 465, "None", 25);
-
-    private static final Pattern HOST = Pattern.compile("[A-Za-z0-9.:-]+");
-    private static final Pattern MAIL_ADDRESS = Pattern.compile("[^@\\s]+@[^@\\s]+\\.[^@\\s]+");
 
     private final Form form = new Form();
     private final FormEntry<String> name;
@@ -47,11 +41,9 @@ public final class MailForm {
     /**
      * Describes the form.
      *
-     * @param store    has the server store a record
-     * @param testMail has the server send a mail with a record
+     * @param mailServer stores a record, and sends a test mail with one
      */
-    MailForm(Function<MailConnection, CompletionStage<ServerAnswer>> store,
-             Function<MailConnection, CompletionStage<ServerAnswer>> testMail) {
+    MailForm(ConnectionServer<MailConnection> mailServer) {
         NumberInput portInput = new NumberInput();
         portInput.setValue("587");
         ComboInput<String> encryptionInput = new ComboInput<>();
@@ -66,10 +58,10 @@ public final class MailForm {
         name = server.add("Name", 6, new TextInput()).required()
                 .help("How the connection is called in lists and logs.");
         host = server.add("Host", 4, new TextInput()).required()
-                .error(MailForm::hostProblem)
+                .error(ConnectionRules::hostProblem)
                 .help("Name or IP address, such as smtp.example.org.");
         port = server.add("Port", 2, portInput, FormConverter.wholeNumber()).required()
-                .error(number -> number < 1 || number > 65535 ? "must be a whole number from 1 to 65535" : null)
+                .error(ConnectionRules::portProblem)
                 .help("587, 465 or 25.");
         encryption = server.add("Encryption", 3, encryptionInput)
                 .warning(chosen -> "None".equals(chosen) ? "sends passwords and mails readable for anyone" : null);
@@ -81,16 +73,16 @@ public final class MailForm {
 
         FormSection sender = form.addSection("Sender", "What the recipients see.");
         senderName = sender.add("Sender's name", 3, new TextInput()).help("Such as the company's name.");
-        senderMail = sender.add("Address", 3, new TextInput()).required().error(MailForm::mailProblem);
-        replyTo = sender.add("Answers go to", 3, new TextInput()).error(MailForm::mailProblem)
+        senderMail = sender.add("Address", 3, new TextInput()).required().error(ConnectionRules::mailProblem);
+        replyTo = sender.add("Answers go to", 3, new TextInput()).error(ConnectionRules::mailProblem)
                 .help("Empty: to the address above.");
         sender.foldable(this::senderLine);
 
         encryptionInput.valueProperty().addListener((observable, before, chosen) -> encryptionChosen(chosen));
-        form.setOnSave(() -> store.apply(read()).thenApply(answer -> answer(answer, "")));
+        form.setOnSave(() -> mailServer.store(read()).thenApply(answer -> answer(answer, "")));
         form.addAction("Send a test mail", () -> {
             MailConnection connection = read();
-            return testMail.apply(connection).thenApply(answer ->
+            return mailServer.tryOut(connection).thenApply(answer ->
                     answer(answer, "The test mail is on its way to " + connection.senderMail() + "."));
         });
     }
@@ -120,32 +112,13 @@ public final class MailForm {
         }
     }
 
-    /** What is wrong with a host, in words that say what to type instead, or null. */
-    private static String hostProblem(String host) {
-        if (host.contains("://")) {
-            return "takes the name only: " + host.substring(host.indexOf("://") + 3).replaceFirst("/.*", "");
-        }
-        if (host.contains("/")) {
-            return "takes no folder: " + host.substring(0, host.indexOf('/'));
-        }
-        return HOST.matcher(host).matches() ? null : "holds a character no host name has";
-    }
-
-    private static String mailProblem(String address) {
-        return MAIL_ADDRESS.matcher(address).matches() ? null : "is no e-mail address";
-    }
-
-    /**
-     * Returns the form.
-     *
-     * @return the form, the same on every call
-     */
+    @Override
     public Form getForm() {
         return form;
     }
 
-    /** Opens a stored record. */
-    void open(MailConnection connection) {
+    @Override
+    public void open(MailConnection connection) {
         form.open(() -> {
             name.setValue(connection.name());
             host.setValue(connection.host());
@@ -161,8 +134,8 @@ public final class MailForm {
         });
     }
 
-    /** Opens a new record with the values the fields start with. */
-    void openNew() {
+    @Override
+    public void openNew() {
         form.openNew(() -> { });
     }
 

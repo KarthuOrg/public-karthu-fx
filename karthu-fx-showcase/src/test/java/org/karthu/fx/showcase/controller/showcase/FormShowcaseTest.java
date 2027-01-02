@@ -31,6 +31,8 @@ import java.util.concurrent.TimeUnit;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNotSame;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
@@ -152,6 +154,36 @@ class FormShowcaseTest {
         assertEquals(List.of("Done", "Wrong password", "Nobody answers"),
                 answers.getItems().stream().map(Object::toString).toList());
         assertEquals("Send a test mail", ((Button) form(root).lookup(".form-action")).getText());
+    }
+
+    @Test
+    @DisplayName("the choice brings the form with tabs, its records and its button, and keeps the other's state")
+    void otherExample() throws Exception {
+        Parent root = layOut();
+        Form mail = form(root);
+        choose(root, 1);
+        ComboBox<?> example = (ComboBox<?>) root.lookup("#example");
+        assertEquals(List.of("Mail server", "SFTP connection"),
+                example.getItems().stream().map(Object::toString).toList());
+
+        example.getSelectionModel().select(1);
+        root.applyCss();
+        root.layout();
+        Form sftp = form(root);
+        assertNotSame(mail, sftp);
+        assertEquals("Supplier North", text(sftp, "Name"));
+        assertEquals(2, records(root).getItems().size());
+        assertEquals(List.of("Connection", "Files", "Schedule"), sftp.lookupAll(".form-tab-title").stream()
+                .map(title -> ((Label) title).getText()).toList());
+        assertEquals("New connection", ((Button) root.lookup("#newRecord")).getText());
+        assertEquals(place(sftp).getMaxY(), place(records(root)).getMaxY(), 0.5);
+
+        example.getSelectionModel().select(0);
+        root.applyCss();
+        root.layout();
+        assertSame(mail, form(root));
+        assertEquals("Newsletter", text(mail, "Name"));
+        assertEquals(1, records(root).getSelectionModel().getSelectedIndex());
     }
 
     // --- Support -------------------------------------------------------------------------------------
