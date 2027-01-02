@@ -15,7 +15,7 @@ import java.util.Map;
  * @param variables the names of the variables that stand in for values, by the labels of their fields
  */
 public record SftpConnection(String name, Server server, SignIn signIn, Advanced advanced, Files files,
-                             Schedule schedule, Map<String, String> variables) implements Connection {
+                             Schedule schedule, Map<String, String> variables) implements NamedRecord {
 
     /**
      * Where the files are.

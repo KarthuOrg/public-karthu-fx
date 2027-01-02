@@ -5,7 +5,6 @@ import org.karthu.fx.form.CronFormat;
 import org.karthu.fx.form.CronInput;
 import org.karthu.fx.form.EditableComboInput;
 import org.karthu.fx.form.Form;
-import org.karthu.fx.form.FormAnswer;
 import org.karthu.fx.form.FormConverter;
 import org.karthu.fx.form.FormEntry;
 import org.karthu.fx.form.FormSection;
@@ -24,7 +23,7 @@ import java.math.BigDecimal;
  * <i>Connection</i>, <i>Files</i> and <i>Schedule</i>, each described by a method of its own. Together they are one
  * record with one <i>Save</i>.
  */
-final class SftpForm implements ConnectionForm<SftpConnection> {
+final class SftpForm implements RecordForm<SftpConnection> {
 
     /** The choices of what the job signs in with. */
     static final String PASSWORD = "Password";
@@ -80,20 +79,18 @@ final class SftpForm implements ConnectionForm<SftpConnection> {
         // Not the fields that decide about others, such as what to sign in with.
         variables = new VariableFields(form, host, port, user, password, key, passphrase, timeout, proxyHost,
                 remoteFolder, localFolder, moveTo, times);
-        form.setOnSave(() -> sftpServer.store(read(FieldValues.ofAll())).thenApply(answer -> answer(answer, "")));
+        form.setOnSave(() -> sftpServer.store(read(FieldValues.ofAll()))
+                .thenApply(answer -> answer.toForm(secret(), "")));
         form.addAction("Test connection", () -> {
             String address = SampleVariables.valueOfNow(host);
-            return sftpServer.tryOut().thenApply(answer -> answer(answer, "Connected to " + address + "."));
+            return sftpServer.tryOut()
+                    .thenApply(answer -> answer.toForm(secret(), "Connected to " + address + "."));
         }, connection);
     }
 
-    /** Says what the server answered: about the password or the key at its field, or else above the buttons. */
-    private FormAnswer answer(ServerAnswer answer, String done) {
-        return switch (answer) {
-            case DONE -> FormAnswer.done(done);
-            case WRONG_PASSWORD -> FormAnswer.failed(isByKey() ? key : password, "was not accepted by the server");
-            case NOBODY -> FormAnswer.failed("No server answers at this host and port.");
-        };
+    /** Returns the field with what the job signs in with, which is the one the server may not accept. */
+    private FormEntry<String> secret() {
+        return isByKey() ? key : password;
     }
 
     // --- Connection ----------------------------------------------------------------------------------

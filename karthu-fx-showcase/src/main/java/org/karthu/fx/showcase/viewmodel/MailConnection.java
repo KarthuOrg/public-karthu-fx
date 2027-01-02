@@ -21,7 +21,7 @@ import java.util.Map;
 public record MailConnection(String name, String host, Integer port, String encryption, boolean signInNeeded,
                              String user, String password, String senderName, String senderMail, String replyTo,
                              Map<String, String> variables)
-        implements Connection {
+        implements NamedRecord {
 
     @Override
     public String toString() {

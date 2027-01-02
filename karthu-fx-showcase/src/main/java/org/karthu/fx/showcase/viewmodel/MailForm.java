@@ -2,7 +2,6 @@ package org.karthu.fx.showcase.viewmodel;
 
 import org.karthu.fx.form.ComboInput;
 import org.karthu.fx.form.Form;
-import org.karthu.fx.form.FormAnswer;
 import org.karthu.fx.form.FormConverter;
 import org.karthu.fx.form.FormEntry;
 import org.karthu.fx.form.FormSection;
@@ -21,7 +20,7 @@ import java.util.stream.Stream;
  * them, a sign-in whose fields show only while the server asks for one, a port that follows the encryption while it
  * is a usual one, and a test mail that goes out before anything is stored.
  */
-final class MailForm implements ConnectionForm<MailConnection> {
+final class MailForm implements RecordForm<MailConnection> {
 
     /** The encryptions with the port that is usual for each. */
     private static final Map<String, Integer> USUAL_PORTS = Map.of("STARTTLS", 587, "SSL/TLS", 465, "None", 25);
@@ -81,21 +80,13 @@ final class MailForm implements ConnectionForm<MailConnection> {
         variables = new VariableFields(form, host, port, user, password);
 
         encryptionInput.valueProperty().addListener((observable, before, chosen) -> encryptionChosen(chosen));
-        form.setOnSave(() -> mailServer.store(read(FieldValues.ofAll())).thenApply(answer -> answer(answer, "")));
+        form.setOnSave(() -> mailServer.store(read(FieldValues.ofAll()))
+                .thenApply(answer -> answer.toForm(password, "")));
         form.addAction("Send a test mail", () -> {
             String recipient = senderMail.getValue();
             return mailServer.tryOut().thenApply(answer ->
-                    answer(answer, "The test mail is on its way to " + recipient + "."));
+                    answer.toForm(password, "The test mail is on its way to " + recipient + "."));
         });
-    }
-
-    /** Says what the server answered: about a field at that field, and about everything else above the buttons. */
-    private FormAnswer answer(ServerAnswer answer, String done) {
-        return switch (answer) {
-            case DONE -> FormAnswer.done(done);
-            case WRONG_PASSWORD -> FormAnswer.failed(password, "was not accepted by the server");
-            case NOBODY -> FormAnswer.failed("No server answers at this host and port.");
-        };
     }
 
     /** What the folded section of the sender says. */
