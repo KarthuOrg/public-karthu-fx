@@ -75,11 +75,11 @@ public final class FormEntry<T> {
         this.section = section;
         this.columns = columns;
         this.value = value;
-        rules = new EntryRules<>(label, input);
+        rules = new EntryRules<>(label, section.getForm().getLog());
         row = new FormField(label, input);
         report = new InputReport(input);
         messages = new EntryMessages(row, report);
-        variable = new EntryVariable(label, input);
+        variable = new EntryVariable(label, input, section.getForm().getLog());
         readOnly = new EntryReadOnly(this, input.readOnlyProperty());
         value.onChange(() -> messages.changed(!setByApplication));
         variable.onChange(() -> messages.variableChanged(!setByApplication, variable.isBound()));
@@ -164,8 +164,7 @@ public final class FormEntry<T> {
      * every rule again, so a rule may read other entries, and a rule over two fields shows at the entry it was added
      * to, until either is put right. It is not asked about nothing, which is null, the empty text or an empty
      * collection, nor about a text that cannot be read as the entry's type, which is an error by itself. A switch that
-     * is off has a value, false, which the rule is asked about. A rule that throws says nothing, which is logged, for
-     * a {@link PasswordInput} without the message of the exception.
+     * is off has a value, false, which the rule is asked about. A rule that throws says nothing, which is logged.
      *
      * <pre>{@code
      * until.error(end -> from.getValue() != null && end.isBefore(from.getValue())

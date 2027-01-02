@@ -23,10 +23,11 @@ final class FormApply {
     private final Runnable refresh;
     private final ObservableValue<Consumer<FormEntry<?>>> handler;
     private final Runnable onTaken;
+    private final FormLog log;
     private final List<FormEntry<?>> entries = new ArrayList<>();
     /** What the application has of each entry. Of a field that was hidden that is nothing, whatever stood in it. */
     private final Map<FormEntry<?>, Object> taken = new IdentityHashMap<>();
-    /** The handler as it is asked for each entry, since what it says of a password must not get into the log. */
+    /** The handler as it is asked for each entry: one that fails for one of them may work for another. */
     private final Map<FormEntry<?>, GuardedCall> guards = new IdentityHashMap<>();
     /** The entries that had an error when it was looked at last. */
     private List<FormEntry<?>> wrong = List.of();
@@ -46,9 +47,10 @@ final class FormApply {
      * @param refresh has the fields show what is wrong with them now
      * @param handler the application's handler, null for none
      * @param onTaken runs after each value the application has taken
+     * @param log     takes note of a handler that fails
      */
     FormApply(FormTexts texts, FormMode mode, FormRecord record, FormFocus focus, FormCheck check, Runnable refresh,
-              ObservableValue<Consumer<FormEntry<?>>> handler, Runnable onTaken) {
+              ObservableValue<Consumer<FormEntry<?>>> handler, Runnable onTaken, FormLog log) {
         this.texts = texts;
         this.mode = mode;
         this.record = record;
@@ -57,14 +59,15 @@ final class FormApply {
         this.refresh = refresh;
         this.handler = handler;
         this.onTaken = onTaken;
+        this.log = log;
     }
 
     /** Follows an entry. Added after the record, which knows of a change by the time it is looked at here. */
     void add(FormEntry<?> entry) {
         entries.add(entry);
         taken.put(entry, entry.givenOf(entry.snapshot()));
-        guards.put(entry, GuardedCall.ofValue(
-                "the handler of what was applied, for the field \"" + entry.getLabel() + "\"", entry.getInput()));
+        guards.put(entry, new GuardedCall(
+                "the handler of what was applied, for the field \"" + entry.getLabel() + "\"", log));
         entry.onChange(() -> changed(entry));
     }
 

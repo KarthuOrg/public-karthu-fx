@@ -60,11 +60,12 @@ final class EntryValue<V, T> {
      * @param label     the label of the field, for the log
      * @param input     the input
      * @param converter between the input's type and the entry's, null when they are one
+     * @param log       takes note of a converter that fails
      */
-    EntryValue(String label, FormInput<V> input, FormConverter<V, T> converter) {
+    EntryValue(String label, FormInput<V> input, FormConverter<V, T> converter, FormLog log) {
         held = input.valueProperty();
         this.converter = converter;
-        converterGuard = GuardedCall.ofValue("the converter of the field \"" + label + "\"", input);
+        converterGuard = new GuardedCall("the converter of the field \"" + label + "\"", log);
         secret = input instanceof PasswordInput;
         nothing = nothingOf(held);
         keeps = Contents.isObservable(held.getValue());

@@ -3,8 +3,6 @@ package org.karthu.fx.form;
 import javafx.application.Platform;
 import javafx.beans.property.ReadOnlyBooleanProperty;
 import javafx.beans.property.ReadOnlyBooleanWrapper;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 
 import java.util.concurrent.CompletionStage;
 import java.util.function.Consumer;
@@ -17,8 +15,7 @@ import java.util.function.Supplier;
  */
 final class FormCall {
 
-    private static final Logger LOGGER = LoggerFactory.getLogger(FormCall.class);
-
+    private final FormLog log;
     private final ReadOnlyBooleanWrapper running = new ReadOnlyBooleanWrapper(this, "running", false);
     /** The call whose answer counts, null while none runs. */
     private Call current;
@@ -31,6 +28,15 @@ final class FormCall {
         private Call(FormRequest request) {
             this.request = request;
         }
+    }
+
+    /**
+     * Creates the calls of a form, none at first.
+     *
+     * @param log takes note of each that stays without an answer
+     */
+    FormCall(FormLog log) {
+        this.log = log;
     }
 
     /** Returns whether the application is being asked. */
@@ -92,7 +98,7 @@ final class FormCall {
 
     private void answered(Call call, FormAnswer answer, Throwable failure, Consumer<FormAnswer> then) {
         if (answer == null) {
-            LOGGER.warn("The application did not answer the form that asked it", failure);
+            log.warn("The application did not answer the form that asked it", failure);
         }
         if (call != current) {
             return;

@@ -1,8 +1,5 @@
 package org.karthu.fx.form;
 
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-
 import java.util.function.Supplier;
 
 /**
@@ -12,12 +9,8 @@ import java.util.function.Supplier;
  */
 final class GuardedCall {
 
-    private static final Logger LOGGER = LoggerFactory.getLogger(GuardedCall.class);
-
     private final String name;
-    private final Logger logger;
-    /** Whether the function is given a secret, which its exceptions may hold. */
-    private final boolean secret;
+    private final FormLog log;
     /** Whether the function failed when it was asked last. */
     private boolean failing;
 
@@ -25,35 +18,11 @@ final class GuardedCall {
      * Creates the guard of one function.
      *
      * @param name what the function is, for the log, such as {@code the condition of the field "Port"}
+     * @param log  takes note of its failures
      */
-    GuardedCall(String name) {
-        this(name, LOGGER, false);
-    }
-
-    /** Creates the guard of one function with a logger of a test's own. */
-    GuardedCall(String name, Logger logger) {
-        this(name, logger, false);
-    }
-
-    private GuardedCall(String name, Logger logger, boolean secret) {
+    GuardedCall(String name, FormLog log) {
         this.name = name;
-        this.logger = logger;
-        this.secret = secret;
-    }
-
-    /**
-     * Creates the guard of a function that is given what an input holds.
-     *
-     * @param name  what the function is, for the log
-     * @param input the input; what one for passwords holds does not get into the log
-     */
-    static GuardedCall ofValue(String name, FormInput<?> input) {
-        return ofValue(name, input, LOGGER);
-    }
-
-    /** As {@link #ofValue(String, FormInput)}, with a logger of a test's own. */
-    static GuardedCall ofValue(String name, FormInput<?> input, Logger logger) {
-        return new GuardedCall(name, logger, input instanceof PasswordInput);
+        this.log = log;
     }
 
     /**
@@ -73,17 +42,9 @@ final class GuardedCall {
         } catch (RuntimeException | Error failure) {
             if (!failing) {
                 failing = true;
-                logger.warn("A form goes on without {}, which failed", name, secret ? withoutWords(failure) : failure);
+                log.warn("A form goes on without " + name + ", which failed", failure);
             }
             return otherwise;
         }
-    }
-
-    /** Returns what failed and where, but none of the words, in which a secret may stand. */
-    private static Throwable withoutWords(Throwable failure) {
-        Throwable told = new IllegalStateException(
-                failure.getClass().getName() + ", whose message is left out, since it may hold the password");
-        told.setStackTrace(failure.getStackTrace());
-        return told;
     }
 }

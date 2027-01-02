@@ -38,12 +38,13 @@ final class EntryVariable {
      *
      * @param label the label of the field
      * @param input its input
+     * @param log   takes note of a filter that fails
      */
-    EntryVariable(String label, FormInput<?> input) {
+    EntryVariable(String label, FormInput<?> input, FormLog log) {
         field = "the field \"" + label + "\"";
         binding = input.getBinding();
         reader = new VariableReader(input);
-        filterGuard = new GuardedCall("the filter of the variables of " + field);
+        filterGuard = new GuardedCall("the filter of the variables of " + field, log);
         reader.onChange(() -> offered = null);
     }
 

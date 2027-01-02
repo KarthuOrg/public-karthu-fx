@@ -62,7 +62,7 @@ public final class FormSection {
         this.tab = tab;
         this.title = title;
         this.text = text;
-        summaryGuard = new GuardedCall("the line of the folded section \"" + title + "\"");
+        summaryGuard = new GuardedCall("the line of the folded section \"" + title + "\"", form.getLog());
         pane = new FormSectionPane(this, grid, form.getTexts(), form.onLinkActionProperty());
         folded.addListener((observable, before, now) -> foldedChanged());
     }
@@ -238,7 +238,8 @@ public final class FormSection {
             // Its new row would take it out of the place it is in, and leave that one without an input.
             throw new IllegalArgumentException("the input of the field \"" + label + "\" has a place already");
         }
-        FormEntry<T> entry = new FormEntry<>(this, label, columns, input, new EntryValue<>(label, input, converter));
+        FormEntry<T> entry = new FormEntry<>(this, label, columns, input,
+                new EntryValue<>(label, input, converter, form.getLog()));
         form.add(entry);
         grid.add(entry);
         tab.updateShown();

@@ -21,6 +21,7 @@ import javafx.scene.layout.VBox;
 import org.karthu.fx.command.CommandGroup;
 import org.karthu.fx.command.CommandRegistry;
 import org.karthu.fx.form.LeaveQuestion.Choice;
+import org.slf4j.Logger;
 
 import java.time.Clock;
 import java.time.LocalDateTime;
@@ -80,6 +81,11 @@ import java.util.function.Supplier;
  * can show only {@linkplain FormEntry#showWhen(java.util.function.BooleanSupplier) while a condition holds}. Should one
  * of these functions throw, that is logged and the form goes on without its answer, so that nobody loses what they
  * typed by it: a rule says nothing then, and a condition keeps to its last answer.
+ *
+ * <p><b>Passwords and the log.</b> Every function an application gives the form may read every field, and say in its
+ * exception what stood there. So a form with a {@link PasswordInput} logs of a function that fails, also of the save
+ * handler, of an action and of a stage, only the class of the exception and of its causes and where each was thrown,
+ * never a message.
  *
  * <p><b>Variables.</b> A {@linkplain FormEntry#bindable() bindable} field can take its value from one of the
  * {@linkplain #getVariables() application's variables}, which the record then holds by its name. One the application
@@ -194,9 +200,10 @@ public class Form extends Region {
 
     private final FormTexts texts;
     private final ObservableList<FormVariable> variables = FXCollections.observableArrayList();
+    private final FormLog log = new FormLog();
     private final FormMode mode = new FormMode(this);
     private final FormRecord record = new FormRecord(this::refresh);
-    private final FormCall call = new FormCall();
+    private final FormCall call = new FormCall(log);
     private final FormPress press = new FormPress(this);
     private final FormFocus focus = new FormFocus(this, this::front, this::entered, this::left);
     private final FormTabs tabs = new FormTabs(this, this::enter);
@@ -249,7 +256,7 @@ public class Form extends Region {
         FormNotice notice = new FormNotice(texts.closeNoticeTextProperty(), focus::giveBack);
         problems = new FormProblems(texts, check, notice, this::goTo);
         apply = new FormApply(texts, mode, record, focus, check, this::refresh, onApplied,
-                this::applied);
+                this::applied, log);
         leaving = new FormLeave(mode, record, call, focus, this::askBeforeLeaving, this::save, this::discard);
         asking = new FormAsking(texts, record, check, problems, call, focus, this::refresh, this::goToFirst,
                 leaving::answered);
@@ -324,6 +331,7 @@ public class Form extends Region {
 
     /** Takes an entry a section made into the form. */
     void add(FormEntry<?> entry) {
+        log.add(entry.getInput());
         record.add(entry);
         focus.add(entry);
         check.add(entry);
@@ -606,6 +614,11 @@ public class Form extends Region {
         this.clock = Objects.requireNonNull(clock, "clock");
     }
 
+    /** Sets where the form logs to, for a test. */
+    void setLogger(Logger logger) {
+        log.setLogger(logger);
+    }
+
     // --- Without Save --------------------------------------------------------------------------------
 
     /**
@@ -654,10 +667,9 @@ public class Form extends Region {
      * </ul>
      *
      * <p>A value that applied is the saved one, whether there is a handler or not. A handler that throws did not take
-     * it: that is logged, for a {@link PasswordInput} without the message of the exception, and the field says so until
-     * it changes again. The handler runs on the form's thread, also from within {@link #leave(Runnable)} and
-     * {@link #open(Runnable)}, which apply the field the reader is in first. So an application that stores values by
-     * record turns to the next one inside the function it gives these two.
+     * it: that is logged, and the field says so until it changes again. The handler runs on the form's thread, also
+     * from within {@link #leave(Runnable)} and {@link #open(Runnable)}, which apply the field the reader is in first.
+     * So an application that stores values by record turns to the next one inside the function it gives these two.
      *
      * @return the applied handler property
      */
@@ -894,6 +906,11 @@ public class Form extends Region {
     /** The application asks something more of a field, which holds at once. */
     void rulesChanged() {
         record.refresh();
+    }
+
+    /** Returns what logs the application's functions that fail. */
+    FormLog getLog() {
+        return log;
     }
 
     /** Asks the application's functions again, which may read any field. */
