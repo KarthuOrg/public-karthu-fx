@@ -206,8 +206,9 @@ class FormReadOnlyTest {
         assertEquals("mail.folder", folder.getVariable());
 
         ((Button) reader.node("form-action")).fire();
-        assertEquals("Fix this first, then press \"Test\" again: [Folder]", reader.notice());
-        assertEquals(List.of("now empty"), reader.messages("User"), "nobody here can fill in what is missing");
+        assertEquals("Test: done", reader.notice(), "nobody here can choose another variable");
+        assertEquals(List.of("now empty"), reader.messages("User"), "nor fill in what is missing");
+        assertEquals(List.of("the variable mail.folder does not exist"), reader.messages("Folder"));
 
         readOnly(false);
         assertTrue(FormReader.isShown(reader.row("Host").lookup(".form-frame-bind")));
@@ -338,6 +339,37 @@ class FormReadOnlyTest {
         assertTrue(shows("form-legend"));
         form.save();
         assertEquals(List.of("is required"), reader.messages("Host"));
+    }
+
+    @Test
+    @DisplayName("an action runs whatever is wrong with a field, which its reader cannot put right")
+    void wrong() {
+        List<String> answers = new ArrayList<>(List.of("The server answered."));
+        form.addAction("Test", () -> {
+            asked.add("test " + user.getValue());
+            return CompletableFuture.completedFuture(answers.isEmpty()
+                    ? FormAnswer.failed(user, "is unknown") : FormAnswer.done(answers.removeFirst()));
+        });
+        user.error(name -> name.equals("root") ? "is not allowed" : null);
+        open("one");
+        user.setValue("root");
+        readOnly(true);
+        assertEquals(List.of(), reader.messages("User"));
+        ((Button) reader.node("form-action")).fire();
+        assertEquals(List.of("test root"), asked);
+        assertEquals("The server answered.", reader.notice());
+        assertEquals(List.of(), reader.messages("User"), "nobody asked for it to be right");
+
+        ((Button) reader.node("form-action")).fire();
+        assertEquals(List.of("is not allowed", "is unknown"), reader.messages("User"),
+                "what the application says shows");
+        assertEquals("Test failed: [User]", reader.notice());
+
+        readOnly(false);
+        ((Button) reader.node("form-action")).fire();
+        assertEquals(List.of("test root", "test root"), asked);
+        assertEquals("Fix this first, then press \"Test\" again: [User]", reader.notice());
+        assertEquals(List.of("is not allowed"), reader.messages("User"));
     }
 
     @Test

@@ -492,9 +492,9 @@ public class Form extends Region {
      * Whether nobody can change the record (default false), as for a reader without the right to. Every input is
      * read-only then, whatever holds for a {@linkplain FormEntry#readOnlyProperty() single entry}: its value can be
      * selected and copied. <i>Save</i>, <i>Discard</i> and the legend go, the
-     * {@linkplain #addAction(String, Supplier, FormTab...) actions} stay. Nobody is told to fill in a field, so an
-     * action is asked for also while a required one is empty. Of a variable that is gone the field still says so,
-     * since the record does not work without it.
+     * {@linkplain #addAction(String, Supplier, FormTab...) actions} stay. Nobody is told to fill in a field or to put
+     * one right, so an action runs whatever is wrong with the fields, which its handler has to expect. Of a variable
+     * that is gone the field still says so, since the record does not work without it.
      *
      * <p>Meant to be set as a record opens. What the reader changed before stays in the fields, unsaved, and can be
      * saved once the form is no longer read-only; until then {@link #leave(Runnable)} goes on without asking.
@@ -823,6 +823,10 @@ public class Form extends Region {
      * <p>In a form with tabs an action may need some of them only, as <i>Test connection</i> needs the tab with the
      * connection. What is wrong on the others neither stops it nor shows because of it.
      *
+     * <p>In a {@linkplain #readOnlyProperty() read-only} form nothing stops an action, since its reader cannot put a
+     * field right. There the handler has to expect whatever a record can hold: an empty required field, a value one of
+     * the form's rules finds wrong, and null where an input has none.
+     *
      * @param text    the text of the button, which also names the action in what the form says about it
      * @param handler does it; like the {@linkplain #onSaveProperty() save handler} it runs on the form's thread and
      *                gives a stage that completes with the answer, on any thread, and that needs a limit, such as
@@ -840,9 +844,11 @@ public class Form extends Region {
                 throw new IllegalArgumentException("the tab \"" + tab.getTitle() + "\" belongs to another form");
             }
         }
-        // Which fields an action needs is decided here alone.
+        // Which fields an action needs is decided here alone. In a read-only form that is none: whoever is told to put
+        // one right could not.
         FormAction action = new FormAction(Objects.requireNonNull(text, "text"), texts,
-                Objects.requireNonNull(handler, "handler"), entry -> needs.isEmpty() || needs.contains(entry.getTab()),
+                Objects.requireNonNull(handler, "handler"),
+                entry -> !isReadOnly() && (needs.isEmpty() || needs.contains(entry.getTab())),
                 request -> asking.ask(request, done::did));
         footer.add(action.getButton());
         return action;

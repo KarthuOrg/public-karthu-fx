@@ -14,10 +14,10 @@ import java.util.function.Supplier;
  * left of the form's footer. An application gets it from
  * {@link Form#addAction(String, Supplier, FormTab...)}.
  *
- * <p>An action first has the fields be right, as <i>Save</i> does, and lists those that are not. While the application
- * is asked, the form's status names the action and no button of the form does anything. What the application answers,
- * a {@link FormAnswer}, shows above the buttons and at the fields it is about. An action stores nothing: what was
- * changed still counts as changed afterwards.
+ * <p>An action first has the fields be right, as <i>Save</i> does, and lists those that are not, but for a read-only
+ * form, whose reader could not put them right. While the application is asked, the form's status names the action and
+ * no button of the form does anything. What the application answers, a {@link FormAnswer}, shows above the buttons and
+ * at the fields it is about. An action stores nothing: what was changed still counts as changed afterwards.
  *
  * <p>An action stays in its form for good, and is used on the JavaFX Application Thread only.
  *
