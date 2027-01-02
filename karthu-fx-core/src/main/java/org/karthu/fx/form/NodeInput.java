@@ -5,7 +5,6 @@ import javafx.beans.property.ObjectProperty;
 import javafx.beans.property.Property;
 import javafx.beans.property.SimpleBooleanProperty;
 import javafx.beans.property.SimpleObjectProperty;
-import javafx.css.PseudoClass;
 import javafx.event.Event;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
@@ -87,10 +86,6 @@ import java.util.Objects;
  */
 public class NodeInput<T> extends StackPane implements FormInput<T> {
 
-    private static final PseudoClass WARNING_PSEUDO_CLASS = PseudoClass.getPseudoClass("warning");
-    private static final PseudoClass ERROR_PSEUDO_CLASS = PseudoClass.getPseudoClass("error");
-    private static final PseudoClass READ_ONLY_PSEUDO_CLASS = PseudoClass.getPseudoClass("readonly");
-
     private final Node control;
     private final Property<T> value;
     /** What the application named to take the focus: the control, one of its parts, or a pane around some of them. */
@@ -140,12 +135,7 @@ public class NodeInput<T> extends StackPane implements FormInput<T> {
         // As every JavaFX control does, here also between the control's parts: a scroll pane around the form would take
         // the focus from the field with a press that reached it.
         addEventHandler(MouseEvent.MOUSE_PRESSED, Event::consume);
-        state.addListener((observable, oldState, newState) -> {
-            pseudoClassStateChanged(WARNING_PSEUDO_CLASS, newState == FieldState.WARNING);
-            pseudoClassStateChanged(ERROR_PSEUDO_CLASS, newState == FieldState.ERROR);
-        });
-        readOnly.addListener((observable, wasReadOnly, isReadOnly) ->
-                pseudoClassStateChanged(READ_ONLY_PSEUDO_CLASS, isReadOnly));
+        InputPseudoClasses.follow(this, state, readOnly);
     }
 
     // --- FormInput -----------------------------------------------------------------------------------

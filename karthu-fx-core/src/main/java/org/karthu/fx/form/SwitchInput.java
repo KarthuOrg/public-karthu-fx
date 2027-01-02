@@ -4,7 +4,6 @@ import javafx.beans.property.BooleanProperty;
 import javafx.beans.property.ObjectProperty;
 import javafx.beans.property.SimpleBooleanProperty;
 import javafx.beans.property.SimpleObjectProperty;
-import javafx.css.PseudoClass;
 import javafx.event.Event;
 import javafx.scene.AccessibleAction;
 import javafx.scene.Node;
@@ -50,10 +49,6 @@ import org.karthu.fx.components.ToggleSwitch;
  */
 public class SwitchInput extends StackPane implements FormInput<Boolean> {
 
-    private static final PseudoClass WARNING_PSEUDO_CLASS = PseudoClass.getPseudoClass("warning");
-    private static final PseudoClass ERROR_PSEUDO_CLASS = PseudoClass.getPseudoClass("error");
-    private static final PseudoClass READ_ONLY_PSEUDO_CLASS = PseudoClass.getPseudoClass("readonly");
-
     private final BooleanProperty value = new SimpleBooleanProperty(this, "value", false);
     private final BooleanProperty readOnly = new SimpleBooleanProperty(this, "readOnly", false);
     private final ObjectProperty<FieldState> state = new SimpleObjectProperty<>(this, "state", FieldState.NORMAL);
@@ -76,12 +71,7 @@ public class SwitchInput extends StackPane implements FormInput<Boolean> {
         getStyleClass().add("form-switch-input");
         getChildren().add(toggle);
         toggle.selectedProperty().bindBidirectional(value);
-        state.addListener((observable, oldState, newState) -> {
-            pseudoClassStateChanged(WARNING_PSEUDO_CLASS, newState == FieldState.WARNING);
-            pseudoClassStateChanged(ERROR_PSEUDO_CLASS, newState == FieldState.ERROR);
-        });
-        readOnly.addListener((observable, wasReadOnly, isReadOnly) ->
-                pseudoClassStateChanged(READ_ONLY_PSEUDO_CLASS, isReadOnly));
+        InputPseudoClasses.follow(this, state, readOnly);
         // The switch turns on the click and on Space, never on the press: the press still gives it the focus.
         addEventFilter(MouseEvent.MOUSE_CLICKED, this::keepWhileReadOnly);
         // As every JavaFX control does: a scroll pane around the form would take the focus from the switch with a press

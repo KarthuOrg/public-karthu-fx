@@ -170,9 +170,6 @@ public abstract class FieldShell extends Region {
     /** The gap between two trailing nodes; the shell's right padding is the room after the last one, if any. */
     private static final double ICON_GAP = 1;
 
-    private static final PseudoClass WARNING_PSEUDO_CLASS = PseudoClass.getPseudoClass("warning");
-    private static final PseudoClass ERROR_PSEUDO_CLASS = PseudoClass.getPseudoClass("error");
-    private static final PseudoClass READ_ONLY_PSEUDO_CLASS = PseudoClass.getPseudoClass("readonly");
     private static final PseudoClass DROP_TARGET_PSEUDO_CLASS = PseudoClass.getPseudoClass("drop-target");
     private static final PseudoClass BOUND_PSEUDO_CLASS = PseudoClass.getPseudoClass("bound");
 
@@ -219,7 +216,7 @@ public abstract class FieldShell extends Region {
         });
         buildBinding();
         updateChildren();
-        state.addListener((observable, oldState, newState) -> updateStatePseudoClasses());
+        InputPseudoClasses.follow(this, state, readOnly);
         readOnly.addListener((observable, wasReadOnly, isReadOnly) -> updateReadOnlyState());
     }
 
@@ -478,12 +475,6 @@ public abstract class FieldShell extends Region {
         state.set(value);
     }
 
-    private void updateStatePseudoClasses() {
-        FieldState current = state.get();
-        pseudoClassStateChanged(WARNING_PSEUDO_CLASS, current == FieldState.WARNING);
-        pseudoClassStateChanged(ERROR_PSEUDO_CLASS, current == FieldState.ERROR);
-    }
-
     // --- Read-only -----------------------------------------------------------------------------------
 
     /**
@@ -516,9 +507,8 @@ public abstract class FieldShell extends Region {
         readOnly.set(value);
     }
 
-    /** Shows read-only: {@code :readonly}, no icon, the content not editable, and a binding list that shows closes. */
+    /** Keeps to read-only: no icon, the content not editable, and a binding list that shows closes. */
     private void updateReadOnlyState() {
-        pseudoClassStateChanged(READ_ONLY_PSEUDO_CLASS, readOnly.get());
         if (readOnly.get()) {
             bindingControls.closeMenu();
         }
