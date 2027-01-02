@@ -10,11 +10,14 @@ import org.kordamp.ikonli.javafx.FontIcon;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Consumer;
+import java.util.function.Predicate;
+import java.util.function.Supplier;
 
 /**
- * The list of the fields that keep the record from being saved, each a link to its field. It decides which fields stand
- * in it, and in which order: a field that is right by now keeps its place, with a tick, so that the reader sees how far
- * they got, and one that gets an error meanwhile joins at the end.
+ * What a form says above its buttons: the list of the fields that keep the record from being saved, each a link to its
+ * field, or a text about the whole, which may come with such fields. It decides which fields stand in it, and in which
+ * order: a field that is right by now keeps its place, with a tick, so that the reader sees how far they got, and one
+ * that gets an error meanwhile joins at the end.
  */
 final class FormProblems {
 
@@ -56,6 +59,12 @@ final class FormProblems {
     private final Consumer<FormEntry<?>> goTo;
     /** The fields of the list in their places, empty while there is none. */
     private final List<Problem> problems = new ArrayList<>();
+    /** What stands before the fields, asked again as the texts change; null while nothing shows. */
+    private Supplier<String> words;
+    /** What a text about the whole is, null for a list: that is an error until the last of its fields is right. */
+    private FormNotice.Kind kind;
+    /** Which fields join once they get an error. */
+    private Predicate<FormEntry<?>> joining;
 
     /**
      * Creates an empty list, which does not show.
@@ -70,28 +79,56 @@ final class FormProblems {
         this.check = check;
         this.notice = notice;
         this.goTo = goTo;
+        notice.setOnClose(this::forget);
     }
 
-    /** Lists the fields that are wrong now. */
-    void list() {
+    /**
+     * Lists fields that are wrong.
+     *
+     * @param words   what stands before them
+     * @param wrong   the fields
+     * @param joining which fields join the list once they get an error
+     */
+    void list(Supplier<String> words, List<FormEntry<?>> wrong, Predicate<FormEntry<?>> joining) {
+        begin(null, words, wrong, joining);
+    }
+
+    /**
+     * Says something about the whole record. It stays until it is closed or something else is said: only whoever said
+     * it knows when it no longer holds.
+     *
+     * @param kind  what it is about
+     * @param words what there is to say
+     * @param about the fields it is also about
+     */
+    void say(FormNotice.Kind kind, Supplier<String> words, List<FormEntry<?>> about) {
+        begin(kind, words, about, entry -> false);
+    }
+
+    private void begin(FormNotice.Kind kind, Supplier<String> words, List<FormEntry<?>> about,
+                       Predicate<FormEntry<?>> joining) {
+        this.kind = kind;
+        this.words = words;
+        this.joining = joining;
         problems.clear();
-        check.wrong().forEach(entry -> problems.add(new Problem(entry)));
+        about.forEach(entry -> problems.add(new Problem(entry)));
         show();
     }
 
-    /** Takes the list away. */
+    /** Takes away what was said. */
     void forget() {
+        words = null;
         problems.clear();
         notice.hide();
     }
 
     /** Follows the fields after a change. Without a list nothing shows. */
     void refresh() {
-        if (problems.isEmpty()) {
+        if (words == null) {
             return;
         }
         problems.removeIf(problem -> !problem.entry.isShown());
-        for (FormEntry<?> entry : check.wrong()) {
+        for (FormEntry<?> entry : check.wrong(joining)) {
             if (entry.getMessages().shows(MessageSeverity.ERROR) && !isListed(entry)) {
                 problems.add(new Problem(entry));
             }
@@ -104,13 +141,15 @@ final class FormProblems {
     }
 
     private void show() {
-        if (problems.isEmpty()) {
-            notice.hide();
+        if (kind == null && problems.isEmpty()) {
+            forget();
             return;
         }
-        boolean solved = problems.stream().noneMatch(problem -> problem.entry.getMessages().hasError());
-        notice.show(solved ? FormNotice.Kind.SUCCESS : FormNotice.Kind.ERROR,
-                FormTexts.filled(solved ? texts.getAllRightText() : texts.getPleaseCheckText()),
+        boolean solved = kind == null
+                && problems.stream().noneMatch(problem -> problem.entry.getMessages().hasError());
+        FormNotice.Kind unsolved = kind == null ? FormNotice.Kind.ERROR : kind;
+        notice.show(solved ? FormNotice.Kind.SUCCESS : unsolved,
+                solved ? FormTexts.filled(texts.getAllRightText()) : words.get(),
                 problems.stream().map(Problem::node).toList());
     }
 }

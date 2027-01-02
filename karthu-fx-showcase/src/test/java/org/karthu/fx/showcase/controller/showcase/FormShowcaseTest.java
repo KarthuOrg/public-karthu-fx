@@ -7,6 +7,7 @@ import javafx.scene.Node;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
 import javafx.scene.control.Button;
+import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
 import javafx.scene.control.ListView;
 import javafx.scene.control.TextInputControl;
@@ -16,6 +17,7 @@ import org.junit.jupiter.api.Test;
 import org.karthu.fx.components.ToggleSwitch;
 import org.karthu.fx.form.Form;
 import org.karthu.fx.form.FormField;
+import org.karthu.fx.showcase.viewmodel.ServerAnswer;
 import org.karthu.fx.theme.ThemeManager;
 
 import java.io.IOException;
@@ -109,6 +111,17 @@ class FormShowcaseTest {
         assertEquals(-1, records(root).getSelectionModel().getSelectedIndex());
     }
 
+    @Test
+    @DisplayName("what the pretended server answers is chosen above the example, at first that it is done")
+    void serverAnswer() throws IOException {
+        Parent root = layOut();
+        ComboBox<?> answers = (ComboBox<?>) root.lookup("#serverAnswer");
+        assertEquals(ServerAnswer.DONE, answers.getValue());
+        assertEquals(List.of("Done", "Wrong password", "Nobody answers"),
+                answers.getItems().stream().map(Object::toString).toList());
+        assertEquals("Send a test mail", ((Button) form(root).lookup(".form-action")).getText());
+    }
+
     // --- Support -------------------------------------------------------------------------------------
 
     private static Parent layOut() throws IOException {
@@ -128,7 +141,7 @@ class FormShowcaseTest {
     }
 
     private static ListView<?> records(Parent root) {
-        return (ListView<?>) root.lookup(".list-view");
+        return (ListView<?>) root.lookup("#recordList");
     }
 
     private static Button newButton(Parent root) {

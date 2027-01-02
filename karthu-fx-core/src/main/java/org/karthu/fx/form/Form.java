@@ -23,7 +23,6 @@ import java.time.Clock;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
 import java.util.Objects;
 import java.util.concurrent.CompletionStage;
 import java.util.function.Consumer;
@@ -84,10 +83,18 @@ import java.util.function.Supplier;
  * answer come to nothing. Without an answer, from a handler that throws or a stage that fails, which is logged, the
  * changes stay changes.
  *
+ * <p><b>Actions and answers.</b> {@link #addAction(String, Supplier)} puts a button of the application's own at the
+ * left of the footer, such as <i>Send a test mail</i>. It asks for the same fields as <i>Save</i> and is answered in
+ * the same way, but never changes what counts as saved. Whatever the application was asked for, a {@link FormAnswer}
+ * that failed shows above the buttons, as a text about the whole record or as the list of the fields it names, each
+ * with its message, and the reader is taken to the first of them. A message stays at its field until the field changes
+ * or the form asks again. What stands above the buttons can be closed, and the next thing the form says takes its
+ * place.
+ *
  * <p><b>Footer.</b> The status says <i>No changes</i>, names the changed fields, or says <i>Not saved yet</i> for a new
  * record and <i>Saved 14:02</i> after saving. <i>Save</i> and <i>Discard</i> are grey only while there is nothing to
- * save or to discard. While it is narrow, the legend goes first, then the end of the status, which the status's tooltip
- * shows whole.
+ * save or to discard. While it is narrow, the legend goes first, then the actions take a line of their own, then the
+ * end of the status goes, which the status's tooltip shows whole.
  *
  * <p><b>Keys.</b> Ctrl+S saves from every field. {@link #registerCommands(CommandRegistry, CommandGroup, String)} hands
  * the key to the window's registry of commands, where the reader can change it, and {@link #saveKeyEnabledProperty()}
@@ -117,8 +124,11 @@ import java.util.function.Supplier;
  *   <li>{@code form-notice-text}: its words, a {@code Label}</li>
  *   <li>{@code form-notice-link}: a field of the list that is wrong, a {@link javafx.scene.control.Hyperlink}</li>
  *   <li>{@code form-notice-solved}: a field of the list that is right by now, a {@code Label} with a tick</li>
+ *   <li>{@code form-notice-close}: the icon that closes what stands there, a {@link javafx.scene.control.Button}
+ *       (also with the class {@code icon-button})</li>
  *   <li>{@code form-grid}: the fields of a section; each is a {@link FormField}</li>
  *   <li>{@code form-footer}: the line below the sections</li>
+ *   <li>{@code form-action}: the button of an action, at the left of the footer</li>
  *   <li>{@code form-legend}: the legend, a {@code Label}</li>
  *   <li>{@code form-progress}: the sign that the application is asked, a
  *       {@link javafx.scene.control.ProgressIndicator}</li>
@@ -127,8 +137,8 @@ import java.util.function.Supplier;
  *   <li>{@code form-discard} and {@code form-save}: the buttons; <i>Save</i> has {@code primary-button} too</li>
  * </ul>
  *
- * <p>Like every karthu-fx control, a form is used on the JavaFX Application Thread only, but for the answer of the save
- * handler.
+ * <p>Like every karthu-fx control, a form is used on the JavaFX Application Thread only, but for the answers of its
+ * handlers.
  *
  * @since 1.1.0-RC3
  */
@@ -141,9 +151,11 @@ public class Form extends Region {
     private final FormFocus focus = new FormFocus(this, this::entered, this::left);
     private final FormCheck check;
     private final FormProblems problems;
+    private final FormAsking asking;
     private final FormKeys keys = new FormKeys(this, record);
     private final List<FormSection> sections = new ArrayList<>();
     private final FormScroll scroll = new FormScroll(this::landmarks);
+    private final FormFooter footer;
     /** The content before the footer, which is the order of the Tab key. */
     private final VBox body;
     private final ReadOnlyBooleanWrapper changed = new ReadOnlyBooleanWrapper(this, "changed", false);
@@ -177,10 +189,11 @@ public class Form extends Region {
         getStyleClass().add("form");
         VBox.setVgrow(scroll, Priority.ALWAYS);
         check = new FormCheck(texts, this::hiding);
-        FormNotice notice = new FormNotice();
+        FormNotice notice = new FormNotice(texts.closeNoticeTextProperty(), focus::giveBack);
         problems = new FormProblems(texts, check, notice, this::goTo);
-        body = new VBox(scroll, notice,
-                new FormFooter(texts, record, call, focus, check, this::discard, this::save));
+        asking = new FormAsking(texts, record, check, problems, call, this::refresh, this::goTo);
+        footer = new FormFooter(texts, record, call, focus, check, this::discard, this::save);
+        body = new VBox(scroll, notice, footer);
         getChildren().add(body);
         record.stateProperty().addListener((observable, before, state) -> changed.set(state.isChanged()));
         texts.addListener(new WeakInvalidationListener(textsListener));
@@ -354,25 +367,14 @@ public class Form extends Region {
     /**
      * Saves, as the button does: asks the {@linkplain #onSaveProperty() save handler} to store the record. With an
      * error in a field it asks nobody, but shows what is wrong, lists the fields above the buttons and takes the reader
-     * to the first one. Does nothing while the form waits for an answer, while nothing changed in a record the
-     * application has, and without a handler.
+     * to the first one. Does nothing while the form waits for an answer, of an action too, while nothing changed in a
+     * record the application has, and without a handler.
      */
     public void save() {
         Supplier<CompletionStage<FormAnswer>> handler = getOnSave();
-        if (handler == null || call.isRunning() || !record.getState().isSavable()) {
-            return;
+        if (handler != null && record.getState().isSavable()) {
+            asking.ask(FormRequest.save(texts, handler), stored -> record.saved(stored, LocalDateTime.now(clock)));
         }
-        check.revealAll();
-        refresh();
-        List<FormEntry<?>> wrong = check.wrong();
-        if (!wrong.isEmpty()) {
-            problems.list();
-            goTo(wrong.getFirst());
-            return;
-        }
-        problems.forget();
-        Map<FormEntry<?>, Object> asked = record.snapshot();
-        call.ask(handler, () -> record.saved(asked, LocalDateTime.now(clock)));
     }
 
     /** Brings the saved state back, unless it is about to become another one. */
@@ -393,6 +395,29 @@ public class Form extends Region {
     /** Sets the clock that gives the time of the status, for a test. */
     void setClock(Clock clock) {
         this.clock = Objects.requireNonNull(clock, "clock");
+    }
+
+    // --- Actions -------------------------------------------------------------------------------------
+
+    /**
+     * Adds a button at the left of the footer that asks the application for something else than to save, such as
+     * <i>Send a test mail</i>. As <i>Save</i> does, it first has every field that shows be right, and what the
+     * application answers shows in the same places. It works with what stands in the fields, saved or not, and its
+     * answer never changes what counts as saved.
+     *
+     * @param text    the text of the button, which also names the action in what the form says about it
+     * @param handler does it; like the {@linkplain #onSaveProperty() save handler} it runs on the form's thread and
+     *                gives a stage that completes with the answer, on any thread
+     * @return the action
+     * @throws NullPointerException when the text or the handler is null
+     */
+    public FormAction addAction(String text, Supplier<CompletionStage<FormAnswer>> handler) {
+        // Which fields an action needs is decided here alone.
+        FormAction action = new FormAction(Objects.requireNonNull(text, "text"), texts,
+                Objects.requireNonNull(handler, "handler"), entry -> true,
+                request -> asking.ask(request, held -> { }));
+        footer.add(action.getButton());
+        return action;
     }
 
     // --- Keys ----------------------------------------------------------------------------------------

@@ -7,11 +7,13 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.util.concurrent.CompletionStage;
+import java.util.function.Consumer;
 import java.util.function.Supplier;
 
 /**
  * What a form asks of the application and waits for, one call at a time. It decides whose answer still counts, and
- * brings the answer, which may come on any thread, back to the thread the form is used on.
+ * brings the answer, which may come on any thread, back to the thread the form is used on. Every call comes to an
+ * answer, also when the application gives none.
  */
 final class FormCall {
 
@@ -19,7 +21,17 @@ final class FormCall {
 
     private final ReadOnlyBooleanWrapper running = new ReadOnlyBooleanWrapper(this, "running", false);
     /** The call whose answer counts, null while none runs. */
-    private Object current;
+    private Call current;
+
+    /** One call. The reader may ask for the same twice, so a call is told from another by itself. */
+    private static final class Call {
+
+        private final FormRequest request;
+
+        private Call(FormRequest request) {
+            this.request = request;
+        }
+    }
 
     /** Returns whether the application is being asked. */
     boolean isRunning() {
@@ -30,33 +42,39 @@ final class FormCall {
         return running.getReadOnlyProperty();
     }
 
+    /** Returns what the application is being asked for, null while it is not. */
+    FormRequest getRequest() {
+        return current == null ? null : current.request;
+    }
+
     /**
      * Asks the application.
      *
-     * @param handler the application's handler; one that throws, gives null or whose stage fails is logged
-     * @param done    what to do once the application answered that it is done
+     * @param request what to ask for; a handler that throws, gives null or whose stage fails is logged
+     * @param then    gets the answer, unless it came too late: a failure without words where the application gave none
      */
-    void ask(Supplier<CompletionStage<FormAnswer>> handler, Runnable done) {
-        Object call = new Object();
+    void ask(FormRequest request, Consumer<FormAnswer> then) {
+        Call call = new Call(request);
         current = call;
         running.set(true);
         Thread formThread = Thread.currentThread();
         CompletionStage<FormAnswer> stage;
         try {
-            stage = handler.get();
-        } catch (RuntimeException failure) {
-            answered(call, null, failure, done);
+            stage = request.handler().get();
+        } catch (Throwable failure) {
+            // An error too, such as a class that is missing: nobody else would end the call.
+            answered(call, null, failure, then);
             return;
         }
         if (stage == null) {
-            answered(call, null, null, done);
+            answered(call, null, null, then);
             return;
         }
         stage.whenComplete((answer, failure) -> {
             if (Thread.currentThread() == formThread) {
-                answered(call, answer, failure, done);
+                answered(call, answer, failure, then);
             } else {
-                Platform.runLater(() -> answered(call, answer, failure, done));
+                Platform.runLater(() -> answered(call, answer, failure, then));
             }
         });
     }
@@ -67,16 +85,14 @@ final class FormCall {
         running.set(false);
     }
 
-    private void answered(Object call, FormAnswer answer, Throwable failure, Runnable done) {
+    private void answered(Call call, FormAnswer answer, Throwable failure, Consumer<FormAnswer> then) {
         if (answer == null) {
-            LOGGER.warn("The application did not answer the form that asked it to save", failure);
+            LOGGER.warn("The application did not answer the form that asked it", failure);
         }
         if (call != current) {
             return;
         }
         forget();
-        if (answer != null) {
-            done.run();
-        }
+        then.accept(answer == null ? FormAnswer.failed("") : answer);
     }
 }

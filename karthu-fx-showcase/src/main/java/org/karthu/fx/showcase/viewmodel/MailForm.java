@@ -21,8 +21,8 @@ import java.util.stream.Stream;
 /**
  * The form of a mail server on the form's page, described the way an application describes one: three sections of
  * fields with their texts, helps and rules, the last of which folds to a line, a record opened in them and read from
- * them, a sign-in whose fields show only while the server asks for one, and a port that follows the encryption while it
- * is a usual one.
+ * them, a sign-in whose fields show only while the server asks for one, a port that follows the encryption while it
+ * is a usual one, and a test mail that goes out before anything is stored.
  */
 public final class MailForm {
 
@@ -47,9 +47,11 @@ public final class MailForm {
     /**
      * Describes the form.
      *
-     * @param store stores a record and answers
+     * @param store    has the server store a record
+     * @param testMail has the server send a mail with a record
      */
-    MailForm(Function<MailConnection, CompletionStage<FormAnswer>> store) {
+    MailForm(Function<MailConnection, CompletionStage<ServerAnswer>> store,
+             Function<MailConnection, CompletionStage<ServerAnswer>> testMail) {
         NumberInput portInput = new NumberInput();
         portInput.setValue("587");
         ComboInput<String> encryptionInput = new ComboInput<>();
@@ -85,7 +87,21 @@ public final class MailForm {
         sender.foldable(this::senderLine);
 
         encryptionInput.valueProperty().addListener((observable, before, chosen) -> encryptionChosen(chosen));
-        form.setOnSave(() -> store.apply(read()));
+        form.setOnSave(() -> store.apply(read()).thenApply(answer -> answer(answer, "")));
+        form.addAction("Send a test mail", () -> {
+            MailConnection connection = read();
+            return testMail.apply(connection).thenApply(answer ->
+                    answer(answer, "The test mail is on its way to " + connection.senderMail() + "."));
+        });
+    }
+
+    /** Says what the server answered: about a field at that field, and about everything else above the buttons. */
+    private FormAnswer answer(ServerAnswer answer, String done) {
+        return switch (answer) {
+            case DONE -> FormAnswer.done(done);
+            case WRONG_PASSWORD -> FormAnswer.failed(password, "was not accepted by the server");
+            case NOBODY -> FormAnswer.failed("No server answers at this host and port.");
+        };
     }
 
     /** What the folded section of the sender says. */

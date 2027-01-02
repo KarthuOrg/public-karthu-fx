@@ -14,6 +14,8 @@ final class EntryMessages {
     private final InputReport report;
     /** What is wrong with what the field holds, whether the reader sees it or not: errors, or else warnings. */
     private List<FieldMessage> faults = List.of();
+    /** What the application answered about what the field holds, null for nothing. */
+    private FieldMessage answer;
     /** Whether the reader sees what is wrong. */
     private boolean revealed;
     /** Whether the reader changed the field since its faults were last held back. */
@@ -38,6 +40,7 @@ final class EntryMessages {
     /** What the field holds changed, by the reader or by the application. */
     void changed(boolean byReader) {
         note = null;
+        answer = null;
         edited |= byReader;
     }
 
@@ -66,6 +69,22 @@ final class EntryMessages {
         revealed = false;
         edited = false;
         note = null;
+        answer = null;
+    }
+
+    /**
+     * The application answered that something is wrong with what the field holds, which the reader sees at once.
+     *
+     * @param message what is wrong, in words that follow the label
+     */
+    void setAnswer(String message) {
+        answer = FieldMessage.error(message);
+        revealed = true;
+    }
+
+    /** What the application answered is no longer of use, as when it is asked again. */
+    void forgetAnswer() {
+        answer = null;
     }
 
     void setNote(String text) {
@@ -73,10 +92,18 @@ final class EntryMessages {
         show();
     }
 
-    /** Takes what is wrong now, and shows it if the reader may see it. */
-    void setFaults(List<FieldMessage> faults) {
-        this.faults = faults;
+    /** Takes what the rules say is wrong now, and shows it if the reader may see it. */
+    void setFaults(List<FieldMessage> judged) {
+        faults = answer == null ? judged : withAnswer(judged);
         show();
+    }
+
+    /** What the application answered is an error beside those of the rules, and hides a warning as they do. */
+    private List<FieldMessage> withAnswer(List<FieldMessage> judged) {
+        List<FieldMessage> errors = new ArrayList<>();
+        judged.stream().filter(fault -> fault.severity() == MessageSeverity.ERROR).forEach(errors::add);
+        errors.add(answer);
+        return errors;
     }
 
     // --- What there is -------------------------------------------------------------------------------

@@ -308,8 +308,11 @@ public final class FormEntry<T> {
         return section;
     }
 
-    /** Asks the rules what is wrong with what the entry holds. A hidden field has no faults. */
+    /** Asks the rules what is wrong with what the entry holds. A hidden field has no faults, nor an answer. */
     void judge(FormTexts texts) {
+        if (!shown) {
+            messages.forgetAnswer();
+        }
         messages.setFaults(shown ? rules.judge(value, report, texts) : List.of());
     }
 

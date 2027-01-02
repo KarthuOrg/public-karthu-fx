@@ -557,11 +557,25 @@ the state of the buttons.
   typing: what the fields held when the form asked becomes the saved state, and what was typed since
   is the next change. An answer that comes after another record was opened changes nothing. A handler
   that fails leaves the changes as they are and is logged.
-- **Footer.** The legend of the asterisk, the progress sign, the status, *Discard* and *Save*. The
-  status says *No changes*, names the changed fields, or says *Not saved yet* for a new record and
-  *Saved 14:02* after saving, with the number of warnings if there are any. The legend shows while a
-  field shows that has to be filled in. The buttons are grey only while there is nothing to do. Where it is
-  narrow the legend goes first, then the end of the status, which a tooltip shows whole.
+- **Answers.** `FormAnswer.done()` and `done(text)` say that it is done, `failed(text)` that the whole
+  failed, and `failed(entry, message)` what the server did not take of a field; `and(entry, message)`
+  adds another field. A text about the whole stands above the buttons, in as many lines as it needs.
+  A message stands at its field until the field changes or the form asks again, and above the buttons
+  the form lists exactly those fields and goes to the first one. A message for a field that does not
+  show, or that was changed meanwhile, joins the text. Without any answer the form says that something
+  went wrong. What stands above the buttons has an icon that closes it, and the next message takes its
+  place.
+- **Actions.** `addAction(text, handler)` adds a button at the left of the footer, such as *Send a test
+  mail*. Like *Save* it first has every field that shows be right, works with what stands in the
+  fields, is answered with a `FormAnswer` and names itself in the status meanwhile. It changes nothing
+  of what counts as saved. One thing is asked for at a time. The `FormAction` it gives can change the
+  button's text and run the action from another place.
+- **Footer.** The actions, the legend of the asterisk, the progress sign, the status, *Discard* and
+  *Save*. The status says *No changes*, names the changed fields, or says *Not saved yet* for a new
+  record and *Saved 14:02* after saving, with the number of warnings if there are any. The legend
+  shows while a field shows that has to be filled in. The buttons are grey only while there is
+  nothing to do. Where it is narrow the legend goes first, then the actions take a line of their
+  own, then the end of the status goes, which a tooltip shows whole.
 - **Keys.** Ctrl+S saves from every field. `registerCommands(registry, group, idPrefix)` makes it a
   command of the window instead, and `setSaveKeyEnabled(false)` leaves it to the application, as in
   a window with several forms. Enter does nothing, so nobody saves half a form by mistake, and it
@@ -585,7 +599,8 @@ one page per type (*Text Input*, *Password Input*, *Number Input*, *Combo Input*
 Input*, *Text Area Input*, *Path Input*, *Cron Input*, *Search Input*) with every state and a field
 to try out; the *Search Input* page also filters a list and shows person cards built from the
 public API. A search field connected to a Markdown view is on the *Markdown* page. The *Form* page
-shows a whole form beside a list of records, with a pretended server that stores them.
+shows a whole form beside a list of records, with a pretended server that stores them and sends a test
+mail; what it answers can be chosen.
 
 ## Commands and keyboard shortcuts
 

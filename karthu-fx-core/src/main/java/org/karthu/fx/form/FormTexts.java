@@ -51,6 +51,13 @@ public final class FormTexts {
     private final StringProperty oneWarningText = text("oneWarningText", "1 warning");
     private final StringProperty warningsText = text("warningsText", "{0} warnings");
     private final StringProperty savedWithWarningsText = text("savedWithWarningsText", "Saved {0}, {1}");
+    private final StringProperty saveFailedText = text("saveFailedText", "Not saved:");
+    private final StringProperty unexpectedText = text("unexpectedText", "Something went wrong. Please try again.");
+    private final StringProperty actionRunningText = text("actionRunningText", "{0} ...");
+    private final StringProperty actionCheckText = text("actionCheckText", "Fix this first, then press \"{0}\" again:");
+    private final StringProperty actionDoneText = text("actionDoneText", "{0}: done");
+    private final StringProperty actionFailedText = text("actionFailedText", "{0} failed:");
+    private final StringProperty closeNoticeText = text("closeNoticeText", "Close");
     private final StringProperty commandContextText = text("commandContextText", "Form");
 
     /**
@@ -829,6 +836,202 @@ public final class FormTexts {
      */
     public void setSavedWithWarningsText(String text) {
         savedWithWarningsText.set(text);
+    }
+
+    /**
+     * What stands above the buttons before the reason why the application did not store the record (default <i>Not
+     * saved:</i>).
+     *
+     * @return the save failed text property
+     */
+    public StringProperty saveFailedTextProperty() {
+        return saveFailedText;
+    }
+
+    /**
+     * Returns the save failed text.
+     *
+     * @return the text
+     */
+    public String getSaveFailedText() {
+        return saveFailedText.get();
+    }
+
+    /**
+     * Sets the save failed text.
+     *
+     * @param text the text
+     */
+    public void setSaveFailedText(String text) {
+        saveFailedText.set(text);
+    }
+
+    /**
+     * The reason the form gives when the application gives none, since its handler failed (default <i>Something went
+     * wrong. Please try again.</i>).
+     *
+     * @return the unexpected text property
+     */
+    public StringProperty unexpectedTextProperty() {
+        return unexpectedText;
+    }
+
+    /**
+     * Returns the unexpected text.
+     *
+     * @return the text
+     */
+    public String getUnexpectedText() {
+        return unexpectedText.get();
+    }
+
+    /**
+     * Sets the unexpected text.
+     *
+     * @param text the text
+     */
+    public void setUnexpectedText(String text) {
+        unexpectedText.set(text);
+    }
+
+    /**
+     * The status while an {@linkplain FormAction action} runs, whose text takes the place of {@code {0}} (default
+     * <i>{0} ...</i>).
+     *
+     * @return the action running text property
+     */
+    public StringProperty actionRunningTextProperty() {
+        return actionRunningText;
+    }
+
+    /**
+     * Returns the action running text.
+     *
+     * @return the text
+     */
+    public String getActionRunningText() {
+        return actionRunningText.get();
+    }
+
+    /**
+     * Sets the action running text.
+     *
+     * @param text the text
+     */
+    public void setActionRunningText(String text) {
+        actionRunningText.set(text);
+    }
+
+    /**
+     * What stands before the list of the fields that have to be right before an {@linkplain FormAction action} runs,
+     * whose text takes the place of {@code {0}} (default <i>Fix this first, then press "{0}" again:</i>).
+     *
+     * @return the action check text property
+     */
+    public StringProperty actionCheckTextProperty() {
+        return actionCheckText;
+    }
+
+    /**
+     * Returns the action check text.
+     *
+     * @return the text
+     */
+    public String getActionCheckText() {
+        return actionCheckText.get();
+    }
+
+    /**
+     * Sets the action check text.
+     *
+     * @param text the text
+     */
+    public void setActionCheckText(String text) {
+        actionCheckText.set(text);
+    }
+
+    /**
+     * What stands above the buttons once an {@linkplain FormAction action} is done and the application says nothing
+     * itself. The action's text takes the place of {@code {0}} (default <i>{0}: done</i>).
+     *
+     * @return the action done text property
+     */
+    public StringProperty actionDoneTextProperty() {
+        return actionDoneText;
+    }
+
+    /**
+     * Returns the action done text.
+     *
+     * @return the text
+     */
+    public String getActionDoneText() {
+        return actionDoneText.get();
+    }
+
+    /**
+     * Sets the action done text.
+     *
+     * @param text the text
+     */
+    public void setActionDoneText(String text) {
+        actionDoneText.set(text);
+    }
+
+    /**
+     * What stands above the buttons before the reason why an {@linkplain FormAction action} failed, whose text takes
+     * the place of {@code {0}} (default <i>{0} failed:</i>).
+     *
+     * @return the action failed text property
+     */
+    public StringProperty actionFailedTextProperty() {
+        return actionFailedText;
+    }
+
+    /**
+     * Returns the action failed text.
+     *
+     * @return the text
+     */
+    public String getActionFailedText() {
+        return actionFailedText.get();
+    }
+
+    /**
+     * Sets the action failed text.
+     *
+     * @param text the text
+     */
+    public void setActionFailedText(String text) {
+        actionFailedText.set(text);
+    }
+
+    /**
+     * What the icon does that closes what stands above the buttons, as its tooltip and for a screen reader (default
+     * <i>Close</i>).
+     *
+     * @return the close notice text property
+     */
+    public StringProperty closeNoticeTextProperty() {
+        return closeNoticeText;
+    }
+
+    /**
+     * Returns the close notice text.
+     *
+     * @return the text
+     */
+    public String getCloseNoticeText() {
+        return closeNoticeText.get();
+    }
+
+    /**
+     * Sets the close notice text.
+     *
+     * @param text the text
+     */
+    public void setCloseNoticeText(String text) {
+        closeNoticeText.set(text);
     }
 
     /**

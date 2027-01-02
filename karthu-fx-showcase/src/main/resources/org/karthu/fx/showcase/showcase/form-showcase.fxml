@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 
 <?import javafx.scene.control.Button?>
+<?import javafx.scene.control.ComboBox?>
 <?import javafx.scene.control.Label?>
 <?import javafx.scene.control.ListView?>
 <?import javafx.scene.layout.BorderPane?>
@@ -27,10 +28,13 @@
         <HBox alignment="CENTER_LEFT" spacing="8">
             <Label text="The form of a mail server" styleClass="showcase-card-title"/>
             <Region HBox.hgrow="ALWAYS"/>
+            <Label text="Server answers"/>
+            <ComboBox fx:id="serverAnswer" prefWidth="150" accessibleText="Server answers"/>
+            <Region prefWidth="8"/>
             <Label text="Narrow place"/>
             <ToggleSwitch fx:id="narrowPlace" accessibleText="Narrow place"/>
         </HBox>
-        <Label text="Change a field and save with Ctrl+S. Empty the host and save, and the form says what to fix. Another encryption brings its usual port."
+        <Label text="Change a field and save with Ctrl+S. Empty the host and save, and the form says what to fix. Another encryption brings its usual port. Send a test mail before you save, and choose above what the server answers; no mail is sent."
                styleClass="showcase-page-description" wrapText="true" minHeight="-Infinity"/>
         <BorderPane fx:id="exampleWindow" prefHeight="560" minHeight="420" VBox.vgrow="ALWAYS"
                     style="-fx-border-color: -fx-control-border; -fx-border-width: 1;">

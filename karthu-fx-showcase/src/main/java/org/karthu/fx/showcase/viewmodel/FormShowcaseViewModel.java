@@ -9,7 +9,6 @@ import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 import javafx.util.Duration;
 import org.karthu.fx.form.Form;
-import org.karthu.fx.form.FormAnswer;
 
 import java.util.Objects;
 import java.util.concurrent.CompletableFuture;
@@ -18,7 +17,8 @@ import java.util.function.Consumer;
 
 /**
  * What stands behind the form's page: the records of the list, the form that shows one of them, and a pretended server
- * that takes a moment to store it. Nothing is stored outside the page.
+ * that takes a moment to store it or to send a test mail, and answers as the reader chose. Nothing is stored outside
+ * the page, and no mail is sent.
  */
 public final class FormShowcaseViewModel {
 
@@ -56,7 +56,9 @@ public final class FormShowcaseViewModel {
     private final ObservableList<Entry> entries = FXCollections.observableArrayList();
     /** The entry the form shows, null for a new record. */
     private final ReadOnlyObjectWrapper<Entry> shown = new ReadOnlyObjectWrapper<>(this, "shown");
-    private final MailForm mailForm = new MailForm(this::store);
+    private final ObjectProperty<ServerAnswer> serverAnswer =
+            new SimpleObjectProperty<>(this, "serverAnswer", ServerAnswer.DONE);
+    private final MailForm mailForm = new MailForm(this::store, connection -> ask(() -> { }));
     private final Consumer<Runnable> server;
 
     /**
@@ -136,11 +138,37 @@ public final class FormShowcaseViewModel {
         shown.set(null);
     }
 
+    /**
+     * What the pretended server answers from now on.
+     *
+     * @return the server answer property
+     */
+    public ObjectProperty<ServerAnswer> serverAnswerProperty() {
+        return serverAnswer;
+    }
+
+    /**
+     * Returns what the pretended server answers.
+     *
+     * @return the answer
+     */
+    public ServerAnswer getServerAnswer() {
+        return serverAnswer.get();
+    }
+
+    /**
+     * Sets what the pretended server answers from now on.
+     *
+     * @param answer the answer
+     */
+    public void setServerAnswer(ServerAnswer answer) {
+        serverAnswer.set(Objects.requireNonNull(answer, "answer"));
+    }
+
     /** Stores a record the form hands over. The server stores it also when the form shows another one by then. */
-    private CompletionStage<FormAnswer> store(MailConnection connection) {
+    private CompletionStage<ServerAnswer> store(MailConnection connection) {
         Entry target = shown.get();
-        CompletableFuture<FormAnswer> answer = new CompletableFuture<>();
-        server.accept(() -> {
+        return ask(() -> {
             if (target == null) {
                 Entry added = new Entry(connection);
                 entries.add(added);
@@ -150,7 +178,17 @@ public final class FormShowcaseViewModel {
             } else {
                 target.connection.set(connection);
             }
-            answer.complete(FormAnswer.done());
+        });
+    }
+
+    /** Has the server do something, unless it is to answer that it cannot. */
+    private CompletionStage<ServerAnswer> ask(Runnable work) {
+        CompletableFuture<ServerAnswer> answer = new CompletableFuture<>();
+        server.accept(() -> {
+            if (getServerAnswer() == ServerAnswer.DONE) {
+                work.run();
+            }
+            answer.complete(getServerAnswer());
         });
         return answer;
     }

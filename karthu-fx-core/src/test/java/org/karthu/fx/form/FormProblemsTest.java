@@ -170,7 +170,7 @@ class FormProblemsTest {
     }
 
     @Test
-    @DisplayName("the links are stops of the Tab key between the fields and the buttons")
+    @DisplayName("the links and the icon that closes the list are stops of the Tab key before the buttons")
     void linksByTab() {
         save();
         reader.field("Level").requestFocus();
@@ -178,6 +178,8 @@ class FormProblemsTest {
         assertSame(reader.link("Host"), reader.scene().getFocusOwner());
         reader.tab();
         assertSame(reader.link("User"), reader.scene().getFocusOwner());
+        reader.tab();
+        assertSame(reader.node("form-notice-close"), reader.scene().getFocusOwner());
         reader.tab();
         assertSame(reader.saveButton(), reader.scene().getFocusOwner());
     }

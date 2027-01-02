@@ -189,6 +189,49 @@ class FormShowcaseViewModelTest {
     }
 
     @Test
+    @DisplayName("the server answers as chosen: a wrong password stands at its field, nobody above the buttons")
+    void serverAnswers() {
+        viewModel.setServerAnswer(ServerAnswer.WRONG_PASSWORD);
+        text("Name").setValue("Mails");
+        form.save();
+        server.remove().run();
+        assertEquals(List.of("was not accepted by the server"), messages("Password"));
+        assertEquals(List.of("Password"), listed());
+        assertEquals("Mail dispatch", names().get(0), "the server did not take it");
+        assertEquals("Changed: Name", status());
+
+        viewModel.setServerAnswer(ServerAnswer.NOBODY);
+        form.save();
+        server.remove().run();
+        assertEquals(List.of(), messages("Password"));
+        assertEquals("Not saved: No server answers at this host and port.", notice());
+
+        viewModel.setServerAnswer(ServerAnswer.DONE);
+        form.save();
+        server.remove().run();
+        assertEquals("Mails", names().get(0));
+        assertEquals("", notice());
+    }
+
+    @Test
+    @DisplayName("a test mail goes to the sender's address with what stands in the fields, and stores nothing")
+    void testMail() {
+        text("Address").setValue("office@example.org");
+        button("form-action").fire();
+        assertEquals("Send a test mail ...", status());
+        server.remove().run();
+        assertEquals("The test mail is on its way to office@example.org.", notice());
+        assertEquals("Changed: Address", status());
+        assertEquals("noreply@example.org", viewModel.getEntries().get(0).getConnection().senderMail());
+
+        viewModel.setServerAnswer(ServerAnswer.WRONG_PASSWORD);
+        button("form-action").fire();
+        server.remove().run();
+        assertEquals(List.of("was not accepted by the server"), messages("Password"));
+        assertEquals("Send a test mail failed:", notice());
+    }
+
+    @Test
     @DisplayName("a host, a port and an address that cannot be right say why, and no encryption warns only")
     void rules() {
         Map<String, String> hosts = Map.of(
@@ -247,6 +290,12 @@ class FormShowcaseViewModelTest {
     /** The fields the form lists as wrong above its footer. */
     private List<String> listed() {
         return form.lookupAll(".form-notice-link").stream().map(link -> ((Labeled) link).getText()).toList();
+    }
+
+    /** What the form says above its footer, without the fields after it. */
+    private String notice() {
+        return form.lookup(".form-notice").isVisible()
+                ? ((Labeled) form.lookup(".form-notice-text")).getText() : "";
     }
 
     private List<String> names() {

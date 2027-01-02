@@ -9,6 +9,7 @@ import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
 import java.util.function.Consumer;
+import java.util.function.Predicate;
 
 /**
  * Asks everything the application decides about the fields: first which of them show, then what is wrong with each. It
@@ -66,9 +67,13 @@ final class FormCheck {
         hidden.forEach(FormEntry::updateRow);
     }
 
-    /** The reader asked for everything that is wrong: every field that shows tells it, from the next run on. */
-    void revealAll() {
-        entries.stream().filter(FormEntry::isShown).forEach(entry -> entry.getMessages().reveal());
+    /**
+     * The reader asks for something that needs fields to be right: each of them that shows tells what is wrong, from
+     * the next run on, and what the application answered before no longer stands in the way.
+     */
+    void reveal(Predicate<FormEntry<?>> needed) {
+        entries.forEach(entry -> entry.getMessages().forgetAnswer());
+        entries.stream().filter(FormEntry::isShown).filter(needed).forEach(entry -> entry.getMessages().reveal());
     }
 
     /** Another record shows: what is wrong is held back again, from the next run on. */
@@ -76,9 +81,14 @@ final class FormCheck {
         entries.forEach(entry -> entry.getMessages().forget());
     }
 
-    /** Returns the fields that have an error, whether the reader sees it or not. */
-    List<FormEntry<?>> wrong() {
-        return entries.stream().<FormEntry<?>>filter(entry -> entry.getMessages().hasError()).toList();
+    /** Returns those of the needed fields that have an error, whether the reader sees it or not. */
+    List<FormEntry<?>> wrong(Predicate<FormEntry<?>> needed) {
+        return entries.stream().<FormEntry<?>>filter(entry -> entry.getMessages().hasError()).filter(needed).toList();
+    }
+
+    /** Returns those of some entries that are the form's, in the form's order. */
+    List<FormEntry<?>> inOrder(Collection<FormEntry<?>> some) {
+        return entries.stream().<FormEntry<?>>filter(some::contains).toList();
     }
 
     /** Returns the first field after one that shows and takes the focus, or else the nearest before it. */

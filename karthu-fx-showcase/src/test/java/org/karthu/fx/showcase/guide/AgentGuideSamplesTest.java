@@ -480,6 +480,73 @@ class AgentGuideSamplesTest {
         port.note("Set to 465 for SSL/TLS.");
     }
 
+    /** The record of the sample of the form's answers. */
+    private record Account(String address, String password) {
+    }
+
+    /** What the server makes of an account. */
+    private enum Stored { STORED, ADDRESS_TAKEN, NO_CONNECTION }
+
+    /** The server of the sample of the form's answers. */
+    private interface Accounts {
+
+        Stored store(Account account);
+
+        boolean sendMail(String recipient);
+    }
+
+    @Test
+    @DisplayName("What the server answers, and a button beside Save: at a field, as a whole, and done")
+    void formAnswers() throws InterruptedException {
+        BlockingQueue<Object> asked = new LinkedBlockingQueue<>();
+        Accounts accounts = new Accounts() {
+            @Override
+            public Stored store(Account account) {
+                asked.add(account);
+                return Stored.ADDRESS_TAKEN;
+            }
+
+            @Override
+            public boolean sendMail(String recipient) {
+                asked.add(recipient);
+                return true;
+            }
+        };
+        Form form = new Form();
+        FormSection section = form.addSection("Account");
+        FormEntry<String> address = section.add("Address", 3, new TextInput()).required();
+        FormEntry<String> password = section.add("Password", 3, new PasswordInput()).required();
+
+        form.setOnSave(() -> {
+            Account changed = new Account(address.getValue(), password.getValue());
+            return CompletableFuture.supplyAsync(() -> switch (accounts.store(changed)) {
+                case STORED -> FormAnswer.done();
+                case ADDRESS_TAKEN -> FormAnswer.failed(address, "belongs to another account");
+                case NO_CONNECTION -> FormAnswer.failed("The server cannot be reached. Please try again later.");
+            });
+        });
+
+        form.addAction("Send a test mail", () -> {
+            String recipient = address.getValue();
+            return CompletableFuture.supplyAsync(() -> accounts.sendMail(recipient)
+                    ? FormAnswer.done("The mail is on its way to " + recipient + ".")
+                    : FormAnswer.failed("The server did not take the mail."));
+        });
+
+        form.openNew(() -> {
+            address.setValue("anna@example.org");
+            password.setValue("secret");
+        });
+        form.save();
+        assertEquals(new Account("anna@example.org", "secret"), asked.poll(10, TimeUnit.SECONDS));
+        form.openNew(() -> {
+            address.setValue("berta@example.org");
+            password.setValue("secret");
+        });
+        ((Button) form.lookup(".form-action")).fire();
+        assertEquals("berta@example.org", asked.poll(10, TimeUnit.SECONDS));
+    }
+
     @Test
     @DisplayName("Any other control in a form: its value in a property of its own, no label above it")
     void controlInAForm() {

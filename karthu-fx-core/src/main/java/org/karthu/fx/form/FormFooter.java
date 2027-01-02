@@ -2,6 +2,7 @@ package org.karthu.fx.form;
 
 import javafx.beans.binding.Bindings;
 import javafx.css.PseudoClass;
+import javafx.geometry.Orientation;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.control.ProgressIndicator;
@@ -11,13 +12,15 @@ import javafx.scene.layout.Region;
 import java.time.DateTimeException;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.stream.Collectors;
 
 /**
- * The line below a form's fields: the legend on the left, and on the right the progress sign, the status,
- * <i>Discard</i> and <i>Save</i>. It decides how the record's standing is worded, when the buttons are grey and what
- * gives way while it is narrow: the legend first, then the end of the status, which its tooltip shows whole. The
- * buttons never do.
+ * The line below a form's fields: the actions and the legend on the left, and on the right the progress sign, the
+ * status, <i>Discard</i> and <i>Save</i>. It decides how the record's standing is worded, when the buttons are grey and
+ * what gives way while it is narrow: the legend first, then the end of the status, which its tooltip shows whole. The
+ * buttons never do. Where the actions would leave nothing of the status, they take a line of their own above it.
  */
 final class FormFooter extends Region {
 
@@ -25,6 +28,11 @@ final class FormFooter extends Region {
     private static final DateTimeFormatter DEFAULT_TIME = DateTimeFormatter.ofPattern("HH:mm");
     private static final double GAP = 8;
     private static final double PROGRESS_SIZE = 16;
+    /**
+     * The room for the status below which the actions go to a line of their own. It does not go by what the status
+     * says, or the footer would change its height as the reader types.
+     */
+    private static final double STATUS_ROOM = 120;
 
     private final FormTexts texts;
     private final FormRecord record;
@@ -36,6 +44,8 @@ final class FormFooter extends Region {
     private final Label status = new Label();
     private final Button discard = new Button();
     private final Button save = new Button();
+    /** The buttons of the actions, in the order they were added. */
+    private final List<Button> actions = new ArrayList<>();
 
     /**
      * Creates the footer of a form.
@@ -61,13 +71,15 @@ final class FormFooter extends Region {
         legend.textProperty().bind(texts.requiredLegendTextProperty());
 
         progress.getStyleClass().add("form-progress");
-        progress.accessibleTextProperty().bind(texts.savingTextProperty());
+        progress.accessibleTextProperty().bind(Bindings.createStringBinding(this::runningText,
+                call.runningProperty(), texts.savingTextProperty(), texts.actionRunningTextProperty()));
         progress.visibleProperty().bind(call.runningProperty());
 
         status.getStyleClass().add("form-status");
         status.textProperty().bind(Bindings.createStringBinding(this::statusText, record.stateProperty(),
                 call.runningProperty(), texts.noChangesTextProperty(), texts.changedTextProperty(),
-                texts.notSavedYetTextProperty(), texts.savingTextProperty(), texts.savedTextProperty(),
+                texts.notSavedYetTextProperty(), texts.savingTextProperty(), texts.actionRunningTextProperty(),
+                texts.savedTextProperty(),
                 texts.timeFormatTextProperty(), texts.savedWithWarningsTextProperty(), texts.oneWarningTextProperty(),
                 texts.warningsTextProperty(), check.warningsProperty()));
         Tooltip wholeStatus = new Tooltip();
@@ -89,12 +101,23 @@ final class FormFooter extends Region {
         stateChanged();
     }
 
+    /** Adds the button of an action after those that are there, also in the order of the Tab key. */
+    void add(Button action) {
+        getChildren().add(actions.size(), action);
+        actions.add(action);
+    }
+
     // --- What it says --------------------------------------------------------------------------------
+
+    /** What the application is being asked for, empty while it is not. */
+    private String runningText() {
+        return call.isRunning() ? call.getRequest().running().get() : "";
+    }
 
     private String statusText() {
         FormRecord.State state = record.getState();
         if (call.isRunning()) {
-            return texts.getSavingText();
+            return runningText();
         }
         if (!state.stored()) {
             return texts.getNotSavedYetText();
@@ -149,9 +172,18 @@ final class FormFooter extends Region {
 
     @Override
     protected void layoutChildren() {
-        double left = snappedLeftInset();
         double top = snappedTopInset();
-        double height = getHeight() - top - snappedBottomInset();
+        double height = lineHeight();
+        double left = snappedLeftInset();
+        for (Button action : actions) {
+            left = place(action, left + widthOf(action), widthOf(action), top, height) + widthOf(action) + GAP;
+        }
+        if (actionsStandAbove(getWidth())) {
+            left = snappedLeftInset();
+            top += height + GAP;
+        } else if (!actions.isEmpty()) {
+            left += GAP;
+        }
         double right = place(save, getWidth() - snappedRightInset(), widthOf(save), top, height);
         right = place(discard, right - GAP, widthOf(discard), top, height);
         right -= 2 * GAP;
@@ -185,21 +217,46 @@ final class FormFooter extends Region {
         return Math.max(button.minWidth(-1), button.prefWidth(-1));
     }
 
+    /** The width of the actions side by side, with the gap to what follows them on the same line. */
+    private double actionsWidth() {
+        return actions.isEmpty() ? 0 : actions.stream().mapToDouble(action -> widthOf(action) + GAP).sum() + GAP;
+    }
+
+    /** What the progress sign and the buttons take at least, with the gaps around a status. */
+    private double restWidth() {
+        return PROGRESS_SIZE + widthOf(discard) + widthOf(save) + 4 * GAP;
+    }
+
+    /** Whether the actions have no room beside the rest at a width. */
+    private boolean actionsStandAbove(double width) {
+        return !actions.isEmpty() && width >= 0
+                && width - snappedLeftInset() - snappedRightInset() < actionsWidth() + restWidth() + STATUS_ROOM;
+    }
+
+    private double lineHeight() {
+        return snapSizeY(Math.max(PROGRESS_SIZE, Math.max(save.prefHeight(-1), status.prefHeight(-1))));
+    }
+
+    @Override
+    public Orientation getContentBias() {
+        return Orientation.HORIZONTAL;
+    }
+
     @Override
     protected double computePrefWidth(double height) {
-        return computeMinWidth(height) + legend.prefWidth(-1) + status.prefWidth(-1) + 2 * GAP;
+        return snappedLeftInset() + actionsWidth() + restWidth() + legend.prefWidth(-1) + status.prefWidth(-1)
+                + 2 * GAP + snappedRightInset();
     }
 
     @Override
     protected double computeMinWidth(double height) {
-        return snappedLeftInset() + PROGRESS_SIZE + widthOf(discard) + widthOf(save) + 4 * GAP
-                + snappedRightInset();
+        return snappedLeftInset() + Math.max(actionsWidth() - 2 * GAP, restWidth()) + snappedRightInset();
     }
 
     @Override
     protected double computePrefHeight(double width) {
-        double content = Math.max(PROGRESS_SIZE, Math.max(save.prefHeight(-1), status.prefHeight(-1)));
-        return snappedTopInset() + snapSizeY(content) + snappedBottomInset();
+        double content = actionsStandAbove(width) ? 2 * lineHeight() + GAP : lineHeight();
+        return snappedTopInset() + content + snappedBottomInset();
     }
 
     @Override

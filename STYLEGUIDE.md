@@ -2149,10 +2149,12 @@ a *Row* of the form fields, so nothing of a field's look is the form's.
   measures, in code). Where they have less than 430px, each takes the whole width. A field is measured at the width it has, so a message that fits takes one
   line and nothing below it stays empty. The inputs of a line stand at one height: a switch beside
   a text field stands beside the field and not beside its label.
-- The footer from left to right: the legend, then at the right end the progress sign (16px), the
-  status, *Discard* and *Save*, 8px apart, 16px before *Discard*. It is as high as its buttons.
-  Where it is narrow the legend hides first, then the status ends with an ellipsis and has its whole
-  text as tooltip. The buttons keep their width.
+- The footer from left to right: the actions, the legend, then at the right end the progress sign
+  (16px), the status, *Discard* and *Save*, 8px apart, 16px before *Discard* and after the actions. It
+  is as high as its buttons. Where it is narrow the legend hides first. Where less than 120px are left
+  for the status, the actions take a line of their own above, 8px apart, which goes by the width alone,
+  so that the footer keeps its height while the status changes. At last the status ends with an
+  ellipsis and has its whole text as tooltip. The buttons keep their width.
 - Only *Save* has the accent colour. Changes that are not saved are no error, so the status names
   them in the warning colour and the quiet text colour comes back once they are saved.
 - A section says at the right end of its title's line how many of its fields have an error, or else a
@@ -2163,6 +2165,10 @@ a *Row* of the form fields, so nothing of a field's look is the form's.
   the left, and no coloured ground, since the links in it have to be read. A field that is right by
   now is no link any more but quiet text after a tick, in the same place and as high as the link, so
   that the box keeps its height. A link that was followed looks like the others.
+- An answer of the server about the whole stands in the same box, as a text that wraps, up to 110px
+  high and then with its whole text as tooltip. Fields after a text of several lines stand on a line
+  below it. At the right end of the box, in the middle of its height, an icon closes it. An error and
+  a success differ by the icon too, never by the colour alone.
 - Rules in `base.css`, section *Form*. Tokens: `-fx-canvas-color`, `-fx-surface-color`,
   `-fx-control-border`, `-fx-text-secondary-color`, `-fx-status-paused`, `-fx-status-error`,
   `-fx-status-normal`.
@@ -2185,7 +2191,9 @@ a *Row* of the form fields, so nothing of a field's look is the form's.
 | `form-notice-text` | the words, a `Label` | the theme's label |
 | `form-notice-link` | a field of the list that is wrong, a `Hyperlink` | the theme's link |
 | `form-notice-solved` | a field of the list that is right by now, a `Label` after Bootstrap `CHECK` | `-fx-text-secondary-color`, the tick `-fx-status-normal` |
+| `form-notice-close` | the icon that closes what stands there, a `Button` beside `icon-button`, Bootstrap `X` | the theme's icon button, 16px icon, padding 2 |
 | `form-footer` | the line below the sections | `-fx-surface-color`, a 1px `-fx-control-border` line above, padding `8 16` |
+| `form-action` | the button of an action, a `Button` | the theme's button |
 | `form-legend` | the legend *\* required*, a `Label` | 12px, `-fx-text-secondary-color` |
 | `form-progress` | the sign that the application is asked, a `ProgressIndicator`, shown meanwhile | the theme's, 16px |
 | `form-status` | the status, a `Label` | `-fx-text-secondary-color` |
@@ -2198,8 +2206,8 @@ a *Row* of the form fields, so nothing of a field's look is the form's.
 | `:changed` | `form-status`, while a field is changed | `-fx-status-paused` |
 | `:error` | `form-section-state`, while it counts errors | `-fx-status-error` |
 | `:warning` | `form-section-state`, while it counts warnings | `-fx-status-paused` |
-| `:error` | `form-notice-box`, while something keeps the record from being saved | border and icon `-fx-status-error` |
-| `:success` | `form-notice-box`, once all of it is right | border and icon `-fx-status-normal` |
+| `:error` | `form-notice-box`, while something keeps the record from being saved or what was asked for failed | border and icon `-fx-status-error` |
+| `:success` | `form-notice-box`, once all of it is right or an action is done | border and icon `-fx-status-normal` |
 
 ---
 

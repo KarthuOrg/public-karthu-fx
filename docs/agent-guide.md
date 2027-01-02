@@ -659,6 +659,40 @@ form.open(() -> {
   before you open another record over them.
 - Texts in another language: one `FormTexts` for all forms, `new Form(texts)`.
 
+### What the server answers, and a button beside *Save*
+
+```java
+form.setOnSave(() -> {
+    Account changed = new Account(address.getValue(), password.getValue());
+    return CompletableFuture.supplyAsync(() -> switch (accounts.store(changed)) {
+        case STORED -> FormAnswer.done();
+        case ADDRESS_TAKEN -> FormAnswer.failed(address, "belongs to another account");
+        case NO_CONNECTION -> FormAnswer.failed("The server cannot be reached. Please try again later.");
+    });
+});
+
+form.addAction("Send a test mail", () -> {
+    String recipient = address.getValue();
+    return CompletableFuture.supplyAsync(() -> accounts.sendMail(recipient)
+            ? FormAnswer.done("The mail is on its way to " + recipient + ".")
+            : FormAnswer.failed("The server did not take the mail."));
+});
+```
+
+- Answer in every case. What the server says about a field goes to its entry, in words that follow the
+  label like those of a rule, and only what is about the whole into a sentence. Show no dialog and no
+  label of your own for it: the form shows the answer, lists the fields and goes to the first one.
+- Give a reader words they can act on, never the message of an exception. A handler that throws or a
+  stage that fails is logged, and the form only says that something went wrong.
+- What only the server knows, such as a name that is taken, is its answer. What the form can know
+  without asking, such as a text that is too long, is a rule.
+- `addAction` is for what works with the record but does not store it: test a connection, send a
+  sample, calculate something. Put no button of your own beside the form for it. An action gets the
+  fields right first, as *Save* does, and reads the entries in its handler on the form's thread.
+- Name an action by what it does, as its button says it: the form names it in the status and above the
+  buttons. Say with `done(text)` what came out of it. After *Save* the status says enough, so `done()`
+  is the usual answer.
+
 ### Any other control in a form
 
 ```java

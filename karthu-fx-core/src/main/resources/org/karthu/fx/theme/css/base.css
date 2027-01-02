@@ -3565,6 +3565,20 @@ Text {
     -fx-graphic-text-gap: 2;
 }
 
+/* No higher than a line of the text beside it. */
+.form-notice-close {
+    -fx-padding: 2;
+}
+
+.form-notice-close .ikonli-font-icon {
+    -fx-icon-size: 16;
+    -fx-icon-color: -fx-text-secondary-color;
+}
+
+.form-notice-close:hover .ikonli-font-icon {
+    -fx-icon-color: -fx-text-color;
+}
+
 .form-footer {
     -fx-background-color: -fx-surface-color;
     -fx-border-color: -fx-control-border;
