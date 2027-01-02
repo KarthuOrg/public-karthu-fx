@@ -60,7 +60,8 @@ import java.util.function.Consumer;
  * Escape, a click outside the row or a second click on the icon; one help at a time stays open in a window. Escape is
  * used up by an open help, so a dialog around the row stays open, and without one it passes on; so does F1 in a row
  * without a help. The icon is not in the focus traversal. A link in the help goes to
- * {@linkplain #onHelpLinkActionProperty() the application's handler}. A screen reader gets the help, as plain text, as
+ * {@linkplain #onHelpLinkActionProperty() the application's handler}; it is followed with the mouse alone, since the
+ * keys stay with the field. A screen reader gets the help, as plain text, as
  * the input's {@linkplain Node#accessibleHelpProperty() accessible help}.
  *
  * <p><b>Messages.</b> Under the input, first the messages the input reports itself

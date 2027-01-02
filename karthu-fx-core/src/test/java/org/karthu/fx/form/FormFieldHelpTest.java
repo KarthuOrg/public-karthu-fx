@@ -7,6 +7,7 @@ import javafx.event.Event;
 import javafx.event.EventType;
 import javafx.geometry.Bounds;
 import javafx.scene.Node;
+import javafx.scene.Parent;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.control.ScrollPane;
@@ -457,6 +458,37 @@ class FormFieldHelpTest {
 
         ofTheForm.set(null);
         assertNull(view(row).getOnLinkAction());
+    }
+
+    @Test
+    @DisplayName("nothing in the help is a stop of the Tab key or takes the focus, as a table or a code block could")
+    void nothingInTheHelpTakesTheFocus() {
+        row.setHelp("""
+                See [the list](https://example.org).
+
+                ```bash
+                curl example.org
+                ```
+
+                | Port | For |
+                |---|---|
+                | 22 | SSH |
+                """);
+        layOut(other, row, popup(row));
+        assertNotNull(popup(row).lookup(".markdown-code-copy"));
+        assertNotNull(popup(row).lookup(".table-view"));
+        assertEquals(List.of(), stops(popup(row)));
+    }
+
+    private static List<Node> stops(Node node) {
+        List<Node> stops = new ArrayList<>();
+        if (node.isFocusTraversable() && FormReader.isShown(node)) {
+            stops.add(node);
+        }
+        if (node instanceof Parent parent) {
+            parent.getChildrenUnmodifiable().forEach(child -> stops.addAll(stops(child)));
+        }
+        return stops;
     }
 
     @Test

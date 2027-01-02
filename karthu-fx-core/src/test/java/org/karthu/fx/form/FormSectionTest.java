@@ -148,6 +148,22 @@ class FormSectionTest {
     }
 
     @Test
+    @DisplayName("nor is the copy button of a code block in the text a stop, nor does a press on it take the focus")
+    void codeBlockIsNoStop() {
+        form.addSection("First", TEXT).add("One", 6, new TextInput());
+        form.addSection("Second", "```bash\ncurl example.org\n```").add("Two", 6, new TextInput());
+        FormReader reader = new FormReader(form);
+        reader.field("One").requestFocus();
+        reader.tab();
+        assertSame(reader.field("Two"), reader.scene().getFocusOwner());
+
+        // A press on it leaves the reader where they are.
+        Node copy = reader.node("markdown-code-copy");
+        reader.pressMouse(copy);
+        assertSame(reader.field("Two"), reader.scene().getFocusOwner());
+    }
+
+    @Test
     @DisplayName("the help icon of a switch stands on the line of its label and makes it no higher")
     void helpOfASwitch() {
         FormSection section = form.addSection("Sign-in");

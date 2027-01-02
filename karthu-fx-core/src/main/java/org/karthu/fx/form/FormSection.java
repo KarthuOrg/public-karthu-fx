@@ -22,7 +22,9 @@ import java.util.function.Supplier;
  *
  * <p><b>Order.</b> The order of the code is the order on the screen and of the Tab key. Nobody places a field by line
  * and column: each says how many of the six columns it takes, and goes on to the next line where there is no room left
- * for them. Fields are added as the form is built, before it is shown, and stay.
+ * for them. Fields are added as the form is built, before it is shown, and stay. Nothing in the text is a stop of the
+ * Tab key, so its links are followed with the mouse alone: whatever a reader cannot do without belongs into a field or
+ * an action.
  *
  * <p><b>Narrow places.</b> The title and the text stand beside the fields, and above them where the section has less
  * than 600 pixels. Where the fields have less than 430 pixels, each takes a line of its own.

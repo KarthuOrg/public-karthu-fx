@@ -3392,6 +3392,12 @@ Text {
     -fx-spacing: 6;
 }
 
+/* No key reaches the help, so nothing in it takes the focus. */
+.form-help-popup .markdown-view .table-view,
+.form-help-popup .markdown-view .markdown-code-copy {
+    -fx-focus-traversable: false;
+}
+
 /* --- Row: selectable texts -------------------------------------------
  * The label and the messages are read-only text areas
  * (form-selectable-text) that look like labels: no frame, no
@@ -3542,7 +3548,8 @@ Text {
 
 /* The text beside the fields: Markdown on the section's own ground, quieter
  * and smaller than the fields, which are what the reader came for. Its
- * tables are no stops on the way of the Tab key through the fields. */
+ * tables and the copy buttons of its code blocks are no stops on the way
+ * of the Tab key through the fields, and take the focus of no click. */
 .form-section .form-section-text {
     -fx-background-color: transparent;
     -fx-padding: 0;
@@ -3562,7 +3569,8 @@ Text {
     -fx-fill: -fx-link-color;
 }
 
-.form-section .form-section-text .table-view {
+.form-section .form-section-text .table-view,
+.form-section .form-section-text .markdown-code-copy {
     -fx-focus-traversable: false;
 }
 
