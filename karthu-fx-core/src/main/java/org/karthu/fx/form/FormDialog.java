@@ -56,8 +56,8 @@ import java.util.Objects;
  * type and press the buttons, and {@link #isSaved()} what came of it.
  *
  * <p>The dialog takes the form out of the place it stood in, and its footer stays one of a dialog: an application that
- * shows a form in its window too builds a second one, by the same method. One form can be shown in a dialog again and
- * again, after another record was opened in it.
+ * shows a form in its window too builds a second one, by the same method. A form has one dialog, which can be shown
+ * again and again, after another record was opened in the form.
  *
  * <p>The content of the window has the style class {@code form-dialog}, its <i>Cancel</i> or <i>Close</i> button
  * {@code form-cancel} in place of {@code form-discard}; everything else is the {@link Form}'s.
@@ -87,11 +87,17 @@ public final class FormDialog {
      * @param owner the window the dialog belongs to, null for none
      * @param title the window's title, which says what the record is
      * @param form  the form, in which the application opens a record before it shows the dialog
-     * @throws NullPointerException when the title or the form is null
+     * @throws NullPointerException  when the title or the form is null
+     * @throws IllegalStateException when the form stands in a dialog already, which a second one would leave empty. The
+     *                               first can be shown again after another record was opened
      */
     public FormDialog(Window owner, String title, Form form) {
         this.title.set(Objects.requireNonNull(title, "title"));
         this.form = Objects.requireNonNull(form, "form");
+        if (form.isInDialog()) {
+            throw new IllegalStateException(
+                    "the form stands in a dialog already, which can be shown again after another record was opened");
+        }
         stage = DialogWindow.create(owner, Modality.WINDOW_MODAL);
         closer = stage::close;
         stage.titleProperty().bind(this.title);

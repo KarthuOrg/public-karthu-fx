@@ -768,6 +768,11 @@ public class Form extends Region {
         leaveQuestion.set(question);
     }
 
+    /** Returns whether the form is one of a dialog. */
+    boolean isInDialog() {
+        return dialog != null;
+    }
+
     /**
      * Makes the form one of a dialog, which closes once the record is saved, and by <i>Cancel</i> in place of
      * <i>Discard</i>.

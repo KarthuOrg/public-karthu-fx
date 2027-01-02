@@ -615,24 +615,22 @@ class FormDialogTest {
     }
 
     @Test
-    @DisplayName("the same form in a dialog built anew is that one's alone")
+    @DisplayName("a second dialog around the same form is refused, and the first one keeps it")
     void anotherDialog() throws InterruptedException {
         onFxThread(() -> {
             form.openNew(() -> { });
-            FormDialog next = new FormDialog(owner, "Another user", form);
-            List<String> closings = new ArrayList<>();
-            next.setCloser(() -> closings.add("next"));
-            reader = new FormReader(next);
-            assertEquals("Save", reader.saveButton().getText(), "the text was the other dialog's");
+            IllegalStateException refused = assertThrows(IllegalStateException.class,
+                    () -> new FormDialog(owner, "Another user", form));
+            assertEquals("the form stands in a dialog already, which can be shown again after another record was "
+                    + "opened", refused.getMessage());
+            assertSame(reader.scene(), form.getScene());
+            assertEquals("New user", dialog.getTitle());
+
             reader.type("Name", "anna");
             reader.saveButton().fire();
             server.complete(FormAnswer.done());
-            cancelButton().fire();
-            reader.press("Name", keyPressed(KeyCode.ESCAPE));
-            assertEquals(List.of("next", "next", "next"), closings);
-            assertEquals(0, closed);
-            assertTrue(next.isSaved());
-            assertFalse(dialog.isSaved());
+            assertEquals(1, closed);
+            assertTrue(dialog.isSaved());
         });
     }
 
