@@ -35,6 +35,11 @@ final class FormWait {
         this.held = held;
     }
 
+    /** Returns what every entry held as the application was asked. */
+    Map<FormEntry<?>, Object> getHeld() {
+        return held;
+    }
+
     /** Returns whether the reader is where they were, and nothing was typed or chosen since. */
     boolean isWaiting() {
         return focus.getTab() == tab && focus.getControl() == place

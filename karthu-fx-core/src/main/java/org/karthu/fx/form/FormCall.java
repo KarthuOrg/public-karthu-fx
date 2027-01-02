@@ -4,7 +4,9 @@ import javafx.application.Platform;
 import javafx.beans.property.ReadOnlyBooleanProperty;
 import javafx.beans.property.ReadOnlyBooleanWrapper;
 
+import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionStage;
+import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
 
@@ -57,9 +59,13 @@ final class FormCall {
      * Asks the application.
      *
      * @param request what to ask for; a handler that throws, gives null or whose stage fails is logged
-     * @param then    gets the answer, unless it came too late: a failure without words where the application gave none
+     * @param asked   notes what the application was asked about. Asked once the handler is through, which may set
+     *                fields itself: what it read of them afterwards is what it sends
+     * @param then    gets that and the answer, unless it came too late: a failure without words where the application
+     *                gave none
+     * @param <A>     the type of what is noted
      */
-    void ask(FormRequest request, Consumer<FormAnswer> then) {
+    <A> void ask(FormRequest request, Supplier<A> asked, BiConsumer<A, FormAnswer> then) {
         Call call = new Call(request);
         current = call;
         running.set(true);
@@ -69,23 +75,23 @@ final class FormCall {
             stage = request.handler().get();
         } catch (Throwable failure) {
             // An error too, such as a class that is missing: nobody else would end the call.
-            answered(call, null, failure, then);
-            return;
+            stage = CompletableFuture.failedStage(failure);
         }
         if (stage == null) {
-            answered(call, null, null, then);
-            return;
+            stage = CompletableFuture.completedStage(null);
         }
+        A about = asked.get();
+        Consumer<FormAnswer> heard = answer -> then.accept(about, answer);
         stage.whenComplete((answer, failure) -> {
             if (Thread.currentThread() == formThread) {
                 try {
-                    answered(call, answer, failure, then);
+                    answered(call, answer, failure, heard);
                 } catch (RuntimeException | Error lost) {
                     // The stage would keep it to itself. From another thread it is the toolkit that reports it.
                     formThread.getUncaughtExceptionHandler().uncaughtException(formThread, lost);
                 }
             } else {
-                Platform.runLater(() -> answered(call, answer, failure, then));
+                Platform.runLater(() -> answered(call, answer, failure, heard));
             }
         });
     }

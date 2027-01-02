@@ -71,14 +71,12 @@ final class FormAsking {
             goToFirst.accept(wrong);
             return;
         }
-        Map<FormEntry<?>, Object> asked = record.snapshot();
-        FormWait wait = new FormWait(focus, asked);
-        call.ask(request, answer -> {
+        call.ask(request, () -> new FormWait(focus, record.snapshot()), (wait, answer) -> {
             if (answer.isDone()) {
-                done.accept(asked);
+                done.accept(wait.getHeld());
                 succeeded(request, answer);
             } else if (!answer.isCancelled()) {
-                failed(request, asked, answer, wait);
+                failed(request, answer, wait);
             }
             answered.accept(answer, wait);
         });
@@ -97,7 +95,8 @@ final class FormAsking {
      * the reader still learns of it, among what there is to say about the whole. They are taken to the first field
      * only while they wait, and otherwise find it in what stands above the buttons.
      */
-    private void failed(FormRequest request, Map<FormEntry<?>, Object> asked, FormAnswer answer, FormWait wait) {
+    private void failed(FormRequest request, FormAnswer answer, FormWait wait) {
+        Map<FormEntry<?>, Object> asked = wait.getHeld();
         List<String> whole = new ArrayList<>();
         if (!answer.getText().isBlank()) {
             whole.add(answer.getText());

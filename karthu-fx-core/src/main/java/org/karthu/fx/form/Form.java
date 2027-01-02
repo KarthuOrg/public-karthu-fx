@@ -537,7 +537,8 @@ public class Form extends Region {
     /**
      * What stores the record (default null: nothing, and the form cannot be saved). The form runs it on its own thread;
      * it reads the values of the entries, starts the work and gives a stage that completes with the answer, on any
-     * thread.
+     * thread. What it sets itself before that, such as the name of a host without the blanks around it, belongs to what
+     * it stores: once the record is saved, the saved state is what the fields held as the handler returned.
      *
      * <p>The stage needs a limit, such as {@link java.util.concurrent.CompletableFuture#orTimeout orTimeout}. The form
      * has none of its own, since it cannot know how long the work may take: after a stage that never completes it waits
