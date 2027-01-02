@@ -76,14 +76,7 @@ final class BindingControls {
         removeTooltip.textProperty().bind(binding.removeTextProperty());
         chipRemove.setTooltip(removeTooltip);
         chipRemove.accessibleTextProperty().bind(binding.removeTextProperty());
-        chipRemove.setOnAction(event -> {
-            // The user types on where the chip stood. Before the unbinding, so that a listener of the application on
-            // the bound name has the last word on the focus too.
-            if (shell.userMayChangeBinding()) {
-                shell.requestFocus();
-            }
-            bindByUser(null);
-        });
+        chipRemove.setOnAction(event -> bindByUser(null));
         chip.missingTooltip.textProperty().bind(binding.missingTooltipTextProperty());
 
         binding.getCandidates().addListener((ListChangeListener<BindingCandidate>) change -> refillShownMenu());
@@ -243,14 +236,16 @@ final class BindingControls {
     }
 
     /**
-     * What the user's binding, switching and unbinding do: a candidate exists and an unbound input has no variable, so
-     * missing is cleared first; the name changes last, so the application's listener on it decides last. Nothing while
+     * What the user's binding, switching and unbinding do: the focus goes into the field, where the user types on or
+     * takes the variable away again by the keys; a candidate exists and an unbound input has no variable, so missing is
+     * cleared; the name changes last, so the application's listener on it decides last, on the focus too. Nothing while
      * disabled or read-only, also from a list or a remove button that was at hand before.
      */
     private void bindByUser(String name) {
         if (!shell.userMayChangeBinding()) {
             return;
         }
+        shell.requestFocus();
         binding.setMissing(false);
         binding.setBoundName(name);
     }

@@ -84,8 +84,8 @@ import java.util.function.UnaryOperator;
  * (Bootstrap {@code x}) in place of the content, and the {@code {}} icon takes the bound look. Binding never changes
  * the value: the content keeps it, hidden ({@link #updateContentHidden(boolean)}) and not editable
  * ({@link #updateContentEditable(boolean)}), and shows it again after unbinding. The focus target stays where it is:
- * a click on the chip gives it the focus, Backspace or Delete in the shell unbind, as the chip's <i>&times;</i> does,
- * which gives it the focus too, so the user types on where the chip stood.
+ * a click on the chip gives it the focus, and Backspace or Delete in the shell unbind, as the chip's <i>&times;</i>
+ * does. That and a choice in the binding list give it the focus too, so the user types on where the chip stood.
  * A binding whose variable is missing shows the chip in the error colour with the missing tooltip. Binding, switching
  * and unbinding by the user set the binding's bound name, clearing its missing flag first. Not while the shell is
  * disabled or read-only.

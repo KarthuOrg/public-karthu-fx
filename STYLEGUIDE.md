@@ -2095,7 +2095,8 @@ Where the binding appears:
   controls that act on the value (the path input's browse icon); the shell leaves an application's
   icons as the application set them. The hidden value cannot be selected, copied or cut. The focus
   target stays where it is (a frame's text field): a click on the chip, beside it or on its `×`
-  focuses it, Backspace or Delete unbind, as the `×` and *Remove binding* do. Read-only, the `{}` icon hides and the chip has
+  focuses it, as does a choice in the binding list, Backspace or Delete unbind, as the `×` and
+  *Remove binding* do. Read-only, the `{}` icon hides and the chip has
   no `×`.
 - **Without a shell** (switches, lists; the rule, not built yet): the `{}` icon sits at the right
   end of the form row's label row, and the chip replaces the input while bound. It reads the same

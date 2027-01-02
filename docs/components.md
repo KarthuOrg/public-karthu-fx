@@ -351,7 +351,8 @@ them. No new dependency.
   the bound name (the application listens to it), the `BindingCandidate`s (a name and a detail,
   such as the type), missing, and its texts. An input in a shell shows a `{}` icon (or Ctrl+Space)
   that opens the list of candidates, and the bound variable as a chip with `×` in place of its
-  value, which it keeps and shows again after unbinding. A switch cannot be bound: its binding is
+  value, which it keeps and shows again after unbinding. Once the user chose or removed a variable,
+  the focus is in the input. A switch cannot be bound: its binding is
   never bindable and never bound, whatever is set on it.
 - `FieldShell`, the abstract shell of every input type: one border around the JavaFX control the
   type wraps, its trailing icons and the type's own controls (a divider, a chevron, arrows), with

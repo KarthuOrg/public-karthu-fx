@@ -3,6 +3,7 @@ package org.karthu.fx.form;
 import javafx.beans.property.BooleanProperty;
 import javafx.beans.property.SimpleBooleanProperty;
 import javafx.geometry.Bounds;
+import javafx.scene.Node;
 import javafx.scene.Scene;
 import javafx.scene.control.Button;
 import javafx.scene.control.CheckMenuItem;
@@ -203,18 +204,45 @@ class FieldBindingTest {
     }
 
     @Test
-    @DisplayName("choosing the current entry again changes nothing")
+    @DisplayName("after choosing and after removing a variable through the list the focus is in the field")
+    void theListLeavesTheFocusInTheField() {
+        binding.setBindable(true);
+        binding.getCandidates().add(new BindingCandidate("inputFile"));
+        TextField other = new TextField();
+        layOut(other, field);
+        List<Node> ownerWhenNamed = new ArrayList<>();
+        binding.boundNameProperty().addListener(
+                (observable, oldName, newName) -> ownerWhenNamed.add(field.getScene().getFocusOwner()));
+
+        other.requestFocus();
+        bindIcon(field).fire();
+        field.getBindingMenu().getItems().getFirst().fire();
+        other.requestFocus();
+        bindIcon(field).fire();
+        removeEntry().fire();
+
+        // There before the name changes, so that the application has the last word on the focus too.
+        assertEquals(List.of(field.getFocusTarget(), field.getFocusTarget()), ownerWhenNamed);
+        assertSame(field.getFocusTarget(), field.getScene().getFocusOwner());
+    }
+
+    @Test
+    @DisplayName("choosing the current entry again changes nothing but brings the focus into the field")
     void chooseTheCurrentEntryAgain() {
         binding.getCandidates().add(new BindingCandidate("inputFile"));
         binding.setBoundName("inputFile");
         List<String> boundNames = new ArrayList<>();
         binding.boundNameProperty().addListener((observable, oldName, newName) -> boundNames.add(newName));
+        TextField other = new TextField();
+        layOut(other, field);
+        other.requestFocus();
 
         bindIcon(field).fire();
         field.getBindingMenu().getItems().getFirst().fire();
 
         assertEquals("inputFile", binding.getBoundName());
         assertTrue(boundNames.isEmpty());
+        assertSame(field.getFocusTarget(), field.getScene().getFocusOwner());
     }
 
     @Test

@@ -444,6 +444,9 @@ someone who uses the library. The sections follow [Keep a Changelog](https://kee
   conversation. No name of the API changes, and the sounds play as before.
 - `MarkdownView` and `ChatView`: `:-)`, `<3` and `:rocket:` in an existing text show as emojis now,
   except in code; `setConvertSmileys(false)` and `setConvertEmojiNames(false)` turn it off.
+- After the user chose a variable for a form input in the binding list, or removed it there, the
+  focus is in the input, as after the chip's `×`. Before, it stayed on the `{}` icon or wherever
+  it was.
 
 ### Fixed
 
