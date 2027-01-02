@@ -16,6 +16,7 @@ import java.time.Clock;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionStage;
@@ -114,8 +115,6 @@ class FormAnswerTest {
         answer(first);
         assertEquals("Not saved: [User]", reader.notice(), "an answer stays as it was made");
 
-        assertThrows(IllegalArgumentException.class, () -> first.and(" "));
-        assertThrows(NullPointerException.class, () -> first.and(null));
         assertThrows(IllegalStateException.class, () -> FormAnswer.done().and("The line is slow."));
         assertThrows(IllegalStateException.class, () -> FormAnswer.cancelled().and("The line is slow."));
     }
@@ -467,7 +466,7 @@ class FormAnswerTest {
     // --- The answer itself ---------------------------------------------------------------------------
 
     @Test
-    @DisplayName("an answer stays as it is, and refuses what nobody could read")
+    @DisplayName("an answer stays as it is, and only one that failed has messages, each for an entry")
     void answerItself() throws InterruptedException {
         FormAnswer failed = FormAnswer.failed(user, "is taken already");
         failed.and(host, "is unknown");
@@ -476,11 +475,49 @@ class FormAnswerTest {
         assertEquals("Not saved: [User]", reader.notice());
 
         assertThrows(IllegalStateException.class, () -> FormAnswer.done().and(user, "is taken already"));
-        assertThrows(IllegalArgumentException.class, () -> FormAnswer.failed(user, " "));
         assertThrows(NullPointerException.class, () -> FormAnswer.failed((FormEntry<?>) null, "is unknown"));
-        assertThrows(NullPointerException.class, () -> FormAnswer.failed(user, null));
-        assertThrows(NullPointerException.class, () -> FormAnswer.failed(null));
-        assertThrows(NullPointerException.class, () -> FormAnswer.done(null));
+        assertThrows(NullPointerException.class, () -> failed.and(null, "is unknown"));
+    }
+
+    @Test
+    @DisplayName("a server that says nothing about a field or the whole loses no message: general words stand there")
+    void withoutWords() throws InterruptedException {
+        for (String nothing : Arrays.asList("", "  ", null)) {
+            save("User", "berta");
+            answer(FormAnswer.failed(user, nothing).and(host, "is unknown"));
+            assertEquals(List.of("was not accepted"), reader.messages("User"));
+            assertEquals(List.of("is unknown"), reader.messages("Host"));
+            assertEquals("Not saved: [Host] [User]", reader.notice());
+
+            form.save();
+            answer(FormAnswer.failed("The account was not created.").and(nothing).and(user, "is taken already")
+                    .and(nothing));
+            assertEquals("Not saved: The account was not created.\nSomething went wrong. Please try again. [User]",
+                    reader.notice());
+            assertEquals(List.of("is taken already"), reader.messages("User"));
+
+            form.save();
+            answer(FormAnswer.failed(nothing).and(user, "is taken already"));
+            assertEquals("Not saved: [User]", reader.notice(), "the message says it all");
+
+            form.save();
+            answer(FormAnswer.failed(nothing));
+            assertEquals("Not saved: Something went wrong. Please try again.", reader.notice());
+
+            form.save();
+            reader.type("User", "carla" + nothing);
+            answer(FormAnswer.failed(user, nothing));
+            assertEquals("Not saved: User was not accepted", reader.notice());
+
+            form.save();
+            answer(FormAnswer.done(nothing));
+            assertEquals("", reader.notice());
+            assertEquals("Saved 14:02", reader.status());
+        }
+        form.getTexts().setNotAcceptedText("wurde nicht angenommen");
+        save("User", "berta");
+        answer(FormAnswer.failed(user, null));
+        assertEquals(List.of("wurde nicht angenommen"), reader.messages("User"));
     }
 
     /** Changes a field and presses <i>Save</i>. */

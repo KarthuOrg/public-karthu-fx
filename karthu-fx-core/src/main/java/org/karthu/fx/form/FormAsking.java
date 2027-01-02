@@ -5,7 +5,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.function.BiConsumer;
 import java.util.function.Consumer;
-import java.util.function.Supplier;
+import java.util.stream.Collectors;
 
 /**
  * The way of a request of the reader, from the press to the answer: first the fields it needs have to be right, then
@@ -87,8 +87,8 @@ final class FormAsking {
     }
 
     private void succeeded(FormRequest request, FormAnswer answer) {
-        if (!answer.getText().isBlank()) {
-            problems.say(FormNotice.Kind.SUCCESS, answer::getText, List.of());
+        if (!answer.getTexts().isEmpty()) {
+            problems.say(FormNotice.Kind.SUCCESS, () -> String.join("\n", answer.getTexts()), List.of());
         } else if (!request.done().get().isBlank()) {
             problems.say(FormNotice.Kind.SUCCESS, request.done(), List.of());
         }
@@ -101,12 +101,10 @@ final class FormAsking {
      */
     private void failed(FormRequest request, FormAnswer answer, FormWait wait) {
         Map<FormEntry<?>, Object> asked = wait.getHeld();
-        List<String> whole = new ArrayList<>();
-        if (!answer.getText().isBlank()) {
-            whole.add(answer.getText());
-        }
+        List<String> whole = new ArrayList<>(answer.getTexts());
         List<FormEntry<?>> atTheirFields = new ArrayList<>();
-        answer.getMessages().forEach((entry, message) -> {
+        answer.getMessages().forEach((entry, words) -> {
+            String message = words.isEmpty() ? FormTexts.filled(texts.getNotAcceptedText()) : words;
             if (asked.containsKey(entry) && entry.isShown() && entry.isSame(asked.get(entry))) {
                 entry.getMessages().setAnswer(message);
                 atTheirFields.add(entry);
@@ -119,12 +117,17 @@ final class FormAsking {
         if (whole.isEmpty() && !wrong.isEmpty()) {
             problems.list(request.failed(), wrong, atTheirFields::contains);
         } else {
-            Supplier<String> reason = () -> whole.isEmpty()
-                    ? FormTexts.filled(texts.getUnexpectedText()) : String.join("\n", whole);
-            problems.say(FormNotice.Kind.ERROR, () -> request.failed().get() + " " + reason.get(), wrong);
+            problems.say(FormNotice.Kind.ERROR, () -> request.failed().get() + " " + reason(whole), wrong);
         }
         if (!wrong.isEmpty() && wait.isWaiting()) {
             goToFirst.accept(wrong);
         }
+    }
+
+    /** What is said about the whole, one thing to a line. What has no words, or nothing at all, is said once. */
+    private String reason(List<String> whole) {
+        String general = FormTexts.filled(texts.getUnexpectedText());
+        return whole.isEmpty() ? general : whole.stream().map(line -> line.isEmpty() ? general : line).distinct()
+                .collect(Collectors.joining("\n"));
     }
 }

@@ -75,6 +75,7 @@ public final class FormTexts {
     private final StringProperty savedWithWarningsText = text("savedWithWarningsText", "Saved {0}, {1}");
     private final StringProperty saveFailedText = text("saveFailedText", "Not saved:");
     private final StringProperty notAppliedText = text("notAppliedText", "could not be applied");
+    private final StringProperty notAcceptedText = text("notAcceptedText", "was not accepted");
     private final StringProperty unexpectedText = text("unexpectedText", "Something went wrong. Please try again.");
     private final StringProperty actionRunningText = text("actionRunningText", "{0} ...");
     private final StringProperty actionCheckText = text("actionCheckText", "Fix this first, then press \"{0}\" again:");
@@ -1343,8 +1344,37 @@ public final class FormTexts {
     }
 
     /**
-     * The reason the form gives when the application gives none, since its handler failed (default <i>Something went
-     * wrong. Please try again.</i>).
+     * What stands at a field when an {@linkplain FormAnswer#and(FormEntry, String) answer} has a message for it without
+     * any words, as of a server that only names the field, in words that follow the label (default <i>was not
+     * accepted</i>).
+     *
+     * @return the not accepted text property
+     */
+    public StringProperty notAcceptedTextProperty() {
+        return notAcceptedText;
+    }
+
+    /**
+     * Returns the not accepted text.
+     *
+     * @return the text
+     */
+    public String getNotAcceptedText() {
+        return notAcceptedText.get();
+    }
+
+    /**
+     * Sets the not accepted text.
+     *
+     * @param text the text
+     */
+    public void setNotAcceptedText(String text) {
+        notAcceptedText.set(text);
+    }
+
+    /**
+     * The reason the form gives when the application gives none, since its handler failed or its
+     * {@linkplain FormAnswer#and(String) answer} has no words (default <i>Something went wrong. Please try again.</i>).
      *
      * @return the unexpected text property
      */
