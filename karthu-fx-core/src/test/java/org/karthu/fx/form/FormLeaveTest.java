@@ -105,6 +105,7 @@ class FormLeaveTest {
         assertEquals("Save the changes?", asked.question());
         assertEquals(reader.status() + "\nDiscarded changes cannot be brought back.", asked.text());
         assertTrue(asked.text().startsWith("Changed: Host, User\n"), asked.text());
+        assertEquals(List.of("Host", "User"), asked.changedFields(), "in the order of the form, not of the changes");
         assertEquals(List.of("Save", "Discard", "Keep editing"),
                 List.of(asked.saveText(), asked.discardText(), asked.keepEditingText()));
         assertNull(asked.owner(), "the form is in no window");
@@ -123,6 +124,7 @@ class FormLeaveTest {
         assertEquals("Nicht gespeichert", asked.title());
         assertEquals("Änderungen speichern?", asked.question());
         assertEquals("Geändert: Host", asked.text());
+        assertEquals(List.of("Host"), asked.changedFields());
         assertEquals("Weiter bearbeiten", asked.keepEditingText());
         assertEquals("Anlegen", asked.saveText());
     }

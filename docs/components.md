@@ -620,7 +620,8 @@ the state of the buttons.
   `next` once the record is stored, and not when a field is wrong or the server refuses. *Discard*
   takes the changes back and runs it. *Keep editing*, which Escape and the window's close button
   press, takes the reader back into their field. While the form is being saved the answer is
-  awaited first. `setLeaveQuestion` replaces the dialog by a `LeaveQuestion` of the application's own.
+  awaited first. `setLeaveQuestion` replaces the dialog by a `LeaveQuestion` of the application's own,
+  which gets the words and the labels of the changed fields (`changedFields()`).
 - **Read-only.** `setReadOnly(true)` is for a reader who may look at a record and not change it. Every
   input is read-only, its value can be selected and copied, and *Save*, *Discard*, the status and the
   legend go; without an action the whole footer does. Actions stay, since they change no record, and

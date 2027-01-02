@@ -946,8 +946,9 @@ public class Form extends Region {
         LeaveQuestion question = getLeaveQuestion() == null ? LeaveQuestion.standard() : getLeaveQuestion();
         String note = texts.getLeaveNoteText();
         String text = footer.changedText() + (note == null || note.isBlank() ? "" : "\n" + note);
+        List<String> changedFields = record.getState().changed().stream().map(FormEntry::getLabel).toList();
         return question.ask(new LeaveQuestion.Request(texts.getLeaveTitleText(), texts.getLeaveQuestionText(), text,
-                footer.getSaveText(), texts.getDiscardText(), texts.getKeepEditingText(),
+                changedFields, footer.getSaveText(), texts.getDiscardText(), texts.getKeepEditingText(),
                 getScene() == null ? null : getScene().getWindow()));
     }
 

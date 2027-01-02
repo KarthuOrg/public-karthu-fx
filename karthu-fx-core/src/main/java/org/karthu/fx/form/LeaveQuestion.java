@@ -2,6 +2,8 @@ package org.karthu.fx.form;
 
 import javafx.stage.Window;
 
+import java.util.List;
+
 /**
  * Asks the reader of a {@link Form} what becomes of their changes before they leave them: the form hands it a
  * {@link Request} in {@link Form#leave(Runnable)} and does what the reader chose.
@@ -53,13 +55,24 @@ public interface LeaveQuestion {
      * @param title           the title, such as <i>Unsaved changes</i>
      * @param question        the question, such as <i>Save the changes?</i>
      * @param text            what is changed and what becomes of it, in one line or more
+     * @param changedFields   the labels of the changed fields in the order of the form, which the text names too: for a
+     *                        question that words them itself or shows them one below the other
      * @param saveText        the text of the button that saves, the same as the form's own
      * @param discardText     the text of the button that takes the changes back, the same as the form's own
      * @param keepEditingText the text of the button that stays with them
      * @param owner           the window the form is in, or null when it is in none
      * @since 1.1.0-RC3
      */
-    record Request(String title, String question, String text, String saveText, String discardText,
-                   String keepEditingText, Window owner) {
+    record Request(String title, String question, String text, List<String> changedFields, String saveText,
+                   String discardText, String keepEditingText, Window owner) {
+
+        /**
+         * Creates what a form asks.
+         *
+         * @throws NullPointerException when the list of the changed fields or a label in it is null
+         */
+        public Request {
+            changedFields = List.copyOf(changedFields);
+        }
     }
 }

@@ -10,6 +10,7 @@ import org.karthu.fx.dialog.CustomDialog;
 import org.karthu.fx.dialog.CustomDialog.DialogResult;
 import org.karthu.fx.form.LeaveQuestion.Choice;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutionException;
@@ -17,6 +18,7 @@ import java.util.concurrent.ExecutionException;
 import javafx.application.Platform;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
@@ -25,7 +27,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class StandardLeaveQuestionTest {
 
     private static final LeaveQuestion.Request REQUEST = new LeaveQuestion.Request("Unsaved changes",
-            "Save the changes?", "Changed: Host", "Save", "Discard", "Keep editing", null);
+            "Save the changes?", "Changed: Host", List.of("Host"), "Save", "Discard", "Keep editing", null);
 
     @BeforeAll
     static void initToolkit() throws InterruptedException {
@@ -57,6 +59,16 @@ class StandardLeaveQuestionTest {
         assertEquals(Choice.SAVE, StandardLeaveQuestion.choice(DialogResult.YES));
         assertEquals(Choice.DISCARD, StandardLeaveQuestion.choice(DialogResult.NO));
         assertEquals(Choice.KEEP_EDITING, StandardLeaveQuestion.choice(DialogResult.CANCEL));
+    }
+
+    @Test
+    @DisplayName("the changed fields of a request are its own, whatever becomes of the list it was made with")
+    void changedFields() {
+        List<String> labels = new ArrayList<>(List.of("Host"));
+        LeaveQuestion.Request request = new LeaveQuestion.Request("", "", "", labels, "", "", "", null);
+        labels.clear();
+        assertEquals(List.of("Host"), request.changedFields());
+        assertThrows(UnsupportedOperationException.class, () -> request.changedFields().clear());
     }
 
     /** The dialog's scene; a dialog is built on the JavaFX Application Thread, since it has a window. */
