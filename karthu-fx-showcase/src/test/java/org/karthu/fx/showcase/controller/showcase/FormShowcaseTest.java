@@ -146,14 +146,30 @@ class FormShowcaseTest {
     }
 
     @Test
-    @DisplayName("what the pretended server answers is chosen above the example, at first that it is done")
-    void serverAnswer() throws IOException {
+    @DisplayName("what the pretended server answers is chosen above the example for both, at first that it is done")
+    void serverAnswer() throws Exception {
         Parent root = layOut();
         ComboBox<?> answers = (ComboBox<?>) root.lookup("#serverAnswer");
         assertEquals(ServerAnswer.DONE, answers.getValue());
         assertEquals(List.of("Done", "Wrong password", "Nobody answers"),
                 answers.getItems().stream().map(Object::toString).toList());
         assertEquals("Send a test mail", ((Button) form(root).lookup(".form-action")).getText());
+
+        answers.getSelectionModel().select(2);
+        ((ComboBox<?>) root.lookup("#example")).getSelectionModel().select(1);
+        root.applyCss();
+        assertEquals(ServerAnswer.NOBODY, answers.getValue());
+        Button test = (Button) form(root).lookup(".form-action");
+        assertEquals("Test connection", test.getText());
+        test.fire();
+        Node notice = form(root).lookup(".form-notice");
+        long end = System.nanoTime() + TimeUnit.SECONDS.toNanos(10);
+        while (!notice.isVisible() && System.nanoTime() < end) {
+            Thread.sleep(20);
+            awaitFxThread();
+        }
+        assertEquals("Test connection failed: No server answers at this host and port.",
+                ((Label) notice.lookup(".form-notice-text")).getText());
     }
 
     @Test

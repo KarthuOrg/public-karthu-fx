@@ -81,9 +81,9 @@ final class MailForm implements ConnectionForm<MailConnection> {
         encryptionInput.valueProperty().addListener((observable, before, chosen) -> encryptionChosen(chosen));
         form.setOnSave(() -> mailServer.store(read()).thenApply(answer -> answer(answer, "")));
         form.addAction("Send a test mail", () -> {
-            MailConnection connection = read();
-            return mailServer.tryOut(connection).thenApply(answer ->
-                    answer(answer, "The test mail is on its way to " + connection.senderMail() + "."));
+            String recipient = senderMail.getValue();
+            return mailServer.tryOut().thenApply(answer ->
+                    answer(answer, "The test mail is on its way to " + recipient + "."));
         });
     }
 

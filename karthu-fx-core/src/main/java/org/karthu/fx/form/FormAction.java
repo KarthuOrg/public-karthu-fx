@@ -12,7 +12,7 @@ import java.util.function.Supplier;
 /**
  * Something a {@link Form} asks of the application beside <i>Save</i>, such as <i>Send a test mail</i>: a button at the
  * left of the form's footer. An application gets it from
- * {@link Form#addAction(String, Supplier)}.
+ * {@link Form#addAction(String, Supplier, FormTab...)}.
  *
  * <p>An action first has the fields be right, as <i>Save</i> does, and lists those that are not. While the application
  * is asked, the form's status names the action and no button of the form does anything. What the application answers,

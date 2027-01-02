@@ -39,7 +39,8 @@ someone who uses the library. The sections follow [Keep a Changelog](https://kee
   tabs, and Ctrl+Page Down and Ctrl+Tab go round the tabs, back to the field one was in there. What the
   server answers (`FormAnswer`) shows above the buttons or at the fields it is about, and
   `Form.addAction` adds a button of the application's own, such as *Send a test mail*, which is asked
-  and answered like *Save* but stores nothing (`FormAction`). `Form.leave(next)` is the one call before
+  and answered like *Save* but stores nothing (`FormAction`), and may need the fields of some tabs
+  only. `Form.leave(next)` is the one call before
   another record or the closing of the window: with changes it asks *Save the changes?*
   (`LeaveQuestion`, which an application can replace) and goes on once nothing is lost.
   `Form.requestFocus()` puts the cursor into the first field of a record just opened, and later into

@@ -69,19 +69,24 @@ final class SftpForm implements ConnectionForm<SftpConnection> {
     /**
      * Describes the form.
      *
-     * @param sftpServer stores a record
+     * @param sftpServer stores a record, and takes a connection to try it out
      */
     SftpForm(ConnectionServer<SftpConnection> sftpServer) {
-        describeConnection(form.addTab("Connection"));
+        FormTab connection = form.addTab("Connection");
+        describeConnection(connection);
         describeFiles(form.addTab("Files"));
         describeSchedule(form.addTab("Schedule"));
-        form.setOnSave(() -> sftpServer.store(read()).thenApply(this::answer));
+        form.setOnSave(() -> sftpServer.store(read()).thenApply(answer -> answer(answer, "")));
+        form.addAction("Test connection", () -> {
+            String address = host.getValue();
+            return sftpServer.tryOut().thenApply(answer -> answer(answer, "Connected to " + address + "."));
+        }, connection);
     }
 
     /** Says what the server answered: about the password or the key at its field, or else above the buttons. */
-    private FormAnswer answer(ServerAnswer answer) {
+    private FormAnswer answer(ServerAnswer answer, String done) {
         return switch (answer) {
-            case DONE -> FormAnswer.done();
+            case DONE -> FormAnswer.done(done);
             case WRONG_PASSWORD -> FormAnswer.failed(isByKey() ? key : password, "was not accepted by the server");
             case NOBODY -> FormAnswer.failed("No server answers at this host and port.");
         };

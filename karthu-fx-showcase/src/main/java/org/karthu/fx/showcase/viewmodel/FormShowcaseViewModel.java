@@ -280,7 +280,7 @@ public final class FormShowcaseViewModel<C extends Connection> {
         }
 
         @Override
-        public CompletionStage<ServerAnswer> tryOut(C connection) {
+        public CompletionStage<ServerAnswer> tryOut() {
             return ask(() -> { });
         }
     }

@@ -140,6 +140,57 @@ class SftpFormTest {
     }
 
     @Test
+    @DisplayName("a new connection has the cursor in its first field, also from another tab")
+    void cursorInANewConnection() {
+        click(tab("Files"));
+        viewModel.showNew();
+        layOut();
+        assertEquals("Connection", front());
+        assertFocus("Name");
+        assertEquals("New connection", viewModel.getEntries().getLast().nameProperty().getValue());
+    }
+
+    @Test
+    @DisplayName("Test connection asks for the tab Connection alone, and its answer leads to the field it is about")
+    void testConnection() {
+        click(tab("Files"));
+        type("Remote folder", "out");
+        type("Older than (minutes)", "");
+        Button test = (Button) form.lookup(".form-action");
+        assertEquals("Test connection", test.getText());
+        test.fire();
+        assertEquals("Test connection ...", status());
+        server.remove().run();
+        assertEquals("Connected to sftp.supplier-north.example.", notice());
+        assertEquals("Files", front());
+        assertEquals("Changed: Remote folder, Older than (minutes)", status(), "nothing is stored");
+
+        viewModel.setServerAnswer(ServerAnswer.WRONG_PASSWORD);
+        test.fire();
+        server.remove().run();
+        assertEquals("Test connection failed: Connection: Password", notice());
+        assertEquals(List.of("Connection, 1 error", "Files, 2 errors", "Schedule"), tabs());
+        assertFocus("Password");
+        assertEquals(List.of("was not accepted by the server"), messages("Password"));
+
+        choice("Sign in with").setValue(SftpForm.PRIVATE_KEY);
+        type("Private key", "keys/id_ed25519");
+        test.fire();
+        server.remove().run();
+        assertEquals(List.of("was not accepted by the server"), messages("Private key"));
+
+        viewModel.setServerAnswer(ServerAnswer.NOBODY);
+        test.fire();
+        server.remove().run();
+        assertEquals("Test connection failed: No server answers at this host and port.", notice());
+
+        type("Host", "");
+        test.fire();
+        assertNull(server.poll());
+        assertEquals("Fix this first, then press \"Test connection\" again: Connection: Host", notice());
+    }
+
+    @Test
     @DisplayName("every record comes out of the form as it went in")
     void recordsPassUnchanged() {
         for (Entry<SftpConnection> entry : viewModel.getEntries()) {

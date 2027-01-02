@@ -576,15 +576,19 @@ the state of the buttons.
   failed, and `failed(entry, message)` what the server did not take of a field; `and(entry, message)`
   adds another field. A text about the whole stands above the buttons, in as many lines as it needs.
   A message stands at its field until the field changes or the form asks again, and above the buttons
-  the form lists exactly those fields and goes to the first one. A message for a field that does not
+  the form lists exactly those fields and goes to the first one, with tabs as after *Save*: to one on
+  the tab in front, or else the first one's tab comes to the front. A message for a field that does not
   show, or that was changed meanwhile, joins the text. Without any answer the form says that something
   went wrong. What stands above the buttons has an icon that closes it, and the next message takes its
   place.
 - **Actions.** `addAction(text, handler)` adds a button at the left of the footer, such as *Send a test
   mail*. Like *Save* it first has every field that shows be right, works with what stands in the
   fields, is answered with a `FormAnswer` and names itself in the status meanwhile. It changes nothing
-  of what counts as saved. One thing is asked for at a time. The `FormAction` it gives can change the
-  button's text and run the action from another place.
+  of what counts as saved. One thing is asked for at a time. In a form with tabs
+  `addAction(text, handler, tab)` names the tabs it needs, such as *Connection* for *Test connection*:
+  then only their fields have to be right, and what is wrong on another tab neither stops the action nor
+  shows because of it. The `FormAction` it gives can change the button's text and run the action from
+  another place.
 - **Leaving.** `leave(next)` is the one call before the application shows another record or closes the
   window. Without changes, also in a new record nobody typed in, `next` runs at once. With changes a
   dialog names the changed fields and asks *Save the changes?*. *Save*, which Enter presses, runs
@@ -593,8 +597,8 @@ the state of the buttons.
   press, puts the cursor back into the reader's field. While the form is being saved the answer is
   awaited first. `setLeaveQuestion` replaces the dialog by a `LeaveQuestion` of the application's own.
 - **Focus.** `requestFocus()` of the form puts the cursor into the first field of a record just opened,
-  such as a new one, and later into the field the reader was in last. Opening a record alone moves no
-  focus, so the arrow keys go on through a list beside the form.
+  such as a new one, and later into the field the reader was in last, with tabs the one on the tab in
+  front. Opening a record alone moves no focus, so the arrow keys go on through a list beside the form.
 - **Footer.** The actions, the legend of the asterisk, the progress sign, the status, *Discard* and
   *Save*. The status says *No changes*, names the changed fields, or says *Not saved yet* for a new
   record and *Saved 14:02* after saving, with the number of warnings if there are any. More than three

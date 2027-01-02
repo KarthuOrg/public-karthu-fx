@@ -12,6 +12,6 @@ interface ConnectionServer<C extends Connection> {
     /** Stores a record, and answers on the thread of the form once it did. */
     CompletionStage<ServerAnswer> store(C connection);
 
-    /** Uses a record without storing it, as for a test, and answers on the thread of the form once it did. */
-    CompletionStage<ServerAnswer> tryOut(C connection);
+    /** Tries out what the form holds without storing it, and answers on the thread of the form once it did. */
+    CompletionStage<ServerAnswer> tryOut();
 }

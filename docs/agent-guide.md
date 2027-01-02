@@ -673,6 +673,13 @@ FormTab files = form.addTab("Files");
 FormSection folders = files.addSection("Folders");
 FormEntry<String> folder = folders.add("Remote folder", 6, new TextInput()).required()
         .error(path -> path.startsWith("/") ? null : "must start with /");
+
+form.addAction("Test connection", () -> {
+    String address = host.getValue();
+    return CompletableFuture.supplyAsync(() -> reachable.test(address)
+            ? FormAnswer.done("Connected to " + address + ".")
+            : FormAnswer.failed(host, "does not answer"));
+}, connection);
 ```
 
 - Take tabs when the fields do not fit on one page and fall into parts a reader looks for by name. Up
@@ -682,6 +689,8 @@ FormEntry<String> folder = folders.add("Remote folder", 6, new TextInput()).requ
   there.
 - A form has tabs or sections of its own, not both. Add all tabs before the form shows. The first one
   holds what a new record needs first, since every record opens with it.
+- Name with an action the tabs it needs, when it does not need them all. What is wrong on another tab then
+  neither stops it nor shows because of it, so its handler reads the fields of its own tabs only.
 - A tab is never taken out of the strip. Give the fields that mean nothing now their `showWhen`; the tab
   says by itself when none is left.
 - Keep titles short, a word or two: the footer, the list of what to fix and the strip all show them.

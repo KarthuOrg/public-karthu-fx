@@ -164,6 +164,7 @@ import java.util.concurrent.ExecutionException;
 import java.util.concurrent.LinkedBlockingQueue;
 import java.util.concurrent.TimeUnit;
 import java.util.function.BiConsumer;
+import java.util.function.Predicate;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -609,7 +610,10 @@ class AgentGuideSamplesTest {
 
     @Test
     @DisplayName("A form with tabs: one record over two tabs, whose errors are listed under their tabs")
-    void formWithTabs() {
+    void formWithTabs() throws InterruptedException {
+        BlockingQueue<String> asked = new LinkedBlockingQueue<>();
+        Predicate<String> reachable = asked::add;
+
         Form form = new Form();
 
         FormTab connection = form.addTab("Connection");
@@ -621,6 +625,13 @@ class AgentGuideSamplesTest {
         FormEntry<String> folder = folders.add("Remote folder", 6, new TextInput()).required()
                 .error(path -> path.startsWith("/") ? null : "must start with /");
 
+        form.addAction("Test connection", () -> {
+            String address = host.getValue();
+            return CompletableFuture.supplyAsync(() -> reachable.test(address)
+                    ? FormAnswer.done("Connected to " + address + ".")
+                    : FormAnswer.failed(host, "does not answer"));
+        }, connection);
+
         form.setOnSave(() -> CompletableFuture.completedFuture(FormAnswer.done()));
         form.openNew(() -> folder.setValue("out"));
         form.save();
@@ -631,6 +642,10 @@ class AgentGuideSamplesTest {
         form.save();
         assertFalse(form.isChanged());
         assertEquals("Files", files.getTitle());
+
+        folder.setValue("out");
+        ((Button) form.lookup(".form-action")).fire();
+        assertEquals("files.example.org", asked.poll(10, TimeUnit.SECONDS), "the folder is not its concern");
     }
 
     @Test

@@ -65,7 +65,8 @@ public class FormShowcaseController {
                         FormShowcaseViewModel.mailServers()),
                 exampleOf("SFTP connection", "Save a new connection at once: the list names what is missing, tab by"
                         + " tab, and a link leads to it. Ctrl+Page Down goes to the next tab, back to the field you"
-                        + " were in there.",
+                        + " were in there. Test connection asks for the tab Connection alone; choose above what the"
+                        + " server answers.",
                         FormShowcaseViewModel.sftpConnections()));
         example.valueProperty().addListener((observable, before, chosen) -> show(chosen));
         example.getSelectionModel().selectFirst();

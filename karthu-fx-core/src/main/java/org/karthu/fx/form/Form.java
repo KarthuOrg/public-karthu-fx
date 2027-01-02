@@ -89,13 +89,13 @@ import java.util.function.Supplier;
  * answer come to nothing. Without an answer, from a handler that throws or a stage that fails, which is logged, the
  * changes stay changes.
  *
- * <p><b>Actions and answers.</b> {@link #addAction(String, Supplier)} puts a button of the application's own at the
- * left of the footer, such as <i>Send a test mail</i>. It asks for the same fields as <i>Save</i> and is answered in
- * the same way, but never changes what counts as saved. Whatever the application was asked for, a {@link FormAnswer}
- * that failed shows above the buttons, as a text about the whole record or as the list of the fields it names, each
- * with its message, and the reader is taken to the first of them. A message stays at its field until the field changes
- * or the form asks again. What stands above the buttons can be closed, and the next thing the form says takes its
- * place.
+ * <p><b>Actions and answers.</b> {@link #addAction(String, Supplier, FormTab...)} puts a button of the application's
+ * own at the left of the footer, such as <i>Send a test mail</i>. It asks for the same fields as <i>Save</i>, or for
+ * those of some tabs alone, and is answered in the same way, but never changes what counts as saved. Whatever the
+ * application was asked for, a {@link FormAnswer} that failed shows above the buttons, as a text about the whole record
+ * or as the list of the fields it names, each with its message, and the reader is taken to the first of them, in a form
+ * with tabs to the first on the tab in front if there is one. A message stays at its field until the field changes or
+ * the form asks again. What stands above the buttons can be closed, and the next thing the form says takes its place.
  *
  * <p><b>Leaving.</b> {@link #leave(Runnable)} is the one call before the application shows another record or closes the
  * window. With changes it asks the reader what becomes of them, in a dialog that an application can
@@ -520,11 +520,13 @@ public class Form extends Region {
     // --- Focus ---------------------------------------------------------------------------------------
 
     /**
-     * Puts the focus into a field: the one the reader was in last, or the first one of a record just opened. An
-     * application calls it after it opened a new record, so that the reader can begin to type, and to bring them back
-     * from another part of the window. A field that nobody can reach, such as one in a folded section, gives way to the
-     * next. {@link #open(Runnable)} and {@link #openNew(Runnable)} alone leave the focus where it is, since a reader
-     * who goes through a list by the arrow keys wants to stay there. Without a scene this does nothing.
+     * Puts the focus into a field: the one the reader was in last, or the first one of a record just opened. In a form
+     * with tabs that is a field on the tab in front, which for a record just opened is the first tab. An application
+     * calls it after it opened a new record, so that the reader can begin to type, and to bring them back from another
+     * part of the window. A field that nobody can reach, such as one in a folded section, gives way to the next.
+     *
+     * <p>{@link #open(Runnable)} and {@link #openNew(Runnable)} alone leave the focus where it is, since a reader who
+     * goes through a list by the arrow keys wants to stay there. Without a scene this does nothing.
      *
      * @since 1.1.0-RC3
      */
@@ -545,16 +547,28 @@ public class Form extends Region {
      * application answers shows in the same places. It works with what stands in the fields, saved or not, and its
      * answer never changes what counts as saved.
      *
+     * <p>In a form with tabs an action may need some of them only, as <i>Test connection</i> needs the tab with the
+     * connection. What is wrong on the others neither stops it nor shows because of it.
+     *
      * @param text    the text of the button, which also names the action in what the form says about it
      * @param handler does it; like the {@linkplain #onSaveProperty() save handler} it runs on the form's thread and
-     *                gives a stage that completes with the answer, on any thread
+     *                gives a stage that completes with the answer, on any thread. It reads nothing but the fields of
+     *                the tabs named here: those of another may hold anything
+     * @param needed  the tabs whose fields have to be right first, none for all there are
      * @return the action
-     * @throws NullPointerException when the text or the handler is null
+     * @throws NullPointerException     when the text, the handler or a tab is null
+     * @throws IllegalArgumentException when a tab belongs to another form
      */
-    public FormAction addAction(String text, Supplier<CompletionStage<FormAnswer>> handler) {
+    public FormAction addAction(String text, Supplier<CompletionStage<FormAnswer>> handler, FormTab... needed) {
+        List<FormTab> needs = List.of(needed);
+        for (FormTab tab : needs) {
+            if (!tabs.getTabs().contains(tab)) {
+                throw new IllegalArgumentException("the tab \"" + tab.getTitle() + "\" belongs to another form");
+            }
+        }
         // Which fields an action needs is decided here alone.
         FormAction action = new FormAction(Objects.requireNonNull(text, "text"), texts,
-                Objects.requireNonNull(handler, "handler"), entry -> true,
+                Objects.requireNonNull(handler, "handler"), entry -> needs.isEmpty() || needs.contains(entry.getTab()),
                 request -> asking.ask(request, held -> { }));
         footer.add(action.getButton());
         return action;
