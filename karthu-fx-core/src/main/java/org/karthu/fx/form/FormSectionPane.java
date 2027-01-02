@@ -128,8 +128,10 @@ final class FormSectionPane extends Region {
                         section.getTitle()),
                 section.foldedProperty(), texts.foldedTextProperty(), texts.unfoldedTextProperty()));
         Tooltip action = new Tooltip();
-        action.textProperty().bind(Bindings.when(section.foldedProperty())
-                .then(texts.showFieldsTextProperty()).otherwise(texts.hideFieldsTextProperty()));
+        // Not Bindings.when, whose choice the texts would hold, and with it the form, as long as they are there.
+        action.textProperty().bind(Bindings.createStringBinding(
+                () -> section.isFolded() ? texts.getShowFieldsText() : texts.getHideFieldsText(),
+                section.foldedProperty(), texts.showFieldsTextProperty(), texts.hideFieldsTextProperty()));
         fold.setTooltip(action);
         fold.getStyleClass().add("form-section-fold");
         fold.setOnAction(event -> toggle());

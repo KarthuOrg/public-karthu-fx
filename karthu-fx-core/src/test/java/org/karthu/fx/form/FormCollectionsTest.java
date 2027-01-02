@@ -42,6 +42,7 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.karthu.fx.form.FormTestSupport.isCollected;
 
 /**
  * A field whose value is a list, a set or a map, from the record an application opens to the way back: for a control
@@ -634,20 +635,5 @@ class FormCollectionsTest {
         List<List<String>> shown = new ArrayList<>();
         value.addListener((observable, before, now) -> shown.add(now == null ? null : List.copyOf(now)));
         return shown;
-    }
-
-    /**
-     * Whether the referenced object is collected: the garbage collector is asked a few times, with some allocation in
-     * between, since one request is a hint only.
-     */
-    private static boolean isCollected(WeakReference<?> reference) {
-        for (int attempt = 0; attempt < 20 && reference.get() != null; attempt++) {
-            System.gc();
-            byte[][] garbage = new byte[64][];
-            for (int index = 0; index < garbage.length; index++) {
-                garbage[index] = new byte[16 * 1024];
-            }
-        }
-        return reference.get() == null;
     }
 }

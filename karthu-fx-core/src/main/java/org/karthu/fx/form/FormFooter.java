@@ -132,8 +132,10 @@ final class FormFooter extends Region {
         inDialog = true;
         discard.getStyleClass().removeAll("form-discard", "form-cancel");
         discard.getStyleClass().add("form-cancel");
-        discard.textProperty().bind(Bindings.when(mode.readOnlyProperty())
-                .then(texts.closeTextProperty()).otherwise(texts.cancelTextProperty()));
+        // Not Bindings.when, whose choice the texts would hold, and with it the form, as long as they are there.
+        discard.textProperty().bind(Bindings.createStringBinding(
+                () -> mode.isReadOnly() ? texts.getCloseText() : texts.getCancelText(),
+                mode.readOnlyProperty(), texts.closeTextProperty(), texts.cancelTextProperty()));
         discard.setOnAction(event -> onCancel.run());
         save.textProperty().bind(Bindings.createStringBinding(
                 () -> saveText.getValue() == null ? texts.getSaveText() : saveText.getValue(),

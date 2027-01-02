@@ -14,6 +14,7 @@ import javafx.scene.layout.VBox;
 import javafx.scene.paint.Paint;
 import org.karthu.fx.theme.ThemeManager;
 
+import java.lang.ref.WeakReference;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.CountDownLatch;
@@ -92,6 +93,24 @@ final class FormTestSupport {
         if (failure.get() != null) {
             throw new AssertionError(failure.get());
         }
+    }
+
+    /**
+     * Whether the referenced object is collected: the garbage collector is asked a few times, with some allocation in
+     * between, since one request is a hint only.
+     *
+     * @param reference the reference
+     * @return true once the object is gone
+     */
+    static boolean isCollected(WeakReference<?> reference) {
+        for (int attempt = 0; attempt < 20 && reference.get() != null; attempt++) {
+            System.gc();
+            byte[][] garbage = new byte[64][];
+            for (int index = 0; index < garbage.length; index++) {
+                garbage[index] = new byte[16 * 1024];
+            }
+        }
+        return reference.get() == null;
     }
 
     /**
