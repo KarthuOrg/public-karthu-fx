@@ -1,5 +1,12 @@
 package org.karthu.fx.form;
 
+import javafx.scene.Node;
+
+import java.util.List;
+import java.util.Objects;
+import java.util.function.BooleanSupplier;
+import java.util.function.Function;
+
 /**
  * A field as a {@link Form} knows it: an input in its {@link FormField}, with its label, its typed value and its place
  * in the section. An application gets it from {@link FormSection#add(String, int, FormInput)}, keeps it, and reads and
@@ -33,20 +40,32 @@ public final class FormEntry<T> {
     private final int columns;
     private final EntryValue<?, T> value;
     private final FormField row;
+    private final InputReport report;
+    private final EntryRules<T> rules = new EntryRules<>();
+    private final EntryMessages messages;
+    private final FormSection section;
     private boolean startsRow;
+    private boolean shown = true;
+    /** Whether the application sets the value: what the reader did not do brings them no message. */
+    private boolean setByApplication;
 
     /**
      * Creates an entry with its row.
      *
+     * @param section the section it is a part of
      * @param label   the label
      * @param columns the number of columns it takes, from 1 to 6
      * @param input   the input
      * @param value   the value of the input
      */
-    FormEntry(String label, int columns, FormInput<?> input, EntryValue<?, T> value) {
+    FormEntry(FormSection section, String label, int columns, FormInput<?> input, EntryValue<?, T> value) {
+        this.section = section;
         this.columns = columns;
         this.value = value;
         row = new FormField(label, input);
+        report = new InputReport(input);
+        messages = new EntryMessages(row, report);
+        value.onChange(() -> messages.changed(!setByApplication));
     }
 
     /**
@@ -85,6 +104,82 @@ public final class FormEntry<T> {
         return this;
     }
 
+    // --- Rules ---------------------------------------------------------------------------------------
+
+    /**
+     * Has the reader fill in the field: an asterisk stands after its label, and while it is empty it has the error
+     * {@linkplain FormTexts#requiredTextProperty() <i>is required</i>} and no other. A text of blanks is empty here,
+     * and a switch has to be on.
+     *
+     * @return this entry
+     */
+    public FormEntry<T> required() {
+        rules.require();
+        row.setRequired(true);
+        return this;
+    }
+
+    /**
+     * Adds a rule of what is wrong with a value. A form with an error is not saved. Every change of any field asks
+     * every rule again, so a rule may read other entries, and a rule over two fields shows at the entry it was added
+     * to, until either is put right. It is not asked about nothing, nor about a text that cannot be read as the
+     * entry's type, which is an error by itself.
+     *
+     * <pre>{@code
+     * until.error(end -> from.getValue() != null && end.isBefore(from.getValue())
+     *         ? "lies before the first day" : null);
+     * }</pre>
+     *
+     * @param rule gives what is wrong with a value, in words that follow the label, or null for nothing; the value it
+     *             gets is never null, but that of another entry it reads may be
+     * @return this entry
+     * @throws NullPointerException when the rule is null
+     */
+    public FormEntry<T> error(Function<? super T, String> rule) {
+        rules.addError(Objects.requireNonNull(rule, "rule"));
+        return this;
+    }
+
+    /**
+     * Adds a rule of what is unusual about a value, which keeps nobody from saving. It is asked as the
+     * {@linkplain #error(Function) error rules} are, but about nothing too, and shows while there is no error.
+     *
+     * @param rule gives what is unusual about a value, in words that follow the label, or null for nothing; the value
+     *             it gets is that of {@link #getValue()} and may be null
+     * @return this entry
+     * @throws NullPointerException when the rule is null
+     */
+    public FormEntry<T> warning(Function<? super T, String> rule) {
+        rules.addWarning(Objects.requireNonNull(rule, "rule"));
+        return this;
+    }
+
+    /**
+     * Shows the field only while a condition holds, which every change of any field asks again. A hidden field gives
+     * the empty value, has no messages and counts neither as changed nor as wrong, but keeps what was typed for when
+     * it shows again. A section none of whose fields shows is hidden as a whole.
+     *
+     * @param condition says whether the field shows, from the values of other entries
+     * @return this entry
+     * @throws NullPointerException  when the condition is null
+     * @throws IllegalStateException when the entry has a condition already
+     */
+    public FormEntry<T> showWhen(BooleanSupplier condition) {
+        rules.setCondition(Objects.requireNonNull(condition, "condition"));
+        return this;
+    }
+
+    /**
+     * Says under the field what the application did to it, such as <i>Set to 465 for SSL/TLS.</i> The note goes with
+     * the next change of the field, with another record and with <i>Discard</i>, and gives way to an error and a
+     * warning.
+     *
+     * @param text the note, a sentence of its own; empty, blank or null for none
+     */
+    public void note(String text) {
+        messages.setNote(text);
+    }
+
     /**
      * Returns the label.
      *
@@ -108,11 +203,12 @@ public final class FormEntry<T> {
     /**
      * Returns the value that belongs to the record, the one an application stores.
      *
-     * @return the value; for nothing, and for a text that cannot be read as the entry's type, the empty text, false,
-     *         an empty collection or null, by the type
+     * @return the value; for nothing, for a text that cannot be read as the entry's type and for a field that is
+     *         {@linkplain #showWhen(BooleanSupplier) hidden}, the empty text, false, an empty collection or null, by
+     *         the type
      */
     public T getValue() {
-        return getTypedValue();
+        return shown ? getTypedValue() : value.empty();
     }
 
     /**
@@ -127,12 +223,18 @@ public final class FormEntry<T> {
 
     /**
      * Has the input hold a value, as an application does when it {@linkplain Form#open(Runnable) opens} a record. Set
-     * at any other time, the value counts as a change, as if the reader had made it.
+     * at any other time, the value counts as a change of the record, as if the reader had made it. What is wrong with
+     * it shows only where the reader sees the field's errors already, or once they save.
      *
      * @param value the value, null for nothing
      */
     public void setValue(T value) {
-        this.value.setTyped(value);
+        setByApplication = true;
+        try {
+            this.value.setTyped(value);
+        } finally {
+            setByApplication = false;
+        }
     }
 
     // --- For the form --------------------------------------------------------------------------------
@@ -167,8 +269,55 @@ public final class FormEntry<T> {
         return EntryValue.same(value.held(), snapshot);
     }
 
-    /** Runs a reaction at every change of what the entry holds. */
+    /** Runs a reaction at every change of what the entry holds, and of what its input says about it. */
     void onChange(Runnable reaction) {
         value.onChange(reaction);
+        report.onChange(reaction);
+    }
+
+    /** Returns whether the field shows. */
+    boolean isShown() {
+        return shown;
+    }
+
+    /** Asks the application whether the field shows, and keeps to that. What the reader sees follows later. */
+    boolean decideWhetherShown() {
+        boolean before = shown;
+        shown = rules.wantsToShow();
+        return shown != before;
+    }
+
+    /** Has the row show or hide as decided, and the section with it. */
+    void updateRow() {
+        row.setVisible(shown);
+        row.setManaged(shown);
+        section.updateShown();
+    }
+
+    /** Whether the reader can go to the field as the form stands. */
+    boolean isReachable() {
+        return shown && !section.isClosed() && !getFocusTarget().isDisabled();
+    }
+
+    /** Returns the node that takes the focus for the field. */
+    Node getFocusTarget() {
+        return getInput().getFocusTarget();
+    }
+
+    FormSection getSection() {
+        return section;
+    }
+
+    /** Asks the rules what is wrong with what the entry holds. A hidden field has no faults. */
+    void judge(FormTexts texts) {
+        messages.setFaults(shown ? rules.judge(value, report, texts) : List.of());
+    }
+
+    boolean isRequired() {
+        return rules.isRequired();
+    }
+
+    EntryMessages getMessages() {
+        return messages;
     }
 }

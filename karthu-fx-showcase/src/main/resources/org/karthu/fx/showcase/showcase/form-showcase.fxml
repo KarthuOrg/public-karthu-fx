@@ -20,7 +20,7 @@
       styleClass="showcase-page" spacing="12">
 
     <Label text="Form" styleClass="showcase-page-title"/>
-    <Label text="A whole form for one record. An application describes its fields once; the form lays them out and knows what was changed."
+    <Label text="A whole form for one record. An application describes its fields once; the form lays them out, knows what was changed and says what is wrong."
            styleClass="showcase-page-description" wrapText="true" minHeight="-Infinity"/>
 
     <VBox styleClass="showcase-card" spacing="8" VBox.vgrow="ALWAYS">
@@ -30,7 +30,7 @@
             <Label text="Narrow place"/>
             <ToggleSwitch fx:id="narrowPlace" accessibleText="Narrow place"/>
         </HBox>
-        <Label text="Change a field, save with Ctrl+S and type on. Another encryption brings its usual port. Sender folds by its title."
+        <Label text="Change a field and save with Ctrl+S. Empty the host and save, and the form says what to fix. Another encryption brings its usual port."
                styleClass="showcase-page-description" wrapText="true" minHeight="-Infinity"/>
         <BorderPane fx:id="exampleWindow" prefHeight="560" minHeight="420" VBox.vgrow="ALWAYS"
                     style="-fx-border-color: -fx-control-border; -fx-border-width: 1;">

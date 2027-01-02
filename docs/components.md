@@ -482,8 +482,8 @@ them. No new dependency.
 
 ### A whole form
 
-`Form` (from 1.1.0-RC3) is a form for one record: sections of fields, what of them was changed,
-and a footer with *Discard* and *Save*. An application describes the fields, opens a record and
+`Form` (from 1.1.0-RC3) is a form for one record: sections of fields, what of them was changed and
+what is wrong, and a footer with *Discard* and *Save*. An application describes the fields, opens a record and
 stores what it gets back. It writes no code for what counts as changed, for the way back or for
 the state of the buttons.
 
@@ -522,6 +522,30 @@ the state of the buttons.
 - **No label above.** A control with headings of its own needs no label above it:
   `FormEntry.hideLabel()` takes it away, and it still names the field in the footer and for a screen
   reader. In a `FormField` alone that is `setLabelVisible(false)`.
+- **Rules.** `FormEntry.required()` has a field filled in, which an asterisk shows. `error(rule)` and
+  `warning(rule)` take a function of the typed value that gives what is wrong, in words that follow the
+  label, or null. An empty required field says *is required* and nothing else, a text that cannot be
+  read as the type is an error in the converter's words, and what an input reports itself, such as the
+  schedule input, counts as a rule. Every change of any field asks all rules again, so a rule may
+  compare two fields and goes as either is put right. A warning shows while there is no error and keeps
+  nobody from saving.
+- **When messages show.** Nothing shows in a field the reader only comes through, nor while they type
+  in it for the first time. What is wrong shows once they changed the field and went on to another
+  control, and from then on with every change. Going to another program leaves no field, and a message
+  that comes of a press with the mouse waits until the button is up, so the press hits what it aimed
+  at. Another record and *Discard* hold everything back again.
+- **Fields that come and go.** `showWhen(condition)` shows a field only while the condition holds.
+  Hidden it gives the empty value, has no messages and does not count as changed, but keeps what was
+  typed for when it shows again. A section none of whose fields shows is hidden too, and the focus of a
+  field that hides goes to the next one.
+- **Notes.** `note(text)` says under a field what the application did to it, such as *Set to 465 for
+  SSL/TLS.*, until the field's next change. It gives way to an error and a warning.
+- **The list of what to fix.** *Save* with an error asks nobody. It shows every message, lists the
+  fields with an error above the footer and goes to the first one. Each field of the list is a link
+  with its error as tooltip: it unfolds the section, scrolls to the field and marks its text. A field
+  that is right by now keeps its place with a tick, one that gets an error meanwhile joins at the end,
+  and with the last one put right the list says so. A screen reader is told of the list as it appears.
+  Each section says at its title how many of its fields have an error that shows, or else a warning.
 - **Records.** `open(fill)` shows a record the application has, `openNew(fill)` one it does not have
   yet. Every field first goes back to the value its input had when it was added, then the function
   sets the record's values, and nothing counts as changed. A field is changed while it differs from
@@ -535,7 +559,8 @@ the state of the buttons.
   that fails leaves the changes as they are and is logged.
 - **Footer.** The legend of the asterisk, the progress sign, the status, *Discard* and *Save*. The
   status says *No changes*, names the changed fields, or says *Not saved yet* for a new record and
-  *Saved 14:02* after saving. The buttons are grey only while there is nothing to do. Where it is
+  *Saved 14:02* after saving, with the number of warnings if there are any. The legend shows while a
+  field shows that has to be filled in. The buttons are grey only while there is nothing to do. Where it is
   narrow the legend goes first, then the end of the status, which a tooltip shows whole.
 - **Keys.** Ctrl+S saves from every field. `registerCommands(registry, group, idPrefix)` makes it a
   command of the window instead, and `setSaveKeyEnabled(false)` leaves it to the application, as in

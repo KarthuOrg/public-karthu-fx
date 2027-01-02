@@ -1,7 +1,11 @@
 package org.karthu.fx.form;
 
+import javafx.beans.InvalidationListener;
 import javafx.beans.property.SimpleStringProperty;
 import javafx.beans.property.StringProperty;
+
+import java.util.ArrayList;
+import java.util.List;
 
 /**
  * Every text a {@link Form} shows of its own, each a property with an English default, so that an application
@@ -17,41 +21,63 @@ import javafx.beans.property.StringProperty;
  */
 public final class FormTexts {
 
-    private final StringProperty saveText =
-            new SimpleStringProperty(this, "saveText", "Save");
-    private final StringProperty discardText =
-            new SimpleStringProperty(this, "discardText", "Discard");
-    private final StringProperty requiredLegendText =
-            new SimpleStringProperty(this, "requiredLegendText", "* required");
-    private final StringProperty noChangesText =
-            new SimpleStringProperty(this, "noChangesText", "No changes");
-    private final StringProperty changedText =
-            new SimpleStringProperty(this, "changedText", "Changed: {0}");
-    private final StringProperty notSavedYetText =
-            new SimpleStringProperty(this, "notSavedYetText", "Not saved yet");
-    private final StringProperty savingText =
-            new SimpleStringProperty(this, "savingText", "Saving ...");
-    private final StringProperty savedText =
-            new SimpleStringProperty(this, "savedText", "Saved {0}");
-    private final StringProperty timeFormatText =
-            new SimpleStringProperty(this, "timeFormatText", "HH:mm");
-    private final StringProperty helpText =
-            new SimpleStringProperty(this, "helpText", "Help");
-    private final StringProperty showFieldsText =
-            new SimpleStringProperty(this, "showFieldsText", "Show the fields");
-    private final StringProperty hideFieldsText =
-            new SimpleStringProperty(this, "hideFieldsText", "Hide the fields");
-    private final StringProperty foldedText =
-            new SimpleStringProperty(this, "foldedText", "{0}, folded");
-    private final StringProperty unfoldedText =
-            new SimpleStringProperty(this, "unfoldedText", "{0}, unfolded");
-    private final StringProperty commandContextText =
-            new SimpleStringProperty(this, "commandContextText", "Form");
+    /** Every text, in the order of the fields below. */
+    private final List<StringProperty> all = new ArrayList<>();
+
+    private final StringProperty saveText = text("saveText", "Save");
+    private final StringProperty discardText = text("discardText", "Discard");
+    private final StringProperty requiredLegendText = text("requiredLegendText", "* required");
+    private final StringProperty noChangesText = text("noChangesText", "No changes");
+    private final StringProperty changedText = text("changedText", "Changed: {0}");
+    private final StringProperty notSavedYetText = text("notSavedYetText", "Not saved yet");
+    private final StringProperty savingText = text("savingText", "Saving ...");
+    private final StringProperty savedText = text("savedText", "Saved {0}");
+    private final StringProperty timeFormatText = text("timeFormatText", "HH:mm");
+    private final StringProperty helpText = text("helpText", "Help");
+    private final StringProperty showFieldsText = text("showFieldsText", "Show the fields");
+    private final StringProperty hideFieldsText = text("hideFieldsText", "Hide the fields");
+    private final StringProperty foldedText = text("foldedText", "{0}, folded");
+    private final StringProperty unfoldedText = text("unfoldedText", "{0}, unfolded");
+    private final StringProperty requiredText = text("requiredText", "is required");
+    private final StringProperty noNumberText = text("noNumberText", "is no number");
+    private final StringProperty noWholeNumberText = text("noWholeNumberText", "is no whole number");
+    private final StringProperty tooSmallText = text("tooSmallText", "is too small");
+    private final StringProperty tooLargeText = text("tooLargeText", "is too large");
+    private final StringProperty noPathText = text("noPathText", "is no path");
+    private final StringProperty pleaseCheckText = text("pleaseCheckText", "Not saved yet, please check:");
+    private final StringProperty allRightText = text("allRightText", "All of it is right now:");
+    private final StringProperty oneErrorText = text("oneErrorText", "1 error");
+    private final StringProperty errorsText = text("errorsText", "{0} errors");
+    private final StringProperty oneWarningText = text("oneWarningText", "1 warning");
+    private final StringProperty warningsText = text("warningsText", "{0} warnings");
+    private final StringProperty savedWithWarningsText = text("savedWithWarningsText", "Saved {0}, {1}");
+    private final StringProperty commandContextText = text("commandContextText", "Form");
 
     /**
      * Creates the texts with their English defaults.
      */
     public FormTexts() {
+    }
+
+    private StringProperty text(String name, String englishDefault) {
+        StringProperty text = new SimpleStringProperty(this, name, englishDefault);
+        all.add(text);
+        return text;
+    }
+
+    /** Has a listener hear when any of the texts changed. */
+    void addListener(InvalidationListener listener) {
+        all.forEach(text -> text.addListener(listener));
+    }
+
+    /** Says how many errors there are. */
+    String countOfErrors(int number) {
+        return number == 1 ? filled(getOneErrorText()) : filled(getErrorsText(), Integer.toString(number));
+    }
+
+    /** Says how many warnings there are. */
+    String countOfWarnings(int number) {
+        return number == 1 ? filled(getOneWarningText()) : filled(getWarningsText(), Integer.toString(number));
     }
 
     /** Puts values into the places {0}, {1} and so on of a text, which an application may have set to null. */
@@ -447,6 +473,362 @@ public final class FormTexts {
      */
     public void setUnfoldedText(String text) {
         unfoldedText.set(text);
+    }
+
+    /**
+     * What an empty {@linkplain FormEntry#required() required} field says, after its label (default <i>is
+     * required</i>).
+     *
+     * @return the required text property
+     */
+    public StringProperty requiredTextProperty() {
+        return requiredText;
+    }
+
+    /**
+     * Returns the required text.
+     *
+     * @return the text
+     */
+    public String getRequiredText() {
+        return requiredText.get();
+    }
+
+    /**
+     * Sets the required text.
+     *
+     * @param text the text
+     */
+    public void setRequiredText(String text) {
+        requiredText.set(text);
+    }
+
+    /**
+     * What a field for a number says of a text that is none, after its label (default <i>is no number</i>).
+     *
+     * @return the no number text property
+     */
+    public StringProperty noNumberTextProperty() {
+        return noNumberText;
+    }
+
+    /**
+     * Returns the no number text.
+     *
+     * @return the text
+     */
+    public String getNoNumberText() {
+        return noNumberText.get();
+    }
+
+    /**
+     * Sets the no number text.
+     *
+     * @param text the text
+     */
+    public void setNoNumberText(String text) {
+        noNumberText.set(text);
+    }
+
+    /**
+     * What a field for a whole number says of a text that is none, after its label (default <i>is no whole number</i>).
+     *
+     * @return the no whole number text property
+     */
+    public StringProperty noWholeNumberTextProperty() {
+        return noWholeNumberText;
+    }
+
+    /**
+     * Returns the no whole number text.
+     *
+     * @return the text
+     */
+    public String getNoWholeNumberText() {
+        return noWholeNumberText.get();
+    }
+
+    /**
+     * Sets the no whole number text.
+     *
+     * @param text the text
+     */
+    public void setNoWholeNumberText(String text) {
+        noWholeNumberText.set(text);
+    }
+
+    /**
+     * What a field says of a number below those its type can hold, after its label (default <i>is too small</i>).
+     *
+     * @return the too small text property
+     */
+    public StringProperty tooSmallTextProperty() {
+        return tooSmallText;
+    }
+
+    /**
+     * Returns the too small text.
+     *
+     * @return the text
+     */
+    public String getTooSmallText() {
+        return tooSmallText.get();
+    }
+
+    /**
+     * Sets the too small text.
+     *
+     * @param text the text
+     */
+    public void setTooSmallText(String text) {
+        tooSmallText.set(text);
+    }
+
+    /**
+     * What a field says of a number above those its type can hold, after its label (default <i>is too large</i>).
+     *
+     * @return the too large text property
+     */
+    public StringProperty tooLargeTextProperty() {
+        return tooLargeText;
+    }
+
+    /**
+     * Returns the too large text.
+     *
+     * @return the text
+     */
+    public String getTooLargeText() {
+        return tooLargeText.get();
+    }
+
+    /**
+     * Sets the too large text.
+     *
+     * @param text the text
+     */
+    public void setTooLargeText(String text) {
+        tooLargeText.set(text);
+    }
+
+    /**
+     * What a field for a path says of a text that is none, after its label (default <i>is no path</i>).
+     *
+     * @return the no path text property
+     */
+    public StringProperty noPathTextProperty() {
+        return noPathText;
+    }
+
+    /**
+     * Returns the no path text.
+     *
+     * @return the text
+     */
+    public String getNoPathText() {
+        return noPathText.get();
+    }
+
+    /**
+     * Sets the no path text.
+     *
+     * @param text the text
+     */
+    public void setNoPathText(String text) {
+        noPathText.set(text);
+    }
+
+    /**
+     * What stands before the names of the fields that keep the form from saving (default <i>Not saved yet, please
+     * check:</i>).
+     *
+     * @return the please check text property
+     */
+    public StringProperty pleaseCheckTextProperty() {
+        return pleaseCheckText;
+    }
+
+    /**
+     * Returns the please check text.
+     *
+     * @return the text
+     */
+    public String getPleaseCheckText() {
+        return pleaseCheckText.get();
+    }
+
+    /**
+     * Sets the please check text.
+     *
+     * @param text the text
+     */
+    public void setPleaseCheckText(String text) {
+        pleaseCheckText.set(text);
+    }
+
+    /**
+     * What stands before the same names once the reader put all of them right (default <i>All of it is right now:</i>).
+     *
+     * @return the all right text property
+     */
+    public StringProperty allRightTextProperty() {
+        return allRightText;
+    }
+
+    /**
+     * Returns the all right text.
+     *
+     * @return the text
+     */
+    public String getAllRightText() {
+        return allRightText.get();
+    }
+
+    /**
+     * Sets the all right text.
+     *
+     * @param text the text
+     */
+    public void setAllRightText(String text) {
+        allRightText.set(text);
+    }
+
+    /**
+     * What a section says while one of its fields has an error (default <i>1 error</i>).
+     *
+     * @return the one error text property
+     */
+    public StringProperty oneErrorTextProperty() {
+        return oneErrorText;
+    }
+
+    /**
+     * Returns the one error text.
+     *
+     * @return the text
+     */
+    public String getOneErrorText() {
+        return oneErrorText.get();
+    }
+
+    /**
+     * Sets the one error text.
+     *
+     * @param text the text
+     */
+    public void setOneErrorText(String text) {
+        oneErrorText.set(text);
+    }
+
+    /**
+     * What a section says while several of its fields have errors, whose number takes the place of {@code {0}} (default
+     * <i>{0} errors</i>).
+     *
+     * @return the errors text property
+     */
+    public StringProperty errorsTextProperty() {
+        return errorsText;
+    }
+
+    /**
+     * Returns the errors text.
+     *
+     * @return the text
+     */
+    public String getErrorsText() {
+        return errorsText.get();
+    }
+
+    /**
+     * Sets the errors text.
+     *
+     * @param text the text
+     */
+    public void setErrorsText(String text) {
+        errorsText.set(text);
+    }
+
+    /**
+     * What a section, and the status after saving, say while one field has a warning (default <i>1 warning</i>).
+     *
+     * @return the one warning text property
+     */
+    public StringProperty oneWarningTextProperty() {
+        return oneWarningText;
+    }
+
+    /**
+     * Returns the one warning text.
+     *
+     * @return the text
+     */
+    public String getOneWarningText() {
+        return oneWarningText.get();
+    }
+
+    /**
+     * Sets the one warning text.
+     *
+     * @param text the text
+     */
+    public void setOneWarningText(String text) {
+        oneWarningText.set(text);
+    }
+
+    /**
+     * What a section, and the status after saving, say while several fields have warnings, whose number takes the place
+     * of {@code {0}} (default <i>{0} warnings</i>).
+     *
+     * @return the warnings text property
+     */
+    public StringProperty warningsTextProperty() {
+        return warningsText;
+    }
+
+    /**
+     * Returns the warnings text.
+     *
+     * @return the text
+     */
+    public String getWarningsText() {
+        return warningsText.get();
+    }
+
+    /**
+     * Sets the warnings text.
+     *
+     * @param text the text
+     */
+    public void setWarningsText(String text) {
+        warningsText.set(text);
+    }
+
+    /**
+     * The status after saving while there are warnings: the time takes the place of {@code {0}}, and {@code {1}} that
+     * of the warnings, by their own text (default <i>Saved {0}, {1}</i>).
+     *
+     * @return the saved with warnings text property
+     */
+    public StringProperty savedWithWarningsTextProperty() {
+        return savedWithWarningsText;
+    }
+
+    /**
+     * Returns the saved with warnings text.
+     *
+     * @return the text
+     */
+    public String getSavedWithWarningsText() {
+        return savedWithWarningsText.get();
+    }
+
+    /**
+     * Sets the saved with warnings text.
+     *
+     * @param text the text
+     */
+    public void setSavedWithWarningsText(String text) {
+        savedWithWarningsText.set(text);
     }
 
     /**

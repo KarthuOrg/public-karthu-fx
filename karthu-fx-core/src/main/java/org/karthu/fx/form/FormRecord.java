@@ -19,7 +19,7 @@ final class FormRecord {
      * Where the record stands.
      *
      * @param stored  whether the application has it, false for a new one
-     * @param changed the entries that differ from the saved state, in the form's order
+     * @param changed the entries that show and differ from the saved state, in the form's order
      * @param savedAt when it was last saved since it was opened, null if it was not
      */
     record State(boolean stored, List<FormEntry<?>> changed, LocalDateTime savedAt) {
@@ -153,7 +153,7 @@ final class FormRecord {
     private List<FormEntry<?>> changed() {
         List<FormEntry<?>> changed = new ArrayList<>();
         for (FormEntry<?> entry : entries) {
-            if (!entry.isSame(saved.get(entry))) {
+            if (entry.isShown() && !entry.isSame(saved.get(entry))) {
                 changed.add(entry);
             }
         }

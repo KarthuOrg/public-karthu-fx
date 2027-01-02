@@ -4,6 +4,7 @@ import javafx.geometry.Orientation;
 import javafx.scene.layout.Region;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 
 /**
@@ -38,11 +39,18 @@ final class FormGrid extends Region {
         getChildren().add(entry.getRow());
     }
 
+    /** Returns the entries, whether they show or not. */
+    List<FormEntry<?>> getEntries() {
+        return Collections.unmodifiableList(entries);
+    }
+
     /** Returns the rows of the fields that show, from top to bottom. */
     List<FormField> getShownRows() {
         List<FormField> rows = new ArrayList<>();
         for (FormEntry<?> entry : entries) {
-            rows.add(entry.getRow());
+            if (entry.isShown()) {
+                rows.add(entry.getRow());
+            }
         }
         return rows;
     }
@@ -63,6 +71,9 @@ final class FormGrid extends Region {
         List<Cell> line = new ArrayList<>();
         int taken = 0;
         for (FormEntry<?> entry : entries) {
+            if (!entry.isShown()) {
+                continue;
+            }
             int columns = narrow ? COLUMNS : entry.getColumns();
             if (!line.isEmpty() && (entry.isRowStart() || taken + columns > COLUMNS)) {
                 lines.add(line);

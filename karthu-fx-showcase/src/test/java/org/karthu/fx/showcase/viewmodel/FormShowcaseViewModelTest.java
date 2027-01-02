@@ -6,15 +6,18 @@ import javafx.scene.Parent;
 import javafx.scene.Scene;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
+import javafx.scene.control.Labeled;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.karthu.fx.form.ComboInput;
+import org.karthu.fx.form.FieldMessage;
 import org.karthu.fx.form.Form;
 import org.karthu.fx.form.FormField;
 import org.karthu.fx.form.FormInput;
 import org.karthu.fx.form.NumberInput;
+import org.karthu.fx.form.SwitchInput;
 import org.karthu.fx.form.TextInput;
 import org.karthu.fx.markdown.MarkdownView;
 import org.karthu.fx.theme.ThemeManager;
@@ -22,6 +25,7 @@ import org.karthu.fx.theme.ThemeManager;
 import java.util.ArrayDeque;
 import java.util.Deque;
 import java.util.List;
+import java.util.Map;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 
@@ -132,13 +136,16 @@ class FormShowcaseViewModelTest {
 
         encryption.setValue("SSL/TLS");
         assertEquals("465", port.getValue());
+        assertEquals(List.of("Set to 465 for SSL/TLS."), messages("Port"));
         button("form-discard").fire();
         assertEquals("STARTTLS", encryption.getValue());
         assertEquals("587", port.getValue());
+        assertEquals(List.of(), messages("Port"));
 
         port.setValue("2525");
         encryption.setValue("None");
         assertEquals("2525", port.getValue());
+        assertEquals(List.of(), messages("Port"));
     }
 
     @Test
@@ -151,6 +158,14 @@ class FormShowcaseViewModelTest {
         assertEquals("Not saved yet", status());
 
         text("Name").setValue("Backup");
+        form.save();
+        assertTrue(server.isEmpty(), "asked although there are errors");
+        assertEquals(List.of("Host", "User name", "Password", "Address"), listed());
+
+        text("Host").setValue("backup.example.org");
+        ((SwitchInput) input("The server asks for a sign-in")).setValue(false);
+        text("Address").setValue("backup@example.org");
+        assertEquals(List.of(), listed());
         form.save();
         server.remove().run();
 
@@ -173,7 +188,66 @@ class FormShowcaseViewModelTest {
         assertEquals("No changes", status());
     }
 
+    @Test
+    @DisplayName("a host, a port and an address that cannot be right say why, and no encryption warns only")
+    void rules() {
+        Map<String, String> hosts = Map.of(
+                "https://smtp.example.org/mail", "takes the name only: smtp.example.org",
+                "smtp.example.org/mail", "takes no folder: smtp.example.org",
+                "smtp example", "holds a character no host name has");
+        text("Host").setValue("");
+        form.save();
+        assertEquals(List.of("is required"), messages("Host"));
+        hosts.forEach((host, problem) -> {
+            text("Host").setValue(host);
+            assertEquals(List.of(problem), messages("Host"));
+        });
+        text("Host").setValue("fe80::1");
+        assertEquals(List.of(), messages("Host"));
+
+        NumberInput port = (NumberInput) input("Port");
+        for (String number : List.of("0", "65536")) {
+            port.setValue(number);
+            assertEquals(List.of("must be a whole number from 1 to 65535"), messages("Port"));
+        }
+        port.setValue("65535");
+        assertEquals(List.of(), messages("Port"));
+
+        text("Answers go to").setValue("office");
+        assertEquals(List.of("is no e-mail address"), messages("Answers go to"));
+        text("Answers go to").setValue("");
+        assertEquals(List.of(), messages("Answers go to"));
+
+        encryption().setValue("None");
+        assertEquals(List.of("sends passwords and mails readable for anyone"), messages("Encryption"));
+        form.save();
+        server.remove().run();
+        assertTrue(status().endsWith(", 1 warning"), status());
+    }
+
+    @Test
+    @DisplayName("without a sign-in its fields are gone and nothing of them is stored")
+    void withoutSignIn() {
+        ((SwitchInput) input("The server asks for a sign-in")).setValue(false);
+        assertFalse(field(form, "User name").isVisible());
+        assertFalse(field(form, "Password").isVisible());
+        form.save();
+        server.remove().run();
+        MailConnection stored = viewModel.getEntries().get(0).getConnection();
+        assertEquals("", stored.user());
+        assertEquals("", stored.password());
+    }
+
     // --- Support -------------------------------------------------------------------------------------
+
+    private List<String> messages(String label) {
+        return field(form, label).getMessages().stream().map(FieldMessage::text).toList();
+    }
+
+    /** The fields the form lists as wrong above its footer. */
+    private List<String> listed() {
+        return form.lookupAll(".form-notice-link").stream().map(link -> ((Labeled) link).getText()).toList();
+    }
 
     private List<String> names() {
         return viewModel.getEntries().stream().map(entry -> entry.getConnection().name()).toList();

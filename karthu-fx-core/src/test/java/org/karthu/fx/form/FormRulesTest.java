@@ -1,0 +1,244 @@
+package org.karthu.fx.form;
+
+import javafx.css.PseudoClass;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+
+import java.math.BigDecimal;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.concurrent.CompletableFuture;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+/**
+ * What a form says about a value: a field that has to be filled in, the application's rules, a text that cannot be read
+ * as the entry's type and what an input reports itself. Each test saves, which shows everything there is to say.
+ */
+class FormRulesTest {
+
+    private final Form form = new Form();
+    private final FormSection section = form.addSection("Server");
+
+    @BeforeAll
+    static void initToolkit() throws InterruptedException {
+        FormTestSupport.initToolkit();
+    }
+
+    /** Shows everything that is wrong, as Save does. */
+    private FormReader checked() {
+        FormReader reader = new FormReader(form);
+        form.setOnSave(CompletableFuture::new);
+        form.openNew(() -> { });
+        form.save();
+        reader.layOut();
+        return reader;
+    }
+
+    @Test
+    @DisplayName("an empty required field says so and nothing else, and has an asterisk; its rules are not asked")
+    void required() {
+        List<Object> asked = new ArrayList<>();
+        section.add("Host", 3, new TextInput()).required().error(host -> {
+            asked.add(host);
+            return "is no host";
+        }).warning(host -> "is unusual");
+        section.add("Port", 3, new NumberInput()).required();
+        section.add("Terms", 3, new SwitchInput()).required();
+        section.add("Folder", 3, new TextInput(), FormConverter.path()).required();
+        FormReader reader = checked();
+
+        for (String label : List.of("Host", "Port", "Terms", "Folder")) {
+            assertEquals(List.of("is required"), reader.messages(label), label);
+            assertTrue(reader.row(label).isRequired(), label);
+        }
+        assertEquals(List.of(), asked);
+
+        reader.type("Host", "   ");
+        assertEquals(List.of("is required"), reader.messages("Host"), "blanks fill in nothing");
+        reader.type("Host", "one");
+        assertEquals(List.of("is no host"), reader.messages("Host"));
+        reader.type("Port", "25");
+        assertEquals(List.of(), reader.messages("Port"));
+        ((SwitchInput) reader.row("Terms").getInput()).setValue(true);
+        assertEquals(List.of(), reader.messages("Terms"));
+        reader.type("Folder", "mails");
+        assertEquals(List.of(), reader.messages("Folder"));
+    }
+
+    @Test
+    @DisplayName("an error rule is not asked about nothing, a warning rule is, and a switch that is off is a value")
+    void emptyValues() {
+        List<Object> errors = new ArrayList<>();
+        List<Object> warnings = new ArrayList<>();
+        section.add("Port", 3, new NumberInput()).error(port -> {
+            errors.add(port);
+            return null;
+        }).warning(port -> {
+            warnings.add(port);
+            return port == null ? "is the usual one" : null;
+        });
+        section.add("Active", 3, new SwitchInput()).error(active -> active ? null : "has to be on for this server");
+        FormReader reader = checked();
+
+        assertEquals(List.of(), errors);
+        assertTrue(warnings.contains(null));
+        assertEquals(List.of("is the usual one"), reader.messages("Port"));
+        assertEquals(List.of("has to be on for this server"), reader.messages("Active"));
+        reader.type("Port", "25");
+        assertEquals(List.of(), reader.messages("Port"));
+        assertEquals(new BigDecimal(25), errors.getLast());
+    }
+
+    @Test
+    @DisplayName("all errors of a value show, each once, and its warnings only once it has none")
+    void severalRules() {
+        section.add("Host", 6, new TextInput())
+                .error(host -> host.contains("/") ? "takes no folder" : null)
+                .error(host -> host.contains(" ") ? "has a blank" : null)
+                .error(host -> host.contains(" ") ? "has a blank" : "  ")
+                .warning(host -> host.contains(".") ? null : "has no domain")
+                .warning(host -> "");
+        FormReader reader = checked();
+
+        reader.type("Host", "a /b");
+        assertEquals(List.of("takes no folder", "has a blank"), reader.messages("Host"));
+        assertState(reader, "Host", "error");
+        reader.type("Host", "a/b");
+        assertEquals(List.of("takes no folder"), reader.messages("Host"));
+        reader.type("Host", "ab");
+        assertEquals(List.of("has no domain"), reader.messages("Host"));
+        assertState(reader, "Host", "warning");
+        reader.type("Host", "a.b");
+        assertEquals(List.of(), reader.messages("Host"));
+        assertState(reader, "Host", "");
+    }
+
+    @Test
+    @DisplayName("a rule over two fields shows at its own one, and goes when either is put right")
+    void ruleOverTwoFields() {
+        FormEntry<BigDecimal> from = section.add("From", 3, new NumberInput());
+        section.add("To", 3, new NumberInput()).error(to ->
+                from.getValue() != null && to.compareTo(from.getValue()) < 0 ? "lies before the first" : null);
+        FormReader reader = checked();
+
+        reader.type("To", "5");
+        assertEquals(List.of(), reader.messages("To"));
+        reader.type("From", "7");
+        assertEquals(List.of("lies before the first"), reader.messages("To"));
+        assertEquals(List.of(), reader.messages("From"));
+        reader.type("From", "4");
+        assertEquals(List.of(), reader.messages("To"));
+        reader.type("From", "7");
+        reader.type("To", "8");
+        assertEquals(List.of(), reader.messages("To"));
+    }
+
+    @Test
+    @DisplayName("a text that cannot be read as the type is an error in the converter's words, and no rule is asked")
+    void unreadable() {
+        List<Object> asked = new ArrayList<>();
+        section.add("Count", 2, new NumberInput()).error(count -> {
+            asked.add(count);
+            return null;
+        });
+        section.add("Port", 2, new TextInput(), FormConverter.wholeNumber()).required();
+        section.add("Folder", 2, new TextInput(), FormConverter.path());
+        section.add("Level", 2, new TextInput(), new FormConverter<String, Integer>() {
+            @Override
+            public Integer read(String text) {
+                if (!text.equals("low")) {
+                    throw new IllegalArgumentException("is none of the levels");
+                }
+                return 1;
+            }
+
+            @Override
+            public String write(Integer level) {
+                return "low";
+            }
+        });
+        FormReader reader = checked();
+
+        reader.type("Count", "many");
+        assertEquals(List.of("is no number"), reader.messages("Count"));
+        assertEquals(List.of(), asked);
+        assertEquals(List.of("is required"), reader.messages("Port"));
+        reader.type("Port", "2.5");
+        assertEquals(List.of("is no whole number"), reader.messages("Port"));
+        reader.type("Port", "99999999999");
+        assertEquals(List.of("is too large"), reader.messages("Port"));
+        reader.type("Port", "-99999999999");
+        assertEquals(List.of("is too small"), reader.messages("Port"));
+        // The one text that is a path on no system. Typing it is not possible, pasting it into a value is.
+        ((TextInput) reader.row("Folder").getInput()).setValue("a\0b");
+        assertEquals(List.of("is no path"), reader.messages("Folder"));
+        reader.type("Level", "high");
+        assertEquals(List.of("is none of the levels"), reader.messages("Level"));
+
+        form.getTexts().setTooSmallText("ist zu klein");
+        form.getTexts().setNoNumberText("ist keine Zahl");
+        assertEquals(List.of("ist zu klein"), reader.messages("Port"));
+        assertEquals(List.of("ist keine Zahl"), reader.messages("Count"));
+    }
+
+    @Test
+    @DisplayName("what an input reports itself counts as a rule and shows once; what is no fault shows at any time")
+    void inputReports() {
+        List<String> stored = new ArrayList<>();
+        CronInput cronInput = new CronInput();
+        cronInput.setFormat(CronFormat.UNIX);
+        FormEntry<String> schedule = section.add("Schedule", 6, cronInput);
+        schedule.error(cron -> cron.equals("0 0 * * *") ? "is when everybody does" : null);
+        FormReader reader = new FormReader(form);
+        form.setOnSave(() -> {
+            stored.add(schedule.getValue());
+            return new CompletableFuture<>();
+        });
+        form.open(() -> schedule.setValue("0 5 * * *"));
+        List<String> described = reader.messages("Schedule");
+        assertEquals(1, described.size());
+        assertState(reader, "Schedule", "");
+
+        reader.type("Schedule", "0 99 * * *");
+        assertEquals(List.of(), reader.messages("Schedule"), "the reader is still in it");
+        form.save();
+        assertEquals(List.of(), stored);
+        String problem = cronInput.getProblem();
+        assertFalse(problem.isEmpty());
+        assertEquals(List.of(problem), reader.messages("Schedule"));
+        assertState(reader, "Schedule", "error");
+        cronInput.setFormat(CronFormat.QUARTZ);
+        assertNotEquals(problem, cronInput.getProblem());
+        assertEquals(List.of(cronInput.getProblem()), reader.messages("Schedule"), "another format, another problem");
+        cronInput.setFormat(CronFormat.UNIX);
+
+        reader.type("Schedule", "0 0 * * *");
+        assertEquals(List.of("is when everybody does"), reader.messages("Schedule"));
+        reader.type("Schedule", "0 5 * * *");
+        assertEquals(described, reader.messages("Schedule"));
+    }
+
+    @Test
+    @DisplayName("a rule that is null and a second condition are refused")
+    void refused() {
+        FormEntry<String> host = section.add("Host", 6, new TextInput());
+        assertThrows(NullPointerException.class, () -> host.error(null));
+        assertThrows(NullPointerException.class, () -> host.warning(null));
+        assertThrows(NullPointerException.class, () -> host.showWhen(null));
+        host.showWhen(() -> true);
+        assertThrows(IllegalStateException.class, () -> host.showWhen(() -> false));
+    }
+
+    private static void assertState(FormReader reader, String label, String expected) {
+        for (String state : List.of("error", "warning")) {
+            assertEquals(state.equals(expected), reader.row(label).getInput().getNode().getPseudoClassStates()
+                    .contains(PseudoClass.getPseudoClass(state)), label + " " + state);
+        }
+    }
+}

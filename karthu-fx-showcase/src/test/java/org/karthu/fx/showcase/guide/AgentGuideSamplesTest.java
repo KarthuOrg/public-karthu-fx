@@ -27,6 +27,7 @@ import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableView;
 import javafx.scene.control.ButtonBase;
 import javafx.scene.control.CheckMenuItem;
+import javafx.scene.control.Hyperlink;
 import javafx.scene.control.Label;
 import javafx.scene.control.ListView;
 import javafx.scene.control.MenuItem;
@@ -436,12 +437,17 @@ class AgentGuideSamplesTest {
 
         Form form = new Form();
         FormSection server = form.addSection("Server", "The server that takes the mails.");
-        FormEntry<String> host = server.add("Host", 4, new TextInput())
+        FormEntry<String> host = server.add("Host", 4, new TextInput()).required()
+                .error(name -> name.contains("/") ? "takes the name only, without a folder" : null)
                 .help("Name or IP address, such as `smtp.example.org`.");
-        FormEntry<Integer> port = server.add("Port", 2, new NumberInput(), FormConverter.wholeNumber());
+        FormEntry<Integer> port = server.add("Port", 2, new NumberInput(), FormConverter.wholeNumber())
+                .required()
+                .error(number -> number < 1 || number > 65535 ? "must be a whole number from 1 to 65535" : null)
+                .warning(number -> number != null && number == 25 ? "is open to everybody on most servers" : null);
         FormSection signIn = form.addSection("Sign-in");
         FormEntry<Boolean> needed = signIn.add("The server asks for a sign-in", 6, new SwitchInput());
-        FormEntry<String> user = signIn.add("User name", 3, new TextInput());
+        FormEntry<String> user = signIn.add("User name", 3, new TextInput()).required()
+                .showWhen(needed::getValue);
         signIn.foldable(() -> needed.getValue() ? user.getValue() : "without a sign-in");
 
         form.setOnSave(() -> {
@@ -463,6 +469,15 @@ class AgentGuideSamplesTest {
         assertTrue(form.isChanged());
         form.save();
         assertEquals(new MailServer("smtp.example.org", 465, true, "noreply"), kept.poll(10, TimeUnit.SECONDS));
+
+        host.setValue("smtp.example.org/mail");
+        form.save();
+        assertEquals(List.of("Host"), form.lookupAll(".form-notice-link").stream()
+                .map(link -> ((Hyperlink) link).getText()).toList());
+        needed.setValue(false);
+        assertEquals("", user.getValue());
+        port.setValue(465);
+        port.note("Set to 465 for SSL/TLS.");
     }
 
     @Test

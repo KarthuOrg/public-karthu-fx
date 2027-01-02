@@ -17,16 +17,22 @@ final class FormFocus {
     private final Map<Node, FormEntry<?>> entriesByRow = new IdentityHashMap<>();
     private final ChangeListener<Node> ownerListener = (observable, before, owner) -> ownerChanged(owner);
     private final Consumer<FormEntry<?>> entered;
+    private final Consumer<FormEntry<?>> left;
+    /** The field that had the focus last. */
     private FormEntry<?> last;
+    /** The field the reader is in, null while they are in none. */
+    private FormEntry<?> current;
 
     /**
      * Follows the focus of the form's scene, also when the form moves to another one.
      *
      * @param form    the form
      * @param entered hears of each field the focus comes into
+     * @param left    hears of each field the focus goes from to another control, before the other field is entered
      */
-    FormFocus(Form form, Consumer<FormEntry<?>> entered) {
+    FormFocus(Form form, Consumer<FormEntry<?>> entered, Consumer<FormEntry<?>> left) {
         this.entered = entered;
+        this.left = left;
         form.sceneProperty().addListener((observable, before, scene) -> sceneChanged(before, scene));
     }
 
@@ -55,14 +61,37 @@ final class FormFocus {
         }
     }
 
+    /** Returns the field the reader is in, null for none. */
+    FormEntry<?> getCurrent() {
+        return current;
+    }
+
+    /**
+     * Another control got the focus of the scene. A window that loses the focus leaves its scene's as it is, so a
+     * reader who looks something up in another program has left no field.
+     */
     private void ownerChanged(Node owner) {
+        if (owner == null) {
+            return;
+        }
+        FormEntry<?> before = current;
+        current = entryOf(owner);
+        if (before != null && before != current) {
+            left.accept(before);
+        }
+        if (current != null) {
+            last = current;
+            entered.accept(current);
+        }
+    }
+
+    private FormEntry<?> entryOf(Node owner) {
         for (Node node = owner; node != null; node = node.getParent()) {
             FormEntry<?> entry = entriesByRow.get(node);
             if (entry != null) {
-                last = entry;
-                entered.accept(entry);
-                return;
+                return entry;
             }
         }
+        return null;
     }
 }

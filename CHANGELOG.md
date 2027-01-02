@@ -29,7 +29,11 @@ someone who uses the library. The sections follow [Keep a Changelog](https://kee
   beside its fields, a field its help behind an icon (`FormEntry.help`), and the links of both go to
   one handler. The fields scroll, the footer stays, and in a narrow place the text goes above the
   fields and the fields below each other, while the focus and the place the reader scrolled to stay.
-  A section can fold to a line that says what it holds (`FormSection.foldable`).
+  A section can fold to a line that says what it holds (`FormSection.foldable`). Each field takes
+  its rules (`FormEntry.required`, `error`, `warning`), and the form decides when the reader hears of
+  them: after leaving a changed field, and all at once by *Save*, which then stores nothing but lists
+  the fields to put right above the buttons, each a link. A field can show only while a condition
+  holds (`showWhen`) and say what the application did to it (`note`).
 - `NodeInput`, which makes a form input of any other control, such as a `TwinColumnSelector`: from
   the control, a property with its value and, where it is not the first, the part that takes the
   focus. An error and a warning draw a frame around the control, read-only disables it unless the

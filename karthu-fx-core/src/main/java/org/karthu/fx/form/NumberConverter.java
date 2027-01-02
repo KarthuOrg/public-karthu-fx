@@ -24,7 +24,8 @@ final class NumberConverter implements FormConverter<String, BigDecimal> {
     @Override
     public BigDecimal read(String text) {
         return NumberRules.parse(text, input.isWholeNumbers()).orElseThrow(() ->
-                new IllegalArgumentException(input.isWholeNumbers() ? "is no whole number" : "is no number"));
+                new UnreadableValueException(
+                        input.isWholeNumbers() ? FormTexts::getNoWholeNumberText : FormTexts::getNoNumberText));
     }
 
     @Override

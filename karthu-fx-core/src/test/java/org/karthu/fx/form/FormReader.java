@@ -6,7 +6,9 @@ import javafx.event.EventType;
 import javafx.scene.Node;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
+import javafx.scene.TraversalDirection;
 import javafx.scene.control.Button;
+import javafx.scene.control.Hyperlink;
 import javafx.scene.control.Labeled;
 import javafx.scene.control.ScrollPane;
 import javafx.scene.control.TextInputControl;
@@ -131,7 +133,69 @@ final class FormReader {
         return ((TextInputControl) field(label)).getText();
     }
 
+    /** What stands under a field. */
+    List<String> messages(String label) {
+        List<Node> found = new ArrayList<>();
+        collect(row(label), "form-field-message", found);
+        return found.stream().map(message -> ((TextInputControl) message).getText()).toList();
+    }
+
+    /** Whether the reader has a node before them, as far as the nodes around it show. */
+    static boolean isShown(Node node) {
+        for (Node each = node; each != null; each = each.getParent()) {
+            if (!each.isVisible()) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /** What the form says above its footer, each field of a list in square brackets, or after a tick if it is right. */
+    String notice() {
+        if (!isShown(node("form-notice"))) {
+            return "";
+        }
+        StringBuilder said = new StringBuilder(((Labeled) node("form-notice-text")).getText());
+        for (Node part : node("form-notice-text").getParent().getChildrenUnmodifiable()) {
+            if (part.getStyleClass().contains("form-notice-link")) {
+                said.append(" [").append(((Labeled) part).getText()).append("]");
+            } else if (part.getStyleClass().contains("form-notice-solved")) {
+                said.append(" \u2713").append(((Labeled) part).getText());
+            }
+        }
+        return said.toString();
+    }
+
+    /** The link of a field in the list above the footer. */
+    Hyperlink link(String label) {
+        for (Node link : nodes("form-notice-link")) {
+            if (((Hyperlink) link).getText().equals(label)) {
+                return (Hyperlink) link;
+            }
+        }
+        throw new AssertionError("no link " + label);
+    }
+
+    /** What stands at the right end of each section's title, empty for nothing, in the order of the form. */
+    List<String> marks() {
+        return nodes("form-section-state").stream()
+                .map(mark -> isShown(mark) ? ((Labeled) mark).getText() : "").toList();
+    }
+
     // --- What the reader does ------------------------------------------------------------------------
+
+    /** Goes on to the next control by the Tab key. */
+    void tab() {
+        scene().getFocusOwner().requestFocusTraversal(TraversalDirection.NEXT);
+        layOut();
+    }
+
+    /** Types into a field and leaves it for another control. */
+    void typeAndLeave(String label, String text) {
+        type(label, text);
+        field(label).requestFocusTraversal(TraversalDirection.NEXT);
+        layOut();
+    }
 
     /** Goes into a field and types a text in place of the one that is there. */
     void type(String label, String text) {

@@ -54,12 +54,12 @@ public interface FormConverter<V, T> {
             @Override
             public Integer read(String text) {
                 BigDecimal number = NumberRules.parse(text, true)
-                        .orElseThrow(() -> new IllegalArgumentException("is no whole number"));
+                        .orElseThrow(() -> new UnreadableValueException(FormTexts::getNoWholeNumberText));
                 try {
                     return number.intValueExact();
                 } catch (ArithmeticException beyondInt) {
-                    throw new IllegalArgumentException(number.signum() < 0 ? "is too small" : "is too large",
-                            beyondInt);
+                    throw new UnreadableValueException(
+                            number.signum() < 0 ? FormTexts::getTooSmallText : FormTexts::getTooLargeText);
                 }
             }
 
@@ -80,7 +80,8 @@ public interface FormConverter<V, T> {
         return new FormConverter<>() {
             @Override
             public Path read(String text) {
-                return PathRules.parse(text).orElseThrow(() -> new IllegalArgumentException("is no path"));
+                return PathRules.parse(text)
+                        .orElseThrow(() -> new UnreadableValueException(FormTexts::getNoPathText));
             }
 
             @Override

@@ -26,6 +26,10 @@ import java.util.function.Supplier;
  * <p><b>Narrow places.</b> The title and the text stand beside the fields, and above them where the section has less
  * than 600 pixels. Where the fields have less than 430 pixels, each takes a line of its own.
  *
+ * <p><b>Faults.</b> At the end of the title's line the section says how many of its fields have an error the reader
+ * sees, or else a warning. A section none of whose fields
+ * {@linkplain FormEntry#showWhen(java.util.function.BooleanSupplier) shows} is hidden as a whole.
+ *
  * <p><b>Folding.</b> A section of rarely used fields can {@linkplain #foldable(Supplier) fold} and then says in one
  * line what it holds, so that nobody unfolds it only to look.
  *
@@ -222,7 +226,7 @@ public final class FormSection {
             // Its new row would take it out of the place it is in, and leave that one without an input.
             throw new IllegalArgumentException("the input of the field \"" + label + "\" has a place already");
         }
-        FormEntry<T> entry = new FormEntry<>(label, columns, input, new EntryValue<>(input, converter));
+        FormEntry<T> entry = new FormEntry<>(this, label, columns, input, new EntryValue<>(input, converter));
         form.add(entry);
         grid.add(entry);
         return entry;
@@ -235,9 +239,37 @@ public final class FormSection {
         return pane;
     }
 
-    /** Follows the values of the fields. */
+    /** Whether the section is folded, so that its fields do not show. */
+    boolean isClosed() {
+        return summary != null && folded.get();
+    }
+
+    /** Folds or unfolds the section for the reader, unless the application has bound that to something of its own. */
+    void fold(boolean value) {
+        if (!folded.isBound()) {
+            folded.set(value);
+        }
+    }
+
+    /** Hides the section while none of its fields shows. */
+    void updateShown() {
+        boolean shown = grid.getEntries().stream().anyMatch(FormEntry::isShown);
+        pane.setVisible(shown);
+        pane.setManaged(shown);
+    }
+
+    /** Follows the values of the fields and what is wrong with them. */
     void refresh() {
-        if (summary != null && folded.get()) {
+        int errors = FormCheck.count(grid.getEntries(), MessageSeverity.ERROR);
+        int warnings = FormCheck.count(grid.getEntries(), MessageSeverity.WARNING);
+        if (errors > 0) {
+            pane.setMark(form.getTexts().countOfErrors(errors), MessageSeverity.ERROR);
+        } else if (warnings > 0) {
+            pane.setMark(form.getTexts().countOfWarnings(warnings), MessageSeverity.WARNING);
+        } else {
+            pane.setMark("", null);
+        }
+        if (isClosed()) {
             pane.setSummary(summary.get());
         }
     }

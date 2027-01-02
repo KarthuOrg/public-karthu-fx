@@ -2155,8 +2155,17 @@ a *Row* of the form fields, so nothing of a field's look is the form's.
   text as tooltip. The buttons keep their width.
 - Only *Save* has the accent colour. Changes that are not saved are no error, so the status names
   them in the warning colour and the quiet text colour comes back once they are saved.
+- A section says at the right end of its title's line how many of its fields have an error, or else a
+  warning, in the colour of a message of that kind. Only what the reader sees under the fields counts.
+- Above the footer, on the same ground and with a line of its own above, stands the list of the
+  fields to fix while there is one: an icon, a few words and the labels, 8px after the icon and 10px
+  apart, in as many lines as they need. The box has the colour of its kind at the edge, 3px wide at
+  the left, and no coloured ground, since the links in it have to be read. A field that is right by
+  now is no link any more but quiet text after a tick, in the same place and as high as the link, so
+  that the box keeps its height. A link that was followed looks like the others.
 - Rules in `base.css`, section *Form*. Tokens: `-fx-canvas-color`, `-fx-surface-color`,
-  `-fx-control-border`, `-fx-text-secondary-color`, `-fx-status-paused`.
+  `-fx-control-border`, `-fx-text-secondary-color`, `-fx-status-paused`, `-fx-status-error`,
+  `-fx-status-normal`.
 
 | Style class | On | Look |
 |---|---|---|
@@ -2169,7 +2178,13 @@ a *Row* of the form fields, so nothing of a field's look is the form's.
 | `form-section-title` | the title, a `Label` | 14px, bold |
 | `form-section-text` | the text, a `markdown-view` as high as it is | no background and no padding of its own, 12px, paragraphs `-fx-text-secondary-color`, links `-fx-link-color`; its tables are no stops of the Tab key |
 | `form-section-summary` | the line of a folded section, a `Label` | `-fx-text-secondary-color` |
+| `form-section-state` | the number of errors or warnings at the end of the title's line, a `Label`, shown while there are any | 12px, bold |
 | `form-grid` | the fields of a section, each a `form-field` | no look of its own |
+| `form-notice` | the place between the sections and the footer where the form speaks about the whole record, shown while there is something to say | `-fx-surface-color`, a 1px `-fx-control-border` line above, padding `6 16` |
+| `form-notice-box` | what stands there: an icon (Bootstrap `EXCLAMATION_CIRCLE`, `CHECK_CIRCLE`), the words, the fields | `-fx-canvas-color`, border `1 1 1 3`, radius 3, padding `4 8` |
+| `form-notice-text` | the words, a `Label` | the theme's label |
+| `form-notice-link` | a field of the list that is wrong, a `Hyperlink` | the theme's link |
+| `form-notice-solved` | a field of the list that is right by now, a `Label` after Bootstrap `CHECK` | `-fx-text-secondary-color`, the tick `-fx-status-normal` |
 | `form-footer` | the line below the sections | `-fx-surface-color`, a 1px `-fx-control-border` line above, padding `8 16` |
 | `form-legend` | the legend *\* required*, a `Label` | 12px, `-fx-text-secondary-color` |
 | `form-progress` | the sign that the application is asked, a `ProgressIndicator`, shown meanwhile | the theme's, 16px |
@@ -2181,6 +2196,10 @@ a *Row* of the form fields, so nothing of a field's look is the form's.
 |---|---|---|
 | `:foldable` | `form-section`, while the reader can fold it | the title has the hand as mouse pointer |
 | `:changed` | `form-status`, while a field is changed | `-fx-status-paused` |
+| `:error` | `form-section-state`, while it counts errors | `-fx-status-error` |
+| `:warning` | `form-section-state`, while it counts warnings | `-fx-status-paused` |
+| `:error` | `form-notice-box`, while something keeps the record from being saved | border and icon `-fx-status-error` |
+| `:success` | `form-notice-box`, once all of it is right | border and icon `-fx-status-normal` |
 
 ---
 

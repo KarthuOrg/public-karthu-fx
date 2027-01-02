@@ -30,6 +30,7 @@ final class FormFooter extends Region {
     private final FormRecord record;
     private final FormCall call;
     private final FormFocus focus;
+    private final FormCheck check;
     private final Label legend = new Label();
     private final ProgressIndicator progress = new ProgressIndicator();
     private final Label status = new Label();
@@ -43,15 +44,17 @@ final class FormFooter extends Region {
      * @param record    the record the form shows
      * @param call      what the form asks of the application
      * @param focus     the focus, which a button that turns grey gives back
+     * @param check     what is required and what there is to warn of
      * @param onDiscard what <i>Discard</i> does
      * @param onSave    what <i>Save</i> does
      */
-    FormFooter(FormTexts texts, FormRecord record, FormCall call, FormFocus focus, Runnable onDiscard,
-               Runnable onSave) {
+    FormFooter(FormTexts texts, FormRecord record, FormCall call, FormFocus focus, FormCheck check,
+               Runnable onDiscard, Runnable onSave) {
         this.texts = texts;
         this.record = record;
         this.call = call;
         this.focus = focus;
+        this.check = check;
         getStyleClass().add("form-footer");
 
         legend.getStyleClass().add("form-legend");
@@ -65,7 +68,8 @@ final class FormFooter extends Region {
         status.textProperty().bind(Bindings.createStringBinding(this::statusText, record.stateProperty(),
                 call.runningProperty(), texts.noChangesTextProperty(), texts.changedTextProperty(),
                 texts.notSavedYetTextProperty(), texts.savingTextProperty(), texts.savedTextProperty(),
-                texts.timeFormatTextProperty()));
+                texts.timeFormatTextProperty(), texts.savedWithWarningsTextProperty(), texts.oneWarningTextProperty(),
+                texts.warningsTextProperty(), check.warningsProperty()));
         Tooltip wholeStatus = new Tooltip();
         wholeStatus.textProperty().bind(status.textProperty());
         status.tooltipProperty().bind(Bindings.when(status.textTruncatedProperty())
@@ -80,6 +84,7 @@ final class FormFooter extends Region {
         save.setOnAction(event -> onSave.run());
 
         getChildren().addAll(legend, progress, status, discard, save);
+        check.requiredProperty().addListener(observable -> requestLayout());
         record.stateProperty().addListener((observable, before, state) -> stateChanged());
         stateChanged();
     }
@@ -98,8 +103,13 @@ final class FormFooter extends Region {
             String labels = state.changed().stream().map(FormEntry::getLabel).collect(Collectors.joining(", "));
             return FormTexts.filled(texts.getChangedText(), labels);
         }
-        return state.savedAt() == null ? texts.getNoChangesText()
-                : FormTexts.filled(texts.getSavedText(), time(state.savedAt()));
+        if (state.savedAt() == null) {
+            return texts.getNoChangesText();
+        }
+        int warnings = check.warningsProperty().get();
+        return warnings == 0 ? FormTexts.filled(texts.getSavedText(), time(state.savedAt()))
+                : FormTexts.filled(texts.getSavedWithWarningsText(), time(state.savedAt()),
+                        texts.countOfWarnings(warnings));
     }
 
     /** The time in the pattern of the texts, or in the default one when the formatter does not take the pattern. */
@@ -150,7 +160,7 @@ final class FormFooter extends Region {
         double statusWidth = snapSizeX(status.prefWidth(-1));
         double legendWidth = snapSizeX(legend.prefWidth(-1));
         boolean legendFits = left + legendWidth + 2 * GAP + progressRoom + statusWidth <= right;
-        legend.setVisible(legendFits);
+        legend.setVisible(legendFits && check.requiredProperty().get());
         place(legend, left + legendWidth, legendWidth, top, height);
 
         double statusRoom = Math.max(0, right - left - progressRoom);

@@ -148,6 +148,8 @@ public class FormField extends VBox {
      * to exactly that list when the input leaves (empty while there is no input).
      */
     private ObservableList<FieldMessage> inputMessages = FXCollections.emptyObservableList();
+    /** Whether a form shows the input's own messages in place of the row. */
+    private boolean inputMessagesLeft;
     private final ListChangeListener<FieldMessage> inputMessagesListener = change -> {
         updateMessages();
         updateInputState();
@@ -618,9 +620,19 @@ public class FormField extends VBox {
         fieldHelp.getIcon().setDisable(disabled);
     }
 
+    /**
+     * Leaves what the input reports itself to a form, which decides when a reader hears of it and shows it among
+     * {@link #getMessages()}.
+     */
+    void leaveInputMessagesToForm() {
+        inputMessagesLeft = true;
+        updateMessages();
+        updateInputState();
+    }
+
     /** All messages in display order: the input's own first, then the application's. */
     private List<FieldMessage> allMessages() {
-        List<FieldMessage> all = new ArrayList<>(inputMessages);
+        List<FieldMessage> all = inputMessagesLeft ? new ArrayList<>() : new ArrayList<>(inputMessages);
         all.addAll(messages);
         return all;
     }

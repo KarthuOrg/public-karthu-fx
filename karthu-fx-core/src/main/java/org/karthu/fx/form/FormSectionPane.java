@@ -17,6 +17,7 @@ import javafx.scene.input.KeyEvent;
 import javafx.scene.input.MouseButton;
 import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.HBox;
+import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
 import org.karthu.fx.components.IconButtons;
 import org.karthu.fx.markdown.MarkdownView;
@@ -37,6 +38,8 @@ import java.util.function.Consumer;
 final class FormSectionPane extends Region {
 
     private static final PseudoClass FOLDABLE_PSEUDO_CLASS = PseudoClass.getPseudoClass("foldable");
+    private static final PseudoClass ERROR_PSEUDO_CLASS = PseudoClass.getPseudoClass("error");
+    private static final PseudoClass WARNING_PSEUDO_CLASS = PseudoClass.getPseudoClass("warning");
     private static final KeyCombination ENTER = new KeyCodeCombination(KeyCode.ENTER);
 
     /** From this width of the card on, the title and the text stand beside the fields. */
@@ -50,7 +53,9 @@ final class FormSectionPane extends Region {
     private final FormTexts texts;
     private final FormGrid grid;
     private final Label title = new Label();
-    private final HBox titleLine = new HBox(title);
+    /** How many errors or warnings the section has, at the right end of the title's line. */
+    private final Label mark = new Label();
+    private final HBox titleLine = new HBox(title, mark);
     /** The text, null for a section without one. */
     private final MarkdownView text;
     private final Button fold = new Button();
@@ -72,6 +77,11 @@ final class FormSectionPane extends Region {
 
         title.setText(section.getTitle());
         title.getStyleClass().add("form-section-title");
+        title.setMaxWidth(Double.MAX_VALUE);
+        HBox.setHgrow(title, Priority.ALWAYS);
+        mark.getStyleClass().add("form-section-state");
+        mark.setMinWidth(USE_PREF_SIZE);
+        setMark("", null);
         titleLine.getStyleClass().add("form-section-head");
         if (!section.getTitle().isEmpty()) {
             getChildren().add(titleLine);
@@ -92,6 +102,20 @@ final class FormSectionPane extends Region {
         view.setFitToContent(true);
         view.setZoomBarVisible(false);
         return view;
+    }
+
+    /**
+     * Says at the title how much is wrong in the section.
+     *
+     * @param text     what to say, empty for nothing
+     * @param severity how bad it is, null for nothing
+     */
+    void setMark(String text, MessageSeverity severity) {
+        mark.setText(text);
+        mark.setVisible(!text.isEmpty());
+        mark.setManaged(!text.isEmpty());
+        mark.pseudoClassStateChanged(ERROR_PSEUDO_CLASS, severity == MessageSeverity.ERROR);
+        mark.pseudoClassStateChanged(WARNING_PSEUDO_CLASS, severity == MessageSeverity.WARNING);
     }
 
     // --- Folding -------------------------------------------------------------------------------------
@@ -134,7 +158,7 @@ final class FormSectionPane extends Region {
     }
 
     private void toggle() {
-        section.setFolded(!section.isFolded());
+        section.fold(!section.isFolded());
     }
 
     /** Shows the section folded or with its fields. */

@@ -285,7 +285,7 @@ class FormLayoutTest {
     @Test
     @DisplayName("the footer stands at the bottom: the legend left, then progress, status, Discard and Save")
     void footer() {
-        FormEntry<String> host = form.addSection("Server").add("Host", 6, new TextInput());
+        FormEntry<String> host = form.addSection("Server").add("Host", 6, new TextInput()).required();
         FormReader reader = new FormReader(form);
         host.setValue("one");
         reader.layOut();
@@ -305,7 +305,7 @@ class FormLayoutTest {
     @DisplayName("while it is narrow the legend goes first, then the end of the status, whose tooltip shows it whole; "
             + "the buttons never do")
     void narrowFooter() {
-        FormEntry<String> host = form.addSection("Server").add("Name of the server", 6, new TextInput());
+        FormEntry<String> host = form.addSection("Server").add("Name of the server", 6, new TextInput()).required();
         FormReader reader = new FormReader(form, 600);
         host.setValue("one");
         reader.layOut();

@@ -1,0 +1,118 @@
+package org.karthu.fx.form;
+
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * The messages under one field. It decides which of them the reader sees: what is wrong only once the reader left the
+ * field after a change or asked to save, and only one kind at a time, the errors before the warnings before everything
+ * that is no fault.
+ */
+final class EntryMessages {
+
+    private final FormField row;
+    private final InputReport report;
+    /** What is wrong with what the field holds, whether the reader sees it or not: errors, or else warnings. */
+    private List<FieldMessage> faults = List.of();
+    /** Whether the reader sees what is wrong. */
+    private boolean revealed;
+    /** Whether the reader changed the field since its faults were last held back. */
+    private boolean edited;
+    /** What the application did to the field, null for nothing. */
+    private String note;
+
+    /**
+     * Creates the messages of a field.
+     *
+     * @param row    the row that shows them
+     * @param report what the input says by itself
+     */
+    EntryMessages(FormField row, InputReport report) {
+        this.row = row;
+        this.report = report;
+        row.leaveInputMessagesToForm();
+    }
+
+    // --- What happened -------------------------------------------------------------------------------
+
+    /** What the field holds changed, by the reader or by the application. */
+    void changed(boolean byReader) {
+        note = null;
+        edited |= byReader;
+    }
+
+    /**
+     * The reader went on to another control.
+     *
+     * @return whether that shows them more than before
+     */
+    boolean left() {
+        return edited && reveal();
+    }
+
+    /**
+     * The reader asked for everything that is wrong.
+     *
+     * @return whether that shows them more than before
+     */
+    boolean reveal() {
+        boolean more = !revealed;
+        revealed = true;
+        return more;
+    }
+
+    /** Another record shows: nothing is left of what happened to the one before. */
+    void forget() {
+        revealed = false;
+        edited = false;
+        note = null;
+    }
+
+    void setNote(String text) {
+        note = text == null || text.isBlank() ? null : text;
+        show();
+    }
+
+    /** Takes what is wrong now, and shows it if the reader may see it. */
+    void setFaults(List<FieldMessage> faults) {
+        this.faults = faults;
+        show();
+    }
+
+    // --- What there is -------------------------------------------------------------------------------
+
+    /** Whether there is an error, seen or not. */
+    boolean hasError() {
+        return has(MessageSeverity.ERROR);
+    }
+
+    /** Whether the reader sees messages of a severity that are faults. */
+    boolean shows(MessageSeverity severity) {
+        return revealed && has(severity);
+    }
+
+    private boolean has(MessageSeverity severity) {
+        return faults.stream().anyMatch(fault -> fault.severity() == severity);
+    }
+
+    /** The first thing that is wrong, in words that follow the label; empty for nothing. */
+    String firstFault() {
+        return faults.isEmpty() ? "" : faults.getFirst().text();
+    }
+
+    private void show() {
+        List<FieldMessage> shown = new ArrayList<>();
+        if (revealed && !faults.isEmpty()) {
+            shown.addAll(faults);
+        } else {
+            report.texts(MessageSeverity.INFO).forEach(text -> shown.add(FieldMessage.info(text)));
+            if (note != null) {
+                shown.add(FieldMessage.info(note));
+            }
+        }
+        // The same messages stay the same nodes, with what the reader selected in them.
+        if (!row.getMessages().equals(shown)) {
+            row.getMessages().setAll(shown);
+        }
+    }
+}

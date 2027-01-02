@@ -585,12 +585,17 @@ VBox form = new VBox(8,
 ```java
 Form form = new Form();
 FormSection server = form.addSection("Server", "The server that takes the mails.");
-FormEntry<String> host = server.add("Host", 4, new TextInput())
+FormEntry<String> host = server.add("Host", 4, new TextInput()).required()
+        .error(name -> name.contains("/") ? "takes the name only, without a folder" : null)
         .help("Name or IP address, such as `smtp.example.org`.");
-FormEntry<Integer> port = server.add("Port", 2, new NumberInput(), FormConverter.wholeNumber());
+FormEntry<Integer> port = server.add("Port", 2, new NumberInput(), FormConverter.wholeNumber())
+        .required()
+        .error(number -> number < 1 || number > 65535 ? "must be a whole number from 1 to 65535" : null)
+        .warning(number -> number != null && number == 25 ? "is open to everybody on most servers" : null);
 FormSection signIn = form.addSection("Sign-in");
 FormEntry<Boolean> needed = signIn.add("The server asks for a sign-in", 6, new SwitchInput());
-FormEntry<String> user = signIn.add("User name", 3, new TextInput());
+FormEntry<String> user = signIn.add("User name", 3, new TextInput()).required()
+        .showWhen(needed::getValue);
 signIn.foldable(() -> needed.getValue() ? user.getValue() : "without a sign-in");
 
 form.setOnSave(() -> {
@@ -614,6 +619,24 @@ form.open(() -> {
 - Keep the `FormEntry` of each field and read and set values through it, not through the input: it
   has the type, such as `LocalDate` for a `DateInput`. `null` is nothing, and also a text that cannot
   be read as the type.
+- Put every rule at its entry and write no listener, no message and no check in the save handler for it:
+  the form asks all rules at every change, decides when the reader hears of them, and calls the
+  handler only while there is no error. A rule gives the message or null, in words that follow the
+  label without repeating it, and says what to type instead: *must be a whole number from 1 to 65535*,
+  not *is invalid*.
+- `required()` already says that a field is empty. An `error` rule is never asked about nothing, a
+  `warning` rule gets null then. A rule over two fields stands at one of them and reads the other
+  through its entry, whose value may be null. Rules and conditions only read: they are asked often and
+  must not change a field, ask a server or take long.
+- A text that is no number, no date or no path needs no rule: the converter says so. A converter of
+  your own throws an `IllegalArgumentException` with such words as its message.
+- Use `warning` for what is unusual and still allowed. Use `showWhen` for fields that mean nothing
+  without another one, and let the condition read the other entry. A hidden field gives the empty
+  value, so store what `getValue()` gives and do not look at the condition again.
+- When a listener of yours sets another field, say so with `note` right after `setValue`:
+  `port.note("Set to 465 for SSL/TLS.")`.
+- Do not disable a button or a field because something is wrong, and do not show a dialog with the
+  errors: *Save* says what to fix and leads there.
 - Read the entries in the save handler itself, on its thread, and only then hand the record to
   another thread. The stage may complete on any thread. Do not open the record again after saving:
   what was saved is the saved state already, and the reader may have typed on meanwhile.
@@ -625,7 +648,8 @@ form.open(() -> {
   behind its icon with `help`. Neither repeats the label, and a field that is plain by its label has
   no help. Give the form `setOnLinkAction` once a text holds a link.
 - Fold a section that most readers leave as it is (`foldable`, then `setFolded(true)`), and let its
-  line name the values that matter, not the number of fields. Do not fold what has to be filled in.
+  line name the values that matter, not the number of fields. Do not start one folded that has to be
+  filled in.
 - Do not put the form into a `ScrollPane`: its fields scroll by themselves, above a footer that stays.
   Give it the room the window has.
 - No `setDefaultButton`, no listener on Enter and none on Ctrl+S: the form has its keys. In a window
@@ -1863,7 +1887,8 @@ new SettingsDialog.Builder()
 - A colour of the application's own has a value in both schemes, under `.root:light` and
   `.root:dark`, and a colour set in code follows `ThemeManager.colorSchemeProperty()`.
 - No colour, font size or border is hardcoded where a token or a style class exists.
-- Form inputs sit in `FormField`s; required fields and wrong values produce a `FieldMessage`.
+- Form inputs sit in `FormField`s; required fields and wrong values produce a `FieldMessage`, in a
+  `Form` by `required()` and the rules of the entries.
 - A record that is opened, changed and saved has a `Form`, whose save handler answers in every case
   and whose command is registered where the window has a `CommandRegistry`.
 - Numbers and paths are read with `toNumber()` and `toPath()`, and the empty case is handled.

@@ -93,6 +93,42 @@ final class EntryValue<V, T> {
     }
 
     /**
+     * Returns why what the input holds cannot be read as the entry's type.
+     *
+     * @return what the converter said, null while there is nothing to read, as in a text of blanks, or it can be read
+     */
+    IllegalArgumentException problem() {
+        V value = held.getValue();
+        if (converter == null || Contents.isNothing(value) || isBlank(value)) {
+            return null;
+        }
+        try {
+            converter.read(value);
+            return null;
+        } catch (IllegalArgumentException unreadable) {
+            return unreadable;
+        }
+    }
+
+    /** Returns the typed value of an input that holds nothing. */
+    @SuppressWarnings("unchecked")
+    T empty() {
+        return converter == null ? (T) Contents.copy(nothing) : null;
+    }
+
+    /**
+     * Whether a typed value is none for a field that has to be filled in: nothing, a text of blanks, or a switch that
+     * is off.
+     */
+    static boolean isMissing(Object typed) {
+        return Contents.isNothing(typed) || isBlank(typed) || Boolean.FALSE.equals(typed);
+    }
+
+    private static boolean isBlank(Object value) {
+        return value instanceof String text && text.isBlank();
+    }
+
+    /**
      * Has the input hold a typed value.
      *
      * @param value the value, null for nothing

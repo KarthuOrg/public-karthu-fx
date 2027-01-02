@@ -3509,6 +3509,62 @@ Text {
     -fx-text-fill: -fx-text-secondary-color;
 }
 
+/* How much is wrong in the section, at the end of the title's line. */
+.form-section-state {
+    -fx-font-size: 12px;
+    -fx-font-weight: bold;
+}
+
+.form-section-state:error {
+    -fx-text-fill: -fx-status-error;
+}
+
+.form-section-state:warning {
+    -fx-text-fill: -fx-status-paused;
+}
+
+/* The place above the footer where the form speaks about the whole record:
+ * on the footer's ground, one box with its kind's colour at the left edge. */
+.form-notice {
+    -fx-background-color: -fx-surface-color;
+    -fx-border-color: -fx-control-border transparent transparent transparent;
+    -fx-border-width: 1 0 0 0;
+    -fx-padding: 6 16;
+}
+
+.form-notice-box {
+    -fx-background-color: -fx-canvas-color;
+    -fx-background-radius: 3;
+    -fx-border-width: 1 1 1 3;
+    -fx-border-radius: 3;
+    -fx-padding: 4 8;
+}
+
+.form-notice-box:error {
+    -fx-border-color: -fx-status-error;
+}
+
+.form-notice-box:success {
+    -fx-border-color: -fx-status-normal;
+}
+
+.form-notice-box:error > .ikonli-font-icon {
+    -fx-icon-color: -fx-status-error;
+}
+
+.form-notice-box:success > .ikonli-font-icon,
+.form-notice-solved .ikonli-font-icon {
+    -fx-icon-color: -fx-status-normal;
+}
+
+/* As high as the link it stands for, with the link's border, so that the box
+ * keeps its height. */
+.form-notice-solved {
+    -fx-text-fill: -fx-text-secondary-color;
+    -fx-padding: 3 1;
+    -fx-graphic-text-gap: 2;
+}
+
 .form-footer {
     -fx-background-color: -fx-surface-color;
     -fx-border-color: -fx-control-border;

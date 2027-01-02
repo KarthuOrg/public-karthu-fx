@@ -1,5 +1,7 @@
 package org.karthu.fx.form;
 
+import javafx.beans.InvalidationListener;
+import javafx.beans.WeakInvalidationListener;
 import javafx.beans.property.BooleanProperty;
 import javafx.beans.property.ObjectProperty;
 import javafx.beans.property.ReadOnlyBooleanProperty;
@@ -9,6 +11,8 @@ import javafx.geometry.HPos;
 import javafx.geometry.Orientation;
 import javafx.geometry.VPos;
 import javafx.scene.Node;
+import javafx.scene.control.ComboBox;
+import javafx.scene.control.TextInputControl;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
@@ -56,6 +60,15 @@ import java.util.function.Supplier;
  * the fields below each other. The focus, what was typed and the place the reader scrolled to stay as they are. A field
  * that gets the focus by the Tab key comes into view.
  *
+ * <p><b>Faults.</b> What is wrong is the application's to say, entry by entry: {@link FormEntry#required()},
+ * {@link FormEntry#error(java.util.function.Function)} and
+ * {@link FormEntry#warning(java.util.function.Function)}. The form decides when the reader hears of it: never in a
+ * field they only came through, but once they changed it and went on to another control, and from then on with every
+ * change. <i>Save</i> shows everything there is, lists the fields with an error above the buttons, each a link to its
+ * field, and takes the reader to the first. A field that is right by then keeps its place in the list with a tick. A
+ * warning keeps nobody from saving. A field can show only
+ * {@linkplain FormEntry#showWhen(java.util.function.BooleanSupplier) while a condition holds}.
+ *
  * <p><b>Records.</b> {@link #open(Runnable)} shows a record the application has, {@link #openNew(Runnable)} one it does
  * not have yet. Both first set every field back to the value its input had when it was added, then run the
  * application's function, which sets the record's values. How the fields stand then is the saved state. A field is
@@ -96,6 +109,14 @@ import java.util.function.Supplier;
  *       class {@code icon-button})</li>
  *   <li>{@code form-section-text}: the text, a {@link org.karthu.fx.markdown.MarkdownView}</li>
  *   <li>{@code form-section-summary}: the line of a folded section, a {@code Label}</li>
+ *   <li>{@code form-section-state}: how many errors or warnings a section has, a {@code Label} at the end of the
+ *       title's line, with the pseudo-class {@code :error} or {@code :warning}</li>
+ *   <li>{@code form-notice}: the place above the footer where the form speaks about the whole record, shown while there
+ *       is something to say</li>
+ *   <li>{@code form-notice-box}: what stands there, with the pseudo-class {@code :error} or {@code :success}</li>
+ *   <li>{@code form-notice-text}: its words, a {@code Label}</li>
+ *   <li>{@code form-notice-link}: a field of the list that is wrong, a {@link javafx.scene.control.Hyperlink}</li>
+ *   <li>{@code form-notice-solved}: a field of the list that is right by now, a {@code Label} with a tick</li>
  *   <li>{@code form-grid}: the fields of a section; each is a {@link FormField}</li>
  *   <li>{@code form-footer}: the line below the sections</li>
  *   <li>{@code form-legend}: the legend, a {@code Label}</li>
@@ -117,7 +138,9 @@ public class Form extends Region {
     private final FormRecord record = new FormRecord(this::refresh);
     private final FormCall call = new FormCall();
     private final FormPress press = new FormPress(this);
-    private final FormFocus focus = new FormFocus(this, this::entered);
+    private final FormFocus focus = new FormFocus(this, this::entered, this::left);
+    private final FormCheck check;
+    private final FormProblems problems;
     private final FormKeys keys = new FormKeys(this, record);
     private final List<FormSection> sections = new ArrayList<>();
     private final FormScroll scroll = new FormScroll(this::landmarks);
@@ -133,6 +156,8 @@ public class Form extends Region {
      * functions, which may read fields that are not there yet.
      */
     private boolean built;
+    /** Kept here, since the texts hold it weakly: they live as long as the application, a form does not. */
+    private final InvalidationListener textsListener = observable -> refresh();
 
     /**
      * Creates an empty form with the English texts.
@@ -151,9 +176,14 @@ public class Form extends Region {
         this.texts = Objects.requireNonNull(texts, "texts");
         getStyleClass().add("form");
         VBox.setVgrow(scroll, Priority.ALWAYS);
-        body = new VBox(scroll, new FormFooter(texts, record, call, focus, this::discard, this::save));
+        check = new FormCheck(texts, this::hiding);
+        FormNotice notice = new FormNotice();
+        problems = new FormProblems(texts, check, notice, this::goTo);
+        body = new VBox(scroll, notice,
+                new FormFooter(texts, record, call, focus, check, this::discard, this::save));
         getChildren().add(body);
         record.stateProperty().addListener((observable, before, state) -> changed.set(state.isChanged()));
+        texts.addListener(new WeakInvalidationListener(textsListener));
         sceneProperty().addListener((observable, before, scene) -> {
             if (scene != null) {
                 begin();
@@ -194,6 +224,7 @@ public class Form extends Region {
     void add(FormEntry<?> entry) {
         record.add(entry);
         focus.add(entry);
+        check.add(entry);
         entry.getRow().onHelpLinkActionProperty().bind(onLinkAction);
         entry.getRow().helpIconTextProperty().bind(texts.helpTextProperty());
     }
@@ -263,8 +294,12 @@ public class Form extends Region {
         Objects.requireNonNull(fill, "fill");
         begin();
         call.forget();
-        record.open(stored, fill);
-        scroll.toTop();
+        try {
+            record.open(stored, fill);
+        } finally {
+            forgetFaults();
+            scroll.toTop();
+        }
     }
 
     /**
@@ -317,14 +352,25 @@ public class Form extends Region {
     }
 
     /**
-     * Saves, as the button does: asks the {@linkplain #onSaveProperty() save handler} to store the record. Does nothing
-     * while the form waits for an answer, while nothing changed in a record the application has, and without a handler.
+     * Saves, as the button does: asks the {@linkplain #onSaveProperty() save handler} to store the record. With an
+     * error in a field it asks nobody, but shows what is wrong, lists the fields above the buttons and takes the reader
+     * to the first one. Does nothing while the form waits for an answer, while nothing changed in a record the
+     * application has, and without a handler.
      */
     public void save() {
         Supplier<CompletionStage<FormAnswer>> handler = getOnSave();
         if (handler == null || call.isRunning() || !record.getState().isSavable()) {
             return;
         }
+        check.revealAll();
+        refresh();
+        List<FormEntry<?>> wrong = check.wrong();
+        if (!wrong.isEmpty()) {
+            problems.list();
+            goTo(wrong.getFirst());
+            return;
+        }
+        problems.forget();
         Map<FormEntry<?>, Object> asked = record.snapshot();
         call.ask(handler, () -> record.saved(asked, LocalDateTime.now(clock)));
     }
@@ -333,7 +379,15 @@ public class Form extends Region {
     private void discard() {
         if (!call.isRunning()) {
             record.discard();
+            forgetFaults();
         }
+    }
+
+    /** The fields hold something else altogether: what the reader was told about them before is gone. */
+    private void forgetFaults() {
+        check.forget();
+        problems.forget();
+        refresh();
     }
 
     /** Sets the clock that gives the time of the status, for a test. */
@@ -405,14 +459,63 @@ public class Form extends Region {
     /** Asks the application's functions again, which may read any field. */
     void refresh() {
         if (built) {
+            check.run();
             sections.forEach(FormSection::refresh);
+            problems.refresh();
         }
     }
 
     /** The focus came into a field: a reader who came by a key has to see it. Under the mouse it is in view. */
     private void entered(FormEntry<?> entry) {
         if (!press.isDown()) {
-            scroll.show(entry.getRow());
+            bringIntoView(entry);
+        }
+    }
+
+    /**
+     * Scrolls to a field. What changed a moment ago, such as the message of the field the reader left, gets its place
+     * first and not with the next frame, which would move the field away again.
+     */
+    private void bringIntoView(FormEntry<?> entry) {
+        if (getWidth() > 0) {
+            applyCss();
+            layout();
+        }
+        scroll.show(entry.getRow());
+    }
+
+    /**
+     * The reader went on to another control, and sees from now on what is wrong with the field. Not under a button of
+     * the mouse that is down: the message would move what the reader is pressing.
+     */
+    private void left(FormEntry<?> entry) {
+        press.whenUp(() -> {
+            if (entry.getMessages().left()) {
+                refresh();
+            }
+        });
+    }
+
+    /** A field hides. The reader who is in it goes on to the next one, and not to where JavaFX puts the focus. */
+    private void hiding(FormEntry<?> entry) {
+        if (focus.getCurrent() == entry) {
+            FormEntry<?> next = check.nextTo(entry);
+            if (next != null) {
+                next.getFocusTarget().requestFocus();
+            }
+        }
+    }
+
+    /** Takes the reader to a field, with its text marked so that typing replaces it. */
+    private void goTo(FormEntry<?> entry) {
+        entry.getSection().fold(false);
+        bringIntoView(entry);
+        Node target = entry.getFocusTarget();
+        target.requestFocus();
+        if (target instanceof TextInputControl text) {
+            text.selectAll();
+        } else if (target instanceof ComboBox<?> box && box.isEditable()) {
+            box.getEditor().selectAll();
         }
     }
 
