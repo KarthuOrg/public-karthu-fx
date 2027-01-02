@@ -160,6 +160,8 @@ import java.util.function.Supplier;
  *   <li>{@code form-tab-mark}: what is to do on a tab, a {@code Label} after the title, with the pseudo-class
  *       {@code :error}, {@code :missing} (an empty required field) or {@code :warning}, and none of them for
  *       changes</li>
+ *   <li>{@code form-tab-mark-room}: a number of two digits, a {@code Label} that never shows and keeps the room of a
+ *       mark</li>
  *   <li>{@code form-tab-note}: the line of a tab with nothing to fill in, a {@code Label}</li>
  *   <li>{@code form-scroll}: the view on the sections, one for each tab, a
  *       {@link javafx.scene.control.ScrollPane}</li>

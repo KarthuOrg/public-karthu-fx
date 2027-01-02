@@ -10,6 +10,7 @@ import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import javafx.scene.text.Font;
 import javafx.scene.text.Text;
+import javafx.scene.text.TextBoundsType;
 import org.karthu.fx.font.MonospaceFont;
 import org.kordamp.ikonli.bootstrapicons.BootstrapIcons;
 import org.kordamp.ikonli.javafx.FontIcon;
@@ -193,6 +194,19 @@ final class SecretBox extends VBox {
         @Override
         protected double computeMinWidth(double height) {
             return computePrefWidth(height);
+        }
+
+        /** As high as with the countdown's text, which may be higher than the icon. */
+        @Override
+        protected double computePrefHeight(double width) {
+            Text line = new Text("0");
+            line.setFont(copy.getFont());
+            // As a button measures its text.
+            line.setBoundsType(TextBoundsType.LOGICAL_VERTICAL_CENTER);
+            double withText = copy.snappedTopInset() + snapSizeY(line.getLayoutBounds().getHeight())
+                    + copy.snappedBottomInset();
+            return Math.max(super.computePrefHeight(width),
+                    snappedTopInset() + withText + snappedBottomInset());
         }
     }
 

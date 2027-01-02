@@ -3288,13 +3288,19 @@ Text {
 
 /* A label beside its input (a switch), 8px after it: the text of the
  * input, as a check box's, so in the text colour and with the hand of a
- * control that a click presses. The line has the text field's padding
- * above and below its text, so it is as high as a frame and its text
- * stands on the line of a frame's text. */
+ * control that a click presses. The line and the label together have the
+ * text field's 4px above and below the text, so the line is as high as a
+ * frame and its text stands on the line of a frame's text. 3px of it are
+ * the line's: the switch, 18px high, makes no line higher than a frame's
+ * in a font whose lines are lower than the switch. */
 .form-field .form-field-beside {
     -fx-spacing: 8;
-    -fx-padding: 4 0 4 0;
+    -fx-padding: 3 0 3 0;
     -fx-alignment: center-left;
+}
+
+.form-field .form-field-beside .form-field-label-line {
+    -fx-padding: 1 0 1 0;
 }
 
 .form-field .form-field-beside .form-field-label {
@@ -3498,7 +3504,8 @@ Text {
 }
 
 /* What is to do on a tab: a number on its message's colour, or a sign. */
-.form-tab-mark {
+.form-tab-mark,
+.form-tab-mark-room {
     -fx-min-width: 15;
     -fx-min-height: 15;
     -fx-max-height: 15;

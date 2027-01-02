@@ -1039,7 +1039,7 @@ The cards:
 | `chat-secret-text` | the value, a `Label` in the theme's monospaced font (set in code) that keeps line breaks and indentation and cannot be selected | `-fx-text-color`, padding `4 6` |
 | `chat-secret-show` | *Show*, then *Hide*, a `Button` with Bootstrap `EYE`, then `EYE_SLASH`, not focus traversable, as wide as the wider of its two texts (set in code) | padding `3 10`, 12px, 5px between icon and text |
 | `chat-secret-copy` | the copy button, a `Button` that also carries `icon-button`, with the Bootstrap `CLIPBOARD` icon and *Copy secret* as tooltip and accessible text; while the clipboard holds the value the `CHECK2` icon and *Cleared in 25 s* as its text | the theme's icon button, 12px, 5px between icon and text; icon 14px and text in `-fx-text-secondary-color`, `-fx-text-color` on hover |
-| `chat-secret-copy-place` | the copy button's place, a `StackPane` holding it at its start, as wide as the button with its widest countdown (set in code), so that the countdown widens nothing | none of its own |
+| `chat-secret-copy-place` | the copy button's place, a `StackPane` holding it at its start, as wide and as high as the button with its widest countdown (set in code), so that the countdown moves nothing | none of its own |
 
 Files: a file's card, the arriving files and the uploads in the list, a group's card of files sent together with
 its tiles, and the frame of a drop:
@@ -1509,7 +1509,7 @@ application's (`getMessages()`), in the same look, follows the input's list as i
 to the new input's list when the input is replaced. The label stands above the input; without a
 label and not required there is no label line, unless there is a help. An input whose
 `isLabelBeside()` says so, as the switch's does, has the label line beside itself instead, 8px after
-it: that line (`form-field-beside`) has the text field's padding above and below its text, so it is
+it: that line (`form-field-beside`) has the text field's 4px above and below its text, so it is
 as high as a frame and its text stands on the line of a frame's text, and a click on the label gives
 the input the focus and presses it (the accessible action `FIRE`), while marking the label with the
 mouse does not. The description is the label's tooltip (none while empty), and the label is the
@@ -1551,9 +1551,10 @@ has its texts disabled with it, as JavaFX disables every node below.
 | Style class | On | Look |
 |---|---|---|
 | `form-field` | the row, a `VBox` | spacing 4 |
+| `form-field-label-line` | the label line, an `HBox`: the label, the asterisk, the help's icon | none of its own above an input; beside one padding `1 0 1 0` |
 | `form-field-label` | the label, a selectable text (`form-selectable-text`) | `-fx-text-secondary-color`, the text's size |
 | `form-field-required` | the asterisk `*` after the label, a `Label`, shown while required | `-fx-status-error`, 2px after the label |
-| `form-field-beside` | the line of an input with its label beside it, an `HBox`: the input, then the label line | spacing 8, padding `4 0 4 0`; its `form-field-label` in `-fx-text-color` with the hand cursor, the default cursor while the input is disabled |
+| `form-field-beside` | the line of an input with its label beside it, an `HBox`: the input, then the label line | spacing 8, padding `3 0 3 0`, to which its label line adds 1px above and below, so the switch, 18px high, makes it no higher than a frame, and as high as one without a label too; its `form-field-label` in `-fx-text-color` with the hand cursor, the default cursor while the input is disabled |
 | `form-field-help` | the icon of the help after the label and the asterisk, a `Button` beside `icon-button`, Bootstrap `INFO_CIRCLE`, shown while there is a help | 13px, `-fx-text-secondary-color`, under the pointer `-fx-accent-color`, no background, 5px after the label, its middle at the middle of the label's capitals; the label line stays as high as without it |
 | `form-help-popup` | what the help's popup shows, a `VBox` around the `form-help-scroll` | `-fx-raised-color` in a 1px `-fx-control-border`, radius 3; the view without a frame of its own, at most 320 wide, its document's padding 5 and 7; its tables and the copy buttons of its code blocks are no stops of the Tab key |
 | `form-help-scroll` | what a help higher than the room scrolls in, a `ScrollPane` around the `markdown-view` | no background, no border and no padding of its own |
@@ -2224,6 +2225,7 @@ a *Row* of the form fields, so nothing of a field's look is the form's.
 | `form-tab-title` | the title of a tab, a `Label` | `-fx-text-secondary-color`; `-fx-text-color` under the mouse, and bold as well in front |
 | `form-tab-room` | the title once more behind the title, a `Label` that never shows: it keeps the room the title takes in front | bold |
 | `form-tab-mark` | the mark after the title, a `Label` | 11px, bold, 15px high, radius 8, `-fx-text-secondary-color` |
+| `form-tab-mark-room` | a number of two digits behind the mark, a `Label` that never shows: it keeps the room of a mark, 20px or as wide as two digits are in the font | as the mark |
 | `form-tab-note` | the line of a tab with nothing to fill in, a `Label` | `-fx-text-secondary-color` |
 | `form-scroll` | the view on the sections, one for each tab, a `ScrollPane` | transparent, no border, no padding |
 | `form-content` | the sections, one below the other | padding `12 16 16 16`, spacing 12, at most 860px wide |

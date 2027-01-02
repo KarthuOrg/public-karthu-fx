@@ -95,6 +95,8 @@ import java.util.function.Consumer;
  * <i>Form fields</i>).
  * <ul>
  *   <li>{@code form-field}: the row, with the pseudo-class {@code :input-disabled} while its input is disabled</li>
+ *   <li>{@code form-field-label-line}: the label line, an {@link HBox} of the label, the asterisk and the help's
+ *       icon</li>
  *   <li>{@code form-field-label}: the label, a selectable, read-only text (a {@link TextArea} that looks like a label,
  *       also with the class {@code form-selectable-text})</li>
  *   <li>{@code form-field-required}: the asterisk, a {@link Label}, shown while the field is required</li>
@@ -140,7 +142,15 @@ public class FormField extends VBox {
     private final FieldHelp fieldHelp = new FieldHelp(this);
     private final HBox labelRow = new HBox(labelNode, asterisk, fieldHelp.getIcon());
     /** The line of an input that has its label beside it: the input, then the label line. */
-    private final HBox besideLine = new HBox();
+    private final HBox besideLine = new HBox() {
+        /** As high as a frame also while no label shows: a line of the label's text counts all the same. */
+        @Override
+        protected double computePrefHeight(double width) {
+            double line = labelRow.snappedTopInset() + snapSizeY(labelNode.prefHeight(-1))
+                    + labelRow.snappedBottomInset();
+            return Math.max(super.computePrefHeight(width), snappedTopInset() + line + snappedBottomInset());
+        }
+    };
     private final Tooltip descriptionTooltip = new Tooltip();
     private final VBox messagesBox = new VBox();
 
@@ -178,6 +188,7 @@ public class FormField extends VBox {
         asterisk.getStyleClass().add("form-field-required");
         asterisk.visibleProperty().bind(required);
         asterisk.managedProperty().bind(required);
+        labelRow.getStyleClass().add("form-field-label-line");
         labelRow.setAlignment(Pos.BASELINE_LEFT);
         // No label line at all for a row that has nothing to show in it, rather than an empty line.
         labelRow.visibleProperty().bind(label.isNotEmpty().and(labelVisible).or(required)

@@ -6,6 +6,7 @@ import javafx.scene.control.Label;
 import javafx.scene.control.Tab;
 import javafx.scene.control.Tooltip;
 import javafx.scene.layout.HBox;
+import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 
 import java.util.List;
@@ -21,8 +22,9 @@ final class FormTabHeader extends Tab {
     private static final PseudoClass WARNING_PSEUDO_CLASS = PseudoClass.getPseudoClass("warning");
     private static final String STAR = "*";
     private static final String DOT = "\u2022";
-    /** The room of a mark: a number of two digits. */
+    /** The least room of a mark; a font whose two digits are wider gets theirs. */
     private static final double MARK_WIDTH = 20;
+    private static final String TWO_DIGITS = "88";
     private static final double MARK_GAP = 3;
 
     private final FormTab tab;
@@ -40,10 +42,7 @@ final class FormTabHeader extends Tab {
         Label title = new Label(tab.getTitle());
         title.getStyleClass().add("form-tab-title");
         mark.getStyleClass().add("form-tab-mark");
-        StackPane place = new StackPane(mark);
-        place.setMinWidth(MARK_WIDTH);
-        place.setPrefWidth(MARK_WIDTH);
-        place.setMaxWidth(MARK_WIDTH);
+        StackPane place = placeOf(mark);
         HBox line = new HBox(MARK_GAP, new StackPane(roomOf(title), title), place);
         line.setAlignment(Pos.CENTER);
         // The strip shows this line alone. The tab's own text is what a screen reader says and what stands in the menu
@@ -58,6 +57,22 @@ final class FormTabHeader extends Tab {
         room.getStyleClass().add("form-tab-room");
         room.setVisible(false);
         return room;
+    }
+
+    /** The place of the mark: as wide as a number of two digits, whatever the mark shows. */
+    private static StackPane placeOf(Label mark) {
+        Label room = new Label(TWO_DIGITS);
+        room.getStyleClass().add("form-tab-mark-room");
+        room.setVisible(false);
+        StackPane place = new StackPane(room, mark) {
+            @Override
+            protected double computePrefWidth(double height) {
+                return Math.max(MARK_WIDTH, snapSizeX(room.prefWidth(-1)));
+            }
+        };
+        place.setMinWidth(Region.USE_PREF_SIZE);
+        place.setMaxWidth(Region.USE_PREF_SIZE);
+        return place;
     }
 
     FormTab getTab() {

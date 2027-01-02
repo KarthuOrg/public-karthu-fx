@@ -292,6 +292,19 @@ class SwitchInputTest {
     }
 
     @Test
+    @DisplayName("without a label the switch's row is as high as a text input too")
+    void asHighAsAFrameWithoutALabel() {
+        FormField row = new FormField("", input);
+        FormField hidden = new FormField("Sign in", new SwitchInput());
+        hidden.setLabelVisible(false);
+        TextInput text = new TextInput();
+        layOut(row, hidden, text);
+
+        assertEquals(text.getHeight(), row.getHeight(), 0.5);
+        assertEquals(text.getHeight(), hidden.getHeight(), 0.5);
+    }
+
+    @Test
     @DisplayName("a label too long for the row wraps beside the switch, and the messages stand below all of its lines")
     void longLabelWraps() {
         FormField row = new FormField("The server asks for a sign-in before it takes a mail", input);
