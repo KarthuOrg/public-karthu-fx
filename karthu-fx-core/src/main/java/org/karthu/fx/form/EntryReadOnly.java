@@ -35,7 +35,12 @@ final class EntryReadOnly {
         return own;
     }
 
-    void setForm(boolean readOnly) {
+    /** Returns whether the whole form is read-only. */
+    boolean isFormReadOnly() {
+        return form;
+    }
+
+    void setFormReadOnly(boolean readOnly) {
         form = readOnly;
         tell();
     }

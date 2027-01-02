@@ -57,8 +57,6 @@ public final class FormEntry<T> {
     private final FormSection section;
     private boolean startsRow;
     private boolean shown = true;
-    /** Whether the whole form is read-only. */
-    private boolean formReadOnly;
     /** Whether the application sets the value: what the reader did not do brings them no message. */
     private boolean setByApplication;
     /** How often the application set the value or the variable. */
@@ -532,13 +530,12 @@ public final class FormEntry<T> {
 
     /** Whether the reader has to fill in the field. Nobody has to where nobody can. */
     boolean isRequired() {
-        return rules.isRequired() && !formReadOnly;
+        return rules.isRequired() && !readOnly.isFormReadOnly();
     }
 
     /** Takes whether the whole form is read-only. */
     void setFormReadOnly(boolean readOnly) {
-        formReadOnly = readOnly;
-        this.readOnly.setForm(readOnly);
+        this.readOnly.setFormReadOnly(readOnly);
         row.setRequired(isRequired());
     }
 
