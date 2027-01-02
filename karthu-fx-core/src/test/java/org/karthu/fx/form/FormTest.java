@@ -23,6 +23,7 @@ import java.util.function.Supplier;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -243,16 +244,48 @@ class FormTest {
     }
 
     @Test
-    @DisplayName("a function that fails half way leaves a form that goes on: what it shows is the saved state")
+    @DisplayName("a function that fails half way leaves the form as before any record was opened, and no half of one")
     void openThatFails() {
-        assertThrows(IllegalStateException.class, () -> form.open(() -> {
-            host.setValue("one");
-            throw new IllegalStateException("no port");
-        }));
+        form.open(() -> {
+            host.setValue("zero");
+            port.setValue(BigDecimal.TEN);
+        });
+        for (boolean stored : List.of(true, false)) {
+            Runnable fill = () -> {
+                host.setValue("one");
+                throw new IllegalStateException("no port");
+            };
+            assertEquals("no port", assertThrows(IllegalStateException.class, () -> {
+                if (stored) {
+                    form.open(fill);
+                } else {
+                    form.openNew(fill);
+                }
+            }).getMessage());
 
-        assertFalse(form.isChanged());
-        reader.type("Host", "two");
-        assertEquals("Changed: Host", reader.status());
+            assertEquals("", host.getValue());
+            assertNull(port.getValue());
+            assertFalse(form.isChanged());
+            assertFalse(form.isNewRecord());
+            assertEquals("No changes", reader.status());
+            assertTrue(reader.saveButton().isDisabled());
+            form.save();
+            assertEquals(List.of(), this.stored);
+
+            reader.type("Host", "two");
+            assertEquals("Changed: Host", reader.status());
+            reader.discardButton().fire();
+            assertEquals("", host.getValue());
+        }
+
+        form.open(() -> host.setValue("three"));
+        assertEquals("three", host.getValue());
+        assertEquals("No changes", reader.status());
+    }
+
+    @Test
+    @DisplayName("a record opens with a function")
+    void openWithoutAFunction() {
         assertThrows(NullPointerException.class, () -> form.open(null));
         assertThrows(NullPointerException.class, () -> form.openNew(null));
     }

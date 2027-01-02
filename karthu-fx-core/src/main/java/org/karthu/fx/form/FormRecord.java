@@ -36,13 +36,16 @@ final class FormRecord {
         }
     }
 
+    /** Where the form stands as long as no record is opened. */
+    private static final State NONE = new State(true, List.of(), null);
+
     private final List<FormEntry<?>> entries = new ArrayList<>();
     /** What each entry held as it joined the form: what it goes back to before a record is opened. */
     private final Map<FormEntry<?>, Object> initial = new IdentityHashMap<>();
     /** What counts as saved. */
     private Map<FormEntry<?>, Object> saved = new IdentityHashMap<>();
     private final ReadOnlyObjectWrapper<State> state =
-            new ReadOnlyObjectWrapper<>(this, "state", new State(true, List.of(), null));
+            new ReadOnlyObjectWrapper<>(this, "state", NONE);
     /** What follows the values of the entries. */
     private final Runnable changed;
     /** Whether the entries are being filled: what counts is how they stand afterwards. */
@@ -88,7 +91,7 @@ final class FormRecord {
 
     /**
      * Shows another record: every entry goes back to its initial value, the application fills them, and that is the
-     * saved state.
+     * saved state. When the function fails no record shows, as before the first one was opened.
      *
      * @param stored whether the application has the record already, false for a new one
      * @param fill   sets the record's values
@@ -102,8 +105,12 @@ final class FormRecord {
                 restore(initial);
                 fill.run();
             });
+        } catch (RuntimeException | Error failure) {
+            // Half a record could be saved over the whole one.
+            fill(() -> restore(initial));
+            state.set(NONE);
+            throw failure;
         } finally {
-            // Also after a function that failed half way: what the form shows is what the next change is held against.
             saved = snapshot();
             changed.run();
         }

@@ -400,6 +400,9 @@ public class Form extends Region {
      * not answered yet, comes to nothing, unless it is the {@linkplain #onSaveProperty() handler} itself that opens the
      * record, or the {@linkplain FormAnswer#withValues(Runnable) step} of its answer.
      *
+     * <p>What the function throws reaches the caller. The form then stands as before a record was opened, with the
+     * initial value in every field and nothing to save: half a record could be saved over the whole one.
+     *
      * @param fill sets the values of the record
      * @throws NullPointerException when the function is null
      */
