@@ -1,5 +1,6 @@
 package org.karthu.fx.showcase.guide;
 
+import javafx.animation.PauseTransition;
 import javafx.application.ColorScheme;
 import javafx.application.Platform;
 import javafx.beans.InvalidationListener;
@@ -57,6 +58,7 @@ import org.karthu.fx.chat.ChatAction;
 import org.karthu.fx.chat.ChatContent;
 import org.karthu.fx.chat.ChatFile;
 import org.karthu.fx.chat.ChatFileGroup;
+import org.karthu.fx.chat.ChatImportance;
 import org.karthu.fx.chat.ChatFileSource;
 import org.karthu.fx.chat.ChatLayout;
 import org.karthu.fx.chat.ChatLine;
@@ -138,6 +140,7 @@ import org.karthu.fx.sidebar.SideBar;
 import org.karthu.fx.sidebar.SideBarAction;
 import org.karthu.fx.sidebar.SideBarTab;
 import org.karthu.fx.theme.Appearance;
+import org.karthu.fx.theme.InterfaceScale;
 import org.karthu.fx.theme.ThemeManager;
 import org.kordamp.ikonli.bootstrapicons.BootstrapIcons;
 import org.kordamp.ikonli.javafx.FontIcon;
@@ -287,6 +290,59 @@ class AgentGuideSamplesTest {
     /** Stands for the application's own storage of the scheme the user chose. */
     private void storeAppearance(String appearance) {
         keptAppearance = appearance;
+    }
+
+    @Test
+    @DisplayName("Scale: the stored one at start, a setting and the keys that change it, and the scene's own root")
+    void interfaceScale() throws Exception {
+        onFxThread(() -> {
+            try {
+                InterfaceScale.setScale(storedScale());
+                VBox root = new VBox();
+                Scene scene = new Scene(root, 1000, 700);
+                ThemeManager.apply(scene);
+
+                CommandRegistry registry = new CommandRegistry(scene);
+                InterfaceScale.registerCommands(registry, registry.addGroup("view", "View"), "scale");
+
+                ComboInput<Double> scale = new ComboInput<>();
+                scale.getItems().setAll(InterfaceScale.getSteps());
+                scale.setDisplayText(step -> Math.round(step * 100) + " %");
+                scale.setValue(InterfaceScale.getScale());
+                scale.valueProperty().addListener((observable, oldStep, newStep) -> InterfaceScale.setScale(newStep));
+                ChangeListener<Number> follow = (observable, oldScale, newScale) -> {
+                    scale.setValue(newScale.doubleValue());
+                    storeScale(newScale.doubleValue());
+                };
+                InterfaceScale.scaleProperty().addListener(follow);
+
+                assertSame(root, InterfaceScale.getRoot(scene));
+                assertEquals(List.of("scale.larger", "scale.smaller", "scale.reset"),
+                        registry.getCommands().stream().map(Command::getId).toList());
+                assertEquals(1.5, scale.getValue(), "the stored scale");
+                scale.setValue(2.0);
+                assertEquals(2.0, InterfaceScale.getScale(), "the user's choice holds");
+                InterfaceScale.larger();
+                assertEquals(2.5, scale.getValue(), "the setting follows a change made elsewhere");
+                assertEquals(2.5, keptScale, "the application kept the scale");
+                InterfaceScale.scaleProperty().removeListener(follow);
+            } finally {
+                InterfaceScale.reset();
+            }
+        });
+    }
+
+    /** Stands for the application's own storage of the scale the user chose. */
+    private static double storedScale() {
+        return 1.5;
+    }
+
+    /** What the application kept last, by {@link #storeScale(double)}. */
+    private double keptScale;
+
+    /** Stands for the application's own storage of the scale the user chose. */
+    private void storeScale(double scale) {
+        keptScale = scale;
     }
 
     /** The guide's sample of an application's own stylesheet: a colour of its own with a value per scheme. */
@@ -1890,6 +1946,80 @@ class AgentGuideSamplesTest {
     }
 
     @Test
+    @DisplayName("Important messages: the reader's mark goes to the backend and shows once the backend reports who is"
+            + " asked, the sign counts who read it as the backend reports it, and the mark taken off is gone with the"
+            + " next report; no unread count changes; another's message that waits for the reader stands in the bar"
+            + " until the backend reports the reader's Mark as read")
+    void chatImportantMessages() throws Exception {
+        onFxThread(() -> {
+            ChatModel model = new ChatModel();
+            ChatPerson lena = new ChatPerson("lena", "Lena");
+            ChatPerson anna = new ChatPerson("anna", "Anna");
+            ChatPerson ben = new ChatPerson("ben", "Ben");
+            model.setMe(lena);
+            ChatRoom family = new ChatRoom("room-35", ChatRoomKind.GROUP, "Family");
+            family.getMembers().addAll(lena, anna, ben);
+            ChatMessage train = new ChatMessage(48, lena, Instant.parse("2026-12-08T09:35:00Z"),
+                    new ChatContent.Text("The train leaves at **nine**."));
+            family.getMessages().add(train);
+            model.getRooms().add(family);
+            ChatView view = new ChatView(model);
+            BorderPane window = new BorderPane(view);
+            Scene scene = new Scene(window, 1100, 700);
+            ThemeManager.apply(scene);
+            model.setOpenRoom(family);
+
+            backend.setOnImportance((message, asked, readBy) ->
+                    message.setImportance(asked == null ? null : new ChatImportance(asked, readBy)));
+            view.setOnMarkImportant((message, important) -> backend.markImportant(message, important));
+            view.setOnImportantRead(message -> backend.importantRead(message));
+
+            window.applyCss();
+            window.layout();
+            Button mark = (Button) view.lookup(".chat-message-bar-button");
+            assertEquals("Mark as important", mark.getAccessibleText());
+            mark.fire();
+            assertEquals(List.of("important 48 true"), backend.calls);
+            assertNull(train.getImportance(), "the view marked the message by itself");
+
+            backend.importance(train, List.of(anna, ben), List.of());
+            window.applyCss();
+            window.layout();
+            assertEquals("Important · Read by 0 of 2", ((Label) view.lookup(".chat-important")).getText());
+            backend.importance(train, List.of(anna, ben), List.of(ben));
+            assertEquals("Important · Read by 1 of 2", ((Label) view.lookup(".chat-important")).getText());
+            assertEquals(0, family.getUnreadCount(), "a mark counted as unread");
+
+            assertEquals("Remove important mark", mark.getAccessibleText());
+            mark.fire();
+            assertEquals(List.of("important 48 true", "important 48 false"), backend.calls);
+            backend.importance(train, null, null);
+            window.applyCss();
+            window.layout();
+            assertNull(view.lookup(".chat-important"), "the sign stays");
+
+            ChatMessage tickets = new ChatMessage(49, anna, Instant.parse("2026-12-08T09:40:00Z"),
+                    new ChatContent.Text("Please bring your **ticket**."));
+            family.getMessages().add(tickets);
+            Node bar = view.lookup(".chat-important-bar");
+            assertFalse(bar.isVisible(), "a bar with nothing to read");
+            backend.importance(tickets, List.of(lena, ben), List.of(ben));
+            window.applyCss();
+            window.layout();
+            assertTrue(bar.isVisible(), "no bar for the message that waits for the reader");
+            assertEquals("Please bring your ticket.",
+                    ((Label) bar.lookup(".chat-important-bar-text")).getText());
+            // A press counts once the bar has shown its message for half a second.
+            letRun(Duration.ofMillis(700));
+            ((Button) bar.lookup(".chat-important-bar-read")).fire();
+            assertEquals("importantRead 49", backend.calls.getLast());
+            assertTrue(bar.isVisible(), "the view gave the message as read by itself");
+            backend.importance(tickets, List.of(lena, ben), List.of(ben, lena));
+            assertFalse(bar.isVisible(), "the bar stays");
+        });
+    }
+
+    @Test
     @DisplayName("Ringing: the bell hands the room to the backend, the ring arrives as the reader's ring message and"
             + " runs as the room's outgoing ring, End ring goes to the backend and its end clears it; the answers the"
             + " backend reports show on the ring's line, an answer of a newer client does not; another's ring rings"
@@ -2328,6 +2458,7 @@ class AgentGuideSamplesTest {
         private BiConsumer<ChatRoom, ChatMessage> onMessage;
         private ReactionHandler onReaction;
         private BiConsumer<ChatRoom, TextMessage> onTextMessage;
+        private ImportanceHandler onImportance;
         private BiConsumer<ChatRoom, RingMessage> onRing;
         private RingAnswerHandler onRingAnswer;
         private RingEndedHandler onRingEnded;
@@ -2435,6 +2566,32 @@ class AgentGuideSamplesTest {
          */
         void reaction(ChatMessage message, ChatPerson person, String id) {
             onReaction.reaction(message, person, id);
+        }
+
+        /**
+         * Marks the reader's message as important, or takes the mark off; the server reports who is asked to read it
+         * ({@link #importance}).
+         */
+        void markImportant(ChatMessage message, boolean important) {
+            calls.add("important " + message.getNumber() + " " + important);
+        }
+
+        /** The reader read an important message; the server reports them among those who did ({@link #importance}). */
+        void importantRead(ChatMessage message) {
+            calls.add("importantRead " + message.getNumber());
+        }
+
+        /** Takes the application's handler of the server's report of who is asked to read a message and who did. */
+        void setOnImportance(ImportanceHandler handler) {
+            onImportance = handler;
+        }
+
+        /**
+         * The server reports who is asked to read an important message and who of them read it, null for both when the
+         * message is not important any more, on the JavaFX Application Thread.
+         */
+        void importance(ChatMessage message, List<ChatPerson> asked, List<ChatPerson> readBy) {
+            onImportance.importance(message, asked, readBy);
         }
 
         /** Rings a room for the reader; the server delivers the ring back as a ring message ({@link #rang}). */
@@ -2613,6 +2770,15 @@ class AgentGuideSamplesTest {
         void reaction(ChatMessage message, ChatPerson person, String id);
     }
 
+    /**
+     * The application's handler of the server's report of who is asked to read an important message and who of them read
+     * it, null for both when the message is not important any more.
+     */
+    @FunctionalInterface
+    private interface ImportanceHandler {
+        void importance(ChatMessage message, List<ChatPerson> asked, List<ChatPerson> readBy);
+    }
+
     /** The application's handler of the server's report that a person answered a ring, by the answer's id. */
     @FunctionalInterface
     private interface RingAnswerHandler {
@@ -2647,6 +2813,15 @@ class AgentGuideSamplesTest {
             }
             throw failed;
         }
+    }
+
+    /** Lets the JavaFX application thread run for a time, from a sample on it, as the view's own times do. */
+    private static void letRun(Duration time) {
+        Object loop = new Object();
+        PauseTransition pause = new PauseTransition(javafx.util.Duration.millis(time.toMillis()));
+        pause.setOnFinished(event -> Platform.exitNestedEventLoop(loop, null));
+        pause.play();
+        Platform.enterNestedEventLoop(loop);
     }
 
     /** Compiled only: the dialog is a window. */

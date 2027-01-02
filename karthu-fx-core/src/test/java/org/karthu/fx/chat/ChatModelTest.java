@@ -388,6 +388,48 @@ class ChatModelTest {
     }
 
     @Test
+    @DisplayName("a message is not important until the host gives it the people asked and, of these, those who read"
+            + " it, which is a value that the host's lists no longer change")
+    void importance() {
+        ChatPerson anna = new ChatPerson("anna", "Anna");
+        ChatPerson ben = new ChatPerson("ben", "Ben");
+        ChatPerson carl = new ChatPerson("carl", "Carl");
+        ChatMessage message = new ChatMessage(10, anna, NOON, HI);
+        List<ChatPerson> asked = new ArrayList<>(List.of(ben, carl));
+
+        assertNull(message.getImportance());
+        message.setImportance(new ChatImportance(asked, List.of(carl)));
+        asked.clear();
+
+        assertEquals(List.of(ben, carl), message.getImportance().asked());
+        assertEquals(List.of(carl), message.importanceProperty().get().readBy());
+        assertEquals(new ChatImportance(List.of(ben, carl), List.of(carl)), message.getImportance());
+        assertThrows(UnsupportedOperationException.class, () -> message.getImportance().readBy().add(ben));
+        message.setImportance(null);
+        assertNull(message.getImportance());
+    }
+
+    @Test
+    @DisplayName("an importance refuses a person who read the message and was not asked, a person named twice, and"
+            + " null; nobody asked is fine, and a person is known by the id")
+    void importanceRefusesWhatDoesNotFit() {
+        ChatPerson ben = new ChatPerson("ben", "Ben");
+        ChatPerson carl = new ChatPerson("carl", "Carl");
+        ChatPerson sameBen = new ChatPerson("ben", "Benjamin");
+
+        assertThrows(IllegalArgumentException.class, () -> new ChatImportance(List.of(ben), List.of(carl)));
+        assertThrows(IllegalArgumentException.class, () -> new ChatImportance(List.of(), List.of(ben)));
+        assertThrows(IllegalArgumentException.class, () -> new ChatImportance(List.of(ben, sameBen), List.of()));
+        assertThrows(IllegalArgumentException.class, () -> new ChatImportance(List.of(ben), List.of(ben, sameBen)));
+        assertThrows(NullPointerException.class, () -> new ChatImportance(null, List.of()));
+        assertThrows(NullPointerException.class, () -> new ChatImportance(List.of(), null));
+        assertThrows(NullPointerException.class, () -> new ChatImportance(Arrays.asList(ben, null), List.of()));
+
+        assertTrue(new ChatImportance(List.of(), List.of()).asked().isEmpty());
+        assertEquals(List.of(sameBen), new ChatImportance(List.of(ben), List.of(sameBen)).readBy());
+    }
+
+    @Test
     @DisplayName("a message answers none until the host sets what it replies to: a number with the original or without,"
             + " or the original alone, which gives its number; an original of another number is refused")
     void replyTo() {

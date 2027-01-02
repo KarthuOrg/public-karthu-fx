@@ -3,7 +3,8 @@
  * <a href="https://github.com/KarthuOrg/public-karthu-fx/blob/main/STYLEGUIDE.md">STYLEGUIDE.md</a>).
  *
  * <p>It provides theming ({@link org.karthu.fx.theme.ThemeManager}, in the scheme an application chooses as an
- * {@link org.karthu.fx.theme.Appearance}), configuration persistence
+ * {@link org.karthu.fx.theme.Appearance}, and at the scale it chooses with
+ * {@link org.karthu.fx.theme.InterfaceScale}), configuration persistence
  * ({@link org.karthu.fx.config.ConfigService}), themed dialogs ({@link org.karthu.fx.dialog.CustomDialog}),
  * a settings dialog ({@link org.karthu.fx.settings.SettingsDialog}), custom controls
  * ({@link org.karthu.fx.components.ToggleSwitch}, {@link org.karthu.fx.components.TwinColumnSelector},
@@ -72,8 +73,8 @@ module org.karthu.fx {
     // Not exported: the monospace font choice (org.karthu.fx.font), shared by the Markdown view's code and the cron
     // input's expression, so that both pick the same font the same way and the choice can change without an API
     // change.
-    // Not exported: the window of a dialog (org.karthu.fx.window), its owner, its icons and its place on the screen,
-    // which the custom dialog and the form's dialog share.
+    // Not exported: what the library's components ask of the scale of the interface (org.karthu.fx.theme.scale), and
+    // the window of a dialog, its owner, its icons, its sizes and its place on the screen, which all dialogs share.
     // Form inputs: the shell, the frame, the row, the inputs and the form for a record. The inputs' pure rules stay
     // internal, pinned down by their own tests, not by the API: the path rules (org.karthu.fx.form.path) of the path
     // input, the number rules (org.karthu.fx.form.number) of the number input, the date rules

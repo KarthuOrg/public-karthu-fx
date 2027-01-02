@@ -645,6 +645,8 @@ class ChatViewFilesTabTest {
         Region name = (Region) shownNode(cell, ".search-highlight");
         assertTrue(cell.getWidth() < name.prefWidth(-1), "the name fits: no case of a cut name");
         assertTrue(shownNode(cell, ".chat-files-name-ellipsis") != null, "no ellipsis after the cut name");
+        assertEquals(ChatTestHost.sceneBounds(cell).getCenterY(), ChatTestHost.sceneBounds(name).getCenterY(), 1,
+                "the name not in the middle of its row");
         assertEquals(List.of("Jörg"), marks(row));
     }
 

@@ -133,7 +133,10 @@ class FormDialogTest {
             assertTrue(fields.getContent().getLayoutBounds().getHeight() <= fields.getViewportBounds().getHeight(),
                     "the fields have to be scrolled");
 
-            assertTrue(Double.isNaN(dialog.getStage().getWidth()), "its size is left to its content");
+            Stage window = dialog.getStage();
+            assertEquals(Math.max(width, window.getMinWidth()), window.getWidth(), "as wide as its content");
+            assertEquals(Math.max(root.prefHeight(window.getWidth()), window.getMinHeight()), window.getHeight(),
+                    "as high as its content");
             dialog.setPrefSize(640, 480);
             assertEquals(640, dialog.getStage().getWidth());
             assertEquals(480, dialog.getStage().getHeight());

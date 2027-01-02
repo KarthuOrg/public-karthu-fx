@@ -154,6 +154,11 @@ abstract class BubbleCard extends Region {
         return false;
     }
 
+    /** The sign of an important message at the end of the bubble, null for a card that never shows one. */
+    ImportanceSign importanceSign() {
+        return null;
+    }
+
     /** Tells the card whether it has the keyboard focus: its row is the list's focused one, and the list has it. */
     final void setKeyboardFocus(boolean focus) {
         keyboardFocus = focus;

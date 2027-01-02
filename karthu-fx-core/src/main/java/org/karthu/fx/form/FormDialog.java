@@ -13,7 +13,7 @@ import javafx.stage.Stage;
 import javafx.stage.Window;
 import javafx.stage.WindowEvent;
 import org.karthu.fx.theme.ThemeManager;
-import org.karthu.fx.window.DialogWindow;
+import org.karthu.fx.theme.scale.DialogWindow;
 
 import java.util.Objects;
 
@@ -75,6 +75,7 @@ public final class FormDialog {
 
     private final Form form;
     private final Stage stage;
+    private final DialogWindow sizes;
     private final StringProperty title = new SimpleStringProperty(this, "title");
     private final StringProperty saveText = new SimpleStringProperty(this, "saveText");
     private Runnable closer;
@@ -101,14 +102,13 @@ public final class FormDialog {
         stage = DialogWindow.create(owner, Modality.WINDOW_MODAL);
         closer = stage::close;
         stage.titleProperty().bind(this.title);
-        stage.setMinWidth(MIN_WIDTH);
-        stage.setMinHeight(MIN_HEIGHT);
 
         StackPane root = new StackPane(form);
         root.getStyleClass().add("form-dialog");
         Scene scene = new Scene(root);
         ThemeManager.apply(scene);
         stage.setScene(scene);
+        sizes = DialogWindow.manage(stage, MIN_WIDTH, MIN_HEIGHT, 0, 0);
         form.standIn(this);
 
         stage.addEventHandler(WindowEvent.WINDOW_SHOWING, event -> {
@@ -186,15 +186,15 @@ public final class FormDialog {
     }
 
     /**
-     * Sets the size the window opens with, its frame included, in place of the one the fields need. It opens no larger
-     * than the screen all the same.
+     * Sets the size the window opens with, its frame included, in place of the one the fields need. At another
+     * {@linkplain org.karthu.fx.theme.InterfaceScale scale of the interface} it opens as much larger or smaller, and
+     * never larger than the screen.
      *
-     * @param width  the width
-     * @param height the height
+     * @param width  the width at 100 %
+     * @param height the height at 100 %
      */
     public void setPrefSize(double width, double height) {
-        stage.setWidth(width);
-        stage.setHeight(height);
+        sizes.setPrefSize(width, height);
     }
 
     /**

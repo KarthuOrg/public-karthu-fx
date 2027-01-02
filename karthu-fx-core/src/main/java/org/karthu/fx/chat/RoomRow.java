@@ -14,11 +14,11 @@ import java.util.Objects;
 
 /**
  * What a room's row of the chat list shows: the room's avatar, for a direct conversation with the other person's
- * presence dot, the room's title, marked where it matches the list's search, the room's mark, the host's word for its
- * state, and the unread count as a badge at the row's right end; and, as its accessible text, what a screen reader
- * says of the room. A cell keeps one and gives it the next room as the tree reuses the cell. It follows the room, its
- * mark, its members, their names and presence, the model's reader and the texts through weak listeners, so the model
- * never holds on to it.
+ * presence dot, the room's title, marked where it matches the list's search, the sign of its important messages that
+ * wait for the reader, the room's mark, the host's word for its state, and the unread count as a badge at the row's
+ * right end; and, as its accessible text, what a screen reader says of the room. A cell keeps one and gives it the next
+ * room as the tree reuses the cell. It follows the room, its mark, its important messages, its members, their names and
+ * presence, the model's reader and the texts through weak listeners, so the model never holds on to it.
  */
 final class RoomRow extends HBox {
 
@@ -37,6 +37,8 @@ final class RoomRow extends HBox {
     private final Label unread = new Label();
     /** The room's mark, the host's word for its state, after the title. */
     private final Label mark = new Label();
+    /** The sign of the room's important messages that wait for the reader, beside the title. */
+    private final ListImportantSign important;
     /** Watches the room and the model's reader: a change of the members watches other people. */
     private final Watch roomWatch = new Watch(this::rewatch);
     /** Watches what the row shows of the room and its people. */
@@ -48,6 +50,7 @@ final class RoomRow extends HBox {
     RoomRow(ChatList list) {
         this.list = list;
         this.model = list.getModel();
+        important = new ListImportantSign(model.getTexts());
         getStyleClass().add("chat-list-row");
         setAlignment(Pos.CENTER_LEFT);
         // A press lands on the cell, never on a node of the row, which a change of the room may replace: a gesture
@@ -61,13 +64,18 @@ final class RoomRow extends HBox {
         mark.managedProperty().bind(mark.visibleProperty());
         mark.setVisible(false);
         HBox.setHgrow(gap, Priority.ALWAYS);
-        getChildren().addAll(picture(avatar, presence), mark, gap, unread);
+        getChildren().addAll(picture(avatar, presence), important, mark, gap, unread);
         title = new RowTitle(list, this, 1);
     }
 
     /** The row's title, whose whole text the cell's tooltip shows while the row cuts it. */
     RowTitle title() {
         return title;
+    }
+
+    /** The sign of the room's important messages, whose meaning the cell's tooltip shows while it shows. */
+    ListImportantSign important() {
+        return important;
     }
 
     /** Shows a room, or nothing for null. */
@@ -85,7 +93,8 @@ final class RoomRow extends HBox {
     private void rewatch() {
         watch.clear();
         if (room != null) {
-            watch.values(room.titleProperty(), room.unreadCountProperty(), room.markProperty());
+            watch.values(room.titleProperty(), room.unreadCountProperty(), room.markProperty(),
+                    room.importantMessages().allProperty());
             for (ChatPerson member : room.getMembers()) {
                 watch.values(member.displayNameProperty(), member.onlineProperty());
             }
@@ -94,16 +103,17 @@ final class RoomRow extends HBox {
             }
             ChatTexts texts = model.getTexts();
             watch.values(texts.onlineTextProperty(), texts.offlineTextProperty(), texts.unreadTextProperty(),
-                    texts.accessibleSeparatorTextProperty());
+                    texts.accessibleSeparatorTextProperty(), texts.importantMessagesTextProperty());
         }
         fill();
     }
 
-    /** Shows the room as its kind tells: the avatar, the presence, the title and the unread count. */
+    /** Shows the room as its kind tells: the avatar, the presence, the title, the sign and the unread count. */
     private void fill() {
         presence.setVisible(false);
         unread.setVisible(false);
         mark.setVisible(false);
+        important.show(room != null && room.importantMessages().anyWaitsForReader(model));
         if (room == null) {
             title.show(null);
             avatar.showPerson(null);
@@ -132,15 +142,18 @@ final class RoomRow extends HBox {
         setAccessibleText(spoken());
     }
 
-
     /**
-     * What a screen reader says of the room: its title, its mark while it has one, for a direct conversation whether
-     * the other person is online, and the unread count while there is one.
+     * What a screen reader says of the room: its title, that it has important messages while the sign shows, its mark
+     * while it has one, for a direct conversation whether the other person is online, and the unread count while there
+     * is one.
      */
     private String spoken() {
         ChatTexts texts = model.getTexts();
         List<String> parts = new ArrayList<>();
         parts.add(room.getTitle() == null ? "" : room.getTitle());
+        if (important.getMeaning() != null) {
+            parts.add(important.getMeaning());
+        }
         if (mark.isVisible()) {
             parts.add(mark.getText());
         }

@@ -42,6 +42,7 @@ import javafx.stage.Window;
 import org.karthu.fx.form.PathFilter;
 import org.karthu.fx.form.PathInput;
 import org.karthu.fx.theme.ThemeManager;
+import org.karthu.fx.theme.scale.DialogWindow;
 
 /**
  * IntelliJ-style settings dialog with a TreeView for category navigation
@@ -170,23 +171,7 @@ public class SettingsDialog {
         ThemeManager.apply(scene);
 
         dialogStage.setScene(scene);
-        dialogStage.setMinWidth(builder.minWidth);
-        dialogStage.setMinHeight(builder.minHeight);
-        if (builder.prefWidth > 0) {
-            dialogStage.setWidth(builder.prefWidth);
-        }
-        if (builder.prefHeight > 0) {
-            dialogStage.setHeight(builder.prefHeight);
-        }
-
-        // Center on owner
-        if (builder.owner != null) {
-            Window owner = builder.owner;
-            dialogStage.setOnShown(e -> {
-                dialogStage.setX(owner.getX() + (owner.getWidth() - dialogStage.getWidth()) / 2);
-                dialogStage.setY(owner.getY() + (owner.getHeight() - dialogStage.getHeight()) / 2);
-            });
-        }
+        DialogWindow.manage(dialogStage, builder.minWidth, builder.minHeight, builder.prefWidth, builder.prefHeight);
 
         // Wire tree selection to content + breadcrumb
         treeView.getSelectionModel().selectedItemProperty().addListener(
@@ -646,6 +631,9 @@ public class SettingsDialog {
         /**
          * Sets the minimum dialog size.
          *
+         * <p>At another {@linkplain org.karthu.fx.theme.InterfaceScale scale of the interface} than 100 % the
+         * content is scaled and the window's frame is not. It is never larger than the screen's area for windows.
+         *
          * @param width  the minimum width (default 600)
          * @param height the minimum height (default 400)
          * @return this builder
@@ -658,6 +646,10 @@ public class SettingsDialog {
 
         /**
          * Sets the preferred dialog size.
+         *
+         * <p>At another {@linkplain org.karthu.fx.theme.InterfaceScale scale of the interface} than 100 % the
+         * content is as large as in this size times the scale, and the window's frame is not scaled. At every scale the
+         * dialog opens at most as large as its screen's area for windows, and wholly on it.
          *
          * @param width  the preferred width (default 900); 0 or less keeps the size the content needs
          * @param height the preferred height (default 600); 0 or less keeps the size the content needs

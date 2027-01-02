@@ -321,9 +321,10 @@ someone who uses the library. The sections follow [Keep a Changelog](https://kee
 - `ChatReplyTo` and `ChatMessage.replyTo`: the message a reply answers, by its number and, where
   the application's server sends it along, the original itself. `ChatView` shows a quote of the
   original at the top of the reply's bubble: a stripe in the author's avatar colour, the author's
-  name and up to two lines of the original, cut off with an ellipsis, a secret by its label and a
-  file by its name, never a secret's value. The original loaded in the room wins over the
-  application's copy, so a deletion shows at once and a page of older messages fills a quote in;
+  name and up to two lines of the original, cut off with an ellipsis, a secret by its label, a
+  file by its name and an image alone by its alternative text, never a secret's value. The original
+  loaded in the room wins over the application's copy, so a deletion shows at once and a page of
+  older messages fills a quote in;
   without either it says *Reply to an older message*. Read as *Reply to Anna: ...*, not counted by
   the search. The texts are `ChatTexts.quoteDeletedText`, `quoteOlderText` and
   `quoteAccessibleText`, the style classes `chat-quote` and its parts, the text's colour the theme
@@ -369,6 +370,21 @@ someone who uses the library. The sections follow [Keep a Changelog](https://kee
   `ChatTexts.replyText`, `replyToText` and `cancelReplyText`, the style classes `chat-reply-bar`
   and its parts, its first line in `-fx-chat-quote-text-color` as a quote's text, and
   `chat-message-bar-reply-icon` for ↩.
+- Chat: important messages. `ChatMessage.importance`, a new `ChatImportance` of the people asked to
+  read the message and the people who read it, which the application fills from its backend, shows
+  as a sign at the bottom of the bubble, also of a group of files: *Important · Read by 2 of 4*,
+  with one person asked *Important* and then *Important · Read*, and who read it and who did not yet
+  in its tooltip. `ChatView.onMarkImportant` offers *Mark as important*, and *Remove important mark*
+  on an important message, at the reader's own messages in the bar beside the bubble and in the
+  context menus, a group of files in its menu and in its tiles', while the reader may send; it gets
+  the message and whether it is to be important. While a message waits for the reader to read it, a
+  bar above the input shows the oldest one, a click on it jumps to it, and *Mark as read* hands it
+  to `ChatView.onImportantRead`; the conversation's row in the `ChatList`, or the folded folder it
+  lies in, shows an exclamation sign beside its title, with the tooltip *Important messages*, apart
+  from the unread number. The view changes nothing by itself, and a mark raises no unread count. The
+  texts are the `ChatTexts.important...Text`s, `markImportantText`, `removeImportantMarkText` and
+  `markImportantReadText`, the style classes `chat-important` with its `chat-important-icon`,
+  `chat-message-bar-important-icon`, `chat-important-bar` and its parts, and `chat-list-important`.
 - Chat: ringing a conversation. `ChatView.onRing` puts a bell in the header of every open room,
   before the gear, out of the tab order, read as *Ring*, enabled while the reader may send; a click,
   or the command *Ring* (`<prefix>.ring`, without a key), hands the room to the application, and a
@@ -439,6 +455,16 @@ someone who uses the library. The sections follow [Keep a Changelog](https://kee
   keyboard, its key in the window's list of keys and in the smiley's tooltip. It is off in *Secret*;
   `emojiPicker`, on by default, leaves it out. Its texts are `ChatTexts.emojiText`,
   `emojiSearchPromptText` and `noEmojiFoundText`.
+- `InterfaceScale`: one scale for the whole interface, from 50 to 300 %. Every window the theme was
+  applied to shows at it, with its menus, lists, tooltips and dialogs, and takes a change at once.
+  `setScale` sets it, `getSteps`, `larger`, `smaller` and `reset` go by steps, and
+  `registerCommands` adds *Larger*, *Smaller* and *100 %* to an application's commands on Ctrl with
+  plus, minus and 0. While the scale is not 1.0, `scene.getRoot()` is a region of the library, and
+  `InterfaceScale.getRoot(scene)` gives the application's own root. Without a scale nothing changes.
+  At a scale a menu or a list longer than the screen scrolls to its last entry, one that fits shows
+  them all, popups stay on the screen, a `ChoiceBox` opens with its selected entry at the box, and
+  the images and table lines of `MarkdownView` lie on whole pixels of the screen. Its image window
+  scales its bar and keeps 100 % at one image pixel on one screen pixel.
 
 ### Changed
 
@@ -473,6 +499,10 @@ someone who uses the library. The sections follow [Keep a Changelog](https://kee
 
 ### Fixed
 
+- The library's dialogs, also at 100 %: each opens at most as large as its screen's area for windows
+  and wholly on it, so a long text wraps and the buttons can be reached. Its screen is the one that
+  shows the most of its owner. One sized by its content takes its size from it each time it opens,
+  and one wider than its content by its least size opens in the middle of its owner too.
 - `MarkdownView`: no empty box behind an emoji without a drawing, such as ✏️, 👋🏽 or 1️⃣, and a
   double click takes one whole.
 - The searches of `MarkdownView` and the search fields find an emoji in every skin tone.
@@ -483,6 +513,9 @@ someone who uses the library. The sections follow [Keep a Changelog](https://kee
 - `SettingsDialog`: the first change turns Apply on, and a change back turns it off.
 - `SettingsDialog`: closing the window puts the values back, as Cancel does.
 - `MarkdownView`: coloured code with a long line leaves no empty room below its lines.
+- `MarkdownView`: the lines of a table and the pictures lie on whole pixels of the screen at every
+  zoom, where they were blurred or uneven at some. Columns and rows differ by less than a pixel
+  for it.
 - `NavigationTree` in `SELECTION` mode folds a folder on the click, not on the press: a drag
   leaves it as it was.
 - `CustomDialog`: closing a dialog shown again answers Cancel, not the earlier answer.
@@ -501,6 +534,12 @@ someone who uses the library. The sections follow [Keep a Changelog](https://kee
   background only inside its bounds: no ring of the field colour outside its border, and no
   longer over the border of what lies beside it, such as a side panel's divider next to the
   list of a `ChatView` while one of its messages has the keyboard focus.
+- The menu of a `SideBar` tab, the binding list of an input and the menu of `ChatView`'s paperclip
+  open at their button every time. From the second time on they covered it where they open above
+  it, as the first two do near the screen's lower edge, and those two stood beside it in an
+  interface from right to left.
+- `ChatList`: a room's title and a folder's name stand in the middle of their row, level with the
+  avatar and the unread count, no longer about 5px above it.
 - `ChatView` no longer throws a `NullPointerException` on the JavaFX Application Thread when the
   application takes a message out of its room from a listener of its own on the message, such as
   on its deletion.

@@ -19,7 +19,8 @@ import java.util.List;
  * focus while the cell is the list's focused row and the list has the focus. Above the card, the list's first row holds
  * the row that tells about older messages (loading, failed, or the start of the conversation), and the row of the first
  * unread message, or group of files, the line <i>New messages</i>. The bubble of the card whose message the view
- * flashes after a jump is {@code :flash}.
+ * flashes after a jump is {@code :flash}. The row's accessible help says who read an important message, as the sign in
+ * its bubble does with its tooltip.
  */
 final class ConversationCell extends ListCell<ConversationRow> {
 
@@ -164,6 +165,12 @@ final class ConversationCell extends ListCell<ConversationRow> {
         }
         if (groupCard != null) {
             groupCard.show(group);
+        }
+        BubbleCard card = bubbleCard();
+        accessibleHelpProperty().unbind();
+        setAccessibleHelp(null);
+        if (card != null) {
+            accessibleHelpProperty().bind(card.importanceSign().spokenProperty());
         }
         showKeyboardFocus();
         showFlash();

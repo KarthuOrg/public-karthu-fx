@@ -72,12 +72,16 @@ import java.util.function.Function;
  *   <li>a {@link ChatRoomKind#GROUP group} the group symbol;</li>
  *   <li>the {@link ChatRoomKind#PERSONAL personal conversation} the reader's initials.</li>
  * </ul>
- * A room's {@linkplain ChatRoom#markProperty() mark}, the host's word for its state such as <i>Invitation</i> or
- * <i>Removed</i>, shows after its title. A screen reader names a row by its title, its mark, a direct conversation's
- * presence and the unread count, such as <i>Anna, Online, 3 unread</i>. A title too long for its row stays on one
- * line, cut with an ellipsis, and the row's tooltip shows the whole title; the unread count stays whole, and the list
- * never scrolls sideways. The rows follow the model at once: the rooms the host adds, removes and reorders, their
- * titles, marks, members and unread counts, the people's names and presence, the reader, the layout and the texts.
+ * While the room holds a message with an {@linkplain ChatMessage#importanceProperty() importance} the reader was asked
+ * to read and did not, an exclamation sign stands beside its title, apart from the unread count, with the tooltip
+ * <i>Important messages</i>; the list derives it from the room's messages, so the host sets nothing for it. A room's
+ * {@linkplain ChatRoom#markProperty() mark}, the host's word for its state such as <i>Invitation</i> or <i>Removed</i>,
+ * shows after them. A screen reader names a row by its title, <i>Important messages</i> while it has the sign, its
+ * mark, a direct conversation's presence and the unread count, such as <i>Anna, Online, 3 unread</i>. A title too long
+ * for its row stays on one line, cut with an ellipsis, and the row's tooltip shows the whole title; the unread count
+ * stays whole, and the list never scrolls sideways. The rows follow the model at once: the rooms the host adds, removes
+ * and reorders, their titles, important messages, marks, members and unread counts, the people's names and presence,
+ * the reader, the layout and the texts.
  *
  * <p><b>Folders.</b> The reader orders the rooms into folders of their own, folders in folders at any depth, which the
  * model's {@linkplain ChatModel#layoutProperty() layout} holds: the host sets the saved {@link ChatLayout}, at the
@@ -86,8 +90,9 @@ import java.util.function.Function;
  * keeps it unfolded with the reader's next change. On every level the conversations come first, then the folders; a
  * room the layout does not name shows at the top level after the conversations there, in the order of the model's
  * rooms, and an id no room of the model has stays in the layout untouched (see {@link ChatLayout}). A folder's row
- * shows its name and, while the rooms in it and in the folders inside it have unread counts, their sum as a badge; a
- * screen reader names it by its name and that sum, such as <i>School, 5 unread</i>. A click on a folder's row, its
+ * shows its name and, while the rooms in it and in the folders inside it have unread counts, their sum as a badge;
+ * while it is folded and one of these rooms has the sign of important messages, it has the sign too. A screen reader
+ * names it by its name, the sign and that sum, such as <i>School, 5 unread</i>. A click on a folder's row, its
  * arrow, Enter and the tree's keys fold and unfold it, and the layout keeps whether it is unfolded.
  * <ul>
  *   <li><b>The folder button</b>, the first of the {@linkplain #getHeaderButtons() header buttons}, makes a folder at
@@ -171,11 +176,13 @@ import java.util.function.Function;
  *   <li>{@code chat-list} the list; {@code chat-list-tree} its navigation tree;</li>
  *   <li>{@code chat-list-row} what a room's row shows, holding {@code chat-list-picture} (the avatar and, for a direct
  *       conversation, its presence dot), {@code chat-list-title} (the title, a highlight node of the search field, also
- *       {@code navigation-tree-text}), {@code chat-list-mark}, the room's mark while it has one, and
- *       {@code chat-unread}, the badge of the unread count;</li>
+ *       {@code navigation-tree-text}), {@code chat-list-important}, the exclamation sign while an important message
+ *       waits for the reader, {@code chat-list-mark}, the room's mark while it has one, and {@code chat-unread}, the
+ *       badge of the unread count;</li>
  *   <li>{@code chat-list-folder} what a folder's row shows, holding {@code chat-list-folder-icon} (the folder's icon,
- *       open while it is unfolded, also {@code navigation-tree-icon}), {@code chat-list-title} (the name) and
- *       {@code chat-unread} (the unread sum);</li>
+ *       open while it is unfolded, also {@code navigation-tree-icon}), {@code chat-list-title} (the name),
+ *       {@code chat-list-important} (the sign of the rooms in it, while it is folded) and {@code chat-unread} (the
+ *       unread sum);</li>
  *   <li>{@code chat-drop-before} and {@code chat-drop-into} on the row, the tree cell, a drop would go before or into,
  *       and {@code chat-drop-end} on the tree view while a drop would go to the end of the top level;</li>
  *   <li>{@code chat-new-folder} the folder button, beside {@code icon-button}; {@code chat-list-menu} the rows'

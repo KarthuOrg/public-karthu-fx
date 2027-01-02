@@ -9,6 +9,7 @@ import javafx.stage.Stage;
 import javafx.stage.StageStyle;
 import javafx.stage.Window;
 import org.karthu.fx.theme.ThemeManager;
+import org.karthu.fx.theme.scale.SceneScale;
 
 import java.util.List;
 
@@ -19,7 +20,8 @@ import java.util.List;
  *
  * <p><b>Size.</b> When it opens, the window is as large as the image at 100 % plus its bar, at most 90 % of the visual
  * bounds of the screen the view's window is on and at least large enough for its bar ({@link #firstSize}), centred
- * over the view's window. While it stays open it keeps the size the reader gives it.
+ * over the view's window. The interface's scale enlarges the bar and that least size, not the image. While it stays
+ * open it keeps the size the reader gives it.
  *
  * <p>The view's tests never show it: they take the requests to open through the view's window switch, and test the
  * content on its own. A guard holds them to it: while the system property {@value #NO_WINDOWS} is {@code true}, as the
@@ -157,18 +159,22 @@ final class ImageWindow {
     }
 
     /**
-     * The content's size when the window opens on a screen, by the image it shows at 100 % on that screen.
+     * The content's size when the window opens on a screen, by the image it shows at 100 % on that screen. In the
+     * content's own pixels: at a scale of the interface each is that many of the screen's, and the screen holds fewer.
      */
     private Dimension2D openingSize(Screen screen) {
         content.applyCss();
+        double scale = SceneScale.of(content);
+        Rectangle2D visual = screen.getVisualBounds();
+        Rectangle2D bounds = new Rectangle2D(visual.getMinX() / scale, visual.getMinY() / scale,
+                visual.getWidth() / scale, visual.getHeight() / scale);
         double barWidth = content.barWidth();
         double barHeight = content.barHeight();
         if (!content.showsImage()) {
-            return firstSize(NOTE_SIZE.getWidth(), NOTE_SIZE.getHeight() - barHeight, barWidth, barHeight,
-                    screen.getVisualBounds());
+            return firstSize(NOTE_SIZE.getWidth(), NOTE_SIZE.getHeight() - barHeight, barWidth, barHeight, bounds);
         }
-        return firstSize(content.imagePixelWidth() / screen.getOutputScaleX(),
-                content.imagePixelHeight() / screen.getOutputScaleY(), barWidth, barHeight, screen.getVisualBounds());
+        return firstSize(content.imagePixelWidth() / (screen.getOutputScaleX() * scale),
+                content.imagePixelHeight() / (screen.getOutputScaleY() * scale), barWidth, barHeight, bounds);
     }
 
     /**

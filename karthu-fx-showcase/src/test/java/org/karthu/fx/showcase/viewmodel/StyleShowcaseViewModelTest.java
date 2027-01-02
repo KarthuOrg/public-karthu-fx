@@ -130,6 +130,16 @@ class StyleShowcaseViewModelTest {
         assertSame(buttons, viewModel.selectedItemProperty().get());
     }
 
+    @Test
+    @DisplayName("the scale's choices are the interface's steps, and each reads in percent, a scale between two too")
+    void scales() {
+        StyleShowcaseViewModel viewModel = new StyleShowcaseViewModel();
+
+        assertEquals(List.of("50 %", "75 %", "100 %", "125 %", "150 %", "175 %", "200 %", "250 %", "300 %"),
+                viewModel.getScales().stream().map(viewModel::scaleText).toList());
+        assertEquals("110 %", viewModel.scaleText(1.1));
+    }
+
     // --- Helpers -------------------------------------------------------------------------------------
 
     /** The tree below the hidden root, one line per node, indented two spaces per level. */

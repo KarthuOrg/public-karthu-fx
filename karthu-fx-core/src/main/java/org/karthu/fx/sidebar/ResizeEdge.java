@@ -7,6 +7,7 @@ import javafx.scene.Cursor;
 import javafx.scene.input.MouseButton;
 import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.Region;
+import org.karthu.fx.theme.scale.SceneScale;
 
 /**
  * The resize edge on a side bar panel's inner side, between the panel and the application's content: a drag with the
@@ -57,13 +58,13 @@ final class ResizeEdge extends Region {
     }
 
     /**
-     * The edge dragged: the panel's inner side follows the pointer, in whole pixels. On the left the inner side is the
-     * panel's right, so a move to the right widens it; on the right mirrored. The platform sends the drag to the edge
-     * also where the pointer has left it.
+     * The edge dragged: the panel's inner side follows the pointer, at the scale the interface shows at, in whole
+     * pixels of the content. On the left the inner side is the panel's right, so a move to the right widens it; on the
+     * right mirrored. The platform sends the drag to the edge also where the pointer has left it.
      */
     private void dragged(MouseEvent event) {
         if (dragStart != null) {
-            double moved = event.getSceneX() - dragStart.sceneX();
+            double moved = (event.getSceneX() - dragStart.sceneX()) / SceneScale.of(this);
             double wanted = side.getValue() == Side.RIGHT ? dragStart.width() - moved : dragStart.width() + moved;
             contentWidth.set(Math.round(wanted));
             event.consume();

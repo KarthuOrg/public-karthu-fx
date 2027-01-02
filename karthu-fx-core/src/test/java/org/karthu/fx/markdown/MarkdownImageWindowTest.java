@@ -1,5 +1,6 @@
 package org.karthu.fx.markdown;
 
+import javafx.application.Platform;
 import javafx.event.Event;
 import javafx.event.EventType;
 import javafx.geometry.Bounds;
@@ -22,11 +23,17 @@ import javafx.scene.input.ScrollEvent;
 import javafx.scene.layout.StackPane;
 import javafx.scene.text.Text;
 import javafx.stage.Modality;
+import javafx.stage.Screen;
 import javafx.stage.Stage;
 import javafx.stage.StageStyle;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
+import org.karthu.fx.theme.InterfaceScale;
 import org.karthu.fx.theme.ThemeManager;
 
 import java.io.ByteArrayInputStream;
@@ -435,7 +442,141 @@ class MarkdownImageWindowTest {
         });
     }
 
+    @ParameterizedTest(name = "interface {0}, output scale {1}")
+    @CsvSource({"1.25, 1.0", "2.0, 1.0", "3.0, 1.0", "0.5, 1.0", "1.5, 1.5", "1.75, 1.25"})
+    @DisplayName("at a scale of the interface 100 % stays one image pixel per screen pixel, on whole screen pixels, Fit"
+            + " fills the area, and the bar scales")
+    void interfaceScale(double interfaceScale, double outputScale) throws Exception {
+        ImageWindowContent content = content(outputScale, new ArrayList<>());
+        double barHeight = content.barHeight();
+        content.show(ImageWindowRequest.of("Small", "small.png", png(301, 151, RED)), () -> {
+        });
+
+        scaleInterface(interfaceScale);
+        relayOut(content);
+
+        assertEquals("100%", zoomLabel(content).getText());
+        Bounds shown = sceneBounds(picture(content));
+        assertEquals(301, shown.getWidth() * outputScale, 1e-3);
+        assertEquals(151, shown.getHeight() * outputScale, 1e-3);
+        assertWholeScreenPixel(shown.getMinX() * outputScale, "left edge");
+        assertWholeScreenPixel(shown.getMinY() * outputScale, "top edge");
+        Bounds area = sceneBounds(viewer(content));
+        assertEquals(area.getCenterX(), shown.getCenterX(), 1, "in the middle");
+        assertEquals(area.getCenterY(), shown.getCenterY(), 1, "in the middle");
+        assertEquals(WIDTH, area.getWidth(), 1);
+        assertEquals(HEIGHT - barHeight * interfaceScale, area.getHeight(), 2, "the bar scales");
+
+        content.show(ImageWindowRequest.of("Wide", "wide.png", png(2400, 120, RED)), () -> {
+        });
+        relayOut(content);
+        shown = sceneBounds(picture(content));
+        assertEquals(area.getWidth(), shown.getWidth(), 1, "fitted to the area");
+        assertEquals(WIDTH * outputScale, picture(content).getImage().getWidth(), 1, "shrunk to its screen pixels");
+        assertEquals(Math.round(100 * WIDTH * outputScale / 2400) + "%", zoomLabel(content).getText());
+    }
+
+    @Test
+    @DisplayName("a change of the interface's scale leaves the zoom the reader gave the image and what shows in the"
+            + " middle of the area")
+    void interfaceScaleChange() throws Exception {
+        ImageWindowContent content = content(1.0, new ArrayList<>());
+        content.show(ImageWindowRequest.of("Big", "big.png", png(2400, 600, RED)), () -> {
+        });
+        relayOut(content);
+        button(content, ".markdown-image-actual-size").fire();
+        relayOut(content);
+        Bounds before = sceneBounds(viewer(content));
+        wheel(viewer(content), new Point2D(before.getCenterX(), before.getCenterY()), -400, false, true);
+        relayOut(content);
+        Point2D shown = imagePixelAt(content, new Point2D(before.getCenterX(), before.getCenterY()));
+        assertEquals(1600, shown.getX(), 1);
+
+        for (double scale : new double[] {2, 3, 0.5, 1}) {
+            scaleInterface(scale);
+            relayOut(content);
+
+            assertEquals("100%", zoomLabel(content).getText());
+            Bounds area = sceneBounds(viewer(content));
+            Point2D now = imagePixelAt(content, new Point2D(area.getCenterX(), area.getCenterY()));
+            assertEquals(shown.getX(), now.getX(), 3, "at " + scale);
+            assertEquals(shown.getY(), now.getY(), 3, "at " + scale);
+        }
+    }
+
+    @ParameterizedTest(name = "at {0}")
+    @ValueSource(doubles = {1, 1.25, 2, 3, 0.5})
+    @DisplayName("the window opens as large as the image at 100 % and the scaled bar, and never larger than its screen")
+    void opensAtASensibleSize(double scale) throws Exception {
+        scaleInterface(scale);
+        System.clearProperty(ImageWindow.NO_WINDOWS);
+        // The toolkit stays for the other tests once the window closed.
+        Platform.setImplicitExit(false);
+        ImageWindow window = MarkdownTestSupport.onFxThread(() -> {
+            MarkdownView view = new MarkdownView();
+            return new ImageWindow(view, MarkdownTestSupport.notes(view), new ImmediateWork());
+        });
+        try {
+            Rectangle2D screen = Screen.getPrimary().getVisualBounds();
+            for (int width : new int[] {1100, 4000}) {
+                open(window, ImageWindowRequest.of("A picture", "a.png", png(width, 500, RED)));
+
+                MarkdownTestSupport.onFxThread(() -> {
+                    Stage stage = window.stage();
+                    ImageWindowContent content = (ImageWindowContent) InterfaceScale.getRoot(stage.getScene());
+                    String at = stage.getWidth() + " by " + stage.getHeight() + " at " + stage.getX() + ", "
+                            + stage.getY();
+                    assertTrue(new Rectangle2D(screen.getMinX() - 1, screen.getMinY() - 1, screen.getWidth() + 2,
+                            screen.getHeight() + 2).contains(stage.getX(), stage.getY(), stage.getWidth(),
+                            stage.getHeight()), at);
+                    Bounds picture = sceneBounds(picture(content));
+                    double bar = content.barHeight() * scale;
+                    if (width == 1100) {
+                        assertEquals("100%", zoomLabel(content).getText(), at);
+                        assertEquals(Math.max(1100, content.barWidth() * scale), stage.getScene().getWidth(), 2, at);
+                        assertEquals(1100, picture.getWidth(), 1e-3);
+                        assertEquals(500, picture.getHeight(), 1e-3);
+                        assertEquals(Math.max(500 + bar, 240 * scale), stage.getScene().getHeight(), 2);
+                    } else {
+                        assertEquals(0.9 * screen.getWidth(), stage.getScene().getWidth(), 2, at);
+                        assertEquals(stage.getScene().getWidth(), picture.getWidth(), 1, "fitted");
+                    }
+                    stage.hide();
+                    return null;
+                });
+            }
+        } finally {
+            System.setProperty(ImageWindow.NO_WINDOWS, "true");
+        }
+    }
+
+    @AfterEach
+    void resetInterfaceScale() throws Exception {
+        scaleInterface(1);
+    }
+
     // --- Helpers ---------------------------------------------------------------------------------------------------
+
+    /**
+     * Sets the interface's scale, on the JavaFX Application Thread as the scene of a window that showed asks for.
+     */
+    private static void scaleInterface(double scale) throws Exception {
+        MarkdownTestSupport.onFxThread(() -> {
+            InterfaceScale.setScale(scale);
+            return null;
+        });
+    }
+
+    /**
+     * Opens the real window for a request and lets it take its size and its place.
+     */
+    private static void open(ImageWindow window, ImageWindowRequest request) throws Exception {
+        MarkdownTestSupport.onFxThread(() -> {
+            window.open(request);
+            return null;
+        });
+        Thread.sleep(300);
+    }
 
     /**
      * The pixel of the shown image under a scene point, in the image's own pixels: those of the zoom tests' image,
@@ -517,8 +658,8 @@ class MarkdownImageWindowTest {
      * Applies CSS and lays the content out, as the next pulse does.
      */
     private static void relayOut(ImageWindowContent content) {
-        content.applyCss();
-        content.layout();
+        content.getScene().getRoot().applyCss();
+        content.getScene().getRoot().layout();
     }
 
     private static Node viewer(ImageWindowContent content) {

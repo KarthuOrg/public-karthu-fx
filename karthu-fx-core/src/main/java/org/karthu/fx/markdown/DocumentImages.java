@@ -7,6 +7,7 @@ import javafx.scene.Scene;
 import javafx.scene.control.ScrollPane;
 import javafx.scene.image.Image;
 import javafx.stage.Window;
+import org.karthu.fx.theme.scale.SceneScale;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -58,10 +59,10 @@ import java.util.function.Consumer;
  * its first result replaces that in place, as a reload's does. The notes go once the text is rendered
  * ({@link #rendered()}), so no old picture outlives the rendering but in a node that shows it.
  *
- * <p><b>Limits.</b> A change of the output scale, the visible height or the zoom asks every node for a new layout,
- * which computes its shown size anew and scales its last bitmap to it. A node whose bitmap no longer has the size in
- * screen pixels is noted as outdated, and once the sizes have settled ({@link ImageWork#settling}) each outdated node
- * decodes its bytes again for a new bitmap.
+ * <p><b>Limits.</b> A change of the output scale, the interface's scale, the visible height or the zoom asks every node
+ * for a new layout, which computes its shown size anew and scales its last bitmap to it. A node whose bitmap no longer
+ * has the size in screen pixels is noted as outdated, and once the sizes have settled ({@link ImageWork#settling})
+ * each outdated node decodes its bytes again for a new bitmap.
  */
 final class DocumentImages {
 
@@ -144,7 +145,7 @@ final class DocumentImages {
     private double assumedOutputScale;
 
     /**
-     * The height of the view's visible area, in the scene's pixels; 0 before the view is laid out.
+     * The height of the view's visible area, in the view's own pixels; 0 before the view is laid out.
      */
     private double visibleHeight;
 
@@ -298,7 +299,7 @@ final class DocumentImages {
      * Sets the height of the view's visible area, which the view knows in its layout before its scroll pane lays the
      * document out; 0, no limit, in a view fitted to its content, whose visible height is the document's own.
      *
-     * @param height the height in the scene's pixels; 0 for no limit
+     * @param height the height in the view's own pixels; 0 for no limit
      */
     void setVisibleHeight(double height) {
         if (height != visibleHeight) {
@@ -344,13 +345,14 @@ final class DocumentImages {
 
     /**
      * The limits of an image node's size at a width of its content: that width, the visible height at the zoom, the
-     * zoom and the output scale.
+     * zoom times the interface's scale, which enlarges the zoomed document once more, and the output scale.
      *
      * @param contentWidth the width the text wraps at; -1 for none
      * @return the limits
      */
     ImageSize.Limits limits(double contentWidth) {
-        return new ImageSize.Limits(contentWidth, maxHeight(), zoomBox.zoom(), outputScaleX(), outputScaleY());
+        return new ImageSize.Limits(contentWidth, maxHeight(), zoomBox.zoom() * SceneScale.of(zoomBox),
+                outputScaleX(), outputScaleY());
     }
 
     /**

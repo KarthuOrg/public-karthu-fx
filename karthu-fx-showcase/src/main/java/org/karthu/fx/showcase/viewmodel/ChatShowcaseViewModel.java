@@ -15,6 +15,7 @@ import org.karthu.fx.chat.ChatConnection;
 import org.karthu.fx.chat.ChatContent;
 import org.karthu.fx.chat.ChatFile;
 import org.karthu.fx.chat.ChatFileGroup;
+import org.karthu.fx.chat.ChatImportance;
 import org.karthu.fx.chat.ChatLine;
 import org.karthu.fx.chat.ChatMemberLine;
 import org.karthu.fx.chat.ChatMessage;
@@ -71,6 +72,8 @@ public class ChatShowcaseViewModel {
     private static final Duration TYPING = Duration.ofSeconds(2);
     /** How long after the reader's message arrives in a group another member reacts to it. */
     private static final Duration REACTING = Duration.ofSeconds(3);
+    /** How long a member takes to read a message the reader marked as important, after the member before. */
+    private static final Duration READING = Duration.ofSeconds(3);
     /** How long after the reader's ring arrives another member answers it. */
     private static final Duration COMING = Duration.ofSeconds(3);
     /** How long a ring rings for the reader before the backend makes it missed: two minutes in a real application. */
@@ -900,9 +903,7 @@ public class ChatShowcaseViewModel {
      */
     public ChatRinging annaRings() {
         ChatPerson anna = sample.anna;
-        ChatRoom open = model.getOpenRoom();
-        ChatRoom room = open != null && open.getMembers().contains(anna) && open.getNotice() == null ? open
-                : room("anna");
+        ChatRoom room = annasRoom();
         ChatMessage ring = new ChatMessage(nextNumber(room), anna, now, new ChatContent.Ring());
         room.getMessages().add(ring);
         if (inBackground.get() || room != model.getOpenRoom()) {
@@ -918,6 +919,13 @@ public class ChatShowcaseViewModel {
             }
         });
         return ringing;
+    }
+
+    /** Where Anna does something: the open room while she is in it and it has no notice, else her direct one. */
+    private ChatRoom annasRoom() {
+        ChatRoom open = model.getOpenRoom();
+        return open != null && open.getMembers().contains(sample.anna) && open.getNotice() == null ? open
+                : room("anna");
     }
 
     /**
@@ -1176,9 +1184,138 @@ public class ChatShowcaseViewModel {
     }
 
     /**
+     * Marks the reader's message as important or takes the mark off, the chat view's {@code onMarkImportant}, as an
+     * application does: it gives the message its importance at once, which asks the room's others to read it, and tells
+     * the backend, here the log. The others read it one after the other, each {@linkplain #READING a few seconds}
+     * after the one before, until the reader takes the mark off or deletes the message.
+     *
+     * @param message   the message, of a group of files the one that stands for it
+     * @param important whether it is to be important
+     */
+    public void markImportant(ChatMessage message, boolean important) {
+        ChatRoom room = roomOf(message);
+        if (!important) {
+            message.setImportance(null);
+            log("Took the important mark off a message in " + room.getTitle());
+            return;
+        }
+        List<ChatPerson> asked = new ArrayList<>(room.getMembers());
+        asked.remove(model.getMe());
+        log("Marked a message in " + room.getTitle() + " as important");
+        readOn(room, message, new ChatImportance(asked, List.of()));
+    }
+
+    /**
+     * Gives a message its importance, which the next of the people asked reads after a while, unless the message has
+     * another one by then.
+     */
+    private void readOn(ChatRoom room, ChatMessage message, ChatImportance importance) {
+        message.setImportance(importance);
+        int read = importance.readBy().size();
+        if (read == importance.asked().size()) {
+            return;
+        }
+        later(READING, () -> {
+            // The same object, not an equal one: a mark taken off and set again starts anew.
+            if (message.getImportance() == importance && message.getDeletedAt() == null) {
+                log(importance.asked().get(read).getDisplayName() + " read the important message in "
+                        + room.getTitle());
+                readOn(room, message, new ChatImportance(importance.asked(), importance.asked().subList(0, read + 1)));
+            }
+        });
+    }
+
+    /**
+     * Gives the importance a deleted message carried for its group of files to the group's first message that is left;
+     * without one, or outside a group, it stays with the deleted message, where it counts no more.
+     */
+    private void passImportanceOn(ChatRoom room, ChatMessage deleted) {
+        ChatImportance importance = deleted.getImportance();
+        ChatFileGroup group = deleted.getFile() == null ? null : deleted.getFile().getGroup();
+        if (importance == null || group == null) {
+            return;
+        }
+        room.getMessages().stream()
+                .filter(other -> other.getDeletedAt() == null && other.getFile() != null
+                        && group.equals(other.getFile().getGroup()))
+                .findFirst()
+                .ifPresent(left -> {
+                    deleted.setImportance(null);
+                    readOn(room, left, importance);
+                });
+    }
+
+    /**
+     * Anna marks one of her messages as important, the page's button <i>Anna marks a message</i>: in the open room while
+     * she is one of its members and it has no notice, else in her direct conversation, as with
+     * {@linkplain #annaRings() her ring}. It is her newest loaded message that is not important yet, so the next press
+     * marks an older one; of a group of files its first message stands for the group. The others are asked to read it,
+     * and of them only the reader does, by the bar above the input.
+     *
+     * @return the message, null when all of hers are important already
+     */
+    public ChatMessage annaMarksAMessage() {
+        ChatRoom room = annasRoom();
+        ChatMessage marked = room.getMessages().reversed().stream()
+                .filter(message -> message.getAuthor() == sample.anna && message.getImportance() == null
+                        && message.getDeletedAt() == null && !(message.getContent() instanceof ChatContent.Ring)
+                        && standsForItself(room, message))
+                .findFirst()
+                .orElse(null);
+        if (marked == null) {
+            log("Anna has no other message to mark in " + room.getTitle());
+            return null;
+        }
+        List<ChatPerson> asked = new ArrayList<>(room.getMembers());
+        asked.remove(sample.anna);
+        marked.setImportance(new ChatImportance(asked, List.of()));
+        log("Anna marked a message in " + room.getTitle() + " as important");
+        return marked;
+    }
+
+    /** Whether a message is in no group of files, or the first of its group, which stands for the group. */
+    private static boolean standsForItself(ChatRoom room, ChatMessage message) {
+        ChatFileGroup group = message.getFile() == null ? null : message.getFile().getGroup();
+        return group == null || room.getMessages().stream()
+                .filter(other -> other.getFile() != null && group.equals(other.getFile().getGroup()))
+                .findFirst().orElseThrow() == message;
+    }
+
+    /**
+     * Takes that the reader read an important message, the chat view's {@code onImportantRead}: after
+     * {@linkplain #ANSWERING a moment} the backend gives it as read by the reader, and the bar above the input shows the
+     * next one.
+     *
+     * @param message the message
+     */
+    public void importantRead(ChatMessage message) {
+        later(ANSWERING, () -> {
+            ChatImportance importance = message.getImportance();
+            ChatPerson me = model.getMe();
+            // Anna may have taken the mark off meanwhile, or the reader's other press came first.
+            if (importance == null || importance.readBy().contains(me)) {
+                return;
+            }
+            List<ChatPerson> readBy = new ArrayList<>(importance.readBy());
+            readBy.add(me);
+            message.setImportance(new ChatImportance(importance.asked(), readBy));
+            log(me.getDisplayName() + " read the important message in " + roomOf(message).getTitle());
+        });
+    }
+
+    /** The room that holds a message. */
+    private ChatRoom roomOf(ChatMessage message) {
+        return model.getRooms().stream()
+                .filter(room -> room.getMessages().contains(message))
+                .findFirst()
+                .orElseThrow();
+    }
+
+    /**
      * Deletes the reader's message for everyone, the chat view's {@code onDelete}: it stays as a placeholder with the
      * time of its deletion, its file leaves the room's files, a file of the reader's frees its storage, and a ring of
-     * the reader's that runs ends.
+     * the reader's that runs ends. An importance it carried for its group of files goes to the group's first message
+     * that is left, and the others read on.
      *
      * @param message the message
      */
@@ -1193,6 +1330,7 @@ public class ChatShowcaseViewModel {
                 if (room.getOutgoingRing() == message) {
                     room.setOutgoingRing(null);
                 }
+                passImportanceOn(room, message);
                 log("Deleted a message in " + room.getTitle());
             }
         }

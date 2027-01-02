@@ -5,6 +5,7 @@ import javafx.application.Platform;
 import javafx.beans.property.ObjectProperty;
 import javafx.beans.property.ReadOnlyObjectProperty;
 import javafx.beans.property.ReadOnlyObjectWrapper;
+import javafx.beans.property.ReadOnlyProperty;
 import javafx.beans.property.SimpleObjectProperty;
 import javafx.beans.value.ChangeListener;
 import javafx.beans.value.ObservableValue;
@@ -13,6 +14,7 @@ import javafx.css.PseudoClass;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
 import javafx.stage.Window;
+import org.karthu.fx.theme.scale.SceneScale;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -40,6 +42,10 @@ import java.util.WeakHashMap;
  * <p>The root of every themed scene carries the pseudo-class {@code light} or {@code dark}, the scheme in effect, also
  * when the scene's root is replaced, so that an application's own stylesheet gives its own colours a value per
  * scheme, for instance {@code .root:light { -my-color: #1f2230; }}.
+ *
+ * <p>Every themed scene also shows at the scale of the interface, 1.0 until the application sets another with
+ * {@link InterfaceScale}. While it is not 1.0, {@link Scene#getRoot()} is a region of the library around the
+ * application's root, which keeps the style class and the pseudo-class.
  *
  * <p>Threads: the theme manager changes scene state, which belongs to the JavaFX Application Thread, and is not safe
  * for use from two threads at once. Once a themed scene is shown, choose the scheme and apply the theme on that thread
@@ -69,10 +75,16 @@ public final class ThemeManager {
      */
     private static final Set<Scene> THEMED = Collections.newSetFromMap(new WeakHashMap<>());
 
-    /** Moves the pseudo-class of the scheme from a scene's replaced root to its new one. */
+    /**
+     * Moves the pseudo-class of the scheme from a scene's replaced root to its new one, and gives the new one the
+     * interface's scale.
+     */
     private static final ChangeListener<Parent> ROOT_REPLACED = (observable, oldRoot, newRoot) -> {
-        unmark(oldRoot);
-        mark(newRoot, getColorScheme());
+        Scene scene = (Scene) ((ReadOnlyProperty<?>) observable).getBean();
+        SceneScale.replaced(oldRoot);
+        InterfaceScale.applyTo(scene);
+        unmark(SceneScale.contentOf(oldRoot));
+        mark(InterfaceScale.getRoot(scene), getColorScheme());
     };
 
     /** Resolves the scheme again when the platform reports another one. */
@@ -168,7 +180,8 @@ public final class ThemeManager {
      * Applies the theme stylesheets to the given scene, replacing any
      * stylesheets already present: {@code base.css} and the stylesheet of the
      * scheme in effect. The scene follows every later change of the scheme,
-     * also while it is not shown, as long as the application holds it.
+     * also while it is not shown, as long as the application holds it, and
+     * shows at the {@linkplain InterfaceScale scale of the interface}.
      *
      * <p>Apply the theme before the scene is shown or its CSS is applied. The
      * theme gives every scroll pane a skin of its own, and a scroll pane that
@@ -201,9 +214,29 @@ public final class ThemeManager {
         if (THEMED.add(scene)) {
             scene.rootProperty().addListener(ROOT_REPLACED);
         }
-        mark(scene.getRoot(), scheme);
+        mark(InterfaceScale.getRoot(scene), scheme);
+        InterfaceScale.applyTo(scene);
 
         log.debug("Applied stylesheets: base={}, {}={}", baseUrl != null, scheme, schemeUrl != null);
+    }
+
+    /**
+     * Every scene the theme was applied to that the application still holds, for the interface's scale.
+     *
+     * @return the scenes, a copy
+     */
+    static List<Scene> themedScenes() {
+        return new ArrayList<>(THEMED);
+    }
+
+    /**
+     * Whether the theme was applied to a scene.
+     *
+     * @param scene the scene, null for none
+     * @return true for a themed scene
+     */
+    static boolean isThemed(Scene scene) {
+        return THEMED.contains(scene);
     }
 
     /**
@@ -269,10 +302,10 @@ public final class ThemeManager {
     private static void restyle(ColorScheme from, ColorScheme to) {
         String fromUrl = getStylesheetUrl(schemeStylesheet(from));
         String toUrl = getStylesheetUrl(schemeStylesheet(to));
-        List<Scene> scenes = new ArrayList<>(THEMED);
+        List<Scene> scenes = themedScenes();
         for (Scene scene : scenes) {
             replace(scene.getStylesheets(), fromUrl, toUrl);
-            mark(scene.getRoot(), to);
+            mark(InterfaceScale.getRoot(scene), to);
         }
         List<Window> windows = new ArrayList<>(Window.getWindows());
         for (Window window : windows) {

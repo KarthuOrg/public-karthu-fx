@@ -19,7 +19,6 @@ import org.kordamp.ikonli.Ikon;
 import org.kordamp.ikonli.bootstrapicons.BootstrapIcons;
 import org.kordamp.ikonli.javafx.FontIcon;
 
-import java.util.ArrayList;
 import java.util.List;
 
 /**
@@ -32,9 +31,9 @@ import java.util.List;
  * <p>The original is the message with the reply's number among the open room's loaded messages, else the original the
  * host set on the reply, else none, which the quote says without a name or a stripe colour: that the reply answers an
  * older message, or, once the room has nothing older, that the message was not found. A click on the quote jumps to the
- * original. The quote follows the
- * room's messages, the original's content, deletion and readability, its author's name and colour and the texts through
- * weak listeners until it shows another reply; a change of what it shows tells the card, which shows the quote anew.
+ * original. The quote follows the room's messages, the original's content, deletion and readability, its author's name
+ * and colour and the texts through weak listeners until it shows another reply; a change of what it shows tells the
+ * card, which shows the quote anew.
  */
 final class ReplyQuote extends HBox {
 
@@ -177,10 +176,11 @@ final class ReplyQuote extends HBox {
     }
 
     /**
-     * What a quote shows of an original, and the reply bar above the input too: <i>Message deleted</i> for a deleted
-     * one, the card's placeholder with the lock for an unreadable one, a file's name with its type's icon, a secret's
-     * label, or the secret's default text, with the lock, never its value, a ring as <i>Ring</i>
-     * ({@link ChatTexts#ringQuoteTextProperty()}) with the bell, and a text as the search reads it, without its marks.
+     * What a quote shows of an original, and the reply bar and the bar of the important messages, both above the input,
+     * of their message: <i>Message deleted</i> for a deleted one, the card's placeholder with the lock for one that
+     * cannot be read, a file's name with its type's icon, a secret's label, or the secret's default text, with the
+     * lock, never its value, a ring as <i>Ring</i> ({@link ChatTexts#ringQuoteTextProperty()}) with the bell, and a
+     * text as the search reads it, without its marks.
      * Emojis are drawn as the card draws them: in a text those typed with letters and marks too, as the view converts
      * them, in a label their own characters only. Everything else shows exactly as typed.
      */
@@ -207,7 +207,7 @@ final class ReplyQuote extends HBox {
     }
 
     /**
-     * Has a watch follow what {@link #shown(ChatView, ChatMessage)} reads of an original and of the view: its content,
+     * Has a watch follow what {@link #shown(ChatView, ChatMessage)} reads of a message and of the view: its content,
      * deletion and readability, the texts of a deleted, an unreadable original, a secret without a label and a ring,
      * and whether typed emojis are converted.
      */
@@ -219,16 +219,17 @@ final class ReplyQuote extends HBox {
     }
 
     /**
-     * What a quote shows of an original, and the reply bar its first line of.
+     * What a quote shows of an original and the bar of the important messages of its message, and the first line of it,
+     * which the reply bar shows and a screen reader hears at the bar of the important messages.
      *
-     * @param text        what the quote shows: the text, a code block's lines joined by line breaks
-     * @param firstLine   what the reply bar shows: the first line of the text, the whole of a text of one line
+     * @param text        the text, a code block's lines joined by line breaks
+     * @param firstLine   the first line of the text, the whole of a text of one line
      * @param drawsEmojis whether its emojis show as drawings, as a message's text shows them
      * @param icon        the icon of a secret, a file or an unreadable original, null for none
      */
     record Shown(String text, String firstLine, boolean drawsEmojis, Ikon icon) {
 
-        /** What shows of an original in one line exactly as it is, the same in the quote and the reply bar. */
+        /** What shows of a message in one line exactly as it is, everywhere the same. */
         static Shown line(String text, Ikon icon) {
             return new Shown(text, text, false, icon);
         }
@@ -251,26 +252,32 @@ final class ReplyQuote extends HBox {
     /**
      * A text as the quote shows it, without the Markdown's marks as the search reads it: its lines joined by spaces,
      * which wrap to two lines; a text that starts with code its first lines as they are. The first line is the text's
-     * first line that is not blank, as the reply bar shows it.
+     * first line that is not blank, as the reply bar shows it. A text that is empty without its marks, such as an image
+     * alone, shows the alternative texts of its images, and without one the first line of the Markdown as it is.
      *
      * @param markdown the text
      * @param typed    which emojis typed with letters and marks become emojis, none of them in code
      */
     static Shown plain(String markdown, TypedEmojis typed) {
         List<Block> blocks = MarkdownParser.parse(markdown, typed).blocks();
-        List<String> lines = new ArrayList<>();
-        for (String piece : DocumentTexts.of(blocks)) {
-            for (String line : piece.split("\\R")) {
-                if (!line.isBlank()) {
-                    lines.add(line.strip());
-                }
-            }
+        List<String> lines = linesOf(DocumentTexts.of(blocks));
+        if (lines.isEmpty()) {
+            lines = linesOf(DocumentTexts.withImages(blocks));
+        }
+        if (lines.isEmpty()) {
+            List<String> written = linesOf(List.of(markdown));
+            return Shown.line(written.isEmpty() ? "" : written.getFirst(), null);
         }
         boolean code = !blocks.isEmpty() && (blocks.getFirst() instanceof CodeBlock
                 || blocks.getFirst() instanceof SourceBlock);
         String text = code ? String.join("\n", lines.subList(0, Math.min(LINES, lines.size())))
                 : String.join(" ", lines);
-        return new Shown(text, lines.isEmpty() ? "" : lines.getFirst(), true, null);
+        return new Shown(text, lines.getFirst(), true, null);
+    }
+
+    /** The lines of texts that are not blank, without the white space around them. */
+    private static List<String> linesOf(List<String> texts) {
+        return texts.stream().flatMap(String::lines).filter(line -> !line.isBlank()).map(String::strip).toList();
     }
 
     /** No wider than its most by its own text; the bubble's content may give it more. */

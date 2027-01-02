@@ -8,9 +8,10 @@ package org.karthu.fx.markdown;
  *
  * <p><b>Shown size.</b> The natural size, shrunk if needed to the width the text wraps at and to the visible height
  * at the current zoom, keeping the aspect ratio; an image is never enlarged. The zoom then scales the document, the
- * image with it, as it scales text.
+ * image with it, as it scales text, and the interface's scale ({@link org.karthu.fx.theme.InterfaceScale}) scales the
+ * zoomed document once more. Here the two are one factor.
  *
- * <p><b>Screen pixels.</b> The shown size times the zoom and the output scale: the size of the bitmap the view
+ * <p><b>Screen pixels.</b> The shown size times that factor and the output scale: the size of the bitmap the view
  * computes for an image, so that each of its pixels is one screen pixel ({@link #pixels}).
  *
  * @param width  the width
@@ -59,7 +60,7 @@ record ImageSize(double width, double height) {
      * pixel; where the zoom shows an image beyond its natural size, the bitmap stays the image itself, which JavaFX
      * enlarges.
      *
-     * @param zoom        the document's zoom
+     * @param zoom        the document's zoom times the interface's scale
      * @param scaleX      the window's horizontal output scale
      * @param scaleY      the window's vertical output scale
      * @param pixelWidth  the image's width in pixels
@@ -88,7 +89,7 @@ record ImageSize(double width, double height) {
      *
      * @param maxWidth  the width the text wraps at, in document pixels; 0 or below before the node is laid out
      * @param maxHeight the visible height at the current zoom, in document pixels; 0 before the view is laid out
-     * @param zoom      the document's zoom
+     * @param zoom      the document's zoom times the interface's scale
      * @param scaleX    the window's horizontal output scale
      * @param scaleY    the window's vertical output scale
      */

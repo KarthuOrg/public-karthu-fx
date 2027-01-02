@@ -77,7 +77,7 @@ Nebula Light.
 | `-fx-accent-pressed-color` | the accent fill pressed (primary button, the slider's thumb) | `#6675ff` | `derive(-fx-accent-color, -23%)` (`#2455A5`) *proposed* | — | white text on it 7.2:1 |
 | `-fx-accent-text-color` | text on the accent fill (primary button, selected toggle button, the date picker's selected day) | `#ffffff` | `#FFFFFF` *proposed* | — | white, as on the primary fill; 4.8:1 on `-fx-accent-color` |
 | `-fx-accent-tint-color` | an accent tint behind accent text: the form fields' binding chip and bound `{}` icon | `rgba(123, 140, 255, 0.16)` | `#D6E2F8` | `-app-accent-bg` | background |
-| `-fx-accent-tint-text-color` | the text and icons on the accent tint: the binding chip's name and x, the bound `{}` icon | `-fx-accent-color` | `#1B4C9E` | `-app-accent-text` | 6.3:1 on the accent tint |
+| `-fx-accent-tint-text-color` | the text and icons on the accent tint: the binding chip's name and x, the bound `{}` icon, the count of the reader's reaction chip in the chat; also the exclamation sign of what is important in the chat, on the accent tint (the reader's bubble, the bar above the input), on `-fx-raised-color` (the others' bubbles) and on `-fx-surface-color` (the list) | `-fx-accent-color` | `#1B4C9E` | `-app-accent-text` | 6.3:1 on the accent tint, 7.1:1 on `-fx-raised-color`, 6.5:1 on `-fx-surface-color`; in dark 3.8:1 on the accent tint over the surface, 4.9:1 on the surface, which is also the raised colour there |
 | `-fx-link-color` | the Markdown view's links and images in table cells, hyperlinks, the shortcuts editor's fix, the title of the chat's reply bar, the text of a running ringing in the ring bar | `-fx-accent-color` | `#1F56B3` *proposed* | `-app-link` | 5.5:1 on window and surface, 5.1:1 on the Markdown view's raised content, 6.9:1 on the field surface; a hyperlink under the pointer takes `-fx-accent-hover-color`, 4.7:1 on the window |
 
 ### Borders
@@ -331,6 +331,9 @@ without a karthu-fx token has no place in the library.
 ---
 
 ## 3. Density / metrics
+Every size in this guide and in the stylesheets is written at 100 %. `InterfaceScale` scales the
+whole interface from there, 50 to 300 %: no rule names a second size for another scale.
+
 | Element | Value |
 |---|---|
 | Corner radius | `3px` (buttons, fields, cards) |
@@ -862,15 +865,19 @@ bubble), `-fx-shadow-color` (the bar beside a bubble),
 `-fx-row-divider-color` (the lines below the header and the search bar and above the reader in the
 list), `-fx-control-border` (a bubble's frame, also of the dots of who is typing, a placeholder's
 dashed frame, the frame of the switch *Text* / *Code*, a reaction's chip, the bar beside a bubble,
-the line above the reply bar, the stripe of a quote without its original), `-fx-accent-tint-color`
-(the reader's bubbles, a group's circle, the reader's reaction chip and its button in the bar
+the line above the reply bar and above the bar of the important messages, the stripe of a quote
+without its original), `-fx-accent-tint-color` (the bar of the important messages,
+the reader's bubbles, a group's circle, the reader's reaction chip and its button in the bar
 beside a bubble), `-fx-accent-color` (the frame of a bubble that flashes after a jump to it, the
+stripe of the bar of the important messages and the frame of its message with the keyboard focus, the
 reply bar's icon, the reader's reaction chip's frame, the unread badges, a group's symbol, the
 rules of *New messages*, the shown tab's bar, the send button, a file's icon, a group's icon, a tile's icon,
 the drop frame, where a dragged row would go, the frame of the card with the keyboard focus, the
 settings and paperclip icons under the pointer),
 `-fx-accent-hover-color` (the send button under the pointer), `-fx-accent-text-color` (a badge's
-count, the send icon), `-fx-accent-tint-text-color` (the count of the reader's reaction chip),
+count, the send icon), `-fx-accent-tint-text-color` (the count of the reader's reaction chip, the
+icon of an important message's sign and of its mark in the bar beside a bubble, of the bar of the
+important messages and of their sign in the list),
 `-fx-link-color` (*New messages*, the reply bar's *Reply to Anna*), `-fx-status-normal` (a
 presence dot while online, the mark of a tile that is done), `-fx-status-paused` (a transfer that waits for the
 connection), `-fx-status-error` (why a text or a file was not sent, or a file not saved, a group's
@@ -895,13 +902,14 @@ The list, beside the navigation tree's own classes:
 |---|---|---|
 | `chat-list` | the list, a `VBox`: the navigation tree, then the reader at the bottom | no look of its own; it lies on the side bar's panel |
 | `chat-list-tree` | its navigation tree, a `NavigationTree` (keeps the tree's classes), which grows | the navigation tree's; a row (a `tree-cell`) with padding `4 12 4 8` instead of the tree's `6 12 6 8` |
-| `chat-list-row` | what a room's row shows, an `HBox`: the picture, the title, the unread badge at the end | spacing 8 |
+| `chat-list-row` | what a room's row shows, an `HBox`: the picture, the title, the sign of important messages, the mark, the unread badge at the end | spacing 8 |
 | `chat-list-picture` | the avatar with its presence dot at the bottom right, a `StackPane`, in a room's row (the dot for a direct conversation only) and in `chat-me` | no look of its own |
 | `chat-list-title` | a room's title or a folder's name, a highlight node of the search field on one line, inside a `navigation-tree-text` region that cuts a title too long for the row after its last whole character, the ellipsis after it, and the cell's tooltip then the whole title | the navigation tree's text; a folder's name bold |
 | `chat-list-title-ellipsis` | the ellipsis after a cut title, a `search-highlight` of its own | as the title: the navigation tree's text, a folder's bold |
-| `chat-list-mark` | a room's mark after its title, the host's word for the room's state (*Invitation*, *Removed*), a `Label`, shown while the room has one | 10.5px bold `-fx-text-secondary-color`, 1px `-fx-control-border` frame, radius 9, padding `0 6` |
+| `chat-list-important` | the sign of important messages that wait for the reader, beside the title of a room that holds one and of a folded folder with such a room, Bootstrap `EXCLAMATION_CIRCLE_FILL`; *Important messages* is the cell's tooltip, below the whole title of a cut one, and part of the row's accessible text | 13px `-fx-accent-tint-text-color`, `-fx-text-color` on the selected row |
+| `chat-list-mark` | a room's mark after its title and the sign, the host's word for the room's state (*Invitation*, *Removed*), a `Label`, shown while the room has one | 10.5px bold `-fx-text-secondary-color`, 1px `-fx-control-border` frame, radius 9, padding `0 6` |
 | `chat-unread` | the badge of a room's unread count or a folder's unread sum, a `Label`, shown while positive | 11px bold `-fx-accent-text-color` on `-fx-accent-color`, radius 9, padding `1 6`, never narrower than its count, centred |
-| `chat-list-folder` | what a folder's row shows, an `HBox`: the icon, the name, the unread sum | spacing 8 |
+| `chat-list-folder` | what a folder's row shows, an `HBox`: the icon, the name, the sign of important messages while it is folded, the unread sum | spacing 8 |
 | `chat-list-folder-icon` | a folder's icon, Bootstrap `FOLDER`, `FOLDER2_OPEN` while unfolded, also `navigation-tree-icon` | the navigation tree's icon: 14px `-fx-text-secondary-color`, `-fx-accent-color` on the selected row |
 | `chat-drop-before`, `chat-drop-into` | on the row, the `tree-cell`, a dragged row would go before or into | before: a 2px `-fx-accent-color` line along the row's top; into: a 1px `-fx-accent-color` frame around the row on `-fx-hover-color` |
 | `chat-drop-end` | on the tree view while a dragged row would go to the end of the top level | a 1px `-fx-accent-color` frame around the rows |
@@ -960,7 +968,7 @@ The messages and the search:
 |---|---|---|
 | `chat-messages` | the list of the messages, a `ListView` (keeps `list-view`) | `-fx-surface-color`, no frame, no padding, also focused; at least 64 high, a message of one line, which the view keeps in sight at its least height; its cells transparent, without padding, also under the pointer and focused |
 | `chat-message-cell` | a row of the list, a `ListCell`, a message's, a ring's or, among the messages by time, a line's, an arriving file's, an upload's or a group's of files sent together: the older row on the first, the unread line where it applies, the card; never `:selected` | no look of its own; in the focused list the card of the focused row in a 1px `-fx-accent-color` frame, radius 6 |
-| `chat-message-menu` | the context menu of the cards, of a group's card and of its tiles, the list's `ContextMenu`, also from the menu key at a row out of view: for a message *Copy text*, for a secret *Copy secret*, *Delete*; for a group *Show all files*, *Save all...*, *Cancel all*, *Retry the files not sent*, *Delete all*; for a tile its file's actions and *Delete* | the theme's context menu |
+| `chat-message-menu` | the context menu of the cards, of a group's card and of its tiles, the list's `ContextMenu`, also from the menu key at a row out of view: for a message *Reply*, the reactions, *Mark as important* or *Remove important mark*, *Copy text*, for a secret *Copy secret*, *Delete*; for a group *Show all files*, *Save all...*, *Cancel all*, *Retry the files not sent*, *Mark as important* or *Remove important mark*, *Delete all*; for a tile its file's actions, the group's mark and *Delete* | the theme's context menu |
 | `chat-older` | the row above the list's first row, whatever it is (the oldest loaded message, a group's card, a line, an arriving file or an upload), and in an empty list, an `HBox`, centred: *Loading older messages ...*, *Could not load older messages* with *Try again*, or *This is the start of the conversation* | padding `10 16 6 16`, spacing 10 |
 | `chat-older-text` | the row's text, a `Label` | 11.5px `-fx-text-secondary-color`; italic while `:loading`, `-fx-status-error` while `:failed`, bold at `:start` |
 | `chat-older-retry` | *Try again*, a `Button`, shown while the row is `:failed` | the theme's button |
@@ -1019,9 +1027,11 @@ The cards:
 | `chat-reaction` | a reaction's chip, a `Button` of the icon and the count, not focus traversable; its tooltip names the reaction and who gave it, *you* first, at most ten names, then *and 3 more*; its accessible text *Heart, 2: you and Anna*; `:mine` for the reader's reaction; `:offered` while the message offers reacting and the view has `onReact`, when a click gives the reader the reaction or takes back their own and the tooltip says so in a second line, *Click to add yours* or *Click to take yours back* | a 1px `-fx-control-border` frame on `-fx-surface-color`, radius 10, padding `1 7 1 6`, at least 20px high, 4px between icon and count, both centred on the chip's height (set in code), the default pointer; `:mine` a 1px `-fx-accent-color` frame on `-fx-accent-tint-color`; `:offered` the hand, and under the pointer a `-fx-text-secondary-color` frame, the reader's own unchanged |
 | `chat-reaction-icon` | its icon, Bootstrap `HEART_FILL` (also `chat-reaction-heart`), `HAND_THUMBS_UP_FILL` (`chat-reaction-thumbs-up`) or `HAND_THUMBS_DOWN_FILL` (`chat-reaction-thumbs-down`) | 12px; `-fx-chat-reaction-heart-color`, the thumbs `-fx-chat-reaction-thumbs-color` |
 | `chat-reaction-count` | how many people gave the reaction, a `Label` | 11px `-fx-text-color`; `:mine` bold `-fx-accent-tint-text-color` |
+| `chat-important` | the sign of an important message in its bubble below the content and the chips, a `Label` of the exclamation sign and *Important · Read by 2 of 4*, *Important · Read* or *Important*; its tooltip names who read the message and who did not yet, *You* first; also of a group of files, below its tiles; none at a deleted or unreadable message or in the personal conversation | 11px bold `-fx-text-color`, 5px between icon and text, padding `0 10 7 10`, in a group's card 0 |
+| `chat-important-icon` | its icon, Bootstrap `EXCLAMATION_CIRCLE_FILL` | 12px `-fx-accent-tint-text-color` |
 | `chat-delete-button` | the trash beside the reader's bubble, a `Button` beside `icon-button`, Bootstrap `TRASH`, tooltip *Delete for everyone* over *Shift+click deletes without asking.*, not focus traversable; shown while the pointer is on the card or the card has the keyboard focus, and the view has `onDelete`. Beside a group's card of the reader's with a message not deleted too, tooltip *Delete all*, which always asks | icon 14px `-fx-text-secondary-color`, `-fx-danger-text-hover-color` under the pointer |
 | `chat-message-bar` | the bar beside a message's bubble, an `HBox` of a button per action the message offers, shown while the pointer is on the card or the card has the keyboard focus and it holds a button; beside the bubble towards the middle of the list, on the reader's own card beyond the trash, else above the bubble's corner on the middle side, overlapping the bubble by 4px, moved towards the middle until it leaves the header line's name and time free, or at its bottom corner where the list cuts the place above off or the card has no room beside the name and time; it covers the rows around it, its row drawn over theirs while it shows | a 1px `-fx-control-border` frame on `-fx-raised-color`, radius 8, padding 2, spacing 1, the popups' shadow (`-fx-shadow-color`, gaussian 6, 1px down); 6px from the bubble, 4px from the trash, centred on the bubble's first line (set in code) |
-| `chat-message-bar-button` | a button of the bar, a `Button` beside `icon-button`, not focus traversable, its tooltip and accessible text the action's name: *Reply* first, with Bootstrap `REPLY` (`chat-message-bar-reply-icon`), while the view has `onReply`, then *Heart*, *Thumbs up*, *Thumbs down* with the reaction's icon (`chat-reaction-icon` and its reaction's class, as on the chips); `:mine` for the reader's current reaction | the theme's icon button, radius 6, padding `4 5`; the icon 14px in its colour, the reply's `-fx-text-secondary-color`; `:mine` a 1px `-fx-accent-color` frame on `-fx-accent-tint-color` |
+| `chat-message-bar-button` | a button of the bar, a `Button` beside `icon-button`, not focus traversable, its tooltip and accessible text the action's name: *Reply* first, with Bootstrap `REPLY` (`chat-message-bar-reply-icon`), while the view has `onReply`, then *Heart*, *Thumbs up*, *Thumbs down* with the reaction's icon (`chat-reaction-icon` and its reaction's class, as on the chips), last, on the reader's own message while the view has `onMarkImportant`, *Mark as important* or *Remove important mark* with Bootstrap `EXCLAMATION_CIRCLE` (`chat-message-bar-important-icon`); `:mine` for the reader's current reaction and for the mark of an important message | the theme's icon button, radius 6, padding `4 5`; the icon 14px in its colour, the reply's and the mark's `-fx-text-secondary-color`, the mark's `-fx-accent-tint-text-color` in `:mine`; `:mine` a 1px `-fx-accent-color` frame on `-fx-accent-tint-color` |
 | `chat-secret` | a secret in its bubble, under its label: the row of *Show* and the copy button, then the stars or the revealed value, a `VBox` | padding `7 10`, spacing 6 |
 | `chat-secret-actions` | the row of *Show* and the copy button, an `HBox`, above the stars and the value, so that neither the value's width nor its height moves the buttons | spacing 8; at the bubble's left, in an `:own` card at its right: the side that stays put while the value widens the bubble |
 | `chat-secret-stars` | exactly eight stars, whatever the value, a `Label` whose accessible text names the label and that the secret is hidden; shown while the secret is hidden | `-fx-text-secondary-color` |
@@ -1142,6 +1152,11 @@ The room's settings, the connection's notice and the input:
 | `chat-room-notice-text` | the notice's text, the host's, a `Label` that wraps | 13px `-fx-text-color`, centred |
 | `chat-room-notice-actions` | the row of the notice's buttons, an `HBox`, centred; shown while the notice has actions | spacing 8 |
 | `chat-room-notice-action` | a button of an action the host offers, with the host's text; disabled while the connection is not there and while the stage of one of the notice's actions runs | the theme's button |
+| `chat-important-bar` | the bar between the messages and the input while an important message waits for the reader, an `HBox` across the view of the sign, the message, the count and *Mark as read*; shown on the tab *Chat*, also above a notice in the input's place, above the connection's notice and the reply bar | `-fx-accent-tint-color` over `-fx-surface-color` under a 1px `-fx-control-border` line, a 3px `-fx-accent-color` stripe at its left, padding `5 12 4 16`, spacing 10 |
+| `chat-important-bar-icon` | its sign, Bootstrap `EXCLAMATION_CIRCLE_FILL` | 16px `-fx-accent-tint-text-color` |
+| `chat-important-bar-message` | the message, an `HBox` of the author, the time and the beginning, a button for a screen reader (*Important message from Anna at 09:02: ...*, with the first line of the message alone), in the tab order; a click, Enter or Space jumps to the message | spacing 8, padding `4 6`, radius 4, the hand cursor; `:focused` a 1px `-fx-accent-color` frame |
+| `chat-important-bar-author`, `chat-important-bar-time`, `chat-important-bar-text`, `chat-important-bar-count` | the author, the time, the beginning on one line, built as `chat-reply-bar-text` and cut with an ellipsis, and *1 of 3* while there are several, `Label`s; in a narrow view the beginning gives way first and goes below 32px, then the author is cut down to 48px, then *Mark as read*, and the time and the count stay whole | 12px `-fx-text-color`, the author bold; 5px from the text to the icon of a secret or a file (`chat-important-bar-text-icon`), 12px `-fx-text-color` |
+| `chat-important-bar-read` | *Mark as read*, a `Button`; shown while the host has set `onImportantRead`, disabled while the reader may not send | the theme's button |
 | `chat-reply-bar` | the bar above the input while the reader writes a reply, an `HBox` across the view of the icon, the title over the first line, and ✕; its accessible text *Reply to Anna: ...*; shown while the open room's draft holds a reply and the input shows, `:disabled` while the input is | `-fx-canvas-color` under a 1px `-fx-control-border` line, padding `6 12 6 16`, spacing 10; opacity 0.5 while `:disabled`, as a disabled control |
 | `chat-reply-bar-icon` | its icon, Bootstrap `REPLY` | 16px `-fx-accent-color` |
 | `chat-reply-bar-title` | *Reply to Anna*, a `Label` | 11.5px bold `-fx-link-color` |
@@ -1206,7 +1221,7 @@ The ring bar, outside the view, above the host's window:
 | `:selected` | `chat-tab`, while it is shown; never on `chat-message-cell` | bold `-fx-text-color` on a 3px `-fx-accent-color` bar |
 | `:own` | `chat-card`, the reader's own, its avatar on the right (set in code); always on `chat-upload`, on `chat-arriving` and `chat-file-group` while its sender is the reader | the bubble `-fx-accent-tint-color` without frame, radius 8 |
 | `:placeholder` | `chat-bubble`, while it shows the placeholder of a deleted or unreadable message, also a group's once every member is deleted | transparent, a dashed 1px `-fx-control-border` frame (segments 5, 4), radius 8, padding `6 12` |
-| `:flash` | `chat-bubble`, for about 1.5 seconds after a click on a reply's quote jumped to its original | a 2px `-fx-accent-color` frame inside its edge on `-fx-raised-color`, in an `:own` card on `-fx-accent-tint-color`, radius 8; a placeholder's dashed frame in `-fx-accent-color` |
+| `:flash` | `chat-bubble`, for about 1.5 seconds after a click on a reply's quote jumped to its original, or one on the bar of the important messages or its *Mark as read* to the message there | a 2px `-fx-accent-color` frame inside its edge on `-fx-raised-color`, in an `:own` card on `-fx-accent-tint-color`, radius 8; a placeholder's dashed frame in `-fx-accent-color` |
 | `:loading`, `:failed`, `:start` | `chat-older`, by what it says | its text: `:loading` in italics, `:failed` in `-fx-status-error`, `:start` bold |
 | `:no-match` | `chat-search-count`, while the search has no hits | the search input's: `-fx-status-paused` |
 | `:search-current` | `chat-file-name`, while it holds the search's current hit | `-fx-markdown-search-current-text-color` on `-fx-markdown-search-current-color`, radius 3, padding `0 2` |
@@ -2260,6 +2275,10 @@ a *Row* of the form fields, so nothing of a field's look is the form's.
   reports none). A change restyles every themed scene at once, shown or not, with its open
   popups, menus and tooltips. `ThemeManager.colorSchemeProperty()` holds the scheme in effect,
   System resolved, for colours an application sets in code.
+- The scale: `InterfaceScale` shows every themed scene and its popups at one factor, as a transform
+  around the application's root. Style rules, metrics and font sizes stay as they are at 100 %, and
+  the application's root keeps the style class `root`, so a rule on `.root` holds once at every
+  scale. The region the library puts around that root carries no style class.
 - Pseudo-classes `:light` and `:dark`: the root of every themed scene carries the one of the
   scheme in effect, also a root that replaces it, so an application gives a colour of its own a
   value per scheme as a token of its own (never an `-fx-` name), under `.root:light` and

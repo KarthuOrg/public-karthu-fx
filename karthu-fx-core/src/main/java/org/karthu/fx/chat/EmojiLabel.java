@@ -24,8 +24,8 @@ import java.util.List;
 /**
  * A label whose text shows its emojis as drawings, on at most a given number of lines: a text that needs more at the
  * label's width is cut off with the label's ellipsis, after a whole character and never within an emoji, and
- * shows more again once the label is wider. The label's text stays whole, for a screen reader too. The quote of a reply
- * and the reply bar show the original's text through it.
+ * shows more again once the label is wider. The label's text stays whole, for a screen reader too. The quote of a
+ * reply, the reply bar and the bar of the important messages show a message's text through it.
  *
  * <p>In everything else it is a label: it takes the graphic, the gap and the font of one, is as high as one of the same
  * lines and passes the pointer on to what it lies on. Its text's colour is that of its runs, the style class

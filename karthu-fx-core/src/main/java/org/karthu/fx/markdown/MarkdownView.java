@@ -12,12 +12,15 @@ import javafx.beans.property.SimpleIntegerProperty;
 import javafx.beans.property.SimpleObjectProperty;
 import javafx.beans.property.SimpleStringProperty;
 import javafx.beans.property.StringProperty;
+import javafx.beans.value.ChangeListener;
+import javafx.beans.value.WeakChangeListener;
 import javafx.collections.FXCollections;
 import javafx.collections.MapChangeListener;
 import javafx.collections.ObservableMap;
 import javafx.event.EventTarget;
 import javafx.geometry.Orientation;
 import javafx.scene.Node;
+import javafx.scene.Parent;
 import javafx.scene.control.ContextMenu;
 import javafx.scene.control.MenuItem;
 import javafx.scene.control.ScrollPane;
@@ -34,6 +37,7 @@ import org.karthu.fx.markdown.lexer.BuiltInLanguages;
 import org.karthu.fx.markdown.parser.MarkdownDocument;
 import org.karthu.fx.markdown.parser.MarkdownParser;
 import org.karthu.fx.markdown.parser.TypedEmojis;
+import org.karthu.fx.theme.InterfaceScale;
 import org.slf4j.Logger;
 
 import java.util.ArrayList;
@@ -148,18 +152,19 @@ import java.util.function.Consumer;
  * size divided by the output scale of the view's window, so a screenshot shows as large as it was on the screen it
  * was taken on. A larger image shrinks to the width the text wraps at and to the height of the visible area at the
  * current zoom, keeping its aspect ratio; in a view fitted to its content to the width only (see <em>Fitted to the
- * content</em>). The zoom scales an image as it scales text, and a change of the window's output scale computes every
- * image's size anew.
+ * content</em>). The zoom and the interface's scale ({@link InterfaceScale}) scale an image as they scale text, and a
+ * change of the window's output scale or of the interface's computes every image's size anew.
  *
  * <p><b>Scaling.</b> The view shrinks an image itself, in the background, at its exact size in screen pixels (its shown
- * size times the zoom and the output scale, in whole pixels): each pixel is the average of the image pixels it covers,
- * weighted by how much of each it covers. A shrunk image shows at exactly that size, each of its pixels on one screen
- * pixel, so its shown size is made of whole screen pixels. A shrunk screenshot keeps its letters readable and its thin
- * lines free of moire, which JavaFX's own scaling does not. It averages the file's colour values, premultiplied by
- * their opacity, so a transparent pixel adds no colour to its neighbours. Where the zoom shows an image beyond its
- * natural size, JavaFX enlarges it. During a resize or a change of the zoom an image shows its last bitmap scaled to
- * the new size, and the view computes a new one once the size has not changed for 150 ms, and after a change of the
- * output scale.
+ * size times the zoom, the interface's scale and the output scale, in whole pixels): each pixel is the average of the
+ * image pixels it covers, weighted by how much of each it covers. A shrunk image shows at exactly that size, each of
+ * its pixels on one screen pixel, so its shown size is made of whole screen pixels, and in a scaled document the view
+ * moves it by the part of a pixel that puts it on them, wherever the document is scrolled to. A shrunk screenshot keeps
+ * its letters readable and its thin lines free of moire, which JavaFX's own scaling does not. It averages the file's
+ * colour values, premultiplied by their opacity, so a transparent pixel adds no colour to its neighbours. Where the
+ * zoom shows an image beyond its natural size, JavaFX enlarges it. During a resize or a change of the zoom an image
+ * shows its last bitmap scaled to the new size, and the view computes a new one once the size has not changed for 150
+ * ms, and after a change of the output scale or the interface's.
  *
  * <p><b>Memory.</b> The view keeps the bytes of each image file and a bitmap at the size the image shows at, never the
  * whole decoded image unless it shows at its full size. It decodes one image at a time, on one background thread
@@ -238,14 +243,15 @@ import java.util.function.Consumer;
  * while the window shows an image, <em>Save as</em> while it has the image's file, also one it cannot show, such as an
  * SVG file. The image area ({@code markdown-image-viewer}) shows the image fitted, as large as fits,
  * never beyond 100 %, or zoomed: 100 % is one image pixel per screen pixel of the window's screen, placed on whole
- * screen pixels, pixel sharp. A large image starts fitted, a small one at 100 %. A double click toggles between 100 %
- * and fitted, keeping the clicked point under the pointer. The shortcut key plus the wheel zooms by 1.25 per notch
- * around the pointer, from the fitted zoom up to 800 %. The wheel scrolls the image vertically, shift plus the wheel
- * sideways, and a drag moves it, with an open and a closed hand. Below 100 % the image is shrunk by the same area
- * average as in the document once the zoom has settled, beyond 100 % JavaFX enlarges it. Escape closes the window. The
- * window decodes the whole image, on the view's decoding thread, while it shows it, and lets it go when it closes or
- * shows another image. Where an image has no file, cannot be decoded or has more pixels than the limit, the window
- * shows the note of the document's box instead, and opens at least 480 by 360 pixels.
+ * screen pixels, pixel sharp, at every scale of the interface, which scales the bar and not the image. A large image
+ * starts fitted, a small one at 100 %. A double click toggles between 100 % and fitted, keeping the clicked point under
+ * the pointer. The shortcut key plus the wheel zooms by 1.25 per notch around the pointer, from the fitted zoom up to
+ * 800 %. The wheel scrolls the image vertically, shift plus the wheel sideways, and a drag moves it, with an open and a
+ * closed hand. Below 100 % the image is shrunk by the same area average as in the document once the zoom has settled,
+ * beyond 100 % JavaFX enlarges it. Escape closes the window. The window decodes the whole image, on the view's decoding
+ * thread, while it shows it, and lets it go when it closes or shows another image. Where an image has no file, cannot
+ * be decoded or has more pixels than the limit, the window shows the note of the document's box instead, and opens at
+ * least 480 by 360 pixels.
  *
  * <p>Fitted follows the window's size, and zooming out with the wheel down to the fitted zoom goes back to fitted. A
  * step of the zoom (a new image, <em>Fit</em>, <em>100 %</em>, a double click) shrinks the image at once, the wheel
@@ -633,8 +639,8 @@ import java.util.function.Consumer;
  * scroll range allows. Selecting, copying, links, the context menu and the copy buttons work at every zoom. The zoom
  * stays when the text changes; a new text still scrolls to the top, an update keeps the place as a zoom does (see
  * <em>Text updates</em>). At 1.0 the document is not scaled at all and
- * looks exactly as without a zoom. A table fits its columns to the document's unscaled width and snaps its grid lines
- * to the window's device pixels without the zoom, so at some zooms a grid line may fall between two pixels.
+ * looks exactly as without a zoom. A table fits its columns to the document's unscaled width, its columns and rows
+ * whole pixels of the screen at the zoom and the interface's scale together, so its grid lines are sharp at each.
  *
  * <h2>Zoom bar</h2>
  *
@@ -1148,6 +1154,11 @@ public class MarkdownView extends BaseComponent {
             imagePixelLimit);
 
     /**
+     * Follows the interface's scale, whose property must not keep a view nobody holds any more.
+     */
+    private final ChangeListener<Number> interfaceScaleChanged = (observable, oldScale, newScale) -> scaleChanged();
+
+    /**
      * The images of the document at work: their blocks, their loading and decoding in the background, and what their
      * size depends on beyond their width.
      */
@@ -1257,8 +1268,8 @@ public class MarkdownView extends BaseComponent {
         keepLineBreaks.addListener((observable, wereKept, kept) -> rebuild(false));
         convertSmileys.addListener((observable, wereConverted, converted) -> rebuild(false));
         convertEmojiNames.addListener((observable, wereConverted, converted) -> rebuild(false));
-        // The visible height at the zoom limits the images' size.
-        zoom.addListener(observable -> images.limitsChanged());
+        zoom.addListener(observable -> scaleChanged());
+        InterfaceScale.scaleProperty().addListener(new WeakChangeListener<>(interfaceScaleChanged));
         // New margins wrap the text anew, as a new zoom does: the line at the top stays there.
         leftMargin.addListener(observable -> keepReadingPosition());
         rightMargin.addListener(observable -> keepReadingPosition());
@@ -2997,6 +3008,17 @@ public class MarkdownView extends BaseComponent {
         Consumer<String> handler = onLinkAction.get();
         if (handler != null) {
             handler.accept(address);
+        }
+    }
+
+    /**
+     * The zoom or the interface's scale is another: the images and the tables, which both are made for the pixels of
+     * the screen they show at, take their sizes anew, also in a view that keeps its own.
+     */
+    private void scaleChanged() {
+        images.limitsChanged();
+        for (Node table : document.lookupAll(".markdown-table")) {
+            ((Parent) table).requestLayout();
         }
     }
 

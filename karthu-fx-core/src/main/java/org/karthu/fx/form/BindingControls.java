@@ -19,6 +19,7 @@ import javafx.scene.input.KeyCombination;
 import javafx.scene.input.KeyEvent;
 import javafx.scene.layout.HBox;
 import javafx.stage.Window;
+import org.karthu.fx.theme.scale.Menus;
 import org.kordamp.ikonli.bootstrapicons.BootstrapIcons;
 import org.kordamp.ikonli.javafx.FontIcon;
 
@@ -183,7 +184,7 @@ final class BindingControls {
         Scene scene = bindIcon.getScene();
         Window window = scene == null ? null : scene.getWindow();
         if (window != null && window.isShowing()) {
-            shown.show(bindIcon, Side.BOTTOM, 0, 0);
+            Menus.showBeside(shown, bindIcon, Side.BOTTOM);
         }
     }
 

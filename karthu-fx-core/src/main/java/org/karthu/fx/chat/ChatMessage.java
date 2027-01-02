@@ -42,7 +42,9 @@ import java.util.Set;
  *       bottom of its bubble;</li>
  *   <li>{@linkplain #getRingAnswers() ring answers}: each person's answer to a ring, shown on the ring's line;</li>
  *   <li>{@linkplain #replyToProperty() replyTo}: the message this one answers, shown as a quote at the top of its
- *       bubble.</li>
+ *       bubble;</li>
+ *   <li>{@linkplain #importanceProperty() importance}: who is asked to read a message its author marked as important,
+ *       and who read it, shown at the bottom of its bubble.</li>
  * </ul>
  *
  * <p>Like every model object of the chat, a message is changed by the host on the JavaFX Application Thread only.
@@ -65,6 +67,7 @@ public class ChatMessage {
     private final ObservableMap<ChatPerson, ChatRingAnswer> ringAnswers =
             FXCollections.observableMap(new PersonMap<>("answer"));
     private final ObjectProperty<ChatReplyTo> replyTo = new SimpleObjectProperty<>(this, "replyTo");
+    private final ObjectProperty<ChatImportance> importance = new SimpleObjectProperty<>(this, "importance");
     private final ChatFile file;
 
     /**
@@ -382,6 +385,54 @@ public class ChatMessage {
      */
     public final void setReplyTo(ChatReplyTo replyTo) {
         this.replyTo.set(replyTo);
+    }
+
+    /**
+     * Who is asked to read the message, which its author marked as important, and who of them read it; null, the
+     * default, for a message that is not important. The host sets it from what its backend delivers, and the library
+     * never writes it: also when the reader marks a message through the view's
+     * {@link ChatView#onMarkImportantProperty() onMarkImportant} or checks one off through its
+     * {@link ChatView#onImportantReadProperty() onImportantRead}, the host tells its backend and sets the new value. A
+     * deleted message is not important, whatever this holds. Of a {@linkplain ChatFile#getGroup() group of files} one
+     * message carries it for the whole group, the first of those not deleted that hold one: when the host deletes the
+     * message that carries it and others of the group are left, it gives one of them the importance. A change shows at
+     * once.
+     *
+     * <p>A mark is silent: it is no new message, so the host raises no unread count for it.
+     *
+     * @return the property of the message's importance
+     * @since 1.1.0-RC3
+     */
+    public final ObjectProperty<ChatImportance> importanceProperty() {
+        return importance;
+    }
+
+    /**
+     * Returns who is asked to read the message and who read it.
+     *
+     * @return the importance, null for a message that is not important
+     * @since 1.1.0-RC3
+     */
+    public final ChatImportance getImportance() {
+        return importance.get();
+    }
+
+    /**
+     * Sets who is asked to read the message and who read it.
+     *
+     * @param importance the importance, null for a message that is not important
+     * @since 1.1.0-RC3
+     */
+    public final void setImportance(ChatImportance importance) {
+        this.importance.set(importance);
+    }
+
+    /**
+     * Whether the message is one people react and reply to and its author marks as important: not deleted, readable and
+     * no ring. The personal conversation has no such messages, which its room decides.
+     */
+    boolean takesAnswers() {
+        return getDeletedAt() == null && isReadable() && !(getContent() instanceof ChatContent.Ring);
     }
 
     /**

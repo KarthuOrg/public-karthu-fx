@@ -5,8 +5,10 @@ import javafx.collections.ListChangeListener;
 import javafx.collections.ObservableList;
 import javafx.event.Event;
 import javafx.event.EventType;
+import javafx.geometry.BoundingBox;
 import javafx.geometry.Bounds;
 import javafx.geometry.Orientation;
+import javafx.geometry.Rectangle2D;
 import javafx.scene.AccessibleAttribute;
 import javafx.scene.Node;
 import javafx.scene.Scene;
@@ -24,11 +26,13 @@ import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.BorderStroke;
 import javafx.scene.layout.BorderWidths;
 import javafx.scene.layout.HBox;
+import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.paint.Color;
 import javafx.scene.paint.Paint;
 import javafx.scene.robot.Robot;
 import javafx.scene.text.Text;
+import javafx.stage.Screen;
 import javafx.stage.Stage;
 import javafx.stage.Window;
 import org.junit.jupiter.api.BeforeAll;
@@ -41,6 +45,7 @@ import org.karthu.fx.markdown.emoji.Emoji;
 import org.karthu.fx.markdown.emoji.EmojiNode;
 import org.karthu.fx.markdown.emoji.EmojiSet;
 import org.karthu.fx.theme.Appearance;
+import org.karthu.fx.theme.InterfaceScale;
 import org.karthu.fx.theme.ThemeManager;
 import org.kordamp.ikonli.bootstrapicons.BootstrapIcons;
 import org.kordamp.ikonli.javafx.FontIcon;
@@ -1183,6 +1188,59 @@ class ChatViewEmojiPickerTest {
             } finally {
                 window.hide();
                 ThemeManager.setAppearance(Appearance.DARK);
+            }
+        }
+    }
+
+    @Test
+    @DisplayName("at a scale of the interface, near the right and the bottom edge of the screen, the list stays on it"
+            + " above the smiley, and one taller than the screen scrolls to its last emoji")
+    void staysOnTheScreenAtAScale() {
+        for (double scale : new double[]{2, 3, 0.5}) {
+            for (double listHeight : new double[]{Region.USE_COMPUTED_SIZE, 1200}) {
+                InterfaceScale.setScale(scale);
+                ChatView view = openView(new ChatTestHost());
+                Stage window = new Stage();
+                window.setScene(view.getScene());
+                Rectangle2D screen = Screen.getPrimary().getVisualBounds();
+                window.setWidth(300 * scale);
+                window.setHeight(400 * Math.min(scale, 2));
+                window.setX(screen.getMaxX() - window.getWidth());
+                window.setY(screen.getMaxY() - window.getHeight());
+                window.show();
+                try {
+                    waitUntil(window::isFocused, "the window never had the focus");
+                    pulses();
+                    list(view).setPrefHeight(listHeight);
+                    emojiButton(view).fire();
+                    pulses();
+
+                    Node pane = list(view).getParent();
+                    Bounds shown = pane.localToScreen(pane.getLayoutBounds());
+                    String where = "at " + scale + ", a list " + listHeight + " high: " + shown;
+                    assertTrue(picker(view).isOpen(), where);
+                    assertTrue(new BoundingBox(-1, -1, screen.getWidth() + 2, screen.getHeight() + 2).contains(shown),
+                            where);
+                    Bounds smiley = emojiButton(view).localToScreen(emojiButton(view).getLayoutBounds());
+                    if (listHeight < 0) {
+                        assertEquals(smiley.getMinY(), shown.getMaxY(), 2, where);
+                    } else if (scale > 1) {
+                        assertEquals(screen.getHeight(), shown.getHeight(), 2, where);
+                    }
+                    Bounds searchField = search(view).localToScreen(search(view).getLayoutBounds());
+                    assertTrue(shown.contains(searchField), where + " without its search field " + searchField);
+
+                    for (int i = 1; i < list(view).getItems().size(); i++) {
+                        key(view, KeyCode.DOWN);
+                    }
+                    pulses();
+                    Node last = row(view, list(view).getItems().size() - 1);
+                    Bounds lastRow = last.localToScreen(last.getLayoutBounds());
+                    assertTrue(lastRow.getMaxY() <= shown.getMaxY() + 1, where + " cuts the last row " + lastRow);
+                } finally {
+                    window.hide();
+                    InterfaceScale.reset();
+                }
             }
         }
     }

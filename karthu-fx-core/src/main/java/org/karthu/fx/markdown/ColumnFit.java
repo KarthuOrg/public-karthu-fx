@@ -6,6 +6,7 @@ import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 
 /**
  * The widths of a {@link MarkdownTable}'s columns: fits the shown columns to the table's width by the
@@ -35,9 +36,9 @@ final class ColumnFit {
     private final Map<TableColumn<?, ?>, Double> readerWidths = new HashMap<>();
 
     /**
-     * Fits the shown columns to a width, unless they are fitted to it, to the same measurement and to the same widths
-     * of the reader already: by their content until the reader drags a column, by the shares the reader left them with
-     * from then on.
+     * Fits the shown columns to a width, unless they are fitted to it, to the same pixel, the same measurement and the
+     * same widths of the reader already: by their content until the reader drags a column, by the shares the reader
+     * left them with from then on.
      *
      * @param available   the width the columns share, without the table's insets
      * @param columns     the shown columns, in their shown order
@@ -46,7 +47,7 @@ final class ColumnFit {
      */
     void fit(double available, List<? extends TableColumn<?, ?>> columns, Measurement measurement, double pixel) {
         double[] shares = readerShares(columns);
-        Fitted fit = new Fitted(available, measurement, shares);
+        Fitted fit = new Fitted(available, pixel, measurement, shares);
         if (fit.equals(fitted)) {
             return;
         }
@@ -198,26 +199,28 @@ final class ColumnFit {
      * What the columns were fitted to.
      *
      * @param width       the width, without the table's insets
+     * @param pixel       the width of a device pixel, which another scale of the document changes
      * @param measurement what the shown columns measured
      * @param shares      the reader's widths of the shown columns, {@code null} before the reader's first drag
      */
-    private record Fitted(double width, Measurement measurement, double[] shares) {
+    private record Fitted(double width, double pixel, Measurement measurement, double[] shares) {
 
         @Override
         public boolean equals(Object other) {
             return other instanceof Fitted fit && Double.compare(width, fit.width) == 0
-                    && measurement.equals(fit.measurement) && Arrays.equals(shares, fit.shares);
+                    && Double.compare(pixel, fit.pixel) == 0 && measurement.equals(fit.measurement)
+                    && Arrays.equals(shares, fit.shares);
         }
 
         @Override
         public int hashCode() {
-            return 31 * (31 * Double.hashCode(width) + measurement.hashCode()) + Arrays.hashCode(shares);
+            return Objects.hash(width, pixel, measurement, Arrays.hashCode(shares));
         }
 
         @Override
         public String toString() {
-            return "Fitted[width=" + width + ", measurement=" + measurement + ", shares=" + Arrays.toString(shares)
-                    + "]";
+            return "Fitted[width=" + width + ", pixel=" + pixel + ", measurement=" + measurement + ", shares="
+                    + Arrays.toString(shares) + "]";
         }
     }
 }

@@ -18,8 +18,9 @@ import java.text.BreakIterator;
  * would wrap into a second line that the row cuts. The highlight node keeps the whole text, so its marks stay those of
  * the whole text and follow the search; the ellipsis is a run of its own in a {@code search-highlight} of its own, with
  * the style class the caller names, so that the theme gives it the look of the line's plain runs, also on a selected
- * row. It asks for no more height than one line, whatever its width, and can be as narrow as its room. Whether it cuts
- * its text shows in {@link #cutProperty()}, for a tooltip of the whole text.
+ * row. It is one line high, whatever its width and however high its row is, so that the row places it beside the row's
+ * other parts, and can be as narrow as its room. Whether it cuts its text shows in {@link #cutProperty()}, for a tooltip
+ * of the whole text.
  *
  * <p>Internal: the package is not exported. The suggestion input's default row, the chat's table of files and the rows
  * of the chat list show their texts through it.
@@ -47,6 +48,8 @@ public final class HighlightLine extends Region {
     public HighlightLine(TextFlow line, String text, String ellipsisStyleClass) {
         this.line = line;
         this.text = text;
+        // A box that stretches what it holds to its height would leave the text at the top, above its neighbours.
+        setMaxHeight(USE_PREF_SIZE);
         line.setClip(shown);
         // The ellipsis as an escape: the build does not depend on the source encoding.
         Text dots = new Text("\u2026");

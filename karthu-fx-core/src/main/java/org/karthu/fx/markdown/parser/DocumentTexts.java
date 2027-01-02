@@ -41,18 +41,31 @@ public final class DocumentTexts {
      */
     public static List<String> of(List<Block> blocks) {
         List<String> texts = new ArrayList<>();
-        addBlocks(blocks, texts);
+        addBlocks(blocks, false, texts);
         return texts;
     }
 
-    private static void addBlocks(List<Block> blocks, List<String> texts) {
+    /**
+     * Returns the texts of a parsed Markdown text as {@link #of(List)}, and every image's alt text too, which its view
+     * does not search: for what shows of a message that holds images alone.
+     *
+     * @param blocks the text's blocks
+     * @return the texts in the order of the document, none for no blocks
+     */
+    public static List<String> withImages(List<Block> blocks) {
+        List<String> texts = new ArrayList<>();
+        addBlocks(blocks, true, texts);
+        return texts;
+    }
+
+    private static void addBlocks(List<Block> blocks, boolean images, List<String> texts) {
         for (Block block : blocks) {
             switch (block) {
-                case Heading heading -> addFlow(heading.content(), texts);
-                case Paragraph paragraph -> addParagraph(paragraph.content(), texts);
-                case BulletList list -> addItems(list.items(), texts);
-                case OrderedList list -> addItems(list.items(), texts);
-                case BlockQuote quote -> addBlocks(quote.blocks(), texts);
+                case Heading heading -> addFlow(heading.content(), images, texts);
+                case Paragraph paragraph -> addParagraph(paragraph.content(), images, texts);
+                case BulletList list -> addItems(list.items(), images, texts);
+                case OrderedList list -> addItems(list.items(), images, texts);
+                case BlockQuote quote -> addBlocks(quote.blocks(), images, texts);
                 case CodeBlock code -> {
                     String literal = code.literal();
                     texts.add(literal.endsWith("\n") ? literal.substring(0, literal.length() - 1) : literal);
@@ -66,20 +79,20 @@ public final class DocumentTexts {
         }
     }
 
-    private static void addItems(List<ListItem> items, List<String> texts) {
+    private static void addItems(List<ListItem> items, boolean images, List<String> texts) {
         for (ListItem item : items) {
-            addBlocks(item.blocks(), texts);
+            addBlocks(item.blocks(), images, texts);
         }
     }
 
     /** A paragraph: a block image when its only content is an image, alone or in a link, which has no text. */
-    private static void addParagraph(List<Inline> content, List<String> texts) {
+    private static void addParagraph(List<Inline> content, boolean images, List<String> texts) {
         Inline only = onlyInline(content);
         if (only instanceof Link link) {
             only = onlyInline(link.content());
         }
-        if (!(only instanceof Image)) {
-            addFlow(content, texts);
+        if (images || !(only instanceof Image)) {
+            addFlow(content, images, texts);
         }
     }
 
@@ -99,11 +112,11 @@ public final class DocumentTexts {
         return only;
     }
 
-    /** A flow of text: a text for each stretch between its inline images. */
-    private static void addFlow(List<Inline> content, List<String> texts) {
+    /** A flow of text: a text for each stretch between its inline images, which with images start with their alt text. */
+    private static void addFlow(List<Inline> content, boolean images, List<String> texts) {
         List<StringBuilder> stretches = new ArrayList<>();
         stretches.add(new StringBuilder());
-        addInlines(content, stretches, false);
+        addInlines(content, stretches, images);
         for (StringBuilder stretch : stretches) {
             texts.add(stretch.toString());
         }
@@ -126,18 +139,19 @@ public final class DocumentTexts {
     }
 
     /**
-     * Appends the text of inlines to the last stretch; an image starts a new one, holding its alt text in a cell.
+     * Appends the text of inlines to the last stretch; an image starts a new one, holding its alt text in a cell, or
+     * where images count.
      */
-    private static void addInlines(List<Inline> content, List<StringBuilder> stretches, boolean inCell) {
+    private static void addInlines(List<Inline> content, List<StringBuilder> stretches, boolean images) {
         for (Inline inline : content) {
             switch (inline) {
                 case PlainText plainText -> stretches.getLast().append(plainText.text());
                 case EmojiText emoji -> stretches.getLast().append(emoji.text());
                 case CodeSpan codeSpan -> stretches.getLast().append(codeSpan.code());
-                case Emphasis emphasis -> addInlines(emphasis.content(), stretches, inCell);
-                case Strong strong -> addInlines(strong.content(), stretches, inCell);
-                case Link link -> addInlines(link.content(), stretches, inCell);
-                case Image image -> stretches.add(new StringBuilder(inCell ? image.alt() : ""));
+                case Emphasis emphasis -> addInlines(emphasis.content(), stretches, images);
+                case Strong strong -> addInlines(strong.content(), stretches, images);
+                case Link link -> addInlines(link.content(), stretches, images);
+                case Image image -> stretches.add(new StringBuilder(images ? image.alt() : ""));
                 case SoftBreak softBreak -> stretches.getLast().append('\n');
                 case HardBreak hardBreak -> stretches.getLast().append('\n');
             }

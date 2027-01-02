@@ -10,6 +10,7 @@ import javafx.scene.shape.Rectangle;
 
 import java.util.List;
 import java.util.OptionalInt;
+import java.util.function.DoubleUnaryOperator;
 
 /**
  * The block of a table in the document. It gives its table ({@link MarkdownTable}) the document's width, or the
@@ -34,6 +35,9 @@ final class TableBlock extends Region implements Searchable {
 
     private final MarkdownTable table;
     private final ScrollBar bar = new ScrollBar();
+    private final Rectangle clip = new Rectangle();
+    /** Keeps the table's lines on whole pixels of the screen in a scaled document. */
+    private final PixelPlace pixelPlace = new PixelPlace(this);
     private final List<BlockContainer> containers;
 
     /**
@@ -50,9 +54,6 @@ final class TableBlock extends Region implements Searchable {
         bar.setUnitIncrement(20);
         bar.valueProperty().addListener(observable -> placeTable());
         getChildren().addAll(table, bar);
-        Rectangle clip = new Rectangle();
-        clip.widthProperty().bind(widthProperty());
-        clip.heightProperty().bind(heightProperty());
         setClip(clip);
         addEventFilter(ScrollEvent.SCROLL, event -> WheelPassing.passVerticalPartOn(this, event));
         addEventHandler(ScrollEvent.SCROLL, event -> scrollSideways(event));
@@ -87,15 +88,22 @@ final class TableBlock extends Region implements Searchable {
         double inside = width < 0 ? table.minWidth(-1) : width - snappedLeftInset() - snappedRightInset();
         double tableWidth = tableWidth(inside);
         double barHeight = tableWidth > inside ? snapSizeY(bar.prefHeight(-1)) : 0;
-        return snappedTopInset() + snapSizeY(table.prefHeight(tableWidth)) + barHeight + snappedBottomInset();
+        return snappedTopInset() + tableHeight(tableWidth) + barHeight + snappedBottomInset();
     }
 
     @Override
     protected void layoutChildren() {
+        ScreenPixels pixels = ScreenPixels.under(this);
+        // A table moved to a whole pixel of the screen may end a part of one beyond the block.
+        double beyond = pixels.areUnscaled() ? 0 : pixels.pixel();
+        clip.setX(-beyond);
+        clip.setY(-beyond);
+        clip.setWidth(getWidth() + 2 * beyond);
+        clip.setHeight(getHeight() + 2 * beyond);
         double inside = getWidth() - snappedLeftInset() - snappedRightInset();
         double tableWidth = tableWidth(inside);
         double overflow = tableWidth - inside;
-        double tableHeight = snapSizeY(table.prefHeight(tableWidth));
+        double tableHeight = tableHeight(tableWidth);
         table.resize(tableWidth, tableHeight);
         bar.setVisible(overflow > 0);
         if (overflow > 0) {
@@ -115,14 +123,32 @@ final class TableBlock extends Region implements Searchable {
      * The table's width for the width inside the block: that width, or the table's minimum when it is wider.
      */
     private double tableWidth(double inside) {
-        return Math.max(inside, snapSizeX(table.minWidth(-1)));
+        return Math.max(table.wholeWidth(inside), snappedUnlessScaled(table.minWidth(-1), this::snapSizeX));
     }
 
     /**
-     * Moves the table left by the bar's value.
+     * The table's height at a width.
+     */
+    private double tableHeight(double tableWidth) {
+        return snappedUnlessScaled(table.prefHeight(tableWidth), this::snapSizeY);
+    }
+
+    /**
+     * A size of the table, rounded as JavaFX does, except in a scaled document, where the table makes it of whole
+     * pixels of the screen itself.
+     */
+    private double snappedUnlessScaled(double size, DoubleUnaryOperator snap) {
+        return ScreenPixels.under(this).areUnscaled() ? snap.applyAsDouble(size) : size;
+    }
+
+    /**
+     * Moves the table left by the bar's value, and what its frame encloses, every line with it, onto whole pixels of
+     * the screen.
      */
     private void placeTable() {
         table.relocate(snappedLeftInset() - bar.getValue(), snappedTopInset());
+        pixelPlace.put(table, table.getLayoutX() + table.snappedLeftInset(),
+                table.getLayoutY() + table.snappedTopInset());
     }
 
     @Override

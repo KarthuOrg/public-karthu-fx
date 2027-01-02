@@ -160,8 +160,7 @@ final class MarkdownTestSupport {
         StackPane root = new StackPane(view);
         Scene scene = new Scene(root, width, SCENE_HEIGHT);
         ThemeManager.apply(scene);
-        root.applyCss();
-        root.layout();
+        relayOut(view);
         return view;
     }
 
@@ -201,8 +200,7 @@ final class MarkdownTestSupport {
         root.setFillWidth(false);
         Scene scene = new Scene(root, SCENE_WIDTH, 2000);
         ThemeManager.apply(scene);
-        root.applyCss();
-        root.layout();
+        relayOut(view);
         return view;
     }
 

@@ -279,8 +279,6 @@ final class FilesTab extends VBox {
             icon.getStyleClass().add("chat-files-icon");
             box.getStyleClass().add("chat-files-name-box");
             box.setAlignment(Pos.CENTER_LEFT);
-            // A line stretched to the row's height would draw its text at the top, above the other columns.
-            box.setFillHeight(false);
         }
 
         @Override

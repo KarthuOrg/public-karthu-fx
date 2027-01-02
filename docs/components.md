@@ -59,8 +59,51 @@ and `drop.wav`, and their long versions `ping-long.wav`, `bell-long.wav`, `knock
   stylesheets.
 - **The title bar** stays as the operating system draws it, in both schemes: JavaFX does not colour
   it.
+- **The scale of the interface** (from 1.1.0-RC3). `InterfaceScale.setScale(double)` shows every
+  window the theme was applied to larger or smaller, with its menus, lists and tooltips, and the
+  library's dialogs: texts, icons, lines and spacing together, as a page in a web browser. 1.0 is
+  100 %, the range is 0.5 to 3.0, and `getSteps()` are the steps to offer: 50, 75, 100, 125, 150,
+  175, 200, 250 and 300 %. `larger()`, `smaller()` and `reset()` go from step to step, and
+  `registerCommands(registry, group, idPrefix)` adds them to an application's commands as *Larger*,
+  *Smaller* and *100 %* on Ctrl with plus, minus and 0, on the numeric keypad too. In a Markdown
+  view that shows its zoom bar these keys zoom the document. As with the scheme, the application
+  keeps the value and sets it before its first window shows.
+- **Popups and pictures at a scale.** A menu or a list with more entries than the screen has room for
+  ends inside the screen and scrolls to its last entry, by pointer and by keyboard. A menu, submenu,
+  list or tooltip without room on its side of what opened it opens on the other side or moves onto
+  the screen, and a tooltip wider than the screen wraps. A `ChoiceBox` opens with its selected entry
+  at the box. A `Popup` of the application's own is moved onto the screen and keeps its size, and a
+  menu an application placed beside or over a node by the size it shows at stays there. In a
+  Markdown view images and table lines are made for the pixels they show at, zoom times scale, and
+  lie on whole ones, so both stay sharp. The image window scales its bar: its 100 % stays one image
+  pixel on one screen pixel, and *Fit* fills the room there is.
+- **Dialogs at a scale.** The library's dialogs scale their content, not the window's frame. At every
+  scale, 100 % included, they open at most as large as the screen's area for windows and wholly on
+  it, on the screen that shows the most of their owner. JavaFX's own dialogs stay at 100 %, an
+  `Alert` as well as the one a `ColorPicker` opens for a colour of the user's own, and an
+  application does not scale an `Alert` itself: it shows a `CustomDialog`.
+- **Lines between whole pixels.** At 125, 150 and 175 % a line of one pixel is one and a quarter, one
+  and a half or one and three quarters of a pixel wide and looks a little softer. Text stays sharp.
+- **What a change of the scale does.** Every themed scene takes it at once and keeps its focus and
+  its selection; a window keeps its size and lays its content out in the room there is, and an open
+  menu, list or tooltip closes. Sizes in code and stylesheets stay written at 100 %. At 1.0 nothing
+  is added to a scene. At any other scale `scene.getRoot()` is a region of the library around the
+  application's root, whose least and preferred sizes are that root's times the scale;
+  `InterfaceScale.getRoot(scene)` is the application's own root at every scale.
+- **What the user drags at a scale** stays under the pointer: the side bar's edge, the text area's
+  grip and the picture of the image window, and in every themed window and its popups also JavaFX's
+  own dividers of a `SplitPane` and edges of a table's columns. JavaFX moves these two by the
+  scene's pixels, so while the scale is not 1.0 they, and nothing else, get the press and the drag
+  with their places in the scene divided by it. A filter, and every other handler, gets JavaFX's
+  event.
+- **Scrolling at a scale.** The wheel scrolls by lines of the content, as at 100 %, and so by more
+  pixels of the screen at a larger scale. What a finger scrolls on a touch screen stays under the
+  finger: the handlers of a direct `ScrollEvent` get its distances divided by the scale, its filters
+  get JavaFX's. Two drags of a finger are not corrected, the handles of a text field's selection and
+  the swipe of a `Pagination`.
 - **In the showcase.** A *Light* / *Dark* / *System* switch at the right end of the toolbar, bound to
-  the theme's choice, which starts in Dark.
+  the theme's choice, which starts in Dark, and beside it the list *Scale* of the steps, bound to the
+  interface's scale.
 
 ## Configuration
 
@@ -231,10 +274,10 @@ require `javafx.web`, so no browser engine ships with the application.
   top of the view (minus and plus to the next of the presets 50, 75, 100, 125, 150 and 200 %, a
   percent field that takes a typed value and opens a list of the presets, a slider, *Reset*), Ctrl
   and the mouse wheel, and Ctrl+Plus, Ctrl+Minus and Ctrl+0. At 100 % the view looks exactly as
-  without a zoom. The application sets and reads the zoom as a factor, 1.0 being 100 %
-  (`zoomProperty()`, limited to 0.5 to 2.0 in whole percent, kept when the text changes); the bar
-  shows by default, and `zoomBarVisibleProperty()` hides it, which also takes zooming from the
-  reader.
+  without a zoom, and a table's lines are sharp at each. The application sets and reads the zoom as
+  a factor, 1.0 being 100 % (`zoomProperty()`, limited to 0.5 to 2.0 in whole percent, kept when the
+  text changes); the bar shows by default, and `zoomBarVisibleProperty()` hides it, which also takes
+  zooming from the reader.
 - **Margins** (from 1.1.0-RC2). The space left and right of the text is the theme's padding of
   `markdown-document`, 14 pixels, until the application sets its own with `leftMarginProperty()`
   and `rightMarginProperty()`, in pixels at 100 % that the zoom scales with the document; top and
@@ -986,7 +1029,8 @@ dependency.
   the host has loaded (`ChatMessage`, oldest first, and `hasOlder` while there are more), each with
   its content (`ChatContent`: a `Text` of Markdown, a `Secret` or a `Ring`, none while the device
   cannot read it), the message it answers (`replyTo`, a `ChatReplyTo`), the reactions people gave it
-  (`reactions`, a `ChatReaction` per person) and the answers to a ring (`ringAnswers`, a
+  (`reactions`, a `ChatReaction` per person), who is asked to read it and who did, when its author
+  marked it as important (`importance`, a `ChatImportance`), and the answers to a ring (`ringAnswers`, a
   `ChatRingAnswer` per person), the reader's ring that runs in it (`outgoingRing`), the files the
   reader sends (`uploads`), the files another device uploads (`arrivingFiles`),
   every file of the room (`files`), the lines of its history (`lines`), its notice (`notice`) and
@@ -1020,10 +1064,11 @@ dependency.
   while they are online; for a group the group symbol; for the personal conversation the reader's
   initials), the title, and the unread count as a badge while there is one. A title too long for a
   narrow side bar stays on one line, cut with an ellipsis, the row's tooltip showing the whole
-  title, and the badge keeps its count. A screen reader names a row by its whole title, the presence
-  and the count (*Anna, Online, 3 unread*). A press on a row, or a key that moves the selection,
-  opens its room: the list sets the model's open room, which the `ChatView` of the same model shows.
-  When the host opens a room, its row is selected and the folders above it unfold.
+  title, and the badge keeps its count. A screen reader names a row by its whole title, the sign of
+  important messages, the room's mark, the presence and the count (*Anna, Important messages,
+  Online, 3 unread*), each while the row shows it. A press on a row, or a key that moves the
+  selection, opens its room: the list sets the model's open room, which the `ChatView` of the same
+  model shows. When the host opens a room, its row is selected and the folders above it unfold.
 - **Folders.** The reader orders the rooms into folders of their own, folders in folders at any
   depth: by the folder button among the header buttons, by dragging a row before another row, into a
   folder or below the last row, and by the rows' context menus (*Move to folder*, *New folder...*,
@@ -1294,10 +1339,11 @@ dependency.
   original fills the quote in; a reader at the end of the conversation keeps the newest message
   whole in view meanwhile. The quote shows a text without its Markdown's marks, as the search reads
   it, its lines joined, and its emojis as the card shows them, typed ones included unless
-  `convertSmileys` and `convertEmojiNames` are off, an emoji never cut in two; of a code block its
-  first lines as typed; of a secret the lock and its label as the card shows it, or *Secret* without
-  one, never its value; of a file its type's icon and its name; of a ring the bell and *Ring*
-  (`ringQuoteText`); of a deleted original
+  `convertSmileys` and `convertEmojiNames` are off, an emoji never cut in two; of a text that is
+  empty then, such as an image alone, the alternative texts of its images, without one the first
+  line of the Markdown; of a code block its first lines as typed; of a secret the lock and its label
+  as the card shows it, or *Secret* without one, never its value; of a file its type's icon and its
+  name; of a ring the bell and *Ring* (`ringQuoteText`); of a deleted original
   *Message deleted* (`quoteDeletedText`), of an unreadable one the card's placeholder; and without
   any original *Reply to an older message* (`quoteOlderText`), without a name or a stripe colour, or
   *Message not found* (`quoteNotFoundText`) once the room has nothing older. The room's state
@@ -1374,6 +1420,57 @@ dependency.
   once, under the reader, tells its backend, and undoes it if the backend refuses. Without the
   handler, or while the message does not offer it, the chips stay, a click on them does nothing, and
   the menus and the bar hold no reactions; a bar with nothing to hold does not show.
+- **Important messages** (from 1.1.0-RC3). The author of a message marks it as important and sees who
+  read it. A message's `importance`, null for one that is not important, is a `ChatImportance` of two
+  lists: the people asked to read the message, without its author, and of these the people who read
+  it; somebody who read it and was not asked is refused, and a person named twice, known by the id.
+  The host sets it from its backend, a new one for every change, and the library never writes it. A
+  mark is silent: it raises no unread count. Everybody in the room sees it as a sign at the bottom of
+  the bubble, below the chips of the reactions: an exclamation sign and *Important · Read by 2 of 4*
+  (`importantReadByText`), before anybody read it *Important · Read by 0 of 4*; with one person asked
+  *Important* (`importantText`), then *Important · Read* (`importantReadText`); and with nobody left
+  to ask *Important* alone. Its tooltip lists *Read by* and *Not yet* with the names, the reader
+  first as *You* (`importantReadByNamesText`, `importantNotYetNamesText`, `importantYouText`), and a
+  screen reader hears the sign's text and the names, at the sign and at the message's row, so that no
+  mouse is needed. A group of files shows one sign below its tiles, for the first of its messages
+  not deleted that holds an importance. A deleted or unreadable message, a ring and the personal
+  conversation show none, whatever the message holds.
+- **Marking a message as important** (from 1.1.0-RC3). The reader marks their own messages once the
+  host sets `onMarkImportant`, by the rule of reacting: *Mark as important* (`markImportantText`) is
+  the last button of the bar beside the bubble, and an entry of the card's context menu and of its
+  text's menu after *Reply* and the reactions. On an important message it reads *Remove important
+  mark* (`removeImportantMarkText`). A group of files offers both in its context menu, and in that
+  of each of its tiles for the whole group, and hands on its first message that is not deleted,
+  which stands for the group. The view hands `onMarkImportant` the message and whether it is to be
+  important, asks nothing and changes nothing: the host tells its backend and sets the importance.
+- **The bar of the important messages** (from 1.1.0-RC3). While the open room holds an important
+  message the reader was asked to read and did not, a bar in the accent of the theme stands between
+  the messages and the input, above the reply bar; also where a room's notice takes the input's
+  place, and not on the tab *Files*. It is one row for one message, the oldest by its place in the
+  conversation: the exclamation sign, the author, the time, the message's beginning on one line, *1
+  of 3* (`importantCountText`) while more wait, and *Mark as read* (`markImportantReadText`). A file
+  shows its name, a group what its card says, *3 files* or *2 of 3 files* while fewer are there, a
+  secret its label or *Secret*, never its value, and a text what its quote shows. A group stands
+  where its card does, at its earliest message. In a narrow view the beginning gives way first, down
+  to nothing, then the author to a few letters, then the button; the time and the count stay whole.
+  A click on the message, or Enter or Space on it, jumps to it as a click on a quote does. *Mark as
+  read* jumps too and hands the message to `onImportantRead`, once for a double click: a press
+  counts once the bar has shown its message for half a second, and for the same message again half a
+  second after the last, so no press reads a message that took the place a moment ago. Without the
+  handler the button is gone. While the reader may not send, the button is disabled and the jump
+  still works. The bar changes only when the host gives the message as read, a new importance with
+  the reader in `readBy`, and then shows the next one. Both parts are in the tab order, and a screen
+  reader hears *Important message from Anna at 09:02: ...* (`importantBarAccessibleText`) with the
+  message's first line, and at the button *Mark as read, Anna*. The view
+  derives all of it from the room's loaded messages and knows no others, so a host whose backend
+  knows of an important message further back loads the pages up to it.
+- **Important messages in the list** (from 1.1.0-RC3). A conversation's row in the `ChatList` shows
+  the exclamation sign beside its title while the room holds a message the reader has to read, and a
+  folded folder while one of its conversations does, at any depth. Its tooltip and a screen reader
+  say *Important messages* (`importantMessagesText`), as in *Family, Important messages, 2 unread*;
+  without that text the sign shows alone.
+  The unread number is apart from it and stays as the host sets it. The list derives the sign from
+  the rooms' loaded messages, so the host sets nothing.
 - **Ringing** (from 1.1.0-RC3). The reader rings a conversation to call its people to it. While the
   host sets `onRing`, the header of every open room, direct, group or personal, holds a bell before
   the gear, out of the tab order like the gear, read as *Ring* (`ringText`). It is enabled while the
@@ -1499,10 +1596,11 @@ dependency.
   the line of the file that goes now, and *Show all 22 files*, which unfolds the tiles in an area of
   at most three rows that scrolls. A tile offers what a file's card offers, and *Try again* also for
   a cancelled upload; the header *Cancel all*, *Retry the files not sent* and *Save all...*, which
-  asks for a folder once; the entry's context menu these and *Delete all*, which asks once, as
-  does the trash beside the sender's entry; a tile of the sender's sent file has a trash of its own
-  on its top left corner, which deletes as a message's trash does. Each
-  calls the view's handler of a single file once per file, so the host adds no handler. The host
+  asks for a folder once; the entry's context menu these, *Mark as important* for the whole group,
+  which a tile's menu offers too, and *Delete all*, which asks once, as does the trash beside the
+  sender's entry; a tile of the sender's sent file has a trash of its own on its top left corner,
+  which deletes as a message's trash does. Each but the mark, which the view hands on once, calls
+  the view's handler of a single file once per file, so the host adds no handler. The host
   counts a send as one unread message, the search marks a file's tile, and the tab *Files* keeps one
   row per file. Files without a group show one by one, as before.
 - **Saving.** With `onSave` set, every message's file offers *Save* while nothing moves. The room's
@@ -1552,9 +1650,10 @@ dependency.
   with it, while what the reader copied since stays. Nothing else changes, the drafts and the open
   room stay, and a call with nothing revealed or copied does nothing.
 - **Deleting and copying.** Every card has a context menu with *Copy text*, which copies the
-  message's Markdown, but for a secret, after the reactions while the message offers them. With `onDelete` set, the reader's own messages that are not
-  deleted offer *Delete* there and a trash beside the bubble; both ask *Delete this message for
-  everyone?*, with *Cancel* the default so that Enter never deletes, and hand the message to
+  message's Markdown, but for a secret, after *Reply*, the reactions and *Mark as important* while
+  the message offers them. With `onDelete` set, the reader's own messages that are not deleted offer
+  *Delete* there and a trash beside the bubble; both ask *Delete this message for everyone?*, with
+  *Cancel* the default so that Enter never deletes, and hand the message to
   `onDelete` once the reader confirms. Shift and a click on the trash hands it to `onDelete` at
   once, without the question, for a reader who clears several messages; the trash's tooltip says
   so in its second line (`ChatTexts.deleteAtOnceHintText`), and the context menu's *Delete* always
@@ -1614,6 +1713,8 @@ dependency.
   | `onTyping` | `BiConsumer<ChatRoom, Boolean>` | the reader starts writing in the open room (`true`), every 3 seconds while writing on (`true`), and stops (`false`), given the room; not for a send, in the personal room or while *Show me online* is off |
   | `onReact` | `BiConsumer<ChatMessage, ChatReaction>` | the reader gives, changes or takes back their reaction by a chip, the bar beside the bubble or the context menu, given the message and the new reaction, null when taken back; the host writes the map |
   | `onReply` | `Function<ChatReply, CompletionStage<?>>` | the reader sends a text or a secret while a reply is open, in place of `onSend` or `onSendSecret`, given the room, the content and the original; while it is set the bar beside the bubble offers ↩ and the context menus *Reply* |
+  | `onMarkImportant` | `BiConsumer<ChatMessage, Boolean>` | the reader marks their own message as important (`true`) or takes the mark off (`false`), by the bar beside the bubble or the context menu, given the message, of a group of files its first not deleted; the host sets the `importance` |
+  | `onImportantRead` | `Consumer<ChatMessage>` | the reader presses *Mark as read* in the bar of the important messages, given the message, of a group of files the one with the `importance`; while it is set the bar has the button; the host sets a new `importance` with the reader in `readBy` |
   | `onRing` | `Function<ChatRoom, CompletionStage<?>>` | the reader rings the open room by the bell in the header or the command *Ring*; while it is set the bell shows |
   | `onEndRing` | `Consumer<ChatRoom>` | the reader ends their ring that runs in the open room, by the bell while it reads *End ring* |
   | `onRingAnswer` | `BiConsumer<ChatRinging, ChatRingAnswer>` | the reader answers what rings in the `ChatRingBar`, or opens a room in which something rings, given the ringing and `COMING`, `NOT_NOW` or `STOPPED`, null for a missed one the reader drops |
@@ -1661,8 +1762,12 @@ dependency.
   arrives on the simulated clock. A message in the open conversation comes after its writer typed
   for 2 seconds of the simulated clock, in the room's `typing`, which shows the bubble of who is
   typing; the files that come every fourth time instead
-  come at once, without typing. The bell rings a conversation, and its first other member answers
-  a few seconds later that they are coming. Above the example window lies the ring bar: the button
+  come at once, without typing. A message the reader marks as important is read by the others of its
+  conversation one after the other, each 3 seconds after the one before. The button *Anna marks a
+  message* marks her newest message as important, and with each further press an older one, in the
+  open conversation if she is in it, else in hers, which the reader checks off in the bar above the
+  input. The bell rings a conversation, and its first other member answers a few seconds later that
+  they are coming. Above the example window lies the ring bar: the button
   *Anna rings* has Anna ring the open conversation if she is in it, else hers, the bar's answers
   reach the log, and after 30 seconds of the simulated clock her ring is missed. While she rings,
   the shipped ring tone repeats, and the switch *Ringing muted* silences it. The view's

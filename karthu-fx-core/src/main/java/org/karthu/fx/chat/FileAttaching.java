@@ -17,6 +17,7 @@ import javafx.scene.layout.VBox;
 import javafx.scene.shape.Rectangle;
 import javafx.stage.FileChooser;
 import javafx.stage.Window;
+import org.karthu.fx.theme.scale.Menus;
 import org.kordamp.ikonli.bootstrapicons.BootstrapIcons;
 import org.kordamp.ikonli.javafx.FontIcon;
 
@@ -148,7 +149,7 @@ final class FileAttaching {
         }
         fillMenu();
         if (ChatFx.showingWindow(view) != null) {
-            menu.show(anchor, Side.TOP, 0, 0);
+            Menus.showBeside(menu, anchor, Side.TOP);
         }
     }
 

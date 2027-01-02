@@ -35,10 +35,11 @@ import java.util.function.Consumer;
 
 /**
  * What the reader does with a message of the chat view: replying to it ({@link ChatView#reply}) and reacting to it
- * ({@link ChatView#react}) through <i>Reply</i> and the reactions at the top of the cards' context menu while the
- * message offers them, copying its text, or a secret through the
- * view's {@link SecretClipboard}, and deleting their own after a confirmation, through the cards' context menu and the
- * trash, or at once by a Shift click on the trash. The view keeps one for its cards.
+ * ({@link ChatView#react}) through <i>Reply</i> and the reactions at the top of the cards' context menu, and marking
+ * their own as important ({@link ChatView#markImportant}) through the entry after them, while the message offers them,
+ * copying its text, or a secret through the view's {@link SecretClipboard}, and deleting their own after a confirmation,
+ * through the cards' context menu and the trash, or at once by a Shift click on the trash. The view keeps one for its
+ * cards.
  *
  * <p>The cards' context menu ({@code chat-message-menu}) is the context menu of the view's list: a right click on a card
  * fills it for that card's message before the list shows it at the pointer; a request from the keyboard fills it for
@@ -47,10 +48,10 @@ import java.util.function.Consumer;
  * menu instead, with its <i>Copy</i> for the selection, into which the card puts its entries. A group's card fills the
  * menu with what it offers for the whole group ({@link GroupCard#entries(ChatView, ConversationRow.Group)}), from a
  * right click and from the keyboard alike, and a right click on one of its tiles with what the tile offers for its file
- * ({@link FileTile#entries()}). A message or a group with the keyboard focus that the list has scrolled out of view
- * still has its menu from the keyboard, shown where the request places it. An upload's card, which is no message, has
- * no menu, nor has a group's card or tile that offers nothing. A ring's line offers <i>Delete</i> alone while the
- * reader may delete the ring, and no menu otherwise.
+ * and the mark of the whole group ({@link FileTile#entries(List)}). A message or a group with the keyboard focus that
+ * the list has scrolled out of view still has its menu from the keyboard, shown where the request places it. An
+ * upload's card, which is no message, has no menu, nor has a group's card or tile that offers nothing. A ring's line
+ * offers <i>Delete</i> alone while the reader may delete the ring, and no menu otherwise.
  *
  * <p><i>Delete all</i> on a group of files, in its menu and on the trash beside its card, asks once for the reader's
  * messages of the group, <i>Delete these 3 files for everyone?</i>, also with Shift held ({@link #askDeleteAll(List)}).
@@ -93,7 +94,8 @@ final class MessageActions {
         FileTile tile = cell == null ? null : tileAround(event.getTarget());
         List<MenuItem> entries;
         if (tile != null) {
-            entries = tile.entries();
+            entries = tile.entries(cell.getItem() instanceof ConversationRow.Group group
+                    ? GroupCard.markEntries(view, group) : List.of());
         } else if (cell != null) {
             entries = entries(cell.isEmpty() ? null : cell.getItem());
         } else if (event.isKeyboardTrigger()) {
@@ -163,10 +165,9 @@ final class MessageActions {
 
     /**
      * Puts a card's entries into the context menu of its text, which the text's Markdown view has filled with its own:
-     * <i>Reply</i> and the reactions before them while the message offers them, set apart by a separator, then the
-     * view's entries,
-     * of which the card's <i>Copy text</i> takes the place of <i>Copy Markdown</i>, which copies the same text, and
-     * <i>Delete</i> follows.
+     * <i>Reply</i>, the reactions and the mark before them while the message offers them, set apart by a separator,
+     * then the view's entries, of which the card's <i>Copy text</i> takes the place of <i>Copy Markdown</i>, which copies
+     * the same text, and <i>Delete</i> follows.
      */
     void textMenuRequested(MarkdownView text, ChatMessage message, ObservableList<MenuItem> items) {
         if (message == null) {
@@ -174,28 +175,30 @@ final class MessageActions {
         }
         items.removeIf(item -> !(item instanceof SeparatorMenuItem)
                 && Objects.equals(item.getText(), text.getCopyMarkdownText()));
-        items.addAll(0, replyAndReactions(message));
+        items.addAll(0, replyReactionsAndMark(message));
         items.addAll(copyAndDelete(message));
     }
 
     /**
-     * The entries for a message, never none: <i>Reply</i> and the reactions while the message offers them, set apart
-     * by a separator, then <i>Copy text</i>, for a secret <i>Copy secret</i> in its place, and <i>Delete</i> while the
-     * reader may delete it, set apart by a separator. Made anew for every opening, with the texts of the moment.
+     * The entries for a message, never none: <i>Reply</i>, the reactions and the mark while the message offers them,
+     * set apart by a separator, then <i>Copy text</i>, for a secret <i>Copy secret</i> in its place, and <i>Delete</i>
+     * while the reader may delete it, set apart by a separator. Made anew for every opening, with the texts of the
+     * moment.
      */
     private List<MenuItem> entries(ChatMessage message) {
-        List<MenuItem> entries = new ArrayList<>(replyAndReactions(message));
+        List<MenuItem> entries = new ArrayList<>(replyReactionsAndMark(message));
         entries.addAll(copyAndDelete(message));
         return entries;
     }
 
     /**
-     * <i>Reply</i> while the message offers replying ({@link ChatView#canReply}), which opens a reply to it, and the
-     * entries of the reactions while it offers reacting ({@link ChatView#canReact}), then a separator; none else. One
-     * entry per reaction, named as in the texts, the reader's current one checked: choosing another gives the reader
-     * that one, choosing the checked one takes it back.
+     * <i>Reply</i> while the message offers replying ({@link ChatView#canReply}), which opens a reply to it, the
+     * entries of the reactions while it offers reacting ({@link ChatView#canReact}), and <i>Mark as important</i> or
+     * <i>Remove important mark</i> while it offers the mark ({@link ChatView#canMarkImportant}), then a separator; none
+     * else. One entry per reaction, named as in the texts, the reader's current one checked: choosing another gives the
+     * reader that one, choosing the checked one takes it back.
      */
-    private List<MenuItem> replyAndReactions(ChatMessage message) {
+    private List<MenuItem> replyReactionsAndMark(ChatMessage message) {
         List<MenuItem> entries = new ArrayList<>();
         if (view.canReply(message)) {
             MenuItem reply = new MenuItem(view.texts().getReplyText());
@@ -211,10 +214,27 @@ final class MessageActions {
                 entries.add(entry);
             }
         }
+        if (view.canMarkImportant(message)) {
+            entries.add(markEntry(view, message, message.getImportance() != null));
+        }
         if (!entries.isEmpty()) {
             entries.add(new SeparatorMenuItem());
         }
         return entries;
+    }
+
+    /**
+     * The entry that marks a message as important, or takes the mark off an important one.
+     *
+     * @param view      the view, whose handler gets the mark
+     * @param message   the message the mark goes to, for a group of files the one that stands for it
+     * @param important whether the message, or the group, is important now
+     */
+    static MenuItem markEntry(ChatView view, ChatMessage message, boolean important) {
+        MenuItem entry = new MenuItem(important ? view.texts().getRemoveImportantMarkText()
+                : view.texts().getMarkImportantText());
+        entry.setOnAction(event -> view.markImportant(message, !important));
+        return entry;
     }
 
     /**

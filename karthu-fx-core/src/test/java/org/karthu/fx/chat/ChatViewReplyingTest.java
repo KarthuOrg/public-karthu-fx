@@ -552,7 +552,7 @@ class ChatViewReplyingTest {
     @Test
     @DisplayName("the reply bar's texts come from the model's texts and follow them, and the original's first line"
             + " reads like its quote: a secret's label with its emojis and never its value, a file's name, the first"
-            + " line of code")
+            + " line of code, an image's alternative text")
     void textsAndFirstLines() {
         ChatTestHost host = new ChatTestHost();
         ChatRoom room = host.direct(host.anna);
@@ -561,6 +561,7 @@ class ChatViewReplyingTest {
         host.share(room, ChatTestHost.file("Prices.pdf", 2048, "application/pdf", host.anna));
         host.write(room, host.anna, "```java\nint a;\nint b;\n```");
         host.write(room, host.anna, "Off \uD83D\uDE80 now\n\nBye");
+        host.write(room, host.anna, "![The harbour](harbour.png)\n\n![The ships](ships.png)");
         host.model.setOpenRoom(room);
         ChatView view = replyingView(host, new ArrayList<>());
         ChatTexts texts = host.model.getTexts();
@@ -577,6 +578,9 @@ class ChatViewReplyingTest {
         replyButton(view, "Off \uD83D\uDE80 now\n\nBye").fire();
         relayOut(view);
         assertEquals("Off \uD83D\uDE80 now", replyText(view), "an emoji as its character");
+        replyButton(view, "![The harbour](harbour.png)\n\n![The ships](ships.png)").fire();
+        relayOut(view);
+        assertEquals("The harbour", replyText(view), "the alternative text of an image alone");
         replyButton(view, "```java\nint a;\nint b;\n```").fire();
         relayOut(view);
         assertEquals("int a;", replyText(view));

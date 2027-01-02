@@ -8,6 +8,7 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.karthu.fx.theme.InterfaceScale;
 import org.karthu.fx.theme.ThemeManager;
 
 import java.util.ArrayList;
@@ -82,6 +83,21 @@ class MarkdownViewTableLayoutTest {
         assertComesToRest(view);
     }
 
+    @ParameterizedTest(name = "interface {0}, zoom {1}")
+    @DisplayName("at a scale of the interface the document comes to rest within a few layout passes too")
+    @CsvSource({"1.25, 1.0", "1.5, 1.0", "1.75, 1.0", "2.0, 1.0", "3.0, 1.0", "0.5, 1.0", "0.75, 1.0", "1.25, 1.1"})
+    void manyTablesAtAScaleComeToRest(double scale, double zoom) {
+        InterfaceScale.setScale(scale);
+        try {
+            MarkdownView view = new MarkdownView();
+            view.setMarkdown(documentWithTables());
+            view.setZoom(zoom);
+            assertComesToRest(view);
+        } finally {
+            InterfaceScale.reset();
+        }
+    }
+
     /**
      * Lays the view out in a scene of 1200 by 800 pixels pass after pass, as pulses would, and fails unless a pass
      * within {@value #PASSES} requests no layout of any node and leaves none to be laid out.
@@ -90,15 +106,16 @@ class MarkdownViewTableLayoutTest {
         StackPane root = new StackPane(view);
         Scene scene = new Scene(root, 1200, 800);
         ThemeManager.apply(scene);
+        Parent shown = scene.getRoot();
         LayoutRequests requests = new LayoutRequests();
         List<String> passes = new ArrayList<>();
         for (int pass = 1; pass <= PASSES; pass++) {
-            requests.watch(root);
+            requests.watch(shown);
             requests.clear();
-            root.applyCss();
-            root.layout();
+            shown.applyCss();
+            shown.layout();
             Map<String, Integer> dirty = new TreeMap<>();
-            collectDirty(root, dirty);
+            collectDirty(shown, dirty);
             if (requests.count() == 0 && dirty.isEmpty()) {
                 return;
             }

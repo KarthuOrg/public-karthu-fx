@@ -170,6 +170,30 @@ public final class ChatTexts {
     private final StringProperty replyToText = new SimpleStringProperty(this, "replyToText", "Reply to {0}");
     private final StringProperty cancelReplyText =
             new SimpleStringProperty(this, "cancelReplyText", "Cancel reply");
+    private final StringProperty importantText =
+            new SimpleStringProperty(this, "importantText", "Important");
+    private final StringProperty importantReadText =
+            new SimpleStringProperty(this, "importantReadText", "Important · Read");
+    private final StringProperty importantReadByText =
+            new SimpleStringProperty(this, "importantReadByText", "Important · Read by {0} of {1}");
+    private final StringProperty importantReadByNamesText =
+            new SimpleStringProperty(this, "importantReadByNamesText", "Read by: {0}");
+    private final StringProperty importantNotYetNamesText =
+            new SimpleStringProperty(this, "importantNotYetNamesText", "Not yet: {0}");
+    private final StringProperty importantYouText =
+            new SimpleStringProperty(this, "importantYouText", "You");
+    private final StringProperty markImportantText =
+            new SimpleStringProperty(this, "markImportantText", "Mark as important");
+    private final StringProperty removeImportantMarkText =
+            new SimpleStringProperty(this, "removeImportantMarkText", "Remove important mark");
+    private final StringProperty markImportantReadText =
+            new SimpleStringProperty(this, "markImportantReadText", "Mark as read");
+    private final StringProperty importantCountText =
+            new SimpleStringProperty(this, "importantCountText", "{0} of {1}");
+    private final StringProperty importantBarAccessibleText =
+            new SimpleStringProperty(this, "importantBarAccessibleText", "Important message from {0} at {1}: {2}");
+    private final StringProperty importantMessagesText =
+            new SimpleStringProperty(this, "importantMessagesText", "Important messages");
     private final StringProperty ringText = new SimpleStringProperty(this, "ringText", "Ring");
     private final StringProperty endRingText = new SimpleStringProperty(this, "endRingText", "End ring");
     private final StringProperty ringLineText = new SimpleStringProperty(this, "ringLineText", "{0} rang");
@@ -3545,6 +3569,381 @@ public final class ChatTexts {
      */
     public void setCancelReplyText(String text) {
         cancelReplyText.set(text);
+    }
+
+    // --- Important messages ------------------------------------------------------------------------------------------
+
+    /**
+     * What the sign at an important message says with nobody left to ask, and with one person asked until they read it,
+     * <i>Important</i> by default.
+     *
+     * @return the property of the text
+     * @since 1.1.0-RC3
+     */
+    public StringProperty importantTextProperty() {
+        return importantText;
+    }
+
+    /**
+     * Returns what the sign at an important message says without a count.
+     *
+     * @return the text
+     * @since 1.1.0-RC3
+     */
+    public String getImportantText() {
+        return importantText.get();
+    }
+
+    /**
+     * Sets what the sign at an important message says without a count.
+     *
+     * @param text the text
+     * @since 1.1.0-RC3
+     */
+    public void setImportantText(String text) {
+        importantText.set(text);
+    }
+
+    /**
+     * What the sign at an important message says once the one person asked read it, <i>Important · Read</i> by
+     * default.
+     *
+     * @return the property of the text
+     * @since 1.1.0-RC3
+     */
+    public StringProperty importantReadTextProperty() {
+        return importantReadText;
+    }
+
+    /**
+     * Returns what the sign at an important message says once the one person asked read it.
+     *
+     * @return the text
+     * @since 1.1.0-RC3
+     */
+    public String getImportantReadText() {
+        return importantReadText.get();
+    }
+
+    /**
+     * Sets what the sign at an important message says once the one person asked read it.
+     *
+     * @param text the text
+     * @since 1.1.0-RC3
+     */
+    public void setImportantReadText(String text) {
+        importantReadText.set(text);
+    }
+
+    /**
+     * What the sign at an important message says with several people asked, <i>Important · Read by {0} of {1}</i> by
+     * default: {@code {0}} how many of them read it, {@code {1}} how many were asked.
+     *
+     * @return the property of the text
+     * @since 1.1.0-RC3
+     */
+    public StringProperty importantReadByTextProperty() {
+        return importantReadByText;
+    }
+
+    /**
+     * Returns what the sign at an important message says with several people asked.
+     *
+     * @return the text, {@code {0}} how many read the message, {@code {1}} how many were asked
+     * @since 1.1.0-RC3
+     */
+    public String getImportantReadByText() {
+        return importantReadByText.get();
+    }
+
+    /**
+     * Sets what the sign at an important message says with several people asked.
+     *
+     * @param text the text, {@code {0}} how many read the message, {@code {1}} how many were asked
+     * @since 1.1.0-RC3
+     */
+    public void setImportantReadByText(String text) {
+        importantReadByText.set(text);
+    }
+
+    /**
+     * The line of the sign's tooltip that names who read the important message, <i>Read by: {0}</i> by default:
+     * {@code {0}} their names, joined by commas, the reader first.
+     *
+     * @return the property of the text
+     * @since 1.1.0-RC3
+     */
+    public StringProperty importantReadByNamesTextProperty() {
+        return importantReadByNamesText;
+    }
+
+    /**
+     * Returns the line that names who read an important message.
+     *
+     * @return the text, {@code {0}} the names
+     * @since 1.1.0-RC3
+     */
+    public String getImportantReadByNamesText() {
+        return importantReadByNamesText.get();
+    }
+
+    /**
+     * Sets the line that names who read an important message.
+     *
+     * @param text the text, {@code {0}} the names
+     * @since 1.1.0-RC3
+     */
+    public void setImportantReadByNamesText(String text) {
+        importantReadByNamesText.set(text);
+    }
+
+    /**
+     * The line of the sign's tooltip that names who was asked and did not read the important message yet, <i>Not yet:
+     * {0}</i> by default: {@code {0}} their names, joined by commas, the reader first.
+     *
+     * @return the property of the text
+     * @since 1.1.0-RC3
+     */
+    public StringProperty importantNotYetNamesTextProperty() {
+        return importantNotYetNamesText;
+    }
+
+    /**
+     * Returns the line that names who did not read an important message yet.
+     *
+     * @return the text, {@code {0}} the names
+     * @since 1.1.0-RC3
+     */
+    public String getImportantNotYetNamesText() {
+        return importantNotYetNamesText.get();
+    }
+
+    /**
+     * Sets the line that names who did not read an important message yet.
+     *
+     * @param text the text, {@code {0}} the names
+     * @since 1.1.0-RC3
+     */
+    public void setImportantNotYetNamesText(String text) {
+        importantNotYetNamesText.set(text);
+    }
+
+    /**
+     * The reader among the names of the sign's tooltip, <i>You</i> by default, named first.
+     *
+     * @return the property of the text
+     * @since 1.1.0-RC3
+     */
+    public StringProperty importantYouTextProperty() {
+        return importantYouText;
+    }
+
+    /**
+     * Returns the reader among the names of an important message.
+     *
+     * @return the text
+     * @since 1.1.0-RC3
+     */
+    public String getImportantYouText() {
+        return importantYouText.get();
+    }
+
+    /**
+     * Sets the reader among the names of an important message.
+     *
+     * @param text the text
+     * @since 1.1.0-RC3
+     */
+    public void setImportantYouText(String text) {
+        importantYouText.set(text);
+    }
+
+    /**
+     * The action that marks the reader's own message as important, <i>Mark as important</i> by default: an entry of the
+     * context menus, and the tooltip and the accessible text of the button in the bar beside the bubble.
+     *
+     * @return the property of the text
+     * @since 1.1.0-RC3
+     */
+    public StringProperty markImportantTextProperty() {
+        return markImportantText;
+    }
+
+    /**
+     * Returns the action that marks a message as important.
+     *
+     * @return the text
+     * @since 1.1.0-RC3
+     */
+    public String getMarkImportantText() {
+        return markImportantText.get();
+    }
+
+    /**
+     * Sets the action that marks a message as important.
+     *
+     * @param text the text
+     * @since 1.1.0-RC3
+     */
+    public void setMarkImportantText(String text) {
+        markImportantText.set(text);
+    }
+
+    /**
+     * The action that takes the mark off the reader's own important message, <i>Remove important mark</i> by default, in
+     * the place of {@link #markImportantTextProperty() Mark as important}.
+     *
+     * @return the property of the text
+     * @since 1.1.0-RC3
+     */
+    public StringProperty removeImportantMarkTextProperty() {
+        return removeImportantMarkText;
+    }
+
+    /**
+     * Returns the action that takes the mark off an important message.
+     *
+     * @return the text
+     * @since 1.1.0-RC3
+     */
+    public String getRemoveImportantMarkText() {
+        return removeImportantMarkText.get();
+    }
+
+    /**
+     * Sets the action that takes the mark off an important message.
+     *
+     * @param text the text
+     * @since 1.1.0-RC3
+     */
+    public void setRemoveImportantMarkText(String text) {
+        removeImportantMarkText.set(text);
+    }
+
+    /**
+     * The button of the bar above the input that gives the important message it shows as read, <i>Mark as read</i> by
+     * default.
+     *
+     * @return the property of the text
+     * @since 1.1.0-RC3
+     */
+    public StringProperty markImportantReadTextProperty() {
+        return markImportantReadText;
+    }
+
+    /**
+     * Returns the button that gives an important message as read.
+     *
+     * @return the text
+     * @since 1.1.0-RC3
+     */
+    public String getMarkImportantReadText() {
+        return markImportantReadText.get();
+    }
+
+    /**
+     * Sets the button that gives an important message as read.
+     *
+     * @param text the text
+     * @since 1.1.0-RC3
+     */
+    public void setMarkImportantReadText(String text) {
+        markImportantReadText.set(text);
+    }
+
+    /**
+     * Which of the important messages that wait for the reader the bar above the input shows, while there are several,
+     * <i>{0} of {1}</i> by default: {@code {0}} its place, always 1, {@code {1}} how many there are.
+     *
+     * @return the property of the text
+     * @since 1.1.0-RC3
+     */
+    public StringProperty importantCountTextProperty() {
+        return importantCountText;
+    }
+
+    /**
+     * Returns which of the waiting important messages the bar shows.
+     *
+     * @return the text, {@code {0}} the place, {@code {1}} how many there are
+     * @since 1.1.0-RC3
+     */
+    public String getImportantCountText() {
+        return importantCountText.get();
+    }
+
+    /**
+     * Sets which of the waiting important messages the bar shows.
+     *
+     * @param text the text, {@code {0}} the place, {@code {1}} how many there are
+     * @since 1.1.0-RC3
+     */
+    public void setImportantCountText(String text) {
+        importantCountText.set(text);
+    }
+
+    /**
+     * What a screen reader says of the important message in the bar above the input, <i>Important message from {0} at
+     * {1}: {2}</i> by default: {@code {0}} its author, {@code {1}} its time, {@code {2}} the first line of what the bar
+     * shows of it, never a secret's value. At the button a screen reader hears the button's text and the author.
+     *
+     * @return the property of the text
+     * @since 1.1.0-RC3
+     */
+    public StringProperty importantBarAccessibleTextProperty() {
+        return importantBarAccessibleText;
+    }
+
+    /**
+     * Returns what a screen reader says of the important message in the bar.
+     *
+     * @return the text, {@code {0}} the author, {@code {1}} the time, {@code {2}} the first line
+     * @since 1.1.0-RC3
+     */
+    public String getImportantBarAccessibleText() {
+        return importantBarAccessibleText.get();
+    }
+
+    /**
+     * Sets what a screen reader says of the important message in the bar.
+     *
+     * @param text the text, {@code {0}} the author, {@code {1}} the time, {@code {2}} the first line
+     * @since 1.1.0-RC3
+     */
+    public void setImportantBarAccessibleText(String text) {
+        importantBarAccessibleText.set(text);
+    }
+
+    /**
+     * What the sign of a conversation with important messages that wait for the reader means, in the tooltip of its row
+     * in the chat list and for a screen reader, <i>Important messages</i> by default; also of a folded folder with such
+     * a conversation.
+     *
+     * @return the property of the text
+     * @since 1.1.0-RC3
+     */
+    public StringProperty importantMessagesTextProperty() {
+        return importantMessagesText;
+    }
+
+    /**
+     * Returns what the sign of a conversation with important messages means.
+     *
+     * @return the text
+     * @since 1.1.0-RC3
+     */
+    public String getImportantMessagesText() {
+        return importantMessagesText.get();
+    }
+
+    /**
+     * Sets what the sign of a conversation with important messages means.
+     *
+     * @param text the text
+     * @since 1.1.0-RC3
+     */
+    public void setImportantMessagesText(String text) {
+        importantMessagesText.set(text);
     }
 
     // --- Ringing -----------------------------------------------------------------------------------------------------

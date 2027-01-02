@@ -3,13 +3,16 @@ package org.karthu.fx.showcase.controller;
 import javafx.application.Platform;
 import javafx.fxml.FXMLLoader;
 import javafx.scene.Parent;
+import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
 import javafx.scene.control.ToggleButton;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.karthu.fx.showcase.viewmodel.StyleShowcaseViewModel;
 import org.karthu.fx.theme.Appearance;
+import org.karthu.fx.theme.InterfaceScale;
 import org.karthu.fx.theme.ThemeManager;
 
 import java.io.IOException;
@@ -22,8 +25,9 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * The showcase window's scheme switch, loaded from the window's FXML in a scene that is never shown: Light, Dark and
- * System in the toolbar, bound to the theme's choice in both directions.
+ * The showcase window's scheme switch and its scale, loaded from the window's FXML in a scene that is never shown:
+ * Light, Dark and System and the list of the interface's steps in the toolbar, bound to the theme's choice and the
+ * interface's scale in both directions.
  */
 class StyleShowcaseControllerTest {
 
@@ -43,6 +47,7 @@ class StyleShowcaseControllerTest {
     @AfterEach
     void backToTheDefault() {
         ThemeManager.setAppearance(Appearance.DARK);
+        InterfaceScale.reset();
     }
 
     @Test
@@ -86,14 +91,44 @@ class StyleShowcaseControllerTest {
         assertTrue(!choice(root, "darkScheme").isSelected());
     }
 
+    @Test
+    @DisplayName("choosing in the list scales the interface, and a scale set elsewhere shows in the list")
+    void listAndScale() throws IOException {
+        Parent root = load();
+        ComboBox<Double> scale = scale(root);
+        assertEquals(1.0, scale.getValue());
+        assertEquals(InterfaceScale.getSteps(), scale.getItems());
+
+        scale.setValue(1.5);
+        assertEquals(1.5, InterfaceScale.getScale());
+
+        InterfaceScale.smaller();
+        assertEquals(1.25, scale.getValue());
+
+        InterfaceScale.setScale(1.1);
+        assertEquals(1.1, scale.getValue());
+        assertEquals("110 %", scale.getConverter().toString(scale.getValue()));
+        assertEquals(1.1, InterfaceScale.getScale(), "a scale between two steps stays as set");
+    }
+
     private static Parent load() throws IOException {
         URL fxml = StyleShowcaseControllerTest.class.getResource("/org/karthu/fx/showcase/style-showcase.fxml");
-        return new FXMLLoader(fxml).load();
+        FXMLLoader loader = new FXMLLoader(fxml);
+        Parent root = loader.load();
+        loader.<StyleShowcaseController>getController().initViewModel(new StyleShowcaseViewModel());
+        return root;
     }
 
     private static ToggleButton choice(Parent root, String id) {
         ToggleButton choice = (ToggleButton) root.lookup("#" + id);
         assertNotNull(choice, id);
         return choice;
+    }
+
+    @SuppressWarnings("unchecked")
+    private static ComboBox<Double> scale(Parent root) {
+        ComboBox<Double> scale = (ComboBox<Double>) root.lookup(".showcase-toolbar #interfaceScale");
+        assertNotNull(scale, "the scale sits in the toolbar");
+        return scale;
     }
 }
