@@ -19,6 +19,7 @@ import org.karthu.fx.form.LeaveQuestion.Choice;
 import org.karthu.fx.form.FormField;
 import org.karthu.fx.form.FormInput;
 import org.karthu.fx.form.NumberInput;
+import org.karthu.fx.form.PasswordInput;
 import org.karthu.fx.form.SwitchInput;
 import org.karthu.fx.form.TextInput;
 import org.karthu.fx.markdown.MarkdownView;
@@ -299,6 +300,53 @@ class FormShowcaseViewModelTest {
         server.remove().run();
         assertEquals("Mails", names().get(0));
         assertEquals("", notice());
+    }
+
+    @Test
+    @DisplayName("without its footer each right value goes into the record by itself, and the page says which was last")
+    void appliedAtOnce() {
+        form.setFooterVisible(false);
+        assertEquals("Nothing applied yet", viewModel.lastAppliedProperty().get());
+        text("Host").setValue("://");
+        text("Name").setValue("Mails");
+        assertEquals("Mails", names().get(0));
+        assertEquals("Applied last: Name, Mails", viewModel.lastAppliedProperty().get());
+        encryption().setValue("SSL/TLS");
+        assertEquals("Applied last: Port, 465", viewModel.lastAppliedProperty().get());
+        ((PasswordInput) input("Password")).setValue("sample-000");
+        assertEquals("Applied last: Password", viewModel.lastAppliedProperty().get(), "what it is stays unsaid");
+        ((SwitchInput) input("The server asks for a sign-in")).setValue(false);
+        assertEquals("Applied last: Password, empty", viewModel.lastAppliedProperty().get());
+        ((SwitchInput) input("The server asks for a sign-in")).setValue(true);
+        text("Host").setValue("mail.example.org");
+        text("Sender's name").setValue("Example");
+        text("Address").setValue("mail@example.org");
+        text("User name").setValue("mails");
+        text("Answers go to").setValue("office@example.org");
+        assertEquals(new MailConnection("Mails", "mail.example.org", 465, "SSL/TLS", true, "mails", "sample-000",
+                "Example", "mail@example.org", "office@example.org", Map.of()),
+                viewModel.getEntries().get(0).getRecord());
+        assertTrue(server.isEmpty());
+
+        text("Answers go to").setValue("office");
+        ((SwitchInput) input("The server asks for a sign-in")).setValue(false);
+        viewModel.show(viewModel.getEntries().get(1));
+        assertEquals(List.of(), asked);
+        assertEquals(new MailConnection("Mails", "mail.example.org", 465, "SSL/TLS", false, "", "",
+                "Example", "mail@example.org", "office@example.org", Map.of()),
+                viewModel.getEntries().get(0).getRecord(), "the last right address");
+    }
+
+    @Test
+    @DisplayName("a new mail server without the footer is stored with its first value, and named once it has a name")
+    void newRecordAppliedAtOnce() {
+        form.setFooterVisible(false);
+        viewModel.showNew();
+        text("Host").setValue("backup.example.org");
+        assertEquals("New mail server", names().get(3));
+        text("Name").setValue("Backup");
+        viewModel.show(viewModel.getEntries().get(0));
+        assertEquals("Backup", names().get(3));
     }
 
     @Test

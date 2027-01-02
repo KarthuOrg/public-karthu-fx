@@ -345,6 +345,53 @@ class UserFormTest {
         });
     }
 
+    @Test
+    @DisplayName("in a read-only form the ticks and the groups are read as they are, and nothing changes them")
+    void readOnly() {
+        form.setReadOnly(true);
+        click(tab("Permissions"));
+        assertEquals(Role.VIEWER.getPermissions(), ticked());
+        CheckBox tick = tick(Area.USERS, Right.READ);
+        assertFalse(tick.isDisabled(), "greyed out it is hard to read");
+        tick.requestFocus();
+        assertSame(tick, form.getScene().getFocusOwner(), "the keys still go through the ticks");
+        tick.fire();
+        assertEquals(Role.VIEWER.getPermissions(), ticked());
+
+        assertFalse(groupSelector().isVisible(), "there is nothing to choose");
+        ListView<?> groups = (ListView<?>) row("Groups").lookup(".user-groups");
+        assertTrue(groups.isVisible() && !groups.isDisabled());
+        assertEquals(List.of("Sales", "Support"), List.copyOf(groups.getItems()));
+        viewModel.show(viewModel.getEntries().get(2));
+        assertEquals(List.of(), List.copyOf(groups.getItems()));
+        assertEquals("None", ((Label) groups.getPlaceholder()).getText());
+
+        form.setReadOnly(false);
+        viewModel.show(viewModel.getEntries().getFirst());
+        layOut();
+        assertTrue(groupSelector().isVisible());
+        assertFalse(groups.isVisible());
+        tick.fire();
+        assertEquals("Changed: Role, Per area", status());
+    }
+
+    @Test
+    @DisplayName("without the footer a role applies and then the ticks that follow it, and a password is not told")
+    void appliedAtOnce() {
+        form.setFooterVisible(false);
+        role().setValue(Role.EDITOR);
+        User user = viewModel.getEntries().getFirst().getRecord();
+        assertEquals(Role.EDITOR, user.role());
+        assertEquals(Role.EDITOR.getPermissions(), user.permissions());
+        assertEquals("Applied last: Per area, 9 chosen", viewModel.lastAppliedProperty().get());
+
+        type("Password", "correct horse battery staple");
+        goTo("User name");
+        assertEquals("Applied last: Password", viewModel.lastAppliedProperty().get());
+        assertEquals("", viewModel.getEntries().getFirst().getRecord().account().password());
+        assertNull(server.poll(), "settings of the program itself need no server");
+    }
+
     // --- Support -------------------------------------------------------------------------------------
 
     private void layOut() {

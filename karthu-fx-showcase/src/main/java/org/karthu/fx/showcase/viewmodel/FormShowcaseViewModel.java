@@ -4,6 +4,8 @@ import javafx.animation.PauseTransition;
 import javafx.beans.property.ObjectProperty;
 import javafx.beans.property.ReadOnlyObjectProperty;
 import javafx.beans.property.ReadOnlyObjectWrapper;
+import javafx.beans.property.ReadOnlyStringProperty;
+import javafx.beans.property.ReadOnlyStringWrapper;
 import javafx.beans.property.SimpleObjectProperty;
 import javafx.beans.value.ObservableValue;
 import javafx.collections.FXCollections;
@@ -12,8 +14,11 @@ import javafx.stage.Window;
 import javafx.util.Duration;
 import org.karthu.fx.form.Form;
 import org.karthu.fx.form.FormDialog;
+import org.karthu.fx.form.FormEntry;
+import org.karthu.fx.form.PasswordInput;
 
 import java.time.LocalDate;
+import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -54,7 +59,8 @@ public final class FormShowcaseViewModel<R extends NamedRecord> {
          * @param newName what a new record is called
          */
         private Entry(R stored, String newName) {
-            name = record.map(NamedRecord::name).orElse(newName);
+            // A new record whose values apply by themselves may be there before it has a name.
+            name = record.map(held -> held.name().isBlank() ? null : held.name()).orElse(newName);
             record.set(stored);
         }
 
@@ -106,6 +112,10 @@ public final class FormShowcaseViewModel<R extends NamedRecord> {
     private final Function<PretendedServer, RecordForm<R>> description;
     private final RecordForm<R> recordForm;
     private final Consumer<Runnable> server;
+    private final ReadOnlyStringWrapper lastApplied =
+            new ReadOnlyStringWrapper(this, "lastApplied", "Nothing applied yet");
+    /** What the new record in the form began with, null before there was one. */
+    private R started;
 
     /**
      * Creates an example and shows the first of its records.
@@ -121,6 +131,7 @@ public final class FormShowcaseViewModel<R extends NamedRecord> {
         this.description = description;
         this.server = server;
         recordForm = description.apply(new PretendedServer(shown::get));
+        getForm().setOnApplied(this::apply);
         stored.forEach(held -> entries.add(new Entry<>(held, wording.newName())));
         show(entries.get(0));
     }
@@ -301,6 +312,7 @@ public final class FormShowcaseViewModel<R extends NamedRecord> {
             Entry<R> added = new Entry<>(null, wording.newName());
             entries.add(added);
             recordForm.openNew();
+            started = recordForm.read(FieldValues.ofAll());
             change(added);
             getForm().requestFocus();
         });
@@ -365,6 +377,40 @@ public final class FormShowcaseViewModel<R extends NamedRecord> {
      */
     public void setServerAnswer(ServerAnswer answer) {
         serverAnswer.set(Objects.requireNonNull(answer, "answer"));
+    }
+
+    /**
+     * Says what was applied last while the form has no footer.
+     *
+     * @return the last applied property
+     */
+    public ReadOnlyStringProperty lastAppliedProperty() {
+        return lastApplied.getReadOnlyProperty();
+    }
+
+    /** Takes one value into the record the form shows, without the server: as with settings of the program itself. */
+    private void apply(FormEntry<?> entry) {
+        Entry<R> target = shown.get();
+        R before = target.getRecord() == null ? started : target.getRecord();
+        target.record.set(recordForm.asGivenOut(recordForm.read(FieldValues.ofOne(entry, before))));
+        lastApplied.set("Applied last: " + entry.getLabel() + describe(entry));
+    }
+
+    /** Says what an entry holds, and of a password only that there is one. */
+    private static String describe(FormEntry<?> entry) {
+        if (entry.getVariable() != null) {
+            return ", the variable " + entry.getVariable();
+        }
+        String value = switch (entry.getValue()) {
+            case null -> "";
+            case Boolean on -> on ? "on" : "off";
+            case Collection<?> many -> many.isEmpty() ? "" : many.size() + " chosen";
+            case Object one -> one.toString();
+        };
+        if (value.isEmpty()) {
+            return ", empty";
+        }
+        return entry.getInput() instanceof PasswordInput ? "" : ", " + value;
     }
 
     /** The server as a form sees it: what it stores becomes the record the form shows. */

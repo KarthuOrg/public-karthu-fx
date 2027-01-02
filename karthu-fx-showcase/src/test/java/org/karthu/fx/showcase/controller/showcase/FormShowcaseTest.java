@@ -232,6 +232,64 @@ class FormShowcaseTest {
         assertTrue(root.lookup("#newRecordInDialog").isVisible());
     }
 
+    @Test
+    @DisplayName("a switch shows the form read-only, another one without its footer, with what was applied last")
+    void withoutSave() throws IOException {
+        Parent root = layOut();
+        Form form = form(root);
+        ToggleSwitch readOnly = (ToggleSwitch) root.lookup("#readOnly");
+        Label hint = (Label) root.lookup("#hint");
+        assertTrue(hint.getText().startsWith("Change a field and save with Ctrl+S"));
+        readOnly.setSelected(true);
+        assertTrue(form.isReadOnly());
+        assertTrue(hint.getText().startsWith("Every value can be read and copied"), "there is nothing to save");
+        readOnly.setSelected(false);
+        assertFalse(form.isReadOnly());
+        assertTrue(hint.getText().startsWith("Change a field and save with Ctrl+S"));
+
+        Label lastApplied = (Label) root.lookup("#lastApplied");
+        assertFalse(lastApplied.isVisible());
+        ((ToggleSwitch) root.lookup("#withoutFooter")).setSelected(true);
+        assertFalse(form.isFooterVisible());
+        assertTrue(lastApplied.isVisible());
+        assertTrue(hint.getText().startsWith("Each right value applies by itself"));
+        ((TextInputControl) row(form, "Name").getInput().getFocusTarget()).setText("Mails");
+        assertEquals("Applied last: Name, Mails", lastApplied.getText());
+    }
+
+    @Test
+    @DisplayName("the two switches are about the example that shows, and nobody makes a new record while read-only")
+    void switchesOfTheExample() throws IOException {
+        Parent root = layOut();
+        Form mail = form(root);
+        ToggleSwitch readOnly = (ToggleSwitch) root.lookup("#readOnly");
+        ToggleSwitch withoutFooter = (ToggleSwitch) root.lookup("#withoutFooter");
+        ComboBox<?> example = (ComboBox<?>) root.lookup("#example");
+        readOnly.setSelected(true);
+        withoutFooter.setSelected(true);
+        assertTrue(root.lookup("#newRecord").isDisabled());
+        assertTrue(root.lookup("#newRecordInDialog").isDisabled());
+
+        example.getSelectionModel().select(2);
+        root.applyCss();
+        Form users = form(root);
+        assertFalse(readOnly.isSelected());
+        assertFalse(withoutFooter.isSelected());
+        assertFalse(users.isReadOnly());
+        assertTrue(users.isFooterVisible());
+        assertFalse(root.lookup("#newRecord").isDisabled());
+        withoutFooter.setSelected(true);
+        assertFalse(users.isFooterVisible());
+        assertEquals("Nothing applied yet", ((Label) root.lookup("#lastApplied")).getText());
+        withoutFooter.setSelected(false);
+
+        example.getSelectionModel().select(0);
+        assertTrue(readOnly.isSelected());
+        assertTrue(withoutFooter.isSelected());
+        assertTrue(mail.isReadOnly());
+        assertFalse(mail.isFooterVisible());
+    }
+
     // --- Support -------------------------------------------------------------------------------------
 
     private static Parent layOut() throws IOException {

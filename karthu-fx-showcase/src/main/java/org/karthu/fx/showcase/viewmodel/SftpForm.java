@@ -80,7 +80,7 @@ final class SftpForm implements ConnectionForm<SftpConnection> {
         // Not the fields that decide about others, such as what to sign in with.
         variables = new VariableFields(form, host, port, user, password, key, passphrase, timeout, proxyHost,
                 remoteFolder, localFolder, moveTo, times);
-        form.setOnSave(() -> sftpServer.store(read()).thenApply(answer -> answer(answer, "")));
+        form.setOnSave(() -> sftpServer.store(read(FieldValues.ofAll())).thenApply(answer -> answer(answer, "")));
         form.addAction("Test connection", () -> {
             String address = SampleVariables.valueOfNow(host);
             return sftpServer.tryOut().thenApply(answer -> answer(answer, "Connected to " + address + "."));
@@ -327,18 +327,41 @@ final class SftpForm implements ConnectionForm<SftpConnection> {
         form.openNew(() -> { });
     }
 
-    /** Reads the record as the fields hold it. */
-    private SftpConnection read() {
-        return new SftpConnection(name.getValue(),
-                new SftpConnection.Server(host.getValue(), port.getValue()),
-                new SftpConnection.SignIn(user.getValue(), method.getValue(), password.getValue(), key.getValue(),
-                        passphrase.getValue(), fingerprint.getValue()),
-                new SftpConnection.Advanced(timeout.getValue(), retries.getValue(), encoding.getValue(),
-                        throughProxy.getValue(), proxyHost.getValue(), proxyPort.getValue()),
-                new SftpConnection.Files(remoteFolder.getValue(), localFolder.getValue(), afterwards.getValue(),
-                        moveTo.getValue(), names.getValue(), olderThan.getValue(), withFoldersBelow.getValue()),
-                new SftpConnection.Schedule(automatic.getValue(), times.getValue(), nextTry.getValue(),
-                        sendMail.getValue(), mailTo.getValue()),
-                variables.read());
+    @Override
+    public SftpConnection read(FieldValues<SftpConnection> values) {
+        return new SftpConnection(
+                values.of(name, SftpConnection::name),
+                new SftpConnection.Server(
+                        values.of(host, stored -> stored.server().host()),
+                        values.of(port, stored -> stored.server().port())),
+                new SftpConnection.SignIn(
+                        values.of(user, stored -> stored.signIn().user()),
+                        values.of(method, stored -> stored.signIn().method()),
+                        values.of(password, stored -> stored.signIn().password()),
+                        values.of(key, stored -> stored.signIn().key()),
+                        values.of(passphrase, stored -> stored.signIn().passphrase()),
+                        values.of(fingerprint, stored -> stored.signIn().fingerprint())),
+                new SftpConnection.Advanced(
+                        values.of(timeout, stored -> stored.advanced().timeout()),
+                        values.of(retries, stored -> stored.advanced().retries()),
+                        values.of(encoding, stored -> stored.advanced().encoding()),
+                        values.of(throughProxy, stored -> stored.advanced().throughProxy()),
+                        values.of(proxyHost, stored -> stored.advanced().proxyHost()),
+                        values.of(proxyPort, stored -> stored.advanced().proxyPort())),
+                new SftpConnection.Files(
+                        values.of(remoteFolder, stored -> stored.files().remoteFolder()),
+                        values.of(localFolder, stored -> stored.files().localFolder()),
+                        values.of(afterwards, stored -> stored.files().afterwards()),
+                        values.of(moveTo, stored -> stored.files().moveTo()),
+                        values.of(names, stored -> stored.files().names()),
+                        values.of(olderThan, stored -> stored.files().olderThan()),
+                        values.of(withFoldersBelow, stored -> stored.files().withFoldersBelow())),
+                new SftpConnection.Schedule(
+                        values.of(automatic, stored -> stored.schedule().automatic()),
+                        values.of(times, stored -> stored.schedule().times()),
+                        values.of(nextTry, stored -> stored.schedule().nextTry()),
+                        values.of(sendMail, stored -> stored.schedule().sendMail()),
+                        values.of(mailTo, stored -> stored.schedule().mailTo())),
+                variables.read(values, SftpConnection::variables));
     }
 }

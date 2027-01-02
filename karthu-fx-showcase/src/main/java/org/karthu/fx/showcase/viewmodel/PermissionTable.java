@@ -1,6 +1,8 @@
 package org.karthu.fx.showcase.viewmodel;
 
+import javafx.beans.property.BooleanProperty;
 import javafx.beans.property.ObjectProperty;
+import javafx.beans.property.SimpleBooleanProperty;
 import javafx.beans.property.SimpleObjectProperty;
 import javafx.geometry.HPos;
 import javafx.scene.Node;
@@ -17,12 +19,13 @@ import java.util.Set;
 /**
  * A table of ticks: an area of the program in each row, a right in each column. It is a control of the application's
  * own, which knows nothing of forms. What makes it fit into one is a property with its value, here the set of what is
- * ticked, which is another set after each tick.
+ * ticked, which is another set after each tick. It also knows itself how to be read-only, and so stays readable then.
  */
 final class PermissionTable extends GridPane {
 
     private final ObjectProperty<Set<Permission>> permissions =
             new SimpleObjectProperty<>(this, "permissions", Set.of());
+    private final BooleanProperty readOnly = new SimpleBooleanProperty(this, "readOnly", false);
 
     /** Creates a table without a tick. */
     PermissionTable() {
@@ -55,7 +58,15 @@ final class PermissionTable extends GridPane {
     }
 
     private CheckBox tick(Permission permission) {
-        CheckBox tick = new CheckBox();
+        // The mouse, the keys and a screen reader all end here, so a tick can be refused without being greyed out.
+        CheckBox tick = new CheckBox() {
+            @Override
+            public void fire() {
+                if (!readOnly.get()) {
+                    super.fire();
+                }
+            }
+        };
         tick.setAccessibleText(permission.area() + ", " + permission.right());
         permissions.addListener((observable, before, now) -> tick.setSelected(now.contains(permission)));
         tick.selectedProperty().addListener((observable, before, ticked) -> ticked(permission, ticked));
@@ -76,5 +87,10 @@ final class PermissionTable extends GridPane {
     /** What is ticked. */
     ObjectProperty<Set<Permission>> permissionsProperty() {
         return permissions;
+    }
+
+    /** Whether the ticks can only be read. */
+    BooleanProperty readOnlyProperty() {
+        return readOnly;
     }
 }

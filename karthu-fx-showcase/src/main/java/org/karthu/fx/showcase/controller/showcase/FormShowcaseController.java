@@ -2,6 +2,7 @@ package org.karthu.fx.showcase.controller.showcase;
 
 import javafx.application.Platform;
 import javafx.beans.binding.Bindings;
+import javafx.beans.property.ReadOnlyStringProperty;
 import javafx.fxml.FXML;
 import javafx.geometry.Pos;
 import javafx.scene.control.Button;
@@ -27,6 +28,14 @@ public class FormShowcaseController {
 
     /** As wide as a side panel or a small window. */
     private static final double NARROW = 420;
+    /** What there is to try in every example while it is read-only. */
+    private static final String READ_ONLY_HINT = "Every value can be read and copied, and none changed: Save, Discard"
+            + " and the marks of required fields are gone, and nobody asks who leaves. Switch it off, and what was"
+            + " changed before is still there.";
+    /** What there is to try in every example while it has no footer. */
+    private static final String WITHOUT_FOOTER_HINT = "Each right value applies by itself, as in a program's settings:"
+            + " a text as you leave its field, a switch or a choice at once. A wrong one stays in its field with its"
+            + " message until you put it right.";
 
     /**
      * An example as the page shows it. Each keeps its list and its form while the user looks at the other.
@@ -38,9 +47,10 @@ public class FormShowcaseController {
      * @param newRecord   what that button does
      * @param newInDialog makes a new record in a dialog, null where the button for a new record does
      * @param form        the form beside the list
+     * @param lastApplied says what was applied last while the form has no footer
      */
     private record Example(String name, String newName, String hint, ListView<?> records, Runnable newRecord,
-                           Runnable newInDialog, Form form) {
+                           Runnable newInDialog, Form form, ReadOnlyStringProperty lastApplied) {
 
         @Override
         public String toString() {
@@ -52,6 +62,9 @@ public class FormShowcaseController {
     @FXML private Label hint;
     @FXML private ComboBox<ServerAnswer> serverAnswer;
     @FXML private ToggleSwitch narrowPlace;
+    @FXML private ToggleSwitch readOnly;
+    @FXML private ToggleSwitch withoutFooter;
+    @FXML private Label lastApplied;
     @FXML private BorderPane exampleWindow;
     @FXML private BorderPane recordSide;
     @FXML private Button newRecord;
@@ -78,17 +91,37 @@ public class FormShowcaseController {
                         + " has, such as anna.keller, and create them from another tab: the server's answer leads back"
                         + " to the field.",
                         FormShowcaseViewModel.users(), false));
+        // For the example that shows: the changes of another one would apply where nobody sees it.
+        readOnly.selectedProperty().addListener((observable, before, on) ->
+                example.getValue().form().setReadOnly(on));
+        withoutFooter.selectedProperty().addListener((observable, before, on) ->
+                example.getValue().form().setFooterVisible(!on));
+        hint.textProperty().bind(Bindings.createStringBinding(this::whatToTry,
+                example.valueProperty(), readOnly.selectedProperty(), withoutFooter.selectedProperty()));
+        lastApplied.visibleProperty().bind(withoutFooter.selectedProperty());
+        // Who cannot change a record makes no new one either.
+        newRecord.disableProperty().bind(readOnly.selectedProperty());
+        newRecordInDialog.disableProperty().bind(readOnly.selectedProperty());
         example.valueProperty().addListener((observable, before, chosen) -> show(chosen));
         example.getSelectionModel().selectFirst();
     }
 
+    private String whatToTry() {
+        if (readOnly.isSelected()) {
+            return READ_ONLY_HINT;
+        }
+        return withoutFooter.isSelected() ? WITHOUT_FOOTER_HINT : example.getValue().hint();
+    }
+
     private void show(Example chosen) {
-        hint.setText(chosen.hint());
         newRecord.setText(chosen.newName());
         newRecord.setOnAction(event -> chosen.newRecord().run());
         newRecordInDialog.setOnAction(event -> chosen.newInDialog().run());
         newRecordInDialog.setVisible(chosen.newInDialog() != null);
         newRecordInDialog.setManaged(chosen.newInDialog() != null);
+        readOnly.setSelected(chosen.form().isReadOnly());
+        withoutFooter.setSelected(!chosen.form().isFooterVisible());
+        lastApplied.textProperty().bind(chosen.lastApplied());
         recordSide.setCenter(chosen.records());
         exampleWindow.setCenter(chosen.form());
     }
@@ -118,7 +151,8 @@ public class FormShowcaseController {
         records.getSelectionModel().select(viewModel.shownProperty().get());
         Runnable inDialog = () -> makeNew(viewModel);
         return new Example(name, viewModel.getNewName(), hint, records,
-                newBesideTheList ? viewModel::showNew : inDialog, newBesideTheList ? inDialog : null, form);
+                newBesideTheList ? viewModel::showNew : inDialog, newBesideTheList ? inDialog : null, form,
+                viewModel.lastAppliedProperty());
     }
 
     /** Makes a record in a dialog, and goes on to the one that was made. */

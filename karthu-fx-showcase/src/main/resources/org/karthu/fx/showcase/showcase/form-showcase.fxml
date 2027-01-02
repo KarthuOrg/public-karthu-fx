@@ -35,6 +35,15 @@
             <Label text="Narrow place"/>
             <ToggleSwitch fx:id="narrowPlace" accessibleText="Narrow place"/>
         </HBox>
+        <HBox alignment="CENTER_LEFT" spacing="8">
+            <Label text="Read-only" minWidth="-Infinity"/>
+            <ToggleSwitch fx:id="readOnly" accessibleText="Read-only"/>
+            <Region prefWidth="8"/>
+            <Label text="Without footer" minWidth="-Infinity"/>
+            <ToggleSwitch fx:id="withoutFooter" accessibleText="Without footer"/>
+            <Region prefWidth="8"/>
+            <Label fx:id="lastApplied"/>
+        </HBox>
         <Label fx:id="hint" styleClass="showcase-page-description" wrapText="true" minHeight="-Infinity"/>
         <BorderPane fx:id="exampleWindow" prefHeight="560" minHeight="420" VBox.vgrow="ALWAYS"
                     style="-fx-border-color: -fx-control-border; -fx-border-width: 1;">

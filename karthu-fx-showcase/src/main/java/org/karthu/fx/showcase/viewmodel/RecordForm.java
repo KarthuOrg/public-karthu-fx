@@ -17,4 +17,12 @@ interface RecordForm<R extends NamedRecord> {
 
     /** Opens a new record with the values the fields start with. */
     void openNew();
+
+    /** Reads the record as the fields hold it, or with the value of one field alone. */
+    R read(FieldValues<R> values);
+
+    /** Returns a record as it can be read again: without a secret that whoever stores it keeps. */
+    default R asGivenOut(R record) {
+        return record;
+    }
 }

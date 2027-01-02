@@ -31,6 +31,7 @@ import org.karthu.fx.theme.ThemeManager;
 
 import java.util.ArrayDeque;
 import java.util.Deque;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.CountDownLatch;
@@ -246,7 +247,7 @@ class SftpFormTest {
     @Test
     @DisplayName("Warehouse: most of it comes from variables, and the tab Files says at once that one is gone")
     void warehouse() {
-        Entry<SftpConnection> warehouse = viewModel.getEntries().getLast();
+        FormShowcaseViewModel.Entry<SftpConnection> warehouse = viewModel.getEntries().getLast();
         assertEquals("Warehouse", warehouse.nameProperty().getValue());
         viewModel.show(warehouse);
         layOut();
@@ -300,6 +301,49 @@ class SftpFormTest {
     void variableInTheLine() {
         row("Timeout (seconds)").getInput().getBinding().setBoundName("job.timeout");
         assertEquals("Timeout job.timeout, 3 retries, UTF-8, no proxy", summary());
+    }
+
+    @Test
+    @DisplayName("without the footer each right value is taken by itself, and a wrong one waits for its correction")
+    void appliedAtOnce() {
+        form.setFooterVisible(false);
+        SftpConnection before = viewModel.getEntries().getFirst().getRecord();
+        type("Host", "files example");
+        type("Port", "2022");
+        type("User name", "north");
+        SftpConnection stored = viewModel.getEntries().getFirst().getRecord();
+        assertEquals(before.server().host(), stored.server().host(), "a wrong host is not taken");
+        assertEquals(2022, stored.server().port());
+        assertEquals("Applied last: Port, 2022", viewModel.lastAppliedProperty().get());
+
+        type("Host", "files.example.net");
+        click(tab("Files"));
+        stored = viewModel.getEntries().getFirst().getRecord();
+        assertEquals("files.example.net", stored.server().host());
+        assertEquals("north", stored.signIn().user());
+        assertEquals(before.files(), stored.files());
+        assertEquals(before.schedule(), stored.schedule());
+    }
+
+    @Test
+    @DisplayName("without the footer a variable is taken as it is, and the ones of the other fields stay")
+    void variableAppliedAtOnce() {
+        FormShowcaseViewModel.Entry<SftpConnection> warehouse = viewModel.getEntries().getLast();
+        viewModel.show(warehouse);
+        form.setFooterVisible(false);
+        Map<String, String> before = warehouse.getRecord().variables();
+        row("Host").getInput().getBinding().setBoundName("north.host");
+        assertEquals("Applied last: Host, the variable north.host", viewModel.lastAppliedProperty().get());
+        Map<String, String> after = new HashMap<>(before);
+        after.put("Host", "north.host");
+        assertEquals(after, warehouse.getRecord().variables());
+
+        row("Host").getInput().getBinding().setBoundName(null);
+        type("Host", "files.example.net");
+        row("User name").getInput().getFocusTarget().requestFocus();
+        after.remove("Host");
+        assertEquals(after, warehouse.getRecord().variables());
+        assertEquals("files.example.net", warehouse.getRecord().server().host());
     }
 
     // --- Support -------------------------------------------------------------------------------------

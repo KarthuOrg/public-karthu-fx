@@ -6,6 +6,7 @@ import org.karthu.fx.form.FormEntry;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Function;
 
 /**
  * The fields of a form that can take their value from a variable, and what a record keeps of that: the name of the
@@ -32,12 +33,19 @@ final class VariableFields {
         fields.forEach(field -> field.setVariable(variables.get(field.getLabel())));
     }
 
-    /** Returns what a record keeps of the fields as they stand. */
-    Map<String, String> read() {
+    /**
+     * Returns what a record keeps of the fields as they stand, or as one of them does.
+     *
+     * @param values where the record takes its values from
+     * @param stored what a record keeps
+     * @param <R>    the kind of the record
+     */
+    <R> Map<String, String> read(FieldValues<R> values, Function<? super R, Map<String, String>> stored) {
         Map<String, String> variables = new HashMap<>();
         for (FormEntry<?> field : fields) {
-            if (field.getVariable() != null) {
-                variables.put(field.getLabel(), field.getVariable());
+            String variable = values.variableOf(field, record -> stored.apply(record).get(field.getLabel()));
+            if (variable != null) {
+                variables.put(field.getLabel(), variable);
             }
         }
         return Map.copyOf(variables);

@@ -81,7 +81,7 @@ final class MailForm implements ConnectionForm<MailConnection> {
         variables = new VariableFields(form, host, port, user, password);
 
         encryptionInput.valueProperty().addListener((observable, before, chosen) -> encryptionChosen(chosen));
-        form.setOnSave(() -> mailServer.store(read()).thenApply(answer -> answer(answer, "")));
+        form.setOnSave(() -> mailServer.store(read(FieldValues.ofAll())).thenApply(answer -> answer(answer, "")));
         form.addAction("Send a test mail", () -> {
             String recipient = senderMail.getValue();
             return mailServer.tryOut().thenApply(answer ->
@@ -146,10 +146,19 @@ final class MailForm implements ConnectionForm<MailConnection> {
         form.openNew(() -> { });
     }
 
-    /** Reads the record as the fields hold it. */
-    private MailConnection read() {
-        return new MailConnection(name.getValue(), host.getValue(), port.getValue(), encryption.getValue(),
-                signInNeeded.getValue(), user.getValue(), password.getValue(), senderName.getValue(),
-                senderMail.getValue(), replyTo.getValue(), variables.read());
+    @Override
+    public MailConnection read(FieldValues<MailConnection> values) {
+        return new MailConnection(
+                values.of(name, MailConnection::name),
+                values.of(host, MailConnection::host),
+                values.of(port, MailConnection::port),
+                values.of(encryption, MailConnection::encryption),
+                values.of(signInNeeded, MailConnection::signInNeeded),
+                values.of(user, MailConnection::user),
+                values.of(password, MailConnection::password),
+                values.of(senderName, MailConnection::senderName),
+                values.of(senderMail, MailConnection::senderMail),
+                values.of(replyTo, MailConnection::replyTo),
+                variables.read(values, MailConnection::variables));
     }
 }

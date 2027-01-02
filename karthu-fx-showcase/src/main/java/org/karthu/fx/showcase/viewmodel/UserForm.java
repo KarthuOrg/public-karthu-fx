@@ -2,7 +2,12 @@ package org.karthu.fx.showcase.viewmodel;
 
 import javafx.beans.property.ObjectProperty;
 import javafx.beans.property.SimpleObjectProperty;
+import javafx.beans.value.ObservableValue;
 import javafx.collections.ListChangeListener;
+import javafx.scene.Node;
+import javafx.scene.control.Label;
+import javafx.scene.control.ListView;
+import javafx.scene.layout.StackPane;
 import org.karthu.fx.components.TwinColumnSelector;
 import org.karthu.fx.form.ComboInput;
 import org.karthu.fx.form.DateInput;
@@ -105,7 +110,10 @@ final class UserForm implements RecordForm<User> {
                 > *Administer* of the users includes the right to change these permissions.""");
         role = rights.add("Role", 3, roleInput).required()
                 .warning(chosen -> chosen == Role.ADMINISTRATOR ? "may change everybody's permissions" : null);
-        permissions = rights.add("Per area", 6, new NodeInput<>(table, table.permissionsProperty())).required()
+        NodeInput<Set<Permission>> tableInput = new NodeInput<>(table, table.permissionsProperty());
+        tableInput.setDisabledWhenReadOnly(false);
+        table.readOnlyProperty().bind(tableInput.readOnlyProperty());
+        permissions = rights.add("Per area", 6, tableInput).required()
                 .error(UserForm::permissionProblem);
         groups = what.addSection("Groups", """
                 The person sees the records of these groups, at the start those of the first.""")
@@ -124,7 +132,7 @@ final class UserForm implements RecordForm<User> {
         // The two follow each other, and come to rest at once: a role sets its own ticks, and those are the role's.
         roleInput.valueProperty().addListener((observable, before, chosen) -> roleChosen(chosen));
         table.permissionsProperty().addListener((observable, before, ticked) -> role.setValue(Role.of(ticked)));
-        form.setOnSave(() -> server.store(read()).thenApply(this::answer));
+        form.setOnSave(() -> server.store(read(FieldValues.ofAll())).thenApply(this::answer));
     }
 
     private void roleChosen(Role chosen) {
@@ -157,7 +165,24 @@ final class UserForm implements RecordForm<User> {
                 selector.setItems(GROUPS, now);
             }
         });
-        return new NodeInput<>(selector, chosen);
+        // The selector has no way to be read-only, and who cannot choose needs no list to choose from.
+        ListView<String> groups = new ListView<>();
+        groups.getStyleClass().add("user-groups");
+        groups.setAccessibleText("Member of");
+        groups.setPlaceholder(new Label("None"));
+        groups.setPrefHeight(120);
+        groups.setStyle("-fx-border-color: -fx-control-border; -fx-border-width: 1; -fx-border-radius: 3;");
+        chosen.addListener((observable, before, now) -> groups.getItems().setAll(now));
+        NodeInput<List<String>> input = new NodeInput<>(new StackPane(selector, groups), chosen);
+        input.setDisabledWhenReadOnly(false);
+        showWhile(input.readOnlyProperty(), groups);
+        showWhile(input.readOnlyProperty().not(), selector);
+        return input;
+    }
+
+    private static void showWhile(ObservableValue<Boolean> shown, Node node) {
+        node.visibleProperty().bind(shown);
+        node.managedProperty().bind(shown);
     }
 
     /** Says what the server answered: about a field at that field, and about everything else above the buttons. */
@@ -203,13 +228,31 @@ final class UserForm implements RecordForm<User> {
         form.openNew(() -> { });
     }
 
-    /** Reads the record as the fields hold it. */
-    private User read() {
+    @Override
+    public User asGivenOut(User user) {
+        return user.withoutPassword();
+    }
+
+    @Override
+    public User read(FieldValues<User> values) {
         return new User(
-                new User.Person(firstName.getValue(), lastName.getValue(), mail.getValue(), language.getValue()),
-                new User.Account(userName.getValue(), password.getValue(), maySignIn.getValue(), from.getValue(),
-                        until.getValue()),
-                role.getValue(), permissions.getValue(), groups.getValue(),
-                new User.Notifications(failedTransfers.getValue(), weeklyReport.getValue(), otherMail.getValue()));
+                new User.Person(
+                        values.of(firstName, stored -> stored.person().firstName()),
+                        values.of(lastName, stored -> stored.person().lastName()),
+                        values.of(mail, stored -> stored.person().mail()),
+                        values.of(language, stored -> stored.person().language())),
+                new User.Account(
+                        values.of(userName, stored -> stored.account().userName()),
+                        values.of(password, stored -> stored.account().password()),
+                        values.of(maySignIn, stored -> stored.account().maySignIn()),
+                        values.of(from, stored -> stored.account().from()),
+                        values.of(until, stored -> stored.account().until())),
+                values.of(role, User::role),
+                values.of(permissions, User::permissions),
+                values.of(groups, User::groups),
+                new User.Notifications(
+                        values.of(failedTransfers, stored -> stored.notifications().failedTransfers()),
+                        values.of(weeklyReport, stored -> stored.notifications().weeklyReport()),
+                        values.of(otherMail, stored -> stored.notifications().otherMail())));
     }
 }
