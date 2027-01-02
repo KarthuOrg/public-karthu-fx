@@ -12,8 +12,8 @@ them all.
 ## What it is
 
 - **A demonstration.** It shows what JavaFX components built with an AI assistant look like:
-  themed dialogs, a settings dialog, form inputs, a Markdown view, commands with keyboard
-  shortcuts the user can change, a side bar with a searchable navigation tree, a chat of a
+  themed dialogs, a settings dialog, form inputs and whole forms, a Markdown view, commands with
+  keyboard shortcuts the user can change, a side bar with a searchable navigation tree, a chat of a
   conversation list and a conversation view, and a few custom controls, all in one theme with two
   colour schemes, Nebula Light and Nebula Dark.
 - **A showcase application.** Every component and every themed standard control has a page to
@@ -38,13 +38,16 @@ them all.
 Text, password, number, combo, text area, path, date and cron inputs sit in one shell: the same
 height and frame, and the same focused, disabled, error, bound and read-only looks.
 
-- **Variables.** Every input takes a variable in place of a value: the `{}` icon, or Ctrl+Space,
+- **Variables.** These inputs take a variable in place of a value: the `{}` icon, or Ctrl+Space,
   lists the variables the application offers, and the bound one shows as a chip in the field.
 - **States and messages.** A form row shows the label above the input and errors, warnings and
-  hints under it. The library only displays them; the application validates.
+  hints under it, as the application sets them.
 - **Types with their own help.** A password field with an eye to reveal it, a number field with a
   range and spinner arrows, a path field with a file dialog and drag and drop, and a cron field
   that says in plain English what the expression means.
+- **A whole form.** `Form` holds one record: the application describes the fields and their rules,
+  and the form knows what was changed, says what is wrong when it helps, and has *Save* and
+  *Discard*.
 
 <img src="docs/images/form-inputs.png" alt="The form inputs, one row per type and one column per state" width="75%">
 

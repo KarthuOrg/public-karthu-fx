@@ -334,9 +334,9 @@ require `javafx.web`, so no browser engine ships with the application.
 
 Package `org.karthu.fx.form` (from 1.1.0), a collection of standardized form inputs that look and
 behave alike: text, password, number (with spinner arrows), combo, editable combo, text area, path,
-date and cron, each in the same shell (same height, same frame, the same icons in the same places, the
-same error, bound, read-only and disabled looks), a switch, and the form row that holds any of
-them. No new dependency.
+date and cron, each in the same shell (same height, same frame, the same icons in the same places,
+the same error, bound, read-only and disabled looks), a switch and any other control without that
+shell, the form row that holds any of them, and a whole form for a record. No new dependency.
 
 <img src="images/form-inputs.png" alt="The form inputs, one row per type and one column per state" width="75%">
 
@@ -352,14 +352,14 @@ them. No new dependency.
   such as the type), missing, and its texts. An input in a shell shows a `{}` icon (or Ctrl+Space)
   that opens the list of candidates, and the bound variable as a chip with `×` in place of its
   value, which it keeps and shows again after unbinding. Once the user chose or removed a variable,
-  the focus is in the input. A switch cannot be bound: its binding is
+  the focus is in the input. A `SwitchInput` and a `NodeInput` cannot be bound: their binding is
   never bindable and never bound, whatever is set on it.
-- `FieldShell`, the abstract shell of every input type: one border around the JavaFX control the
-  type wraps, its trailing icons and the type's own controls (a divider, a chevron, arrows), with
-  the focus, warning, error, drop target, read-only and disabled looks and the binding's `{}` icon
-  and chip. A field type sets its content and hooks into read-only, binding and layout, and writes
-  the value the user gives through one guarded path, which leaves a value property the application
-  bound alone.
+- `FieldShell`, the abstract shell of every input but `SwitchInput` and `NodeInput`: one border
+  around the JavaFX control the type wraps, its trailing icons and the type's own controls (a
+  divider, a chevron, arrows), with the focus, warning, error, drop target, read-only and disabled
+  looks and the binding's `{}` icon and chip. A field type sets its content and hooks into
+  read-only, binding and layout, and writes the value the user gives through one guarded path, which
+  leaves a value property the application bound alone.
 - `FieldFrame`, the single-line text frame: the shell around one borderless text field, exactly as
   high as a text field.
 - `FormField`, the row of a form: the label above the input with a required asterisk and the
@@ -367,13 +367,14 @@ them. No new dependency.
   (error, warning, info), the input's own first, then the application's, which together set the
   input's state. Label and messages can be selected and copied, and each message has its whole
   text as tooltip. While the input is disabled, the row dims its label, asterisk and messages with
-  it (`:input-disabled`). It only displays; the application validates. An input can have its label
-  beside it instead of above (`FormInput.isLabelBeside()`), as a switch has; a click on that label
-  presses the input. A help (from 1.1.0-RC3), a
-  text in Markdown that says what the field means, stands behind an icon at the label: it shows
-  under the field, or above it where the screen ends, while the mouse rests on the icon, and stays
-  open after a click on the icon or F1 in the input until Escape or a click elsewhere. A screen
-  reader reads it with the input.
+  it (`:input-disabled`). It only displays; the application validates, or the `Form` the row is in.
+  An input can have its label beside it instead of above (`FormInput.isLabelBeside()`), as a switch
+  has; a click on that label presses the input. For a control with headings of its own
+  `setLabelVisible(false)` (from 1.1.0-RC3) takes the label away, which still names the input for a
+  screen reader. A help (from 1.1.0-RC3), a text in Markdown that says what the field means, stands
+  behind an icon at the label: it shows under the field, or above it where the screen ends, while
+  the mouse rests on the icon, and stays open after a click on the icon or F1 in the input until
+  Escape or a click elsewhere. A screen reader reads it with the input.
 
 ### The inputs
 
@@ -437,19 +438,18 @@ them. No new dependency.
   the new format. A format the application sets never converts: it checks the text again and shows
   an error at once, so a saved expression loads the same whether the value or the format comes
   first.
-
-- `SwitchInput`, an option that is on or off: the `ToggleSwitch` as a form input, its value a
-  boolean. In a row its label stands beside it, with the required asterisk, on a line as high as a
-  field's, and a click on the label turns it, as the text of a check box does. An error and a
-  warning draw a ring around the switch; read-only it keeps its colours and takes the focus, but
-  neither mouse nor keyboard turn it.
-- `NodeInput<T>` (from 1.1.0-RC3), any other control as a form input, one of the application's own or
-  one of the library that is none, such as a `TwinColumnSelector`. It is made of the control and a
-  property with its value. To go to it is to go to the first of its parts that takes the focus, or to
-  the one the application names, and a screen reader hears the label for the control as a whole. An
-  error and a warning draw a frame around it. Read-only disables it, since the input cannot know how
-  to keep the user from changing it; a control that can be read-only by itself, as a
-  `KeyValueEditor`, can stay enabled, so that the reader still scrolls in it
+- `SwitchInput` (from 1.1.0-RC3), an option that is on or off: the `ToggleSwitch` as a form input,
+  its value a boolean. In a row its label stands beside it, with the required asterisk, on a line as
+  high as a field's, and a click on the label turns it, as the text of a check box does. An error
+  and a warning draw a ring around the switch; read-only it keeps its colours and takes the focus,
+  but neither mouse nor keyboard turn it.
+- `NodeInput<T>` (from 1.1.0-RC3), any other control as a form input, one of the application's own
+  or one of the library that is none, such as a `TwinColumnSelector`. It is made of the control and
+  a property with its value. To go to it is to go to the first of its parts that takes the focus, or
+  to the one the application names, and a screen reader hears the label for the control as a whole.
+  An error and a warning draw a frame around it. Read-only disables it, since the input cannot know
+  how to keep the user from changing it; a control that can be read-only by itself, as a
+  `KeyValueEditor`, can stay enabled, so that the user still scrolls in it
   (`setDisabledWhenReadOnly(false)`). It cannot be bound to a variable.
 
 ### Search fields in the same look
@@ -484,186 +484,205 @@ them. No new dependency.
 ### A whole form
 
 `Form` (from 1.1.0-RC3) is a form for one record: sections of fields, what of them was changed and
-what is wrong, and a footer with *Discard* and *Save*. An application describes the fields, opens a record and
-stores what it gets back. It writes no code for what counts as changed, for the way back or for
-the state of the buttons.
+what is wrong, and a footer with *Discard* and *Save*. An application describes the fields with
+their rules, opens a record and stores what it gets back. It writes no code for what counts as
+changed, for when a message shows, for the way back or for the state of the buttons.
 
-- **Sections and fields.** `Form.addSection(title, text)` gives a `FormSection`, a card, and its
-  `add(label, columns, input)` a field: a `FormField` with any of the inputs above. A section has
-  six columns. Each field says how many it takes, follows the one before in the order of the code,
-  which is the order of the Tab key too, and goes on to the next line where there is no room left;
-  `startRow()` begins a line earlier. Nobody places a field by line and column. A message wraps at
-  the width of its field, and a switch stands on the line of the inputs beside it. A form is built
-  once, before it shows, and nothing is taken out of it.
-- **Tabs.** For more fields than one page takes, `Form.addTab(title)` gives a `FormTab`, which takes the
-  sections; sections of the form itself beside tabs are refused. All tabs are one record with one
-  *Save*. The strip shows from the second tab on, and every tab stays in it: one without a field that
-  shows says so in a short line. A record opens with the first tab, and after *Save* and *Discard* the
-  tab stays. At its title stands one mark, the most urgent: the number of errors, a star while a
-  required field is empty, the number of warnings, a dot while a stored record is changed there. Errors
-  and warnings count once the reader has seen them at their fields. The mark has a place of its own, so
-  no tab moves, and the tooltip and a screen reader say it in words. Who changes the tab, by a click or
-  by Ctrl+Page Down, Ctrl+Page Up, Ctrl+Tab and Ctrl+Shift+Tab, comes back to the field they were in
-  there, with the cursor and the scrolled place as they were, or else into the first field.
-- **Text and help.** `Form.addSection(title, text)` puts a Markdown text beside the fields, with lists,
-  tables, code and links: what holds for the whole section. `FormEntry.help(markdown)` puts what a
-  single field means behind an icon at its label. The links of both go to one handler of the form,
+The fields and their place:
+
+- **Sections and fields.** `Form.addSection(title, text)` gives a `FormSection`, a card with a title
+  and a text, both of which may be empty, and its `add(label, columns, input)` a field: a
+  `FormField` with any of the inputs above. A section has six columns. Each field says how many it
+  takes, follows the one before in the order of the code, which is the order of the Tab key too, and
+  goes on to the next line where there is no room left; `startRow()` begins a line earlier. Nobody
+  places a field by line and column. A message wraps at the width of its field, and a switch stands
+  on the line of the inputs beside it. A form is built once, before it shows, and nothing is taken
+  out of it.
+- **Tabs.** For more fields than one page takes, `Form.addTab(title)` gives a `FormTab`, which takes
+  the sections; sections of the form itself beside tabs are refused. All tabs are one record with
+  one *Save*. The strip shows from the second tab on, and every tab stays in it: one without a field
+  that shows says so in a short line. A record opens with the first tab, and after *Save* and
+  *Discard* the tab stays. At its title stands one mark, the most urgent: the number of errors, a
+  star while a required field is empty, the number of warnings, a dot while a stored record is
+  changed there. Errors and warnings count once the reader has seen them at their fields. The mark
+  has a place of its own, so no tab moves, and the tooltip and a screen reader say it in words. Who
+  changes the tab, by a click or by Ctrl+Page Down, Ctrl+Page Up, Ctrl+Tab and Ctrl+Shift+Tab, comes
+  back to the field they were in there, with the cursor and the scrolled place as they were, or else
+  into the first field.
+- **Text and help.** The text of a section stands beside its fields, in Markdown with lists, tables,
+  code and links: what holds for all of them. `FormEntry.help(markdown)` puts what a single field
+  means behind an icon at its label. The links of both go to one handler of the form,
   `setOnLinkAction`.
-- **Places.** The fields scroll and the footer stays in view. Title and text stand beside the fields,
-  and above them in a section below 600 pixels. Where the fields have less than 430 pixels, each
-  takes a line of its own. While the form gets narrow and wide again, the focus, the typed text and
-  the field at the top edge stay as they are, and the scroll bar comes and goes without moving a
+- **Places.** The fields scroll and the footer stays in view. Title and text stand beside the
+  fields, and above them in a section below 600 pixels. Where the fields have less than 430 pixels,
+  each takes a line of its own. While the form gets narrow and wide again, the focus, the typed text
+  and the field at the top edge stay as they are, and the scroll bar comes and goes without moving a
   field. A field that gets the focus by Tab comes into view with its label and its messages. A press
   on an empty place of the form leaves the focus in the field.
-- **Folding.** `FormSection.foldable(summary)` lets the reader fold a section of rarely used fields by
-  an icon at its title or by the title itself, and `setFolded(true)` starts it folded. Folded it
+- **Folding.** `FormSection.foldable(summary)` lets the reader fold a section of rarely used fields
+  by an icon at its title or by the title itself, and `setFolded(true)` starts it folded. Folded it
   shows one line, such as *Timeout 30 s, 3 retries*, from a function that the form asks again at
   every change. The icon is a stop of the Tab key, works with Space and Enter and tells a screen
   reader its state. The fields of a folded section are no stops.
+- **No label above.** A control with headings of its own needs no label above it:
+  `FormEntry.hideLabel()` takes it away, and it still names the field in the footer and for a screen
+  reader.
+
+Their values, and what is wrong with them:
+
 - **Typed values.** `add` gives a `FormEntry<T>`, through which the application reads and sets the
   value: a text, the item of a choice, a `Boolean` for a switch, a `BigDecimal` for a number input,
   a `LocalDate` for a date input, and any other type through a `FormConverter`, of which a whole
-  number and a `Path` are ready.
-  Nothing is the empty text, false, an empty collection or null, by the type, and a text that cannot
-  be read gives null. A date counts as the date and not as its text, so another format of the field
-  changes nothing in the record.
+  number and a `Path` are ready. Nothing is the empty text, false, an empty collection or null, by
+  the type, and a text that cannot be read gives null. A date counts as the date and not as its
+  text, so another format of the field changes nothing in the record.
 - **Lists, sets and maps.** The value of a `NodeInput` may be a collection. It counts by what is in
   it, a list by its order, a set and a map regardless of one, and an empty one is nothing. What the
   control's property holds when the field is added decides how the form sets it: an observable
-  collection is the control's own, and the form changes what is in it; any other is replaced with each
-  value. The application sets and gets copies, which include the collections in a collection.
-- **No label above.** A control with headings of its own needs no label above it:
-  `FormEntry.hideLabel()` takes it away, and it still names the field in the footer and for a screen
-  reader. In a `FormField` alone that is `setLabelVisible(false)`.
-- **Rules.** `FormEntry.required()` has a field filled in, which an asterisk shows. A switch has to be
-  on then, while a *No* chosen in a list is an answer. `requiredWhen(condition)` asks for it only while a
-  condition holds, such as a phone number while there is no address to write to; asterisk, legend and
-  message follow it at every change. `error(rule)` and `warning(rule)` take a function
-  of the typed value that gives what is wrong, in words that follow the label, or null. An empty required
-  field says *is required* and nothing else, a text that cannot be read as the type is an error in the
-  converter's words, such as *is no date such as 31.12.2026* in the field's own format, and what an
-  input reports itself, such as the schedule input, counts as a rule. Every change of any field asks
-  all rules again, so a rule may compare two fields and goes as either is put right. A warning shows
-  while there is no error and keeps nobody from saving.
-- **Functions that throw.** A rule, a condition, a converter or the line of a folded section may fail on a
-  value nobody thought of. The form logs that once, for the field of a password without the words of the
-  exception, and goes on: the rule says nothing, a condition
-  keeps to its last answer, the text *cannot be read*, the line is empty. What the reader typed stays a
-  change that they can save and are asked about before they leave.
-- **When messages show.** Nothing shows in a field the reader only comes through, nor while they type
-  in it for the first time. What is wrong shows once they changed the field and went on to another
-  control, and from then on with every change. Going to another program leaves no field, and a message
-  that comes of a press with the mouse waits until the button is up, so the press hits what it aimed
-  at. Another record and *Discard* hold everything back again. So does a *Save* that the application
-  took, but for a field whose warning shows and for one that was changed since the press: a reader who
-  then empties a field to type it again hears nothing until they leave it.
+  collection is the control's own, and the form changes what is in it; any other is replaced with
+  each value. The application sets and gets copies, which include the collections in a collection.
+- **Rules.** `FormEntry.required()` has a field filled in, which an asterisk shows. A switch has to
+  be on then, while a *No* chosen in a list is an answer. `requiredWhen(condition)` asks for it only
+  while a condition holds, such as a phone number while there is no address to write to; asterisk,
+  legend and message follow it at every change. `error(rule)` and `warning(rule)` take a function of
+  the typed value that gives what is wrong, in words that follow the label, or null. An empty
+  required field says *is required* and nothing else, a text that cannot be read as the type is an
+  error in the converter's words, such as *is no date such as 31.12.2026* in the field's own format,
+  and what an input reports itself, such as the schedule input, counts as a rule. Every change of
+  any field asks all rules again, so a rule may compare two fields and goes as either is put right.
+  A warning shows while there is no error and keeps nobody from saving.
+- **Functions that throw.** A rule, a condition, a converter or the line of a folded section may
+  fail on a value nobody thought of. The form logs that once, for the field of a password without
+  the words of the exception, and goes on: the rule says nothing, a condition keeps to its last
+  answer, the text *cannot be read*, the line is empty. What the reader typed stays a change that
+  they can save and are asked about before they leave.
+- **When messages show.** Nothing shows in a field the reader only comes through, nor while they
+  type in it for the first time. What is wrong shows once they changed the field and went on to
+  another control, and from then on with every change. Going to another program leaves no field, and
+  a message that comes of a press with the mouse waits until the button is up, so the press hits
+  what it aimed at. Another record and *Discard* hold everything back again. So does a *Save* that
+  the application took, but for a field whose warning shows and for one that was changed since the
+  press: a reader who then empties a field to type it again hears nothing until they leave it.
 - **Fields that come and go.** `showWhen(condition)` shows a field only while the condition holds.
   Hidden it gives the empty value, has no messages and does not count as changed, but keeps what was
-  typed for when it shows again. A section none of whose fields shows is hidden too, and the focus of a
-  field that hides goes to the next one.
+  typed for when it shows again. A section none of whose fields shows is hidden too, and the focus
+  of a field that hides goes to the next one.
 - **Notes.** `note(text)` says under a field what the application did to it, such as *Set to 465 for
   SSL/TLS.*, until the field's next change. It gives way to an error, a warning and the value of a
   variable.
-- **Variables.** `form.getVariables()` takes the application's variables, each a `FormVariable` with a
-  name, a type (text, number, date, schedule or secret) and, where it is known, its value of now. A field
-  with `bindable()` offers those of its input's type, `bindable(filter)` some of them, and the reader
-  chooses one in place of a typed value, which waits under it. The record then holds the name
-  (`getVariable()`, `setVariable(name)`), and the value is the empty one. Such a field counts as filled
-  in, and is changed by another variable alone. Under it stands the value of now, a date as the field
-  writes it, a schedule also in words, of a secret only that it is one: a secret that comes with a value is
-  refused, so a form never holds one. What the rules say about the value of now is a warning that names it.
-  A variable that is gone is an error, at the field and at its tab as the record opens, until the list has it
-  again. The list may change at any time. A switch and a `NodeInput` take no variable.
 - **The list of what to fix.** *Save* with an error asks nobody. It shows every message, lists the
   fields with an error above the footer and goes to the first one. Each field of the list is a link
-  with its error as tooltip: it unfolds the section, scrolls to the field and marks its text. A field
-  that is right by now keeps its place with a tick, one that gets an error meanwhile joins at the end,
-  and with the last one put right the list says so. A screen reader is told of the list as it appears.
-  In a form with tabs the fields stand after the title of their tab, and *Save* goes to the first one on
-  the tab in front, or else to the first tab with one.
-  Each section says at its title how many of its fields have an error that shows, or else a warning.
+  with its error as tooltip: it unfolds the section, scrolls to the field and marks its text. A
+  field that is right by now keeps its place with a tick, one that gets an error meanwhile joins at
+  the end, and with the last one put right the list says so. A screen reader is told of the list as
+  it appears. In a form with tabs the fields stand after the title of their tab, and *Save* goes to
+  the first one on the tab in front, or else to the first tab with one. Each section says at its
+  title how many of its fields have an error that shows, or else a warning.
+
+Records and saving:
+
 - **Records.** `open(fill)` shows a record the application has, `openNew(fill)` one it does not have
   yet. Every field first goes back to the value its input had when it was added, then the function
   sets the record's values, and nothing counts as changed. A field is changed while it differs from
   that, nothing and the empty text being the same, and `changedProperty()` tells whether one is.
-  *Discard* brings everything back. `newRecordProperty()` tells whether the record is a new one that is
-  not saved yet, for a field that only such a one needs.
-- **Saving.** The button, Ctrl+S and `save()` ask the application's handler (`setOnSave`), which gives
-  a `CompletionStage<FormAnswer>` and may complete it on any thread. The form sets it no limit, so the
-  stage needs one (`orTimeout`). Meanwhile a progress sign shows, the buttons do nothing but are not
-  grey, so the focus stays, and the reader can go on typing: what the fields held when the form asked
-  becomes the saved state, and what was typed since is the next change. An answer that comes after
-  another record was opened changes nothing. A handler that fails leaves the changes as they are and
-  is logged.
-- **Answers.** `FormAnswer.done()` and `done(text)` say that it is done, `failed(text)` that the whole
-  failed, and `failed(entry, message)` what the server did not take of a field; `and(entry, message)`
-  adds another field and `and(text)` another line about the whole, such as what a server says about
-  something the form has no field for. `cancelled()` is for a handler that asked the reader something
-  more, such as which file to import, and they closed the dialog: the form says nothing, changes stay
-  changes, and a reader who was about to leave stays. A text about the whole stands above the buttons,
-  in as many lines as it needs. A message stands at its field until the field changes or the form asks
-  again, and above the buttons the form lists exactly those fields. It goes to the first one only if
-  the reader waited, with tabs as after *Save*: to one on the tab in front, or else the first one's tab
-  comes to the front. Who typed on or went elsewhere meanwhile, to another tab too, keeps their place. A
-  message for a field that does not show, or that was changed meanwhile, joins the text. Without any
-  answer the form says that something went wrong. What stands above the buttons has an icon that closes
-  it, and the next message takes its place.
-- **Actions.** `addAction(text, handler)` adds a button at the left of the footer, such as *Send a test
-  mail*. Like *Save* it first has every field that shows be right, works with what stands in the
-  fields, is answered with a `FormAnswer` and names itself in the status meanwhile. It changes nothing
-  of what counts as saved. One thing is asked for at a time. In a form with tabs
-  `addAction(text, handler, tab)` names the tabs it needs, such as *Connection* for *Test connection*:
-  then only their fields have to be right, and what is wrong on another tab neither stops the action nor
-  shows because of it. The `FormAction` it gives can change the button's text and run the action from
-  another place.
-- **Leaving.** `leave(next)` is the one call before the application shows another record or closes the
-  window. Without changes, also in a new record nobody typed in, `next` runs at once. With changes a
-  dialog names the changed fields and asks *Save the changes?*. *Save*, which Enter presses, runs
-  `next` once the record is stored, and not when a field is wrong or the server refuses. *Discard*
-  takes the changes back and runs it. *Keep editing*, which Escape and the window's close button
-  press, takes the reader back into their field. While the form is being saved the answer is
-  awaited first. `setLeaveQuestion` replaces the dialog by a `LeaveQuestion` of the application's own,
-  which gets the words and the labels of the changed fields (`changedFields()`).
-- **Read-only.** `setReadOnly(true)` is for a reader who may look at a record and not change it. Every
-  input is read-only, its value can be selected and copied, and *Save*, *Discard*, the status and the
-  legend go; without an action the whole footer does. Actions stay, since they change no record, and
-  no field is asked to be filled in, so a tab says only what is wrong on it. A variable shows with its
-  value of now, and one that is gone still says so. `FormEntry.setReadOnly(true)` does it for one field,
-  and what the application says of a field while the whole form is read-only holds afterwards. Leaving
-  asks nothing.
+  *Discard* brings everything back. `newRecordProperty()` tells whether the record is a new one that
+  is not saved yet, for a field that only such a one needs.
+- **Saving.** The button, Ctrl+S and `save()` ask the application's handler (`setOnSave`), which
+  gives a `CompletionStage<FormAnswer>` and may complete it on any thread. The form sets it no
+  limit, so the stage needs one (`orTimeout`). Meanwhile a progress sign shows, the buttons do
+  nothing but are not grey, so the focus stays, and the reader can go on typing: what the fields
+  held when the form asked becomes the saved state, and what was typed since is the next change. An
+  answer that comes after another record was opened changes nothing. A handler that fails leaves the
+  changes as they are and is logged.
+- **Answers.** `FormAnswer.done()` and `done(text)` say that it is done, `failed(text)` that the
+  whole failed, and `failed(entry, message)` what the server did not take of a field;
+  `and(entry, message)` adds another field and `and(text)` another line about the whole, such as
+  what a server says about something the form has no field for. `cancelled()` is for a handler that
+  asked the reader something more, such as which file to import, and they closed the dialog: the
+  form says nothing, changes stay changes, and a reader who was about to leave stays. A text about
+  the whole stands above the buttons, in as many lines as it needs. A message stands at its field
+  until the field changes or the form asks again, and above the buttons the form lists exactly those
+  fields. It goes to the first one only if the reader waited, with tabs as after *Save*: to one on
+  the tab in front, or else the first one's tab comes to the front. Who typed on or went elsewhere
+  meanwhile, to another tab too, keeps their place. A message for a field that does not show, or
+  that was changed meanwhile, joins the text. Without any answer the form says that something went
+  wrong. What stands above the buttons has an icon that closes it, and the next message takes its
+  place.
+- **Actions.** `addAction(text, handler)` adds a button at the left of the footer, such as *Send a
+  test mail*. Like *Save* it first has every field that shows be right, works with what stands in
+  the fields, is answered with a `FormAnswer` and names itself in the status meanwhile. It changes
+  nothing of what counts as saved. One thing is asked for at a time. In a form with tabs
+  `addAction(text, handler, tab)` names the tabs it needs, such as *Connection* for *Test
+  connection*: then only their fields have to be right, and what is wrong on another tab neither
+  stops the action nor shows because of it. The `FormAction` it gives can change the button's text
+  and run the action from another place.
+- **Leaving.** `leave(next)` is the one call before the application shows another record or closes
+  the window. Without changes, also in a new record nobody typed in, `next` runs at once. With
+  changes a dialog names the changed fields and asks *Save the changes?*. *Save*, which Enter
+  presses, runs `next` once the record is stored, and not when a field is wrong or the server
+  refuses. *Discard* takes the changes back and runs it. *Keep editing*, which Escape and the
+  window's close button press, takes the reader back into their field. While the form is being saved
+  the answer is awaited first. `setLeaveQuestion` replaces the dialog by a `LeaveQuestion` of the
+  application's own, which gets the words and the labels of the changed fields (`changedFields()`).
+- **Footer.** The actions, the legend of the asterisk, the progress sign, the status, *Discard* and
+  *Save*. The status says *No changes*, names the changed fields, or says *Not saved yet* for a new
+  record and *Saved 14:02* after saving, with the number of warnings if there are any. More than
+  three changed fields of a form with tabs are told by their number and the titles of their tabs.
+  The legend shows while a field shows that has to be filled in. The buttons are grey only while
+  there is nothing to do. Where it is narrow the legend goes first, then the actions take a line of
+  their own, then the end of the status goes, which a tooltip shows whole.
+
+More ways to use it:
+
+- **Variables.** `form.getVariables()` takes the application's variables, each a `FormVariable` with
+  a name, a type (text, number, date, schedule or secret) and, where it is known, its current value.
+  A field with `bindable()` offers those of its input's type, `bindable(filter)` some of them, and
+  the reader chooses one in place of a typed value, which waits under it. The record then holds the
+  name (`getVariable()`, `setVariable(name)`), and the value is the empty one. Such a field counts
+  as filled in, and is changed by another variable alone. Under it stands the variable's current
+  value, a date as the field writes it, a schedule also in words, of a secret only that it is one: a
+  secret that comes with a value is refused, so a form never holds one. What the rules say about the
+  current value is a warning that names it. A variable that is gone is an error, at the field and at
+  its tab as the record opens, until the list has it again. The list may change at any time. A
+  switch and a `NodeInput` take no variable.
+- **Read-only.** `setReadOnly(true)` is for a reader who may look at a record and not change it.
+  Every input is read-only, its value can be selected and copied, and *Save*, *Discard*, the status
+  and the legend go; without an action the whole footer does. Actions stay, since they change no
+  record, and no field is asked to be filled in, so a tab says only what is wrong on it. A variable
+  shows with its current value, and one that is gone still says so. `FormEntry.setReadOnly(true)`
+  does it for one field, and what the application says of a field while the whole form is read-only
+  holds afterwards. Leaving asks nothing.
 - **Without Save.** `setFooterVisible(false)` is for settings that take effect at once: there is no
   *Save*, no *Discard* and no action. `setOnApplied(handler)` gets each entry whose value the
   application should take: a text once the reader left the field, a switch, a choice, a day of the
   calendar, a chosen file or a variable at once. It hears of no value twice and of none that did not
-  change. A wrong value stays in the field with its message, the application keeps the last right one,
-  and it applies once it is right, also by a change elsewhere, as a variable that was gone does once the
-  application has it. While the reader types nothing applies, in the other fields neither. A field that
-  hides applies as empty, and with its own value as it shows again. An applied value is the saved one.
-  Leaving, and opening another record, apply the field the reader is in and ask nothing. Where the
-  handler throws, the field says that the value could not be applied.
-- **In a dialog.** `new FormDialog(owner, title, form)` puts a form into a themed window of its own, such
-  as *New user*. It belongs to its owner, which waits meanwhile, takes its icons, opens over its middle
-  with the cursor in the first field, as large as the fields need or as `setPrefSize` says and never
-  larger than the screen, and can be made larger. `setSaveText` gives the main button a text such as
-  *Create user*, which the question uses too, and *Cancel* stands in place of *Discard*, never grey. The
-  dialog closes once the record is saved, and `showAndWait()`, or `isSaved()` after `show()`, says
-  whether it was. An error in a field or a refusal of the server keeps it open. *Cancel* closes at once;
-  Escape and the window's close button ask first when something was typed. Escape closes an open help,
-  list or calendar before the dialog. While the record is being saved each of them waits for the answer.
-  A read-only form has one button there, *Close*. One without its footer has none: Escape and the window's
-  close button apply the field the reader is in and close, and `isSaved()` says whether a value applied.
-- **Focus.** `requestFocus()` of the form puts the cursor into the first field of a record just opened,
-  such as a new one, and later into the field the reader was in last, with tabs the one on the tab in
-  front. Whenever the reader gets their field back, also as a button turns grey, a message is closed or
-  its tab comes to the front again, the caret and what they marked are as they left them. Opening a
-  record alone moves no focus, so the arrow keys go on through a list beside the form.
-- **Footer.** The actions, the legend of the asterisk, the progress sign, the status, *Discard* and
-  *Save*. The status says *No changes*, names the changed fields, or says *Not saved yet* for a new
-  record and *Saved 14:02* after saving, with the number of warnings if there are any. More than three
-  changed fields of a form with tabs are told by their number and the titles of their tabs. The legend
-  shows while a field shows that has to be filled in. The buttons are grey only while there is
-  nothing to do. Where it is narrow the legend goes first, then the actions take a line of their
-  own, then the end of the status goes, which a tooltip shows whole.
+  change. A wrong value stays in the field with its message, the application keeps the last right
+  one, and it applies once it is right, also by a change elsewhere, as a variable that was gone does
+  once the application has it. While the reader types nothing applies, in the other fields neither.
+  A field that hides applies as empty, and with its own value as it shows again. An applied value is
+  the saved one. Leaving, and opening another record, apply the field the reader is in and ask
+  nothing. Where the handler throws, the field says that the value could not be applied.
+- **In a dialog.** `new FormDialog(owner, title, form)` puts a form into a themed window of its own,
+  such as *New user*. It belongs to its owner, which waits meanwhile, takes its icons, opens over
+  its middle with the cursor in the first field, as large as the fields need or as `setPrefSize`
+  says and never larger than the screen, and can be made larger. `setSaveText` gives the main button
+  a text such as *Create user*, which the question uses too, and *Cancel* stands in place of
+  *Discard*, never grey. The dialog closes once the record is saved, and `showAndWait()`, or
+  `isSaved()` after `show()`, says whether it was. An error in a field or a refusal of the server
+  keeps it open. *Cancel* closes at once; Escape and the window's close button ask first when
+  something was typed. Escape closes an open help, list or calendar before the dialog. While the
+  record is being saved each of them waits for the answer. A read-only form has one button there,
+  *Close*. One without its footer has none: Escape and the window's close button apply the field the
+  reader is in and close, and `isSaved()` says whether a value applied.
+
+Focus, keys and texts:
+
+- **Focus.** `requestFocus()` of the form puts the cursor into the first field of a record just
+  opened, such as a new one, and later into the field the reader was in last, with tabs the one on
+  the tab in front. Whenever the reader gets their field back, also as a button turns grey, a
+  message is closed or its tab comes to the front again, the caret and what they marked are as they
+  left them. Opening a record alone moves no focus, so the arrow keys go on through a list beside
+  the form.
 - **Keys.** Ctrl+S saves from every field. `registerCommands(registry, group, idPrefix)` makes it a
   command of the window instead, and `setSaveKeyEnabled(false)` leaves it to the application, as in
   a window with several forms. Enter does nothing, so nobody saves half a form by mistake, and it
@@ -683,17 +702,19 @@ properties like the other texts.
 The style classes, pseudo-classes and tokens are listed in [`STYLEGUIDE.md`](../STYLEGUIDE.md)
 (*Form fields*, and *Form* for a whole form).
 
-The showcase's group *Form Inputs* starts with an *Overview* of every input type by state, then
-one page per type (*Text Input*, *Password Input*, *Number Input*, *Combo Input*, *Editable Combo
-Input*, *Text Area Input*, *Path Input*, *Cron Input*, *Search Input*) with every state and a field
-to try out; the *Search Input* page also filters a list and shows person cards built from the
-public API. A search field connected to a Markdown view is on the *Markdown* page. The *Form* page
-shows a whole form beside a list of records, with a pretended server that stores them and tries them
-out; what it answers can be chosen. There are three examples: a mail server on one page, an SFTP
-connection on three tabs, and a user, whose permissions are a table of ticks that a role sets and
-whose groups are chosen in two columns, both controls that are no form inputs (`NodeInput`). Another
-record over a change asks first. The same form makes a new record in a dialog; a new user is made
-only there, and a user name that somebody has comes back from the server to its field.
+The showcase's group *Form Inputs* starts with an *Overview* of every input type by state, then one
+page per type (*Text Input*, *Password Input*, *Number Input*, *Combo Input*, *Editable Combo
+Input*, *Text Area Input*, *Path Input*, *Date Input*, *Cron Input*, *Search Input*) with every
+state and a field to try out; the switch is on the *Overview* and in the forms. The *Search Input*
+page also filters a list and shows person cards built from the public API. A search field connected
+to a Markdown view is on the *Markdown* page. The *Form* page shows a whole form beside a list of
+records, with a pretended server that stores them and tries them out; what it answers can be chosen.
+There are three examples: a mail server on one page and an SFTP connection on three tabs, whose
+fields can take their values from variables, and a user, whose permissions are a table of ticks that
+a role sets and whose groups are chosen in two columns, both controls that are no form inputs
+(`NodeInput`). Switches put the form into a narrow place, make it read-only and take its footer.
+Another record over a change asks first. The same form makes a new record in a dialog; a new user is
+made only there, and a user name that somebody has comes back from the server to its field.
 
 ## Commands and keyboard shortcuts
 
