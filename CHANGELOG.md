@@ -54,7 +54,8 @@ someone who uses the library. The sections follow [Keep a Changelog](https://kee
 - `FormDialog`, a `Form` in a themed window of its own, such as *New user*: *Cancel* in place of
   *Discard*, a main button with a text of its own, and the cursor in the first field. It closes once
   the record is saved, and `showAndWait()` says whether it was. *Cancel* closes at once, Escape and
-  the window's close button ask when something was typed. `FormTexts` has the text of *Cancel*.
+  the window's close button ask when something was typed. A read-only form has *Close* in place of both
+  buttons, and one without its footer has none. `FormTexts` has the texts of *Cancel* and *Close*.
 - Variables in a `Form`: `Form.getVariables()` takes the application's (`FormVariable`, with a
   `FormVariableType` and its value of now), and a field with `FormEntry.bindable()` offers those that fit
   its input. The record then holds the name (`getVariable`, `setVariable`). Under the field stands the value of

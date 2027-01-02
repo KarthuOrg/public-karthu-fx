@@ -650,6 +650,8 @@ the state of the buttons.
   whether it was. An error in a field or a refusal of the server keeps it open. *Cancel* closes at once;
   Escape and the window's close button ask first when something was typed. Escape closes an open help,
   list or calendar before the dialog. While the record is being saved each of them waits for the answer.
+  A read-only form has one button there, *Close*. One without its footer has none: Escape and the window's
+  close button apply the field the reader is in and close, and `isSaved()` says whether a value applied.
 - **Focus.** `requestFocus()` of the form puts the cursor into the first field of a record just opened,
   such as a new one, and later into the field the reader was in last, with tabs the one on the tab in
   front. Whenever the reader gets their field back, also as a button turns grey, a message is closed or

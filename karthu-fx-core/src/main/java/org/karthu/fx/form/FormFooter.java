@@ -46,7 +46,7 @@ final class FormFooter extends Region {
     private final Label legend = new Label();
     private final ProgressIndicator progress = new ProgressIndicator();
     private final Label status = new Label();
-    /** Takes the changes back, and in a dialog closes that as well. */
+    /** Takes the changes back, and in a dialog closes that as well, also where there are no changes to take back. */
     private final Button discard = new Button();
     private final Button save = new Button();
     /** The buttons of the actions, in the order they were added. */
@@ -122,21 +122,24 @@ final class FormFooter extends Region {
 
     /**
      * Makes the footer one of a dialog: <i>Cancel</i>, which can be pressed at any time, stands in place of
-     * <i>Discard</i>, and the other button says what the dialog is for.
+     * <i>Discard</i>, and the other button says what the dialog is for. While the form is read-only there is only the
+     * first, and it says <i>Close</i>, since there is nothing to cancel.
      *
-     * @param saveText the text of that button; where it holds null, the one of the form's texts stays
-     * @param onCancel what <i>Cancel</i> does
+     * @param saveText the text of the other button; where it holds null, the one of the form's texts stays
+     * @param onCancel what <i>Cancel</i> and <i>Close</i> do
      */
     void standInDialog(ObservableValue<String> saveText, Runnable onCancel) {
         inDialog = true;
         discard.getStyleClass().removeAll("form-discard", "form-cancel");
         discard.getStyleClass().add("form-cancel");
-        discard.textProperty().bind(texts.cancelTextProperty());
+        discard.textProperty().bind(Bindings.when(mode.readOnlyProperty())
+                .then(texts.closeTextProperty()).otherwise(texts.cancelTextProperty()));
         discard.setOnAction(event -> onCancel.run());
         save.textProperty().bind(Bindings.createStringBinding(
                 () -> saveText.getValue() == null ? texts.getSaveText() : saveText.getValue(),
                 saveText, texts.saveTextProperty()));
         stateChanged();
+        modeChanged();
     }
 
     // --- What it says --------------------------------------------------------------------------------
@@ -221,16 +224,22 @@ final class FormFooter extends Region {
     /** Shows the buttons the reader has a use for, and nothing at all without one. */
     private void modeChanged() {
         boolean offersSave = mode.offersSave();
-        boolean shown = mode.isFooterVisible() && (offersSave || !actions.isEmpty());
-        if (!offersSave && (hasFocus(save) || hasFocus(discard))
+        boolean offersDiscard = offersDiscard();
+        boolean shown = mode.isFooterVisible() && (offersDiscard || !actions.isEmpty());
+        if (!offersSave && hasFocus(save) || !offersDiscard && hasFocus(discard)
                 || !shown && actions.stream().anyMatch(FormFooter::hasFocus)) {
             focus.giveBack();
         }
         save.setVisible(offersSave);
-        discard.setVisible(offersSave);
+        discard.setVisible(offersDiscard);
         setVisible(shown);
         setManaged(shown);
         requestLayout();
+    }
+
+    /** Whether the button that discards shows. In a dialog it closes that, which the reader wants in any case. */
+    private boolean offersDiscard() {
+        return mode.offersSave() || inDialog && mode.isFooterVisible();
     }
 
     private static boolean hasFocus(Button button) {
@@ -255,9 +264,10 @@ final class FormFooter extends Region {
         }
         double right = getWidth() - snappedRightInset();
         if (mode.offersSave()) {
-            right = place(save, right, widthOf(save), top, height);
-            right = place(discard, right - GAP, widthOf(discard), top, height);
-            right -= 2 * GAP;
+            right = place(save, right, widthOf(save), top, height) - GAP;
+        }
+        if (offersDiscard()) {
+            right = place(discard, right, widthOf(discard), top, height) - 2 * GAP;
         }
 
         double progressRoom = PROGRESS_SIZE + GAP;
@@ -296,7 +306,8 @@ final class FormFooter extends Region {
 
     /** What the progress sign and the buttons take at least, with the gaps around a status. */
     private double restWidth() {
-        double buttons = mode.offersSave() ? widthOf(discard) + widthOf(save) + 3 * GAP : 0;
+        double buttons = (offersDiscard() ? widthOf(discard) + 2 * GAP : 0)
+                + (mode.offersSave() ? widthOf(save) + GAP : 0);
         return PROGRESS_SIZE + GAP + buttons;
     }
 

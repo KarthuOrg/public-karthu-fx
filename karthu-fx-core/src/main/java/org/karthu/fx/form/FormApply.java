@@ -22,6 +22,7 @@ final class FormApply {
     private final FormCheck check;
     private final Runnable refresh;
     private final ObservableValue<Consumer<FormEntry<?>>> handler;
+    private final Runnable onTaken;
     private final List<FormEntry<?>> entries = new ArrayList<>();
     /** What the application has of each entry. Of a field that was hidden that is nothing, whatever stood in it. */
     private final Map<FormEntry<?>, Object> taken = new IdentityHashMap<>();
@@ -44,9 +45,10 @@ final class FormApply {
      * @param check   what is wrong with the fields
      * @param refresh has the fields show what is wrong with them now
      * @param handler the application's handler, null for none
+     * @param onTaken runs after each value the application has taken
      */
     FormApply(FormTexts texts, FormMode mode, FormRecord record, FormFocus focus, FormCheck check, Runnable refresh,
-              ObservableValue<Consumer<FormEntry<?>>> handler) {
+              ObservableValue<Consumer<FormEntry<?>>> handler, Runnable onTaken) {
         this.texts = texts;
         this.mode = mode;
         this.record = record;
@@ -54,6 +56,7 @@ final class FormApply {
         this.check = check;
         this.refresh = refresh;
         this.handler = handler;
+        this.onTaken = onTaken;
     }
 
     /** Follows an entry. Added after the record, which knows of a change by the time it is looked at here. */
@@ -149,6 +152,7 @@ final class FormApply {
         Object savedBefore = record.setSaved(entry, entry.snapshot());
         Consumer<FormEntry<?>> application = handler.getValue();
         if (application == null) {
+            onTaken.run();
             return;
         }
         int asked = records;
@@ -156,8 +160,12 @@ final class FormApply {
             application.accept(entry);
             return true;
         }, false);
+        if (took) {
+            onTaken.run();
+            return;
+        }
         // A hidden field could not say so, and would be tried for ever.
-        if (!took && asked == records && entry.isShown()) {
+        if (asked == records && entry.isShown()) {
             taken.put(entry, takenBefore);
             record.setSaved(entry, savedBefore);
             entry.getMessages().setAnswer(FormTexts.filled(texts.getNotAppliedText()));

@@ -884,6 +884,9 @@ newUser.setOnAction(event -> {
 - The save handler answers in every case, also when the server does not: the dialog stays open until
   then. It may be asked again for the same record, when the reader typed on while it was being
   saved: store that one again, and do not create a second.
+- A form for reading only (`form.setReadOnly(true)`) gets *Close* by itself. One whose changes apply at
+  once has no button: the reader closes the window, which applies the field they are in, and
+  `showAndWait()` says whether any value applied.
 - In a test the dialog is not shown: `dialog.getStage().getScene()` holds the form and its buttons, by
   the style classes `form-save` and `form-cancel`, and `dialog.isSaved()` says what came of it.
 

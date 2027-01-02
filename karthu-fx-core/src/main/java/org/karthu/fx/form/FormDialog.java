@@ -46,6 +46,12 @@ import java.util.Objects;
  * record is being saved each of them waits for the answer, so that the application and the reader know whether it was
  * stored: a save handler has to come to an end.
  *
+ * <p><b>Without saving.</b> While the form is {@linkplain Form#readOnlyProperty() read-only}, one button stands in
+ * place of the two, <i>Close</i>, and every way to close does so at once. A form
+ * {@linkplain Form#footerVisibleProperty() without its footer}, whose changes apply as the reader makes them, has no
+ * button in the dialog either: Escape and the window's close button close it, and the field the reader is in applies
+ * first. It stays open while values apply, and {@link #isSaved()} says whether one did.
+ *
  * <p><b>In tests.</b> The window is built, themed and not shown. {@link #getStage()} gives its scene, where a test can
  * type and press the buttons, and {@link #isSaved()} what came of it.
  *
@@ -53,8 +59,8 @@ import java.util.Objects;
  * shows a form in its window too builds a second one, by the same method. One form can be shown in a dialog again and
  * again, after another record was opened in it.
  *
- * <p>The content of the window has the style class {@code form-dialog}, its <i>Cancel</i> button {@code form-cancel}
- * in place of {@code form-discard}; everything else is the {@link Form}'s.
+ * <p>The content of the window has the style class {@code form-dialog}, its <i>Cancel</i> or <i>Close</i> button
+ * {@code form-cancel} in place of {@code form-discard}; everything else is the {@link Form}'s.
  *
  * <p>The dialog is created and used on the JavaFX Application Thread.
  *
@@ -119,7 +125,7 @@ public final class FormDialog {
     /**
      * Shows the dialog and waits until it is closed.
      *
-     * @return whether the record was saved
+     * @return whether the record was saved, as {@link #isSaved()} says
      */
     public boolean showAndWait() {
         stage.showAndWait();
@@ -146,9 +152,10 @@ public final class FormDialog {
 
     /**
      * Returns whether the record was saved since the dialog was shown last. Once saved it stays so, also when the
-     * reader typed on meanwhile and then gave that up.
+     * reader typed on meanwhile and then gave that up. In a form whose changes apply at once it says whether any value
+     * did.
      *
-     * @return true when the application took the record
+     * @return true when the application took the record, or a value of it
      */
     public boolean isSaved() {
         return saved;

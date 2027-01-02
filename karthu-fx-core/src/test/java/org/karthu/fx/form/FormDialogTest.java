@@ -252,6 +252,131 @@ class FormDialogTest {
         });
     }
 
+    // --- Without Save --------------------------------------------------------------------------------
+
+    @Test
+    @DisplayName("a record nobody may change has Close in place of both buttons, at the end of the footer")
+    void readOnly() throws InterruptedException {
+        onFxThread(() -> {
+            form.setReadOnly(true);
+            form.open(() -> name.setValue("anna"));
+            fire(WindowEvent.WINDOW_SHOWING);
+            reader.layOut();
+            Region footer = (Region) reader.node("form-footer");
+            assertTrue(footer.isVisible() && footer.isManaged(), "also without an action");
+            assertFalse(reader.saveButton().isVisible());
+            assertTrue(cancelButton().isVisible());
+            assertEquals("Close", cancelButton().getText());
+            assertFalse(cancelButton().isDisabled());
+            assertTrue(cancelButton().getWidth() >= 80, "as wide as any button there");
+            assertEquals(footer.getWidth() - footer.getInsets().getRight(),
+                    cancelButton().getBoundsInParent().getMaxX(), 1);
+            assertEquals("", reader.status());
+            assertSame(reader.field("Name"), reader.scene().getFocusOwner(), "whose text can be marked and copied");
+            form.getTexts().setCloseText("Schliessen");
+            assertEquals("Schliessen", cancelButton().getText());
+
+            cancelButton().fire();
+            assertEquals(1, closed);
+            reader.press("Name", keyPressed(KeyCode.ESCAPE));
+            assertEquals(2, closed);
+            fire(WindowEvent.WINDOW_CLOSE_REQUEST);
+            assertEquals(3, closed);
+            assertEquals(List.of(), questions);
+            assertFalse(dialog.isSaved());
+
+            form.setReadOnly(false);
+            reader.layOut();
+            assertEquals("Cancel", cancelButton().getText());
+            assertTrue(reader.saveButton().isVisible());
+            assertTrue(cancelButton().getBoundsInParent().getMaxX() < reader.saveButton().getLayoutX());
+
+            reader.type("Name", "berta");
+            form.setReadOnly(true);
+            cancelButton().fire();
+            assertEquals(4, closed);
+            assertEquals("berta", name.getValue(), "closing takes nothing back, as Escape does not");
+        });
+    }
+
+    @Test
+    @DisplayName("Close stands beside an action, and waits for no answer to it")
+    void readOnlyWithAction() throws InterruptedException {
+        onFxThread(() -> {
+            form.setReadOnly(true);
+            form.addAction("Send an invitation", CompletableFuture::new).getButton().fire();
+            reader.layOut();
+            Button action = (Button) reader.node("form-action");
+            assertTrue(cancelButton().isVisible());
+            assertTrue(action.getBoundsInParent().getMaxX() < cancelButton().getLayoutX());
+            cancelButton().fire();
+            assertEquals(1, closed);
+        });
+    }
+
+    @Test
+    @DisplayName("a form whose changes apply at once has no buttons: closing applies the field and asks nothing")
+    void appliedAtOnce() throws InterruptedException {
+        onFxThread(() -> {
+            List<String> applied = new ArrayList<>();
+            form.setOnApplied(entry -> applied.add(entry.getLabel() + "=" + entry.getValue()));
+            cancelButton().requestFocus();
+            form.setFooterVisible(false);
+            assertSame(reader.field("Name"), reader.scene().getFocusOwner(), "the button that had it is gone");
+            form.open(() -> name.setValue("anna"));
+            fire(WindowEvent.WINDOW_SHOWING);
+            assertFalse(reader.node("form-footer").isVisible());
+            assertFalse(reader.node("form-footer").isManaged());
+
+            reader.press("Name", keyPressed(KeyCode.ESCAPE));
+            assertEquals(1, closed);
+            assertFalse(dialog.isSaved(), "nothing was changed");
+
+            reader.type("Name", "berta");
+            reader.field("Mail").requestFocus();
+            assertEquals(List.of("Name=berta"), applied);
+            assertTrue(dialog.isSaved());
+            assertEquals(1, closed, "the reader goes on");
+
+            fire(WindowEvent.WINDOW_SHOWING);
+            assertFalse(dialog.isSaved());
+            reader.type("Mail", "berta@example.org");
+            reader.press("Mail", keyPressed(KeyCode.ESCAPE));
+            assertEquals(List.of("Name=berta", "Mail=berta@example.org"), applied);
+            assertEquals(2, closed);
+            assertTrue(dialog.isSaved());
+
+            fire(WindowEvent.WINDOW_SHOWING);
+            reader.type("Name", "");
+            fire(WindowEvent.WINDOW_CLOSE_REQUEST);
+            assertEquals(3, closed);
+            assertEquals(2, applied.size(), "a name is required");
+            assertFalse(dialog.isSaved());
+            assertEquals(List.of(), questions);
+            assertEquals(List.of(), stored);
+        });
+    }
+
+    @Test
+    @DisplayName("a value the application failed to take is not saved, and one without a handler is")
+    void notApplied() throws InterruptedException {
+        onFxThread(() -> {
+            form.setFooterVisible(false);
+            form.open(() -> name.setValue("anna"));
+            fire(WindowEvent.WINDOW_SHOWING);
+            form.setOnApplied(entry -> {
+                throw new IllegalStateException("no room on the disk");
+            });
+            mail.setValue("anna@example.org");
+            assertEquals(List.of("could not be applied"), reader.messages("Mail"));
+            assertFalse(dialog.isSaved());
+            form.setOnApplied(null);
+            mail.setValue("anna@example.com");
+            assertEquals(List.of(), reader.messages("Mail"));
+            assertTrue(dialog.isSaved());
+        });
+    }
+
     // --- Saving --------------------------------------------------------------------------------------
 
     @Test

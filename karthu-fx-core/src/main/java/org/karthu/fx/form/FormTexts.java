@@ -32,6 +32,7 @@ public final class FormTexts {
     private final StringProperty saveText = text("saveText", "Save");
     private final StringProperty discardText = text("discardText", "Discard");
     private final StringProperty cancelText = text("cancelText", "Cancel");
+    private final StringProperty closeText = text("closeText", "Close");
     private final StringProperty requiredLegendText = text("requiredLegendText", "* required");
     private final StringProperty noChangesText = text("noChangesText", "No changes");
     private final StringProperty changedText = text("changedText", "Changed: {0}");
@@ -205,6 +206,34 @@ public final class FormTexts {
      */
     public void setCancelText(String text) {
         cancelText.set(text);
+    }
+
+    /**
+     * The text of the button that closes a {@link FormDialog} whose form is
+     * {@linkplain Form#readOnlyProperty() read-only} (default <i>Close</i>).
+     *
+     * @return the close text property
+     */
+    public StringProperty closeTextProperty() {
+        return closeText;
+    }
+
+    /**
+     * Returns the close text.
+     *
+     * @return the text
+     */
+    public String getCloseText() {
+        return closeText.get();
+    }
+
+    /**
+     * Sets the close text.
+     *
+     * @param text the text
+     */
+    public void setCloseText(String text) {
+        closeText.set(text);
     }
 
     /**
