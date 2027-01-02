@@ -126,14 +126,15 @@ public class FormShowcaseController {
                 example.getValue().form().setReadOnly(on));
         withoutFooter.selectedProperty().addListener((observable, before, on) ->
                 example.getValue().form().setFooterVisible(!on));
-        hint.textProperty().bind(Bindings.createStringBinding(this::whatToTry,
-                example.valueProperty(), readOnly.selectedProperty(), withoutFooter.selectedProperty()));
         lastApplied.visibleProperty().bind(withoutFooter.selectedProperty());
         // Who cannot change a record makes no new one either.
         newRecord.disableProperty().bind(readOnly.selectedProperty());
         newRecordInDialog.disableProperty().bind(readOnly.selectedProperty());
         example.valueProperty().addListener((observable, before, chosen) -> show(chosen));
         example.getSelectionModel().selectFirst();
+        // Last: it asks the example that is chosen, and before this there was none.
+        hint.textProperty().bind(Bindings.createStringBinding(this::whatToTry,
+                example.valueProperty(), readOnly.selectedProperty(), withoutFooter.selectedProperty()));
     }
 
     private String whatToTry() {
