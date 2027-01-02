@@ -7,6 +7,8 @@ import javafx.beans.property.ObjectProperty;
 import javafx.beans.property.ReadOnlyBooleanProperty;
 import javafx.beans.property.ReadOnlyBooleanWrapper;
 import javafx.beans.property.SimpleObjectProperty;
+import javafx.collections.FXCollections;
+import javafx.collections.ObservableList;
 import javafx.geometry.HPos;
 import javafx.geometry.Orientation;
 import javafx.geometry.VPos;
@@ -76,6 +78,11 @@ import java.util.function.Supplier;
  * can show only {@linkplain FormEntry#showWhen(java.util.function.BooleanSupplier) while a condition holds}. Should one
  * of these functions throw, that is logged and the form goes on without its answer, so that nobody loses what they
  * typed by it: a rule says nothing then, and a condition keeps to its last answer.
+ *
+ * <p><b>Variables.</b> A {@linkplain FormEntry#bindable() bindable} field can take its value from one of the
+ * {@linkplain #getVariables() application's variables}, which the record then holds by its name. One the application
+ * does not have any more is an error, which the reader sees as the record opens and which goes as soon as the variable
+ * is there.
  *
  * <p><b>Records.</b> {@link #open(Runnable)} shows a record the application has, {@link #openNew(Runnable)} one it does
  * not have yet. Both first set every field back to the value its input had when it was added, then run the
@@ -174,6 +181,7 @@ import java.util.function.Supplier;
 public class Form extends Region {
 
     private final FormTexts texts;
+    private final ObservableList<FormVariable> variables = FXCollections.observableArrayList();
     private final FormRecord record = new FormRecord(this::refresh);
     private final FormCall call = new FormCall();
     private final FormPress press = new FormPress(this);
@@ -222,7 +230,7 @@ public class Form extends Region {
         this.texts = Objects.requireNonNull(texts, "texts");
         getStyleClass().add("form");
         VBox.setVgrow(tabs, Priority.ALWAYS);
-        check = new FormCheck(texts, this::hiding);
+        check = new FormCheck(texts, variables, this::hiding);
         FormNotice notice = new FormNotice(texts.closeNoticeTextProperty(), focus::giveBack);
         problems = new FormProblems(texts, check, notice, this::goTo);
         leaving = new FormLeave(record, call, focus, this::askBeforeLeaving, this::save, this::discard);
@@ -240,6 +248,7 @@ public class Form extends Region {
             newRecord.set(!state.stored());
             tabs.refreshMarks(state);
         });
+        variables.addListener((InvalidationListener) observable -> record.refresh());
         texts.addListener(new WeakInvalidationListener(textsListener));
         sceneProperty().addListener((observable, before, scene) -> {
             if (scene != null) {
@@ -299,6 +308,18 @@ public class Form extends Region {
         check.add(entry);
         entry.getRow().onHelpLinkActionProperty().bind(onLinkAction);
         entry.getRow().helpIconTextProperty().bind(texts.helpTextProperty());
+    }
+
+    /**
+     * Returns the variables of the application, from which the fields that are {@linkplain FormEntry#bindable()
+     * bindable} can take their values. The application fills the list and changes it at any time, as when one is added
+     * in another window: what the fields offer, the values of now at them and the errors of those whose variable is
+     * gone follow at once. A name should be there once; of several the first counts.
+     *
+     * @return the list, empty at first
+     */
+    public ObservableList<FormVariable> getVariables() {
+        return variables;
     }
 
     /**

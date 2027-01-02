@@ -24,6 +24,7 @@ import javafx.util.StringConverter;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.function.Function;
 
 /**
@@ -467,6 +468,32 @@ public class ComboInput<T> extends FieldShell implements FormInput<T> {
     private void showValue() {
         display.showValue();
         readOnlyText.setText(displayTextOf(value.get()));
+    }
+
+    /**
+     * Returns the value a text stands for, such as that of a variable: an item, or else the text itself in a choice of
+     * texts, which shows one that is not in its list too.
+     *
+     * @param text the text
+     * @return the value, or nothing where the text stands for none
+     */
+    @SuppressWarnings("unchecked")
+    Optional<T> read(String text) {
+        Optional<T> item = itemOf(text);
+        boolean takesTexts = value.get() instanceof String || items.stream().anyMatch(String.class::isInstance);
+        return item.isEmpty() && takesTexts ? Optional.of((T) text) : item;
+    }
+
+    /** Returns how the list shows the item a text stands for, or nothing where it stands for none. */
+    Optional<String> textOfItem(String text) {
+        return itemOf(text).map(this::displayTextOf);
+    }
+
+    /** Returns the item of a name, or else the one that is shown so. */
+    private Optional<T> itemOf(String text) {
+        List<T> present = items.stream().filter(Objects::nonNull).toList();
+        return present.stream().filter(each -> each.toString().equals(text)).findFirst()
+                .or(() -> present.stream().filter(each -> displayTextOf(each).equals(text)).findFirst());
     }
 
     /** The text a value is shown with: empty for null, else the display function's text. */

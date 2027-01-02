@@ -97,29 +97,26 @@ final class EntryRules<T> {
      * Says what is wrong with what an entry holds. A text that cannot be read and a required field that is empty say
      * only that: the rules know nothing of a value that is not there.
      *
-     * @param value  what the entry holds
-     * @param report what the input says by itself
-     * @param texts  the form's texts
+     * @param asked what the entry holds
+     * @param texts the form's texts
      * @return the errors, or the warnings if there is no error
      */
-    List<FieldMessage> judge(EntryValue<?, T> value, InputReport report, FormTexts texts) {
-        IllegalArgumentException unreadable = value.problem();
-        if (unreadable != null) {
-            return List.of(FieldMessage.error(UnreadableValueException.wordsOf(unreadable, texts)));
+    List<FieldMessage> judge(Asked<T> asked, FormTexts texts) {
+        if (asked.unreadable() != null) {
+            return List.of(FieldMessage.error(UnreadableValueException.wordsOf(asked.unreadable(), texts)));
         }
-        if (required && value.isMissing()) {
+        if (required && asked.missing()) {
             return List.of(FieldMessage.error(FormTexts.filled(texts.getRequiredText())));
         }
-        T typed = value.typed();
-        Set<String> wrong = new LinkedHashSet<>(report.texts(MessageSeverity.ERROR));
-        if (!Contents.isNothing(typed)) {
-            ask(errors, typed, wrong);
+        Set<String> wrong = new LinkedHashSet<>(asked.errors());
+        if (!Contents.isNothing(asked.value())) {
+            ask(errors, asked.value(), wrong);
         }
         if (!wrong.isEmpty()) {
             return wrong.stream().map(FieldMessage::error).toList();
         }
-        Set<String> doubtful = new LinkedHashSet<>(report.texts(MessageSeverity.WARNING));
-        ask(warnings, typed, doubtful);
+        Set<String> doubtful = new LinkedHashSet<>(asked.warnings());
+        ask(warnings, asked.value(), doubtful);
         return doubtful.stream().map(FieldMessage::warning).toList();
     }
 

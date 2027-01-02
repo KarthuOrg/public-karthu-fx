@@ -19,6 +19,7 @@ import java.util.function.Predicate;
 final class FormCheck {
 
     private final FormTexts texts;
+    private final List<FormVariable> variables;
     private final Consumer<FormEntry<?>> hiding;
     private final List<FormEntry<?>> entries = new ArrayList<>();
     private final ReadOnlyIntegerWrapper warnings = new ReadOnlyIntegerWrapper(this, "warnings", 0);
@@ -27,11 +28,13 @@ final class FormCheck {
     /**
      * Creates a check without entries.
      *
-     * @param texts  the form's texts
-     * @param hiding hears of each field that is about to hide, once those that are to show do
+     * @param texts     the form's texts
+     * @param variables the application's variables, as they are at each run
+     * @param hiding    hears of each field that is about to hide, once those that are to show do
      */
-    FormCheck(FormTexts texts, Consumer<FormEntry<?>> hiding) {
+    FormCheck(FormTexts texts, List<FormVariable> variables, Consumer<FormEntry<?>> hiding) {
         this.texts = texts;
+        this.variables = variables;
         this.hiding = hiding;
     }
 
@@ -42,7 +45,7 @@ final class FormCheck {
     /** Asks the conditions and the rules, and has every field show the answer. */
     void run() {
         decideWhatShows();
-        entries.forEach(entry -> entry.judge(texts));
+        entries.forEach(entry -> entry.judge(variables, texts));
         warnings.set(count(entries, MessageSeverity.WARNING));
         required.set(entries.stream().anyMatch(entry -> entry.isShown() && entry.isRequired()));
     }

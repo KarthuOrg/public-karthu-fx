@@ -126,9 +126,7 @@ final class FormRecord {
     private void restore(Map<FormEntry<?>, Object> held) {
         for (int pass = 0; pass < 2; pass++) {
             for (FormEntry<?> entry : entries) {
-                if (!entry.isSame(held.get(entry))) {
-                    entry.restore(held.get(entry));
-                }
+                entry.restore(held.get(entry));
             }
         }
     }

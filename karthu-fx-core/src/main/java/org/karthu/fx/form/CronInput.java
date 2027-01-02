@@ -419,6 +419,17 @@ public class CronInput extends FieldFrame implements FormInput<String> {
         return description.get();
     }
 
+    /** Returns the first rule of the input's format that a text breaks, whatever the input holds; empty for none. */
+    String problemOf(String text) {
+        return CronRules.check(text, format.get()) instanceof CronCheck.Invalid invalid ? invalid.problem() : "";
+    }
+
+    /** Returns what a text means in the input's format, whatever the input holds; empty for no valid expression. */
+    String descriptionOf(String text) {
+        return CronRules.check(text, format.get()) instanceof CronCheck.Valid valid
+                ? CronDescription.describe(valid.expression()) : "";
+    }
+
     // --- Checking ------------------------------------------------------------------------------------
 
     /**

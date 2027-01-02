@@ -5,8 +5,8 @@ import java.util.List;
 
 /**
  * The messages under one field. It decides which of them the reader sees: what is wrong only once the reader left the
- * field after a change or asked to save, and only one kind at a time, the errors before the warnings before everything
- * that is no fault.
+ * field after a change or asked to save, and only one kind at a time, the errors before the warnings before the value
+ * of its variable before everything else that is no fault.
  */
 final class EntryMessages {
 
@@ -14,9 +14,13 @@ final class EntryMessages {
     private final InputReport report;
     /** What is wrong with what the field holds, whether the reader sees it or not: errors, or else warnings. */
     private List<FieldMessage> faults = List.of();
+    /** Whether the reader sees that at once, as what is no mistake of theirs. */
+    private boolean atOnce;
+    /** What there is to say about the value the field takes from a variable, null for nothing. */
+    private String now;
     /** What the application answered about what the field holds, null for nothing. */
     private FieldMessage answer;
-    /** Whether the reader sees what is wrong. */
+    /** Whether the reader was told what is wrong, by leaving the field or by asking for it. */
     private boolean revealed;
     /** Whether the reader changed the field since its faults were last held back. */
     private boolean edited;
@@ -42,6 +46,17 @@ final class EntryMessages {
         note = null;
         answer = null;
         edited |= byReader;
+    }
+
+    /**
+     * The field takes its value from another variable, or from none any more. Who chose one is done with the field, and
+     * sees at once what is unusual about it. Who took it away is in a field they have yet to fill in.
+     */
+    void variableChanged(boolean byReader, boolean bound) {
+        changed(byReader);
+        if (byReader) {
+            revealed = bound;
+        }
     }
 
     /**
@@ -103,9 +118,17 @@ final class EntryMessages {
         show();
     }
 
-    /** Takes what the rules say is wrong now, and shows it if the reader may see it. */
-    void setFaults(List<FieldMessage> judged) {
+    /**
+     * Takes what is wrong now, and shows it if the reader may see it.
+     *
+     * @param judged what is wrong by the rules
+     * @param atOnce whether the reader sees it whatever they did, as what is no mistake of theirs
+     * @param now    what there is to say about the value the field takes from a variable, null for nothing
+     */
+    void setFaults(List<FieldMessage> judged, boolean atOnce, String now) {
         faults = answer == null ? judged : withAnswer(judged);
+        this.atOnce = atOnce;
+        this.now = now;
         show();
     }
 
@@ -126,7 +149,12 @@ final class EntryMessages {
 
     /** Whether the reader sees messages of a severity that are faults. */
     boolean shows(MessageSeverity severity) {
-        return revealed && has(severity);
+        return isSeen() && has(severity);
+    }
+
+    /** Whether the reader sees what is wrong. */
+    private boolean isSeen() {
+        return revealed || atOnce;
     }
 
     private boolean has(MessageSeverity severity) {
@@ -140,8 +168,10 @@ final class EntryMessages {
 
     private void show() {
         List<FieldMessage> shown = new ArrayList<>();
-        if (revealed && !faults.isEmpty()) {
+        if (isSeen() && !faults.isEmpty()) {
             shown.addAll(faults);
+        } else if (now != null) {
+            shown.add(FieldMessage.info(now));
         } else {
             report.texts(MessageSeverity.INFO).forEach(text -> shown.add(FieldMessage.info(text)));
             if (note != null) {

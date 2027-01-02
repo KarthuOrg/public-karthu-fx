@@ -86,9 +86,12 @@ final class EntryValue<V, T> {
      * @return the value; for nothing, and for what the converter cannot read, null, or nothing as the input has it
      *         where there is no converter
      */
-    @SuppressWarnings("unchecked")
     T typed() {
-        Object value = held();
+        return typed(held());
+    }
+
+    @SuppressWarnings("unchecked")
+    private T typed(Object value) {
         if (converter == null) {
             // Without a converter the entry's type is the input's.
             return (T) value;
@@ -97,13 +100,29 @@ final class EntryValue<V, T> {
     }
 
     /**
-     * Returns why what the input holds cannot be read as the entry's type.
+     * Returns what the rules are asked about: what the input holds.
      *
-     * @return what the converter said, null while there is nothing to read, as in a text of blanks, or it can be read
+     * @param report what the input says about it by itself
      */
-    IllegalArgumentException problem() {
-        V value = held.getValue();
-        return converter == null || Contents.isNothing(value) || isBlank(value) ? null : read(value).problem();
+    Asked<T> asked(InputReport report) {
+        return asked(held(), report.texts(MessageSeverity.ERROR), report.texts(MessageSeverity.WARNING));
+    }
+
+    /**
+     * Returns what the rules are asked about for something the input does not hold but could.
+     *
+     * @param value    what it would hold
+     * @param errors   what the input would find wrong with it
+     * @param warnings what the input would find unusual about it
+     */
+    Asked<T> asked(Object value, List<String> errors, List<String> warnings) {
+        return new Asked<>(typed(value), problem(value), isMissing(value), errors, warnings);
+    }
+
+    /** Returns what the converter says; null for what it can read, and for nothing, as a text of blanks. */
+    @SuppressWarnings("unchecked")
+    private IllegalArgumentException problem(Object value) {
+        return converter == null || Contents.isNothing(value) || isBlank(value) ? null : read((V) value).problem();
     }
 
     private Reading<T> read(V value) {
@@ -127,10 +146,14 @@ final class EntryValue<V, T> {
      * a switch that is off. Off is what a switch holds as nothing, while a No that was chosen in a list is an answer.
      */
     boolean isMissing() {
-        if (Boolean.FALSE.equals(nothing) && nothing.equals(held())) {
+        return isMissing(held());
+    }
+
+    private boolean isMissing(Object value) {
+        if (Boolean.FALSE.equals(nothing) && nothing.equals(value)) {
             return true;
         }
-        T typed = typed();
+        T typed = typed(value);
         return Contents.isNothing(typed) || isBlank(typed);
     }
 

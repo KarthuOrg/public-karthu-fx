@@ -10,6 +10,7 @@ import javafx.scene.TraversalDirection;
 import javafx.scene.control.Button;
 import javafx.scene.control.Hyperlink;
 import javafx.scene.control.Labeled;
+import javafx.scene.control.MenuItem;
 import javafx.scene.control.ScrollPane;
 import javafx.scene.control.Tab;
 import javafx.scene.control.TabPane;
@@ -153,6 +154,27 @@ final class FormReader {
         return found.stream().map(message -> ((TextInputControl) message).getText()).toList();
     }
 
+    /** The name of the variable a field shows in place of its value, null while it shows none. */
+    String variable(String label) {
+        Node chip = row(label).lookup(".form-chip");
+        return isShown(chip) ? ((Labeled) chip).getText() : null;
+    }
+
+    /** The variables the list of a field offers, each with what stands after its name in round brackets. */
+    List<String> offered(String label) {
+        return openVariables(label).stream().filter(item -> item.getStyleClass().contains("form-binding-candidate"))
+                .map(item -> nameOf(item) + detailOf(item)).toList();
+    }
+
+    private static String nameOf(MenuItem item) {
+        return ((Labeled) item.getGraphic().lookup(".form-binding-name")).getText();
+    }
+
+    private static String detailOf(MenuItem item) {
+        Node detail = item.getGraphic().lookup(".form-binding-detail");
+        return detail == null ? "" : " (" + ((Labeled) detail).getText() + ")";
+    }
+
     /** Whether the reader has a node before them, as far as the nodes around it show. */
     static boolean isShown(Node node) {
         for (Node each = node; each != null; each = each.getParent()) {
@@ -269,6 +291,29 @@ final class FormReader {
     /** Presses a key on a node. */
     void press(EventTarget target, KeyEvent key) {
         ((Node) target).fireEvent(key);
+    }
+
+    /** Opens the list of variables by the icon of a field, which takes the focus as a click on it does. */
+    private List<MenuItem> openVariables(String label) {
+        Button icon = (Button) row(label).lookup(".form-frame-bind");
+        assertTrue(isShown(icon), "the field " + label + " offers no variables");
+        icon.requestFocus();
+        icon.fire();
+        return ((FieldShell) row(label).getInput().getNode()).getBindingMenu().getItems();
+    }
+
+    /** Has a field take its value from a variable of its list. */
+    void choose(String label, String variable) {
+        openVariables(label).stream().filter(item -> item.getStyleClass().contains("form-binding-candidate"))
+                .filter(item -> nameOf(item).equals(variable)).findFirst()
+                .orElseThrow(() -> new AssertionError("no variable " + variable)).fire();
+        layOut();
+    }
+
+    /** Takes the variable of a field away by the sign at its name. */
+    void removeVariable(String label) {
+        ((Button) ((Labeled) row(label).lookup(".form-chip")).getGraphic()).fire();
+        layOut();
     }
 
     /** Clicks on a tab. */

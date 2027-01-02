@@ -8,6 +8,7 @@ import java.util.List;
 import java.util.Objects;
 import java.util.function.BooleanSupplier;
 import java.util.function.Function;
+import java.util.function.Predicate;
 
 /**
  * A field as a {@link Form} knows it: an input in its {@link FormField}, with its label, its typed value and its place
@@ -29,6 +30,12 @@ import java.util.function.Function;
  * again and ends in a {@code ClassCastException}. The other entries of a collection are values: one that changes
  * itself is no change of the field.
  *
+ * <p><b>Variables.</b> A field that is {@link #bindable()} can take its value from a {@link FormVariable} of the
+ * application in place of what is typed. The record then holds the {@linkplain #getVariable() name}: the field counts
+ * as filled in, and as changed by another variable alone, and {@link #getValue()} gives nothing. Under it stands the
+ * value the variable has now, which the rules are asked about. That may be another one at the time it is used, so
+ * whatever they say is a warning.
+ *
  * <p><b>Place.</b> A section has six columns. An entry takes as many as it was added with, in the order of the code,
  * and goes on to the next line where its columns have no room left; {@link #startRow()} has it begin a line of its own.
  *
@@ -46,6 +53,7 @@ public final class FormEntry<T> {
     private final InputReport report;
     private final EntryRules<T> rules;
     private final EntryMessages messages;
+    private final EntryVariable variable;
     private final FormSection section;
     private boolean startsRow;
     private boolean shown = true;
@@ -69,7 +77,9 @@ public final class FormEntry<T> {
         row = new FormField(label, input);
         report = new InputReport(input);
         messages = new EntryMessages(row, report);
+        variable = new EntryVariable(label, input);
         value.onChange(() -> messages.changed(!setByApplication));
+        variable.onChange(() -> messages.variableChanged(!setByApplication, variable.isBound()));
     }
 
     /**
@@ -199,6 +209,44 @@ public final class FormEntry<T> {
         return rulesChanged();
     }
 
+    /**
+     * Lets the field take its value from a variable of the application, which the reader chooses in a list at the
+     * field. It offers those of the {@linkplain Form#getVariables() form's variables} that have the
+     * {@linkplain FormVariableType type} of its input, each with its value of now.
+     *
+     * <p>A field that decides about others, by their {@link #showWhen(BooleanSupplier)} or
+     * {@link #requiredWhen(BooleanSupplier)}, is better not bindable: with a variable its value is the empty one, and
+     * the fields that depend on it show as if nothing was chosen.
+     *
+     * @return this entry
+     * @throws IllegalStateException when the input cannot take its value from a variable, as a {@link SwitchInput} and
+     *                               a {@link NodeInput}, or when the entry is bindable already
+     */
+    public FormEntry<T> bindable() {
+        return bindable(every -> true);
+    }
+
+    /**
+     * Lets the field take its value from some of the application's variables only. Like {@link #bindable()}, but of the
+     * variables that fit the input it offers those that pass the filter.
+     *
+     * <pre>{@code
+     * proxyHost.bindable(variable -> variable.name().startsWith("proxy."));
+     * }</pre>
+     *
+     * @param filter says whether the field offers a variable, which every change of any field asks again; a variable
+     *               the field has already stays where the filter says no. Should it throw, which is logged, the field
+     *               offers all that fit the input
+     * @return this entry
+     * @throws NullPointerException  when the filter is null
+     * @throws IllegalStateException when the input cannot take its value from a variable, as a {@link SwitchInput} and
+     *                               a {@link NodeInput}, or when the entry is bindable already
+     */
+    public FormEntry<T> bindable(Predicate<? super FormVariable> filter) {
+        variable.offer(Objects.requireNonNull(filter, "filter"));
+        return rulesChanged();
+    }
+
     private FormEntry<T> rulesChanged() {
         section.getForm().rulesChanged();
         return this;
@@ -206,8 +254,8 @@ public final class FormEntry<T> {
 
     /**
      * Says under the field what the application did to it, such as <i>Set to 465 for SSL/TLS.</i> The note goes with
-     * the next change of the field, with another record and with <i>Discard</i>, and gives way to an error and a
-     * warning.
+     * the next change of the field, with another record and with <i>Discard</i>, and gives way to an error, a warning
+     * and what there is to say about a variable.
      *
      * @param text the note, a sentence of its own; empty, blank or null for none
      */
@@ -236,14 +284,15 @@ public final class FormEntry<T> {
     // --- Value ---------------------------------------------------------------------------------------
 
     /**
-     * Returns the value that belongs to the record, the one an application stores.
+     * Returns the value that belongs to the record, the one an application stores. Of a field that can take its value
+     * from a variable it asks for {@link #getVariable()} first.
      *
-     * @return the value; for nothing, for a text that cannot be read as the entry's type and for a field that is
-     *         {@linkplain #showWhen(BooleanSupplier) hidden}, the empty text, false, an empty collection or null, by
-     *         the type
+     * @return the value; for nothing, for a text that cannot be read as the entry's type, for a field that takes its
+     *         value from a variable and for one that is {@linkplain #showWhen(BooleanSupplier) hidden}, the empty
+     *         text, false, an empty collection or null, by the type
      */
     public T getValue() {
-        return shown ? getTypedValue() : value.empty();
+        return shown && !variable.isBound() ? getTypedValue() : value.empty();
     }
 
     /**
@@ -272,7 +321,45 @@ public final class FormEntry<T> {
         }
     }
 
+    /**
+     * Returns the variable from which the field takes its value, which belongs to the record in place of the value.
+     *
+     * @return the name of the variable, also of one the application does not have any more; null while the field has
+     *         none, and while it is {@linkplain #showWhen(BooleanSupplier) hidden}
+     */
+    public String getVariable() {
+        return shown ? variable.getName() : null;
+    }
+
+    /**
+     * Has the field take its value from a variable, as an application does when it {@linkplain Form#open(Runnable)
+     * opens} a record. What the input holds waits under it. A name that is none of the
+     * {@linkplain Form#getVariables() form's variables} is an error the reader sees at once. Set at any other time, the
+     * variable counts as a change of the record, as if the reader had chosen it.
+     *
+     * @param name the name of the variable; null, empty or blank for none
+     * @throws IllegalStateException when the entry is not {@linkplain #bindable() bindable} and gets a name, since the
+     *                               reader could not choose another then
+     */
+    public void setVariable(String name) {
+        setByApplication = true;
+        try {
+            variable.setName(name);
+        } finally {
+            setByApplication = false;
+        }
+    }
+
     // --- For the form --------------------------------------------------------------------------------
+
+    /**
+     * What an entry held at a moment.
+     *
+     * @param typed    what its input held
+     * @param variable the name of the variable over it, null for none
+     */
+    private record Held(Object typed, String variable) {
+    }
 
     /** Returns the row that shows the entry. */
     FormField getRow() {
@@ -291,22 +378,33 @@ public final class FormEntry<T> {
 
     /** Returns everything the entry holds, which {@link #restore(Object)} takes back and {@link #isSame} compares. */
     Object snapshot() {
-        return value.snapshot();
+        return new Held(value.snapshot(), variable.getName());
     }
 
-    /** Has the entry hold again what it held at a {@link #snapshot()}. */
+    /** Has the entry hold again what it held at a {@link #snapshot()}, also what waits under a variable. */
     void restore(Object snapshot) {
-        value.restore(snapshot);
+        Held held = (Held) snapshot;
+        if (!EntryValue.same(value.snapshot(), held.typed())) {
+            value.restore(held.typed());
+        }
+        variable.restoreName(held.variable());
     }
 
-    /** Whether the entry holds what it held at a {@link #snapshot()}: nothing and the empty text are the same. */
+    /**
+     * Whether the entry has the value it had at a {@link #snapshot()}: nothing and the empty text are the same, and
+     * with the same variable it does not matter what waits under it.
+     */
     boolean isSame(Object snapshot) {
-        return EntryValue.same(value.snapshot(), snapshot);
+        Held held = (Held) snapshot;
+        return Objects.equals(variable.getName(), held.variable())
+                && (variable.isBound() || EntryValue.same(value.snapshot(), held.typed()));
     }
 
     /** Runs a reaction at every change of what the entry holds, and of what its input says about it. */
     void onChange(Runnable reaction) {
         value.onChange(reaction);
+        variable.onChange(reaction);
+        variable.onReadOtherwise(reaction);
         report.onChange(reaction);
     }
 
@@ -356,14 +454,23 @@ public final class FormEntry<T> {
         return section.getTab();
     }
 
-    /** Asks the rules what is wrong with what the entry holds. A hidden field has no faults, nor an answer. */
-    void judge(FormTexts texts) {
+    /**
+     * Asks the rules what is wrong with what the entry holds, and with its variable. A hidden field has no faults, nor
+     * an answer.
+     *
+     * @param variables the application's variables
+     * @param texts     the form's texts
+     */
+    void judge(List<FormVariable> variables, FormTexts texts) {
         rules.decideWhetherRequired();
         row.setRequired(rules.isRequired());
+        variable.follow(variables, texts);
         if (!shown) {
             messages.forgetAnswer();
         }
-        messages.setFaults(shown ? rules.judge(value, report, texts) : List.of());
+        List<FieldMessage> faults = !shown ? List.of()
+                : variable.isBound() ? variable.judge(rules, value, texts) : rules.judge(value.asked(report), texts);
+        messages.setFaults(faults, variable.isGone(), variable.now(texts));
     }
 
     boolean isRequired() {
@@ -372,7 +479,7 @@ public final class FormEntry<T> {
 
     /** Whether the field shows and is still empty although it has to be filled in. */
     boolean isMissing() {
-        return shown && rules.isRequired() && value.isMissing();
+        return shown && rules.isRequired() && !variable.isBound() && value.isMissing();
     }
 
     EntryMessages getMessages() {

@@ -33,6 +33,7 @@ public final class FieldBinding {
 
     private final BooleanProperty bindable;
     private final StringProperty boundName;
+    private final boolean everBindable;
     private final ObservableList<BindingCandidate> candidates = FXCollections.observableArrayList();
     private final BooleanProperty missing = new SimpleBooleanProperty(this, "missing", false);
     private final StringProperty bindTooltipText =
@@ -49,12 +50,14 @@ public final class FieldBinding {
     public FieldBinding() {
         bindable = new SimpleBooleanProperty(this, "bindable", false);
         boundName = new SimpleStringProperty(this, "boundName");
+        everBindable = true;
     }
 
-    /** Creates a binding on these two properties. */
+    /** Creates a binding on these two properties, which never change. */
     private FieldBinding(BooleanProperty bindable, StringProperty boundName) {
         this.bindable = bindable;
         this.boundName = boundName;
+        everBindable = false;
     }
 
     /**
@@ -76,6 +79,11 @@ public final class FieldBinding {
                 // stays unbound
             }
         });
+    }
+
+    /** Whether the input can be bound at all, be it {@linkplain #isBindable() now} or not. */
+    boolean isEverBindable() {
+        return everBindable;
     }
 
     // --- State ---------------------------------------------------------------------------------------

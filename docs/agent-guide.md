@@ -341,7 +341,7 @@ Keep these; most mistakes come from breaking one of them.
 | A field that filters a list as the user types | `SearchInput` |
 | A field that proposes entries in a popup | `SuggestionInput<T>` |
 | A field that searches the text of a `MarkdownView` | `SearchInput`, connected with `search(view)` |
-| A value that comes from a variable instead of being typed | the input's `FieldBinding` |
+| A value that comes from a variable instead of being typed | in a `Form` `FormEntry.bindable()` (from 1.1.0-RC3), else the input's `FieldBinding` |
 | Rendered Markdown (help texts, release notes, documentation) | `MarkdownView` |
 | Short Markdown texts one below the other in a list, such as comments, each as large as its text | `MarkdownView` with `setFitToContent(true)` |
 | A message, a question, a one-line text prompt | `CustomDialog` |
@@ -812,6 +812,59 @@ newUser.setOnAction(event -> {
 - In a test the dialog is not shown: `dialog.getStage().getScene()` holds the form and its buttons, by
   the style classes `form-save` and `form-cancel`, and `dialog.isSaved()` says what came of it.
 
+### Values from variables in a form
+
+```java
+Form form = new Form();
+form.getVariables().setAll(
+        new FormVariable("mail.host", FormVariableType.TEXT, "smtp.example.org"),
+        new FormVariable("mail.port", FormVariableType.NUMBER, "587"),
+        new FormVariable("mail.password", FormVariableType.SECRET));
+
+FormSection server = form.addSection("Server");
+FormEntry<String> host = server.add("Host", 6, new TextInput()).required().bindable()
+        .error(name -> name.contains("/") ? "takes the name only, without a folder" : null);
+FormEntry<String> password = server.add("Password", 3, new PasswordInput()).required().bindable();
+
+Function<FormEntry<String>, Setting> settingOf = entry -> entry.getVariable() != null
+        ? new Setting(null, entry.getVariable()) : new Setting(entry.getValue(), null);
+form.setOnSave(() -> {
+    Login changed = new Login(settingOf.apply(host), settingOf.apply(password));
+    return CompletableFuture.runAsync(() -> logins.store(changed))
+            .thenApply(stored -> FormAnswer.done());
+});
+
+form.open(() -> {
+    host.setValue(shown.host().typed());
+    host.setVariable(shown.host().variable());
+    password.setValue(shown.password().typed());
+    password.setVariable(shown.password().variable());
+});
+```
+
+- For an application that has variables, such as settings kept for each environment. The form gets them
+  in `getVariables()`, with a type and, where it is known, the value of now: a date in ISO form, a number with
+  a point. Change the list whenever they change; what the fields offer and say follows.
+- Each field that may take one gets `bindable()`, and then offers those of its input's type: numbers in a
+  `NumberInput`, dates in a `DateInput`, schedules in a `CronInput`, secrets in a `PasswordInput`, texts
+  in every other. `bindable(filter)` offers fewer. A switch and a `NodeInput` take none.
+- Ask `getVariable()` before `getValue()`, wherever you read such a field: with a variable it gives the
+  name, and the value is the empty one. Store the name and look its value up when you use the record,
+  never store the value of now. In `open` set both, as above: a name that is null is none.
+- Do not make a field bindable that decides about others in a `showWhen` or a `requiredWhen`, such as the
+  way to sign in: with a variable its value is the empty one, and the other fields show as if nothing was
+  chosen. A rule that reads another field that is bindable finds nothing there, as in an empty one.
+- A listener of yours that sets another field asks for its variable first, and leaves it alone if it has
+  one.
+- Write the rules as for a typed value. The form asks them about the value of now too, and says what they
+  say as a warning, since the value may be another one when it is used. A variable that is gone is an error
+  by itself: write no rule for it.
+- A secret is a `FormVariableType.SECRET` and has no value: one that comes with a value is refused. Do not
+  hand it in as a text to have it shown or checked. What only the server can say about it goes to the field
+  with `FormAnswer.failed(password, "was not accepted")`.
+- Leave the inputs' `getBinding()` alone in a form, but for its texts: the form keeps the candidates and
+  says what is missing.
+
 ### Any other control in a form
 
 ```java
@@ -947,7 +1000,8 @@ customer.getBinding().boundNameProperty().addListener(
 
 A bindable input shows a `{}` icon that lets the user pick one of the candidates in place of a
 typed value. karthu-fx knows a variable by its name only: what the name means, and its value at
-run time, are the application's. Use this only when the application has such variables.
+run time, are the application's. Use this only when the application has such variables. In a `Form` give
+the variables to the form instead: see *Values from variables in a form*.
 
 ### Search
 

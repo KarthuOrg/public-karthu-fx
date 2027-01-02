@@ -6,6 +6,8 @@ import javafx.beans.property.StringProperty;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 /**
  * Every text a {@link Form} shows of its own, each a property with an English default, so that an application
@@ -20,6 +22,9 @@ import java.util.List;
  * @since 1.1.0-RC3
  */
 public final class FormTexts {
+
+    /** The place of a value in a text. */
+    private static final Pattern PLACE = Pattern.compile("\\{(\\d)}");
 
     /** Every text, in the order of the fields below. */
     private final List<StringProperty> all = new ArrayList<>();
@@ -48,6 +53,15 @@ public final class FormTexts {
     private final StringProperty noPathText = text("noPathText", "is no path");
     private final StringProperty unreadableText = text("unreadableText", "cannot be read");
     private final StringProperty noDateText = text("noDateText", "is no date such as {0}");
+    private final StringProperty variableNowText = text("variableNowText", "now {0}");
+    private final StringProperty variableScheduleText = text("variableScheduleText", "now {0} ({1})");
+    private final StringProperty variableWarningText = text("variableWarningText", "now {0}, {1}");
+    private final StringProperty variableEmptyText = text("variableEmptyText", "empty");
+    private final StringProperty variableSecretText =
+            text("variableSecretText", "a secret, read when it is used");
+    private final StringProperty secretDetailText = text("secretDetailText", "secret");
+    private final StringProperty variableMissingText =
+            text("variableMissingText", "the variable {0} does not exist");
     private final StringProperty pleaseCheckText = text("pleaseCheckText", "Not saved yet, please check:");
     private final StringProperty allRightText = text("allRightText", "All of it is right now:");
     private final StringProperty oneErrorText = text("oneErrorText", "1 error");
@@ -103,11 +117,11 @@ public final class FormTexts {
 
     /** Puts values into the places {0}, {1} and so on of a text, which an application may have set to null. */
     static String filled(String text, String... values) {
-        String filled = text == null ? "" : text;
-        for (int i = 0; i < values.length; i++) {
-            filled = filled.replace("{" + i + "}", values[i]);
-        }
-        return filled;
+        // In one go, since a value may look like a place itself, as that of a variable: /out/{1}.
+        return PLACE.matcher(text == null ? "" : text).replaceAll(place -> {
+            int number = Integer.parseInt(place.group(1));
+            return Matcher.quoteReplacement(number < values.length ? values[number] : place.group());
+        });
     }
 
     /**
@@ -769,6 +783,202 @@ public final class FormTexts {
      */
     public void setNoDateText(String text) {
         noDateText.set(text);
+    }
+
+    /**
+     * The line under a field that takes its value from a variable: the value of now in place of {@code {0}} (default
+     * <i>now {0}</i>).
+     *
+     * @return the variable now text property
+     */
+    public StringProperty variableNowTextProperty() {
+        return variableNowText;
+    }
+
+    /**
+     * Returns the variable now text.
+     *
+     * @return the text
+     */
+    public String getVariableNowText() {
+        return variableNowText.get();
+    }
+
+    /**
+     * Sets the variable now text.
+     *
+     * @param text the text
+     */
+    public void setVariableNowText(String text) {
+        variableNowText.set(text);
+    }
+
+    /**
+     * The line under a field whose variable holds a schedule the field can read: the value of now in place of
+     * {@code {0}} and what it means in words in place of {@code {1}} (default <i>now {0} ({1})</i>).
+     *
+     * @return the variable schedule text property
+     */
+    public StringProperty variableScheduleTextProperty() {
+        return variableScheduleText;
+    }
+
+    /**
+     * Returns the variable schedule text.
+     *
+     * @return the text
+     */
+    public String getVariableScheduleText() {
+        return variableScheduleText.get();
+    }
+
+    /**
+     * Sets the variable schedule text.
+     *
+     * @param text the text
+     */
+    public void setVariableScheduleText(String text) {
+        variableScheduleText.set(text);
+    }
+
+    /**
+     * What is wrong or unusual about the value a variable has now, as a warning at its field: the value in place of
+     * {@code {0}} and the message of the rule in place of {@code {1}} (default <i>now {0}, {1}</i>).
+     *
+     * @return the variable warning text property
+     */
+    public StringProperty variableWarningTextProperty() {
+        return variableWarningText;
+    }
+
+    /**
+     * Returns the variable warning text.
+     *
+     * @return the text
+     */
+    public String getVariableWarningText() {
+        return variableWarningText.get();
+    }
+
+    /**
+     * Sets the variable warning text.
+     *
+     * @param text the text
+     */
+    public void setVariableWarningText(String text) {
+        variableWarningText.set(text);
+    }
+
+    /**
+     * What stands in the place of a variable's value of now that is an empty text, at the field and in the list of the
+     * variables (default <i>empty</i>).
+     *
+     * @return the variable empty text property
+     */
+    public StringProperty variableEmptyTextProperty() {
+        return variableEmptyText;
+    }
+
+    /**
+     * Returns the variable empty text.
+     *
+     * @return the text
+     */
+    public String getVariableEmptyText() {
+        return variableEmptyText.get();
+    }
+
+    /**
+     * Sets the variable empty text.
+     *
+     * @param text the text
+     */
+    public void setVariableEmptyText(String text) {
+        variableEmptyText.set(text);
+    }
+
+    /**
+     * The line under a field that takes its value from a secret, which nobody sees (default <i>a secret, read when it
+     * is used</i>).
+     *
+     * @return the variable secret text property
+     */
+    public StringProperty variableSecretTextProperty() {
+        return variableSecretText;
+    }
+
+    /**
+     * Returns the variable secret text.
+     *
+     * @return the text
+     */
+    public String getVariableSecretText() {
+        return variableSecretText.get();
+    }
+
+    /**
+     * Sets the variable secret text.
+     *
+     * @param text the text
+     */
+    public void setVariableSecretText(String text) {
+        variableSecretText.set(text);
+    }
+
+    /**
+     * What stands after the name of a secret in the list of the variables, where others have their value of now
+     * (default <i>secret</i>).
+     *
+     * @return the secret detail text property
+     */
+    public StringProperty secretDetailTextProperty() {
+        return secretDetailText;
+    }
+
+    /**
+     * Returns the secret detail text.
+     *
+     * @return the text
+     */
+    public String getSecretDetailText() {
+        return secretDetailText.get();
+    }
+
+    /**
+     * Sets the secret detail text.
+     *
+     * @param text the text
+     */
+    public void setSecretDetailText(String text) {
+        secretDetailText.set(text);
+    }
+
+    /**
+     * The error of a field whose variable the application does not have any more, with its name in place of {@code {0}}
+     * (default <i>the variable {0} does not exist</i>).
+     *
+     * @return the variable missing text property
+     */
+    public StringProperty variableMissingTextProperty() {
+        return variableMissingText;
+    }
+
+    /**
+     * Returns the variable missing text.
+     *
+     * @return the text
+     */
+    public String getVariableMissingText() {
+        return variableMissingText.get();
+    }
+
+    /**
+     * Sets the variable missing text.
+     *
+     * @param text the text
+     */
+    public void setVariableMissingText(String text) {
+        variableMissingText.set(text);
     }
 
     /**

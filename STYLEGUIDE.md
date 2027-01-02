@@ -2083,7 +2083,9 @@ value from a variable, which karthu-fx knows by name only. The application fills
 binding and the missing flag when its variable is gone, and listens to the bound name. Binding never
 changes the value: while bound it is kept, hidden, and shows again after unbinding. The texts are
 properties of the binding with English defaults: *Bind to a variable (Ctrl+Space)*, *Remove
-binding*, *No variable fits*, *This variable does not exist*.
+binding*, *No variable fits*, *This variable does not exist*. In a `Form` the form does the
+application's part, from the variables it was given: the candidates, each with its value of now as the
+detail, and the missing flag.
 
 Where the binding appears:
 
@@ -2158,6 +2160,10 @@ a *Row* of the form fields, so nothing of a field's look is the form's.
   ellipsis and has its whole text as tooltip. The buttons keep their width.
 - Only *Save* has the accent colour. Changes that are not saved are no error, so the status names
   them in the warning colour and the quiet text colour comes back once they are saved.
+- Under a field whose value comes from a variable stands its value of now, in the quiet look of a message
+  that is no fault and in one line of up to 200 characters, or up to 60 in the list of the variables: a
+  longer one ends with an ellipsis. A variable that is gone shows in the error colour at once, at its chip, in
+  the message and at the tab.
 - The tabs stand in a strip at the top, 28px high, on the ground of the footer, and the first title
   begins over the edge of the cards. The strip is the theme's tab pane, and no title stands above it.
   One tab alone has no strip.

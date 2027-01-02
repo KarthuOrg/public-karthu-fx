@@ -51,6 +51,11 @@ someone who uses the library. The sections follow [Keep a Changelog](https://kee
   *Discard*, a main button with a text of its own, and the cursor in the first field. It closes once
   the record is saved, and `showAndWait()` says whether it was. *Cancel* closes at once, Escape and
   the window's close button ask when something was typed. `FormTexts` has the text of *Cancel*.
+- Variables in a `Form`: `Form.getVariables()` takes the application's (`FormVariable`, with a
+  `FormVariableType` and its value of now), and a field with `FormEntry.bindable()` offers those that fit
+  its input. The record then holds the name (`getVariable`, `setVariable`). Under the field stands the value of
+  now, a schedule also in words; what the rules say about it is a warning. A variable that is gone is an
+  error as the record opens. A secret that comes with a value is refused, so a form never holds one.
 - `NodeInput`, which makes a form input of any other control, such as a `TwinColumnSelector`: from
   the control, a property with its value and, where it is not the first, the part that takes the
   focus. An error and a warning draw a frame around the control, read-only disables it unless the

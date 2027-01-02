@@ -561,7 +561,18 @@ the state of the buttons.
   typed for when it shows again. A section none of whose fields shows is hidden too, and the focus of a
   field that hides goes to the next one.
 - **Notes.** `note(text)` says under a field what the application did to it, such as *Set to 465 for
-  SSL/TLS.*, until the field's next change. It gives way to an error and a warning.
+  SSL/TLS.*, until the field's next change. It gives way to an error, a warning and the value of a
+  variable.
+- **Variables.** `form.getVariables()` takes the application's variables, each a `FormVariable` with a
+  name, a type (text, number, date, schedule or secret) and, where it is known, its value of now. A field
+  with `bindable()` offers those of its input's type, `bindable(filter)` some of them, and the reader
+  chooses one in place of a typed value, which waits under it. The record then holds the name
+  (`getVariable()`, `setVariable(name)`), and the value is the empty one. Such a field counts as filled
+  in, and is changed by another variable alone. Under it stands the value of now, a date as the field
+  writes it, a schedule also in words, of a secret only that it is one: a secret that comes with a value is
+  refused, so a form never holds one. What the rules say about the value of now is a warning that names it.
+  A variable that is gone is an error, at the field and at its tab as the record opens, until the list has it
+  again. The list may change at any time. A switch and a `NodeInput` take no variable.
 - **The list of what to fix.** *Save* with an error asks nobody. It shows every message, lists the
   fields with an error above the footer and goes to the first one. Each field of the list is a link
   with its error as tooltip: it unfolds the section, scrolls to the field and marks its text. A field

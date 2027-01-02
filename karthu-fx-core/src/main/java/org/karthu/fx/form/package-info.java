@@ -20,9 +20,10 @@
  *
  * <p>A {@link org.karthu.fx.form.Form} is a whole form for one record: {@linkplain org.karthu.fx.form.FormSection
  * sections} of fields, each an {@linkplain org.karthu.fx.form.FormEntry entry} with a typed value, what of them was
- * changed and what is wrong, and a footer that saves and discards. Where one page does not take them all, the sections
- * stand on {@linkplain org.karthu.fx.form.FormTab tabs}. A {@link org.karthu.fx.form.FormDialog} shows a form in a
- * window of its own.
+ * changed and what is wrong, and a footer that saves and discards. A field can take its value from a
+ * {@linkplain org.karthu.fx.form.FormVariable variable} of the application. Where one page does not take them all, the
+ * sections stand on {@linkplain org.karthu.fx.form.FormTab tabs}. A {@link org.karthu.fx.form.FormDialog} shows a form
+ * in a window of its own.
  *
  * <p>The style classes and pseudo-classes each type documents are a public contract. Like all JavaFX controls, the
  * inputs are used on the JavaFX Application Thread only.

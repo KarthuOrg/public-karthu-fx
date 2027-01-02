@@ -108,6 +108,8 @@ import org.karthu.fx.form.FormEntry;
 import org.karthu.fx.form.FormField;
 import org.karthu.fx.form.FormSection;
 import org.karthu.fx.form.FormTab;
+import org.karthu.fx.form.FormVariable;
+import org.karthu.fx.form.FormVariableType;
 import org.karthu.fx.form.LeaveQuestion;
 import org.karthu.fx.form.NodeInput;
 import org.karthu.fx.form.NumberInput;
@@ -165,6 +167,7 @@ import java.util.concurrent.ExecutionException;
 import java.util.concurrent.LinkedBlockingQueue;
 import java.util.concurrent.TimeUnit;
 import java.util.function.BiConsumer;
+import java.util.function.Function;
 import java.util.function.Predicate;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -655,6 +658,65 @@ class AgentGuideSamplesTest {
             ((Button) form.lookup(".form-action")).fire();
         });
         assertEquals("files.example.org", asked.poll(10, TimeUnit.SECONDS), "the folder is not its concern");
+    }
+
+    /** A setting of the sample with variables: typed, or the name of a variable. */
+    private record Setting(String typed, String variable) {
+    }
+
+    /** The record of that sample. */
+    private record Login(Setting host, Setting password) {
+    }
+
+    /** What that sample stores its record in. */
+    private interface Logins {
+
+        void store(Login login);
+    }
+
+    @Test
+    @DisplayName("Values from variables in a form: the record holds the names, a secret has no value")
+    void variablesInAForm() throws Exception {
+        Login shown = new Login(new Setting("localhost", null), new Setting(null, "old.password"));
+        BlockingQueue<Login> kept = new LinkedBlockingQueue<>();
+        Logins logins = kept::add;
+
+        Form form = new Form();
+        form.getVariables().setAll(
+                new FormVariable("mail.host", FormVariableType.TEXT, "smtp.example.org"),
+                new FormVariable("mail.port", FormVariableType.NUMBER, "587"),
+                new FormVariable("mail.password", FormVariableType.SECRET));
+
+        FormSection server = form.addSection("Server");
+        FormEntry<String> host = server.add("Host", 6, new TextInput()).required().bindable()
+                .error(name -> name.contains("/") ? "takes the name only, without a folder" : null);
+        FormEntry<String> password = server.add("Password", 3, new PasswordInput()).required().bindable();
+
+        Function<FormEntry<String>, Setting> settingOf = entry -> entry.getVariable() != null
+                ? new Setting(null, entry.getVariable()) : new Setting(entry.getValue(), null);
+        form.setOnSave(() -> {
+            Login changed = new Login(settingOf.apply(host), settingOf.apply(password));
+            return CompletableFuture.runAsync(() -> logins.store(changed))
+                    .thenApply(stored -> FormAnswer.done());
+        });
+
+        form.open(() -> {
+            host.setValue(shown.host().typed());
+            host.setVariable(shown.host().variable());
+            password.setValue(shown.password().typed());
+            password.setVariable(shown.password().variable());
+        });
+
+        assertFalse(form.isChanged());
+        host.setVariable("mail.host");
+        assertEquals("", host.getValue());
+        form.save();
+        assertEquals(List.of("Password"), form.lookupAll(".form-notice-link").stream()
+                .map(link -> ((Hyperlink) link).getText()).toList(), "its variable is gone");
+        password.setVariable("mail.password");
+        onFxThread(form::save);
+        assertEquals(new Login(new Setting(null, "mail.host"), new Setting(null, "mail.password")),
+                kept.poll(10, TimeUnit.SECONDS));
     }
 
     @Test
