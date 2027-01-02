@@ -437,54 +437,62 @@ class AgentGuideSamplesTest {
 
     @Test
     @DisplayName("A form for a record: sections and typed fields, a record opened, changed and saved")
-    void form() throws InterruptedException {
+    void form() throws Exception {
         MailServer shown = new MailServer("smtp.example.org", 587, true, "noreply");
         BlockingQueue<MailServer> kept = new LinkedBlockingQueue<>();
         MailServers servers = kept::add;
+        CompletableFuture<Runnable> saved = new CompletableFuture<>();
+        onFxThread(() -> {
+            Form form = new Form();
+            FormSection server = form.addSection("Server", "The server that takes the mails.");
+            FormEntry<String> host = server.add("Host", 4, new TextInput()).required()
+                    .error(name -> name.contains("/") ? "takes the name only, without a folder" : null)
+                    .help("Name or IP address, such as `smtp.example.org`.");
+            FormEntry<Integer> port = server.add("Port", 2, new NumberInput(), FormConverter.wholeNumber())
+                    .required()
+                    .error(number -> number < 1 || number > 65535 ? "must be a whole number from 1 to 65535" : null)
+                    .warning(number -> number != null && number == 25 ? "is open to everybody on most servers" : null);
+            FormSection signIn = form.addSection("Sign-in");
+            FormEntry<Boolean> needed = signIn.add("The server asks for a sign-in", 6, new SwitchInput());
+            FormEntry<String> user = signIn.add("User name", 3, new TextInput()).required()
+                    .showWhen(needed::getValue);
+            signIn.foldable(() -> needed.getValue() ? user.getValue() : "without a sign-in");
 
-        Form form = new Form();
-        FormSection server = form.addSection("Server", "The server that takes the mails.");
-        FormEntry<String> host = server.add("Host", 4, new TextInput()).required()
-                .error(name -> name.contains("/") ? "takes the name only, without a folder" : null)
-                .help("Name or IP address, such as `smtp.example.org`.");
-        FormEntry<Integer> port = server.add("Port", 2, new NumberInput(), FormConverter.wholeNumber())
-                .required()
-                .error(number -> number < 1 || number > 65535 ? "must be a whole number from 1 to 65535" : null)
-                .warning(number -> number != null && number == 25 ? "is open to everybody on most servers" : null);
-        FormSection signIn = form.addSection("Sign-in");
-        FormEntry<Boolean> needed = signIn.add("The server asks for a sign-in", 6, new SwitchInput());
-        FormEntry<String> user = signIn.add("User name", 3, new TextInput()).required()
-                .showWhen(needed::getValue);
-        signIn.foldable(() -> needed.getValue() ? user.getValue() : "without a sign-in");
+            form.setOnSave(() -> {
+                MailServer changed = new MailServer(host.getValue(), port.getValue(), needed.getValue(),
+                        user.getValue());
+                return CompletableFuture.runAsync(() -> servers.store(changed))
+                        .thenApply(stored -> FormAnswer.done());
+            });
 
-        form.setOnSave(() -> {
-            MailServer changed = new MailServer(host.getValue(), port.getValue(), needed.getValue(),
-                    user.getValue());
-            return CompletableFuture.runAsync(() -> servers.store(changed))
-                    .thenApply(stored -> FormAnswer.done());
+            form.open(() -> {
+                host.setValue(shown.host());
+                port.setValue(shown.port());
+                needed.setValue(shown.signInNeeded());
+                user.setValue(shown.user());
+            });
+
+            assertFalse(form.isChanged());
+            port.setValue(465);
+            assertTrue(form.isChanged());
+            form.changedProperty().addListener((observable, before, changed) -> {
+                if (!changed) {
+                    saved.complete(() -> {
+                        host.setValue("smtp.example.org/mail");
+                        form.save();
+                        assertEquals(List.of("Host"), form.lookupAll(".form-notice-link").stream()
+                                .map(link -> ((Hyperlink) link).getText()).toList());
+                        needed.setValue(false);
+                        assertEquals("", user.getValue());
+                        port.setValue(465);
+                        port.note("Set to 465 for SSL/TLS.");
+                    });
+                }
+            });
+            form.save();
         });
-
-        form.open(() -> {
-            host.setValue(shown.host());
-            port.setValue(shown.port());
-            needed.setValue(shown.signInNeeded());
-            user.setValue(shown.user());
-        });
-
-        assertFalse(form.isChanged());
-        port.setValue(465);
-        assertTrue(form.isChanged());
-        form.save();
         assertEquals(new MailServer("smtp.example.org", 465, true, "noreply"), kept.poll(10, TimeUnit.SECONDS));
-
-        host.setValue("smtp.example.org/mail");
-        form.save();
-        assertEquals(List.of("Host"), form.lookupAll(".form-notice-link").stream()
-                .map(link -> ((Hyperlink) link).getText()).toList());
-        needed.setValue(false);
-        assertEquals("", user.getValue());
-        port.setValue(465);
-        port.note("Set to 465 for SSL/TLS.");
+        onFxThread(saved.get(10, TimeUnit.SECONDS));
     }
 
     /** The record of the sample of the form's answers. */
