@@ -47,6 +47,8 @@ final class FormRecord {
     private final Runnable changed;
     /** Whether the entries are being filled: what counts is how they stand afterwards. */
     private boolean filling;
+    /** How many records were opened. */
+    private int number;
 
     /**
      * Creates a record without entries.
@@ -70,6 +72,11 @@ final class FormRecord {
         entries.forEach(action);
     }
 
+    /** Returns the number of the record that shows, which tells it from those shown before. */
+    int getNumber() {
+        return number;
+    }
+
     /** Returns where the record stands. */
     State getState() {
         return state.get();
@@ -87,6 +94,7 @@ final class FormRecord {
      * @param fill   sets the record's values
      */
     void open(boolean stored, Runnable fill) {
+        number++;
         // First of all: what the application is asked while its record comes in may depend on which one it is.
         state.set(new State(stored, List.of(), null));
         try {
@@ -125,7 +133,8 @@ final class FormRecord {
      *
      * @param asked  what every entry held as the application was asked
      * @param values sets the values
-     * @return what it set, by the entries; what each of them is saved with, whatever it holds for the reader
+     * @return what it set, by the entries; what each of them is saved with, whatever it holds for the reader. Nothing
+     *         when it opened another record, which is as it should be
      */
     Map<FormEntry<?>, Object> take(Map<FormEntry<?>, Object> asked, Runnable values) {
         Map<FormEntry<?>, Object> given = new IdentityHashMap<>();
@@ -133,7 +142,11 @@ final class FormRecord {
             Map<FormEntry<?>, Object> before = snapshot();
             Map<FormEntry<?>, Integer> timesSet = new IdentityHashMap<>();
             entries.forEach(entry -> timesSet.put(entry, entry.getTimesSet()));
+            int shown = number;
             values.run();
+            if (number != shown) {
+                return;
+            }
             Map<FormEntry<?>, Object> kept = snapshot();
             for (FormEntry<?> entry : entries) {
                 // Counted too, since the reader may have typed just what the application sets.

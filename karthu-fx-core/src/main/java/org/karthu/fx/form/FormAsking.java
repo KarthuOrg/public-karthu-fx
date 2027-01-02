@@ -71,9 +71,13 @@ final class FormAsking {
             goToFirst.accept(wrong);
             return;
         }
-        call.ask(request, () -> new FormWait(focus, record.snapshot()), (wait, answer) -> {
+        int shown = record.getNumber();
+        call.ask(request, () -> new FormWait(focus, shown, record.snapshot()), (wait, answer) -> {
             if (answer.isDone()) {
-                done.accept(wait, answer);
+                call.within(() -> {
+                    done.accept(wait, answer);
+                    return null;
+                });
                 succeeded(request, answer);
             } else if (!answer.isCancelled()) {
                 failed(request, answer, wait);

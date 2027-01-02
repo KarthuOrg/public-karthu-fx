@@ -40,19 +40,25 @@ final class FormDone {
     }
 
     /**
-     * The application stored the record.
+     * The application stored the record. Did it open another one meanwhile, in its handler or with its answer, that one
+     * shows as it was opened.
      *
      * @param asked  what it was asked about
      * @param answer what it answered
      */
     void saved(FormWait asked, FormAnswer answer) {
         Map<FormEntry<?>, Object> given = take(asked, answer);
-        Map<FormEntry<?>, Object> stored = new IdentityHashMap<>(asked.getHeld());
-        stored.putAll(given);
-        apply.saved(stored);
-        check.stored(stored);
-        record.saved(stored, LocalDateTime.now(clock.get()));
-        follow(given);
+        int shown = record.getNumber();
+        if (shown == asked.getRecord()) {
+            Map<FormEntry<?>, Object> stored = new IdentityHashMap<>(asked.getHeld());
+            stored.putAll(given);
+            apply.saved(stored);
+            check.stored(stored);
+            record.saved(stored, LocalDateTime.now(clock.get()));
+        } else {
+            record.setSaved(given);
+        }
+        follow(shown, given);
     }
 
     /**
@@ -64,8 +70,9 @@ final class FormDone {
     void did(FormWait asked, FormAnswer answer) {
         Map<FormEntry<?>, Object> given = take(asked, answer);
         if (!given.isEmpty()) {
+            int shown = record.getNumber();
             record.setSaved(given);
-            follow(given);
+            follow(shown, given);
             // A field that hides or shows by what was set applies, as by any other change.
             apply.run();
         }
@@ -86,16 +93,19 @@ final class FormDone {
             values.run();
             return null;
         }, null);
-        Map<FormEntry<?>, Object> given = new IdentityHashMap<>();
-        FormCaret.keep(focus.getControl(), () -> given.putAll(record.take(asked.getHeld(), guarded)));
+        Runnable back = FormCaret.note(focus.getControl());
+        Map<FormEntry<?>, Object> given = record.take(asked.getHeld(), guarded);
+        back.run();
         check.given(given);
         return given;
     }
 
     /** No field changed for the reader, but what the application says of them may go by what is saved now. */
-    private void follow(Map<FormEntry<?>, Object> given) {
+    private void follow(int shown, Map<FormEntry<?>, Object> given) {
         record.refresh();
-        // Once it is known which fields show: of one that does not the application has nothing.
-        apply.saved(given);
+        if (shown == record.getNumber()) {
+            // Once it is known which fields show: of one that does not the application has nothing.
+            apply.saved(given);
+        }
     }
 }

@@ -19,20 +19,29 @@ final class FormWait {
     private final Node place;
     /** What was typed there, which may be no field of the form; null where nobody types. */
     private final String typed;
+    private final int record;
     private final Map<FormEntry<?>, Object> held;
 
     /**
      * Notes where the reader is now.
      *
-     * @param focus knows which control has the focus
-     * @param held  what every entry holds
+     * @param focus  knows which control has the focus
+     * @param record the {@linkplain FormRecord#getNumber() number} of the record the reader asked about, which is
+     *               another than the one that shows if the handler opened one
+     * @param held   what every entry holds
      */
-    FormWait(FormFocus focus, Map<FormEntry<?>, Object> held) {
+    FormWait(FormFocus focus, int record, Map<FormEntry<?>, Object> held) {
         this.focus = focus;
+        this.record = record;
         this.tab = focus.getTab();
         this.place = focus.getControl();
         this.typed = typedInto(place);
         this.held = held;
+    }
+
+    /** Returns the number of the record the reader asked about. */
+    int getRecord() {
+        return record;
     }
 
     /** Returns what every entry held as the application was asked. */

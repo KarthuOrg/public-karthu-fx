@@ -21,6 +21,8 @@ final class FormCall {
     private final ReadOnlyBooleanWrapper running = new ReadOnlyBooleanWrapper(this, "running", false);
     /** The call whose answer counts, null while none runs. */
     private Call current;
+    /** Whether the application is at work for a call right now, in its handler or as its answer is taken in. */
+    private boolean within;
 
     /** One call. The reader may ask for the same twice, so a call is told from another by itself. */
     private static final class Call {
@@ -72,7 +74,7 @@ final class FormCall {
         Thread formThread = Thread.currentThread();
         CompletionStage<FormAnswer> stage;
         try {
-            stage = request.handler().get();
+            stage = within(request.handler());
         } catch (Throwable failure) {
             // An error too, such as a class that is missing: nobody else would end the call.
             stage = CompletableFuture.failedStage(failure);
@@ -94,6 +96,29 @@ final class FormCall {
                 Platform.runLater(() -> answered(call, answer, failure, heard));
             }
         });
+    }
+
+    /**
+     * Runs something of the application's that belongs to a call. Another record it opens there is its way to take the
+     * call in, and no reason to forget it.
+     *
+     * @param part what to run
+     * @param <R>  the type of what it gives
+     * @return what it gives
+     */
+    <R> R within(Supplier<R> part) {
+        boolean before = within;
+        within = true;
+        try {
+            return part.get();
+        } finally {
+            within = before;
+        }
+    }
+
+    /** Returns whether something of the application's runs that belongs to a call. */
+    boolean isWithin() {
+        return within;
     }
 
     /** Lets the answer of the call that runs come to nothing, as when the form shows another record. */

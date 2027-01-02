@@ -94,6 +94,11 @@ public final class FormAnswer {
      * is logged, and the record is saved all the same. It does not run when the answer comes too late, since the form
      * shows another record by then.
      *
+     * <p>The step is for the record that was saved. To show another one from here on, such as the next new one or the
+     * same with everything the server has of it, it calls {@link Form#openNew(Runnable)} or
+     * {@link Form#open(Runnable)}. Then that record shows as it was opened, and what the reader typed since the form
+     * asked is gone.
+     *
      * <p>An {@linkplain Form#addAction(String, java.util.function.Supplier, FormTab...) action} can set values this
      * way too, such as a key the server just renewed: they are saved, and everything else the reader changed stays a
      * change. What an action only proposes, and the reader still has to save, it sets on the form's thread by

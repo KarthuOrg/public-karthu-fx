@@ -82,18 +82,22 @@ final class FormCaret {
     }
 
     /**
-     * Changes fields while the reader may be in one of them, who then goes on where they are in its text.
+     * Notes where the reader is in a text, before the application changes it.
      *
      * @param control the control that has the focus, null while none has
-     * @param change  changes the fields
+     * @return brings them back there
      */
-    static void keep(Node control, Runnable change) {
+    static Runnable note(Node control) {
         TextInputControl text = textOf(control);
-        Place before = text == null ? null : placeIn(text);
-        change.run();
-        if (text != null && !before.equals(placeIn(text))) {
-            select(text, before);
+        if (text == null) {
+            return () -> { };
         }
+        Place before = placeIn(text);
+        return () -> {
+            if (!before.equals(placeIn(text))) {
+                select(text, before);
+            }
+        };
     }
 
     /**

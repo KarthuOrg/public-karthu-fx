@@ -396,7 +396,9 @@ public class Form extends Region {
     /**
      * Opens a record the application has. Every field goes back to its initial value, then the function sets the
      * record's values, and nothing counts as changed. What the fields held before is gone, changed or not:
-     * {@link #leave(Runnable)} asks the reader first.
+     * {@link #leave(Runnable)} asks the reader first. What the application was asked about the record before, and has
+     * not answered yet, comes to nothing, unless it is the {@linkplain #onSaveProperty() handler} itself that opens the
+     * record, or the {@linkplain FormAnswer#withValues(Runnable) step} of its answer.
      *
      * @param fill sets the values of the record
      * @throws NullPointerException when the function is null
@@ -420,8 +422,11 @@ public class Form extends Region {
         Objects.requireNonNull(fill, "fill");
         apply.left();
         begin();
-        call.forget();
-        leaving.forget();
+        if (!call.isWithin()) {
+            // Whoever asked about the record before, or wanted to leave it, has left it.
+            call.forget();
+            leaving.forget();
+        }
         try {
             record.open(stored, fill);
         } finally {
@@ -540,6 +545,11 @@ public class Form extends Region {
      * it reads the values of the entries, starts the work and gives a stage that completes with the answer, on any
      * thread. What it sets itself before that, such as the name of a host without the blanks around it, belongs to what
      * it stores: once the record is saved, the saved state is what the fields held as the handler returned.
+     *
+     * <p>What the server says about the values it stored goes into the {@linkplain FormAnswer#withValues(Runnable)
+     * answer}. To go on with another record, such as the next new one, the handler or the answer's step
+     * {@linkplain #open(Runnable) opens} it. That one shows then, and the answer still counts for who asked: a
+     * {@link FormDialog} is saved and closes, and a reader who wanted to {@linkplain #leave(Runnable) leave} goes on.
      *
      * <p>The stage needs a limit, such as {@link java.util.concurrent.CompletableFuture#orTimeout orTimeout}. The form
      * has none of its own, since it cannot know how long the work may take: after a stage that never completes it waits
