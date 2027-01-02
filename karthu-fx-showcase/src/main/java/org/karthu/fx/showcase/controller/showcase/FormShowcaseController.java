@@ -1,5 +1,6 @@
 package org.karthu.fx.showcase.controller.showcase;
 
+import javafx.application.Platform;
 import javafx.beans.binding.Bindings;
 import javafx.fxml.FXML;
 import javafx.geometry.Pos;
@@ -41,21 +42,24 @@ public class FormShowcaseController {
         recordList.setItems(viewModel.getEntries());
         recordList.setCellFactory(list -> new RecordCell());
         recordList.getSelectionModel().selectedItemProperty().addListener((observable, before, entry) -> {
-            if (entry != null) {
-                viewModel.show(entry);
+            if (entry != null && entry != viewModel.shownProperty().get()) {
+                // Not within the change of the selection, which the list has to finish first.
+                Platform.runLater(() -> leaveFor(entry));
             }
         });
         viewModel.shownProperty().addListener((observable, before, entry) -> select(entry));
         select(viewModel.shownProperty().get());
     }
 
-    /** Marks the record the form shows, none for a new one. */
+    /** The list goes on to mark the record the form shows until the reader left it: they may stay. */
+    private void leaveFor(Entry entry) {
+        select(viewModel.shownProperty().get());
+        viewModel.show(entry);
+    }
+
+    /** Marks the record the form shows. */
     private void select(Entry entry) {
-        if (entry == null) {
-            recordList.getSelectionModel().clearSelection();
-        } else {
-            recordList.getSelectionModel().select(entry);
-        }
+        recordList.getSelectionModel().select(entry);
     }
 
     @FXML
@@ -73,7 +77,7 @@ public class FormShowcaseController {
             if (empty || entry == null) {
                 setText(null);
             } else {
-                textProperty().bind(entry.connectionProperty().map(connection -> connection.name()));
+                textProperty().bind(entry.nameProperty());
             }
         }
     }

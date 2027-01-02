@@ -18,6 +18,7 @@ import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
 import org.karthu.fx.command.CommandGroup;
 import org.karthu.fx.command.CommandRegistry;
+import org.karthu.fx.form.LeaveQuestion.Choice;
 
 import java.time.Clock;
 import java.time.LocalDateTime;
@@ -91,6 +92,11 @@ import java.util.function.Supplier;
  * or the form asks again. What stands above the buttons can be closed, and the next thing the form says takes its
  * place.
  *
+ * <p><b>Leaving.</b> {@link #leave(Runnable)} is the one call before the application shows another record or closes the
+ * window. With changes it asks the reader what becomes of them, in a dialog that an application can
+ * {@linkplain #leaveQuestionProperty() replace}, and goes on once nothing is lost by it. {@link #requestFocus()} puts
+ * the cursor into the first field of a record just opened, and later into the field the reader was in last.
+ *
  * <p><b>Footer.</b> The status says <i>No changes</i>, names the changed fields, or says <i>Not saved yet</i> for a new
  * record and <i>Saved 14:02</i> after saving. <i>Save</i> and <i>Discard</i> are grey only while there is nothing to
  * save or to discard. While it is narrow, the legend goes first, then the actions take a line of their own, then the
@@ -148,10 +154,11 @@ public class Form extends Region {
     private final FormRecord record = new FormRecord(this::refresh);
     private final FormCall call = new FormCall();
     private final FormPress press = new FormPress(this);
-    private final FormFocus focus = new FormFocus(this, this::entered, this::left);
+    private final FormFocus focus = new FormFocus(this, this::entered, this::left, this::nextTo);
     private final FormCheck check;
     private final FormProblems problems;
     private final FormAsking asking;
+    private final FormLeave leaving;
     private final FormKeys keys = new FormKeys(this, record);
     private final List<FormSection> sections = new ArrayList<>();
     private final FormScroll scroll = new FormScroll(this::landmarks);
@@ -161,6 +168,8 @@ public class Form extends Region {
     private final ReadOnlyBooleanWrapper changed = new ReadOnlyBooleanWrapper(this, "changed", false);
     private final ObjectProperty<Supplier<CompletionStage<FormAnswer>>> onSave =
             new SimpleObjectProperty<>(this, "onSave");
+    private final ObjectProperty<LeaveQuestion> leaveQuestion =
+            new SimpleObjectProperty<>(this, "leaveQuestion", LeaveQuestion.standard());
     private final ObjectProperty<Consumer<String>> onLinkAction = new SimpleObjectProperty<>(this, "onLinkAction");
     private Clock clock = Clock.systemDefaultZone();
     /**
@@ -191,7 +200,8 @@ public class Form extends Region {
         check = new FormCheck(texts, this::hiding);
         FormNotice notice = new FormNotice(texts.closeNoticeTextProperty(), focus::giveBack);
         problems = new FormProblems(texts, check, notice, this::goTo);
-        asking = new FormAsking(texts, record, check, problems, call, this::refresh, this::goTo);
+        leaving = new FormLeave(record, call, focus, this::askBeforeLeaving, this::save, this::discard);
+        asking = new FormAsking(texts, record, check, problems, call, this::refresh, this::goTo, leaving::answered);
         footer = new FormFooter(texts, record, call, focus, check, this::discard, this::save);
         body = new VBox(scroll, notice, footer);
         getChildren().add(body);
@@ -283,7 +293,8 @@ public class Form extends Region {
 
     /**
      * Opens a record the application has. Every field goes back to its initial value, then the function sets the
-     * record's values, and nothing counts as changed. What the fields held before is gone, changed or not.
+     * record's values, and nothing counts as changed. What the fields held before is gone, changed or not:
+     * {@link #leave(Runnable)} asks the reader first.
      *
      * @param fill sets the values of the record
      * @throws NullPointerException when the function is null
@@ -307,6 +318,8 @@ public class Form extends Region {
         Objects.requireNonNull(fill, "fill");
         begin();
         call.forget();
+        leaving.forget();
+        focus.forget();
         try {
             record.open(stored, fill);
         } finally {
@@ -395,6 +408,88 @@ public class Form extends Region {
     /** Sets the clock that gives the time of the status, for a test. */
     void setClock(Clock clock) {
         this.clock = Objects.requireNonNull(clock, "clock");
+    }
+
+    // --- Leaving -------------------------------------------------------------------------------------
+
+    /**
+     * Goes on to something that takes the record away, such as another record or closing the window, without losing
+     * what the reader typed. An application calls it wherever it would do so itself:
+     *
+     * <pre>{@code
+     * form.leave(() -> show(other));
+     *
+     * stage.setOnCloseRequest(event -> {
+     *     event.consume();
+     *     form.leave(stage::close);
+     * });
+     * }</pre>
+     *
+     * <p>Without a change, also in a new record nobody typed in, the next step runs at once. With changes the
+     * {@linkplain #leaveQuestionProperty() question} asks the reader. <i>Save</i> saves, and the next step runs once
+     * the application took the record. With an error in a field, or when the application says that it failed, the
+     * reader stays and sees why. <i>Discard</i> brings the saved state back and runs the next step. <i>Keep editing</i>
+     * puts the cursor back into the reader's field. Nothing tells the application that the reader stays: whatever marks
+     * the other record, such as the selection of a list, belongs into the next step.
+     *
+     * <p>While the form is being saved nobody is asked yet: the next step runs once the record is stored. If it is not,
+     * or if the reader typed on meanwhile, the question comes then. Of several calls until the answer the last one
+     * counts. A call while the question shows does nothing.
+     *
+     * @param next what to do then
+     * @throws NullPointerException when the next step is null
+     */
+    public void leave(Runnable next) {
+        leaving.leave(Objects.requireNonNull(next, "next"));
+    }
+
+    /**
+     * What asks the reader before they {@linkplain #leave(Runnable) leave} changes (default
+     * {@link LeaveQuestion#standard()}, a dialog). Null counts as the standard question. Replace it to ask in another
+     * way, or in a test, so that no dialog opens.
+     *
+     * @return the leave question property
+     */
+    public ObjectProperty<LeaveQuestion> leaveQuestionProperty() {
+        return leaveQuestion;
+    }
+
+    /**
+     * Returns what asks the reader before they leave changes.
+     *
+     * @return the question, or null for the standard one
+     */
+    public LeaveQuestion getLeaveQuestion() {
+        return leaveQuestion.get();
+    }
+
+    /**
+     * Sets what asks the reader before they leave changes.
+     *
+     * @param question the question; null counts as the standard one
+     */
+    public void setLeaveQuestion(LeaveQuestion question) {
+        leaveQuestion.set(question);
+    }
+
+    // --- Focus ---------------------------------------------------------------------------------------
+
+    /**
+     * Puts the focus into a field: the one the reader was in last, or the first one of a record just opened. An
+     * application calls it after it opened a new record, so that the reader can begin to type, and to bring them back
+     * from another part of the window. A field that nobody can reach, such as one in a folded section, gives way to the
+     * next. {@link #open(Runnable)} and {@link #openNew(Runnable)} alone leave the focus where it is, since a reader
+     * who goes through a list by the arrow keys wants to stay there. Without a scene this does nothing.
+     *
+     * @since 1.1.0-RC3
+     */
+    @Override
+    public void requestFocus() {
+        if (getScene() != null) {
+            // The fields come into the scene with the styles, which a window that is not shown yet has not applied.
+            applyCss();
+        }
+        focus.request();
     }
 
     // --- Actions -------------------------------------------------------------------------------------
@@ -529,6 +624,20 @@ public class Form extends Region {
                 next.getFocusTarget().requestFocus();
             }
         }
+    }
+
+    /** Asks what becomes of the changes, in the words of the footer. */
+    private Choice askBeforeLeaving() {
+        LeaveQuestion question = getLeaveQuestion() == null ? LeaveQuestion.standard() : getLeaveQuestion();
+        String note = texts.getLeaveNoteText();
+        String text = footer.changedText() + (note == null || note.isBlank() ? "" : "\n" + note);
+        return question.ask(new LeaveQuestion.Request(texts.getLeaveTitleText(), texts.getLeaveQuestionText(), text,
+                texts.getSaveText(), texts.getDiscardText(), texts.getKeepEditingText(),
+                getScene() == null ? null : getScene().getWindow()));
+    }
+
+    private FormEntry<?> nextTo(FormEntry<?> entry) {
+        return check.nextTo(entry);
     }
 
     /** Takes the reader to a field, with its text marked so that typing replaces it. */

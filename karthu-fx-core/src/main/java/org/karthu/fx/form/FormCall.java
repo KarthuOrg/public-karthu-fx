@@ -72,7 +72,12 @@ final class FormCall {
         }
         stage.whenComplete((answer, failure) -> {
             if (Thread.currentThread() == formThread) {
-                answered(call, answer, failure, then);
+                try {
+                    answered(call, answer, failure, then);
+                } catch (RuntimeException | Error lost) {
+                    // The stage would keep it to itself. From another thread it is the toolkit that reports it.
+                    formThread.getUncaughtExceptionHandler().uncaughtException(formThread, lost);
+                }
             } else {
                 Platform.runLater(() -> answered(call, answer, failure, then));
             }

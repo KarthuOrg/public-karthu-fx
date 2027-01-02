@@ -58,6 +58,11 @@ public final class FormTexts {
     private final StringProperty actionDoneText = text("actionDoneText", "{0}: done");
     private final StringProperty actionFailedText = text("actionFailedText", "{0} failed:");
     private final StringProperty closeNoticeText = text("closeNoticeText", "Close");
+    private final StringProperty leaveTitleText = text("leaveTitleText", "Unsaved changes");
+    private final StringProperty leaveQuestionText = text("leaveQuestionText", "Save the changes?");
+    private final StringProperty leaveNoteText =
+            text("leaveNoteText", "Discarded changes cannot be brought back.");
+    private final StringProperty keepEditingText = text("keepEditingText", "Keep editing");
     private final StringProperty commandContextText = text("commandContextText", "Form");
 
     /**
@@ -1032,6 +1037,119 @@ public final class FormTexts {
      */
     public void setCloseNoticeText(String text) {
         closeNoticeText.set(text);
+    }
+
+    /**
+     * The title of the question before the reader leaves changes (default <i>Unsaved changes</i>).
+     *
+     * @return the leave title text property
+     */
+    public StringProperty leaveTitleTextProperty() {
+        return leaveTitleText;
+    }
+
+    /**
+     * Returns the leave title text.
+     *
+     * @return the text
+     */
+    public String getLeaveTitleText() {
+        return leaveTitleText.get();
+    }
+
+    /**
+     * Sets the leave title text.
+     *
+     * @param text the text
+     */
+    public void setLeaveTitleText(String text) {
+        leaveTitleText.set(text);
+    }
+
+    /**
+     * The question before the reader leaves changes (default <i>Save the changes?</i>). The texts of its buttons are
+     * the {@linkplain #saveTextProperty() save}, the {@linkplain #discardTextProperty() discard} and the
+     * {@linkplain #keepEditingTextProperty() keep editing text}.
+     *
+     * @return the leave question text property
+     */
+    public StringProperty leaveQuestionTextProperty() {
+        return leaveQuestionText;
+    }
+
+    /**
+     * Returns the leave question text.
+     *
+     * @return the text
+     */
+    public String getLeaveQuestionText() {
+        return leaveQuestionText.get();
+    }
+
+    /**
+     * Sets the leave question text.
+     *
+     * @param text the text
+     */
+    public void setLeaveQuestionText(String text) {
+        leaveQuestionText.set(text);
+    }
+
+    /**
+     * What stands in the question before the reader leaves changes, on a line below the {@linkplain
+     * #changedTextProperty() changed fields} (default <i>Discarded changes cannot be brought back.</i>); empty for
+     * nothing.
+     *
+     * @return the leave note text property
+     */
+    public StringProperty leaveNoteTextProperty() {
+        return leaveNoteText;
+    }
+
+    /**
+     * Returns the leave note text.
+     *
+     * @return the text
+     */
+    public String getLeaveNoteText() {
+        return leaveNoteText.get();
+    }
+
+    /**
+     * Sets the leave note text.
+     *
+     * @param text the text
+     */
+    public void setLeaveNoteText(String text) {
+        leaveNoteText.set(text);
+    }
+
+    /**
+     * The text of the button that stays with the changes, in the question before the reader leaves them (default
+     * <i>Keep editing</i>).
+     *
+     * @return the keep editing text property
+     */
+    public StringProperty keepEditingTextProperty() {
+        return keepEditingText;
+    }
+
+    /**
+     * Returns the keep editing text.
+     *
+     * @return the text
+     */
+    public String getKeepEditingText() {
+        return keepEditingText.get();
+    }
+
+    /**
+     * Sets the keep editing text.
+     *
+     * @param text the text
+     */
+    public void setKeepEditingText(String text) {
+        keepEditingText.set(text);
     }
 
     /**

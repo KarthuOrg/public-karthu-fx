@@ -14,6 +14,7 @@ import org.junit.jupiter.api.Test;
 import org.karthu.fx.form.ComboInput;
 import org.karthu.fx.form.FieldMessage;
 import org.karthu.fx.form.Form;
+import org.karthu.fx.form.LeaveQuestion.Choice;
 import org.karthu.fx.form.FormField;
 import org.karthu.fx.form.FormInput;
 import org.karthu.fx.form.NumberInput;
@@ -23,6 +24,7 @@ import org.karthu.fx.markdown.MarkdownView;
 import org.karthu.fx.theme.ThemeManager;
 
 import java.util.ArrayDeque;
+import java.util.ArrayList;
 import java.util.Deque;
 import java.util.List;
 import java.util.Map;
@@ -31,7 +33,6 @@ import java.util.concurrent.TimeUnit;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -43,6 +44,10 @@ class FormShowcaseViewModelTest {
 
     /** What the server has not done yet. */
     private final Deque<Runnable> server = new ArrayDeque<>();
+    /** The first line of each question before the reader leaves changes. */
+    private final List<String> asked = new ArrayList<>();
+    /** What the reader answers to it. */
+    private Choice choice;
     private FormShowcaseViewModel viewModel;
     private Form form;
 
@@ -65,6 +70,10 @@ class FormShowcaseViewModelTest {
         form = viewModel.getForm();
         ThemeManager.apply(new Scene(form));
         form.applyCss();
+        form.setLeaveQuestion(request -> {
+            asked.add(request.text().lines().findFirst().orElse(""));
+            return choice;
+        });
     }
 
     @Test
@@ -149,10 +158,12 @@ class FormShowcaseViewModelTest {
     }
 
     @Test
-    @DisplayName("a new mail server starts with the usual values and joins the list once it is saved")
+    @DisplayName("a new mail server stands in the list at once, with the usual values and the cursor in its name")
     void newRecord() {
         viewModel.showNew();
-        assertNull(viewModel.shownProperty().get());
+        assertEquals("New mail server", names().get(3));
+        assertSame(viewModel.getEntries().get(3), viewModel.shownProperty().get());
+        assertSame(text("Name").getFocusTarget(), form.getScene().getFocusOwner());
         assertEquals("", text("Host").getValue());
         assertEquals("587", ((NumberInput) input("Port")).getValue());
         assertEquals("Not saved yet", status());
@@ -173,14 +184,63 @@ class FormShowcaseViewModelTest {
         assertSame(viewModel.getEntries().get(3), viewModel.shownProperty().get());
         assertEquals("Backup", text("Name").getValue());
         assertTrue(status().startsWith("Saved "), status());
+        viewModel.show(viewModel.getEntries().get(0));
+        assertEquals(4, names().size(), "it is stored");
     }
 
     @Test
-    @DisplayName("a record left while the server stores it is stored all the same, and the form shows the other one")
+    @DisplayName("a new mail server that is given up leaves the list: without a question if nothing was typed")
+    void newRecordGivenUp() {
+        viewModel.showNew();
+        viewModel.showNew();
+        assertEquals(List.of("Mail dispatch", "Newsletter", "Printers in the office", "New mail server"), names());
+        viewModel.show(viewModel.getEntries().get(1));
+        assertEquals(List.of("Mail dispatch", "Newsletter", "Printers in the office"), names());
+        assertEquals("Newsletter", text("Name").getValue());
+        assertEquals(List.of(), asked);
+
+        viewModel.showNew();
+        text("Name").setValue("Backup");
+        choice = Choice.KEEP_EDITING;
+        viewModel.show(viewModel.getEntries().get(0));
+        assertEquals(4, names().size());
+        assertEquals("Backup", text("Name").getValue());
+        choice = Choice.DISCARD;
+        viewModel.show(viewModel.getEntries().get(0));
+        assertEquals(List.of("Mail dispatch", "Newsletter", "Printers in the office"), names());
+        assertEquals(List.of("Changed: Name", "Changed: Name"), asked);
+    }
+
+    @Test
+    @DisplayName("another record over a change asks first: Save stores it and goes on, Discard forgets it")
+    void leftWithAChange() {
+        FormShowcaseViewModel.Entry other = viewModel.getEntries().get(1);
+        text("Name").setValue("Mails");
+        choice = Choice.KEEP_EDITING;
+        viewModel.show(other);
+        assertSame(viewModel.getEntries().get(0), viewModel.shownProperty().get());
+        assertEquals("Mails", text("Name").getValue());
+
+        choice = Choice.SAVE;
+        viewModel.show(other);
+        server.remove().run();
+        assertEquals("Mails", names().get(0));
+        assertSame(other, viewModel.shownProperty().get());
+
+        text("Name").setValue("News");
+        choice = Choice.DISCARD;
+        viewModel.show(viewModel.getEntries().get(0));
+        assertEquals("Newsletter", names().get(1));
+        assertEquals("Mails", text("Name").getValue());
+    }
+
+    @Test
+    @DisplayName("another record chosen while the server stores one shows once that is stored")
     void leftWhileSaving() {
         text("Name").setValue("Mails");
         form.save();
         viewModel.show(viewModel.getEntries().get(1));
+        assertEquals("Mails", text("Name").getValue());
         server.remove().run();
 
         assertEquals("Mails", names().get(0));
@@ -299,7 +359,7 @@ class FormShowcaseViewModelTest {
     }
 
     private List<String> names() {
-        return viewModel.getEntries().stream().map(entry -> entry.getConnection().name()).toList();
+        return viewModel.getEntries().stream().map(entry -> entry.nameProperty().getValue()).toList();
     }
 
     private String status() {

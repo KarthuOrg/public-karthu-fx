@@ -5,6 +5,7 @@ import javafx.beans.property.ObjectProperty;
 import javafx.beans.property.ReadOnlyObjectProperty;
 import javafx.beans.property.ReadOnlyObjectWrapper;
 import javafx.beans.property.SimpleObjectProperty;
+import javafx.beans.value.ObservableValue;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 import javafx.util.Duration;
@@ -17,8 +18,9 @@ import java.util.function.Consumer;
 
 /**
  * What stands behind the form's page: the records of the list, the form that shows one of them, and a pretended server
- * that takes a moment to store it or to send a test mail, and answers as the reader chose. Nothing is stored outside
- * the page, and no mail is sent.
+ * that takes a moment to store it or to send a test mail, and answers as the reader chose. A new record stands in the
+ * list from the start and leaves it when the reader gives it up. Nothing is stored outside the page, and no mail is
+ * sent.
  */
 public final class FormShowcaseViewModel {
 
@@ -30,21 +32,33 @@ public final class FormShowcaseViewModel {
 
         private final ObjectProperty<MailConnection> connection = new SimpleObjectProperty<>(this, "connection");
 
+        private final ObservableValue<String> name =
+                connection.map(MailConnection::name).orElse("New mail server");
+
         private Entry(MailConnection stored) {
             connection.set(stored);
         }
 
         /**
+         * What the list calls the record: its name as it is stored, and for a new one what it is.
+         *
+         * @return the name
+         */
+        public ObservableValue<String> nameProperty() {
+            return name;
+        }
+
+        /**
          * Returns what is stored.
          *
-         * @return the record
+         * @return the record, null for a new one
          */
         public MailConnection getConnection() {
             return connection.get();
         }
 
         /**
-         * What is stored, which a save replaces.
+         * What is stored, which a save replaces; null until a new record is stored.
          *
          * @return the record property
          */
@@ -54,7 +68,7 @@ public final class FormShowcaseViewModel {
     }
 
     private final ObservableList<Entry> entries = FXCollections.observableArrayList();
-    /** The entry the form shows, null for a new record. */
+    /** The entry the form shows. */
     private final ReadOnlyObjectWrapper<Entry> shown = new ReadOnlyObjectWrapper<>(this, "shown");
     private final ObjectProperty<ServerAnswer> serverAnswer =
             new SimpleObjectProperty<>(this, "serverAnswer", ServerAnswer.DONE);
@@ -91,7 +105,7 @@ public final class FormShowcaseViewModel {
     }
 
     /**
-     * Returns the stored records.
+     * Returns the records, among them a new one as long as the form shows it.
      *
      * @return the records, in the order of the list
      */
@@ -100,7 +114,7 @@ public final class FormShowcaseViewModel {
     }
 
     /**
-     * The record the form shows, null for a new one that is not stored yet.
+     * The record the form shows.
      *
      * @return the shown property
      */
@@ -118,24 +132,42 @@ public final class FormShowcaseViewModel {
     }
 
     /**
-     * Shows a record of the list in the form, unless it is there already.
+     * Shows a record of the list in the form, unless it is there already. With changes the reader is asked first, and
+     * may stay.
      *
      * @param entry the record
      */
     public void show(Entry entry) {
         Objects.requireNonNull(entry, "entry");
         if (shown.get() != entry) {
-            mailForm.open(entry.getConnection());
-            shown.set(entry);
+            getForm().leave(() -> {
+                mailForm.open(entry.getConnection());
+                change(entry);
+            });
         }
     }
 
     /**
-     * Shows a new record, which joins the list once it is saved.
+     * Shows a new record, with the cursor in its first field. With changes in the record before the reader is asked
+     * first, and may stay.
      */
     public void showNew() {
-        mailForm.openNew();
-        shown.set(null);
+        getForm().leave(() -> {
+            Entry added = new Entry(null);
+            entries.add(added);
+            mailForm.openNew();
+            change(added);
+            getForm().requestFocus();
+        });
+    }
+
+    /** The form shows another record. A new one the reader left without saving it was given up. */
+    private void change(Entry entry) {
+        Entry before = shown.get();
+        shown.set(entry);
+        if (before != null && before.getConnection() == null) {
+            entries.remove(before);
+        }
     }
 
     /**
@@ -165,20 +197,10 @@ public final class FormShowcaseViewModel {
         serverAnswer.set(Objects.requireNonNull(answer, "answer"));
     }
 
-    /** Stores a record the form hands over. The server stores it also when the form shows another one by then. */
+    /** Stores what the form hands over as the record it shows. */
     private CompletionStage<ServerAnswer> store(MailConnection connection) {
         Entry target = shown.get();
-        return ask(() -> {
-            if (target == null) {
-                Entry added = new Entry(connection);
-                entries.add(added);
-                if (shown.get() == null) {
-                    shown.set(added);
-                }
-            } else {
-                target.connection.set(connection);
-            }
-        });
+        return ask(() -> target.connection.set(connection));
     }
 
     /** Has the server do something, unless it is to answer that it cannot. */

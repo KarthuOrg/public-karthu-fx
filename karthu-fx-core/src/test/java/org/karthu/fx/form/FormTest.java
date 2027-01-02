@@ -1,9 +1,14 @@
 package org.karthu.fx.form;
 
+import javafx.scene.Node;
+import javafx.scene.Scene;
+import javafx.scene.control.Button;
+import javafx.scene.layout.Pane;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.karthu.fx.theme.ThemeManager;
 
 import java.math.BigDecimal;
 import java.time.Clock;
@@ -341,6 +346,72 @@ class FormTest {
         reader.type("Host", "two");
         form.save();
         assertEquals("Changed: Host", reader.status());
+    }
+
+    @Test
+    @DisplayName("the focus of the form is the field the reader was in last, or the first one of another record")
+    void focusOfTheForm() {
+        Button outside = new Button("New");
+        ((Pane) form.getParent()).getChildren().add(outside);
+        outside.requestFocus();
+        form.requestFocus();
+        assertSame(reader.field("Host"), reader.scene().getFocusOwner());
+
+        reader.field("Port").requestFocus();
+        outside.requestFocus();
+        form.requestFocus();
+        assertSame(reader.field("Port"), reader.scene().getFocusOwner());
+
+        outside.requestFocus();
+        form.openNew(() -> { });
+        assertSame(outside, reader.scene().getFocusOwner(), "opening alone leaves the focus where it is");
+        form.requestFocus();
+        assertSame(reader.field("Host"), reader.scene().getFocusOwner());
+
+        reader.field("Port").requestFocus();
+        form.openNew(() -> { });
+        form.requestFocus();
+        assertSame(reader.field("Host"), reader.scene().getFocusOwner(), "a new record begins at its beginning");
+    }
+
+    @Test
+    @DisplayName("the focus of the form is there from the start, before the window that gets it is shown")
+    void focusBeforeTheFirstLayout() {
+        Form fresh = new Form();
+        fresh.requestFocus();
+        FormEntry<String> first = fresh.addSection("Server").add("Host", 6, new TextInput());
+        fresh.requestFocus();
+        Scene scene = new Scene(new Pane(fresh));
+        ThemeManager.apply(scene);
+        fresh.requestFocus();
+        assertSame(first.getInput().getFocusTarget(), scene.getFocusOwner());
+    }
+
+    @Test
+    @DisplayName("the focus of the form goes past fields nobody can reach, and nowhere where there is none")
+    void focusOfAFormThatHidesFields() {
+        Form empty = new Form();
+        FormReader emptyReader = new FormReader(empty);
+        Node before = emptyReader.scene().getFocusOwner();
+        empty.requestFocus();
+        assertSame(before, emptyReader.scene().getFocusOwner());
+
+        Form other = new Form();
+        FormSection folded = other.addSection("Folded").foldable(() -> "");
+        folded.add("First", 6, new TextInput());
+        folded.setFolded(true);
+        FormSection open = other.addSection("Open");
+        open.add("Second", 6, new TextInput()).showWhen(() -> false);
+        open.add("Third", 6, new TextInput());
+        FormReader otherReader = new FormReader(other);
+        other.requestFocus();
+        assertSame(otherReader.field("Third"), otherReader.scene().getFocusOwner());
+        folded.setFolded(false);
+        otherReader.field("First").requestFocus();
+        other.getParent().requestFocus();
+        folded.setFolded(true);
+        other.requestFocus();
+        assertSame(otherReader.field("Third"), otherReader.scene().getFocusOwner());
     }
 
     @Test

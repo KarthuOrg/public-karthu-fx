@@ -17,11 +17,13 @@ import org.junit.jupiter.api.Test;
 import org.karthu.fx.components.ToggleSwitch;
 import org.karthu.fx.form.Form;
 import org.karthu.fx.form.FormField;
+import org.karthu.fx.form.LeaveQuestion;
 import org.karthu.fx.showcase.viewmodel.ServerAnswer;
 import org.karthu.fx.theme.ThemeManager;
 
 import java.io.IOException;
 import java.net.URL;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
@@ -96,19 +98,49 @@ class FormShowcaseTest {
     }
 
     @Test
-    @DisplayName("choosing another record opens it, New mail server opens an empty one and marks none in the list")
-    void chooseAndNew() throws IOException {
+    @DisplayName("choosing another record opens it, New mail server opens an empty one, which the list marks")
+    void chooseAndNew() throws Exception {
         Parent root = layOut();
         Form form = form(root);
 
-        records(root).getSelectionModel().select(1);
+        choose(root, 1);
         assertEquals("Newsletter", text(form, "Name"));
         assertFalse(form.isChanged());
 
         newButton(root).fire();
+        newButton(root).fire();
+        awaitFxThread();
         assertEquals("", text(form, "Name"));
         assertEquals("Not saved yet", ((Label) form.lookup(".form-status")).getText());
-        assertEquals(-1, records(root).getSelectionModel().getSelectedIndex());
+        assertEquals(4, records(root).getItems().size());
+        assertEquals(3, records(root).getSelectionModel().getSelectedIndex());
+
+        choose(root, 2);
+        assertEquals("Printers in the office", text(form, "Name"));
+        assertEquals(3, records(root).getItems().size());
+        assertEquals(2, records(root).getSelectionModel().getSelectedIndex());
+    }
+
+    @Test
+    @DisplayName("the list marks the record the form shows, also while the reader is asked and once they stay")
+    void keepEditing() throws Exception {
+        Parent root = layOut();
+        Form form = form(root);
+        List<Integer> marked = new ArrayList<>();
+        form.setLeaveQuestion(request -> {
+            marked.add(records(root).getSelectionModel().getSelectedIndex());
+            return LeaveQuestion.Choice.KEEP_EDITING;
+        });
+        ((TextInputControl) row(form, "Name").getInput().getFocusTarget()).setText("Mails");
+        choose(root, 1);
+        assertEquals(List.of(0), marked);
+        assertEquals(0, records(root).getSelectionModel().getSelectedIndex());
+        assertEquals("Mails", text(form, "Name"));
+
+        form.setLeaveQuestion(request -> LeaveQuestion.Choice.DISCARD);
+        choose(root, 1);
+        assertEquals(1, records(root).getSelectionModel().getSelectedIndex());
+        assertEquals("Newsletter", text(form, "Name"));
     }
 
     @Test
@@ -142,6 +174,18 @@ class FormShowcaseTest {
 
     private static ListView<?> records(Parent root) {
         return (ListView<?>) root.lookup("#recordList");
+    }
+
+    /** Chooses a record as a click on it does, and waits until the page followed. */
+    private static void choose(Parent root, int index) throws InterruptedException {
+        records(root).getSelectionModel().select(index);
+        awaitFxThread();
+    }
+
+    private static void awaitFxThread() throws InterruptedException {
+        CountDownLatch done = new CountDownLatch(1);
+        Platform.runLater(done::countDown);
+        assertTrue(done.await(10, TimeUnit.SECONDS), "the toolkit's thread did not run");
     }
 
     private static Button newButton(Parent root) {

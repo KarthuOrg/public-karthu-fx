@@ -570,6 +570,16 @@ the state of the buttons.
   fields, is answered with a `FormAnswer` and names itself in the status meanwhile. It changes nothing
   of what counts as saved. One thing is asked for at a time. The `FormAction` it gives can change the
   button's text and run the action from another place.
+- **Leaving.** `leave(next)` is the one call before the application shows another record or closes the
+  window. Without changes, also in a new record nobody typed in, `next` runs at once. With changes a
+  dialog names the changed fields and asks *Save the changes?*. *Save*, which Enter presses, runs
+  `next` once the record is stored, and not when a field is wrong or the server refuses. *Discard*
+  takes the changes back and runs it. *Keep editing*, which Escape and the window's close button
+  press, puts the cursor back into the reader's field. While the form is being saved the answer is
+  awaited first. `setLeaveQuestion` replaces the dialog by a `LeaveQuestion` of the application's own.
+- **Focus.** `requestFocus()` of the form puts the cursor into the first field of a record just opened,
+  such as a new one, and later into the field the reader was in last. Opening a record alone moves no
+  focus, so the arrow keys go on through a list beside the form.
 - **Footer.** The actions, the legend of the asterisk, the progress sign, the status, *Discard* and
   *Save*. The status says *No changes*, names the changed fields, or says *Not saved yet* for a new
   record and *Saved 14:02* after saving, with the number of warnings if there are any. The legend
@@ -600,7 +610,7 @@ Input*, *Text Area Input*, *Path Input*, *Cron Input*, *Search Input*) with ever
 to try out; the *Search Input* page also filters a list and shows person cards built from the
 public API. A search field connected to a Markdown view is on the *Markdown* page. The *Form* page
 shows a whole form beside a list of records, with a pretended server that stores them and sends a test
-mail; what it answers can be chosen.
+mail; what it answers can be chosen. Another record over a change asks first.
 
 ## Commands and keyboard shortcuts
 

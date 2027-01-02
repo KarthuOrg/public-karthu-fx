@@ -36,7 +36,10 @@ someone who uses the library. The sections follow [Keep a Changelog](https://kee
   holds (`showWhen`) and say what the application did to it (`note`). What the server answers
   (`FormAnswer`) shows above the buttons or at the fields it is about, and `Form.addAction` adds a
   button of the application's own, such as *Send a test mail*, which is asked and answered like *Save*
-  but stores nothing (`FormAction`).
+  but stores nothing (`FormAction`). `Form.leave(next)` is the one call before another record or the
+  closing of the window: with changes it asks *Save the changes?* (`LeaveQuestion`, which an
+  application can replace) and goes on once nothing is lost. `Form.requestFocus()` puts the cursor
+  into the first field of a record just opened, and later into the field the reader was in last.
 - `NodeInput`, which makes a form input of any other control, such as a `TwinColumnSelector`: from
   the control, a property with its value and, where it is not the first, the part that takes the
   focus. An error and a warning draw a frame around the control, read-only disables it unless the

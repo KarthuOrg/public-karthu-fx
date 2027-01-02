@@ -1,0 +1,156 @@
+package org.karthu.fx.form;
+
+import org.karthu.fx.form.LeaveQuestion.Choice;
+
+import java.util.function.Supplier;
+
+/**
+ * The way out of a record: what the application wants to do next, and what becomes of the changes first. It decides
+ * when the reader is asked, and whether their answer still counts once it is there.
+ */
+final class FormLeave {
+
+    /** One wish to leave. The application may want the same twice, so a wish is told from another by itself. */
+    private static final class Wish {
+
+        private final Runnable next;
+        /** Whether the reader was asked and wants to save first. */
+        private boolean saves;
+
+        private Wish(Runnable next) {
+            this.next = next;
+        }
+    }
+
+    private final FormRecord record;
+    private final FormCall call;
+    private final FormFocus focus;
+    private final Supplier<Choice> question;
+    private final Runnable save;
+    private final Runnable discard;
+    /** The wish that counts, null while nobody wants to leave. */
+    private Wish current;
+    /** Whether the question shows. */
+    private boolean asking;
+
+    /**
+     * Creates the way out of a form's records.
+     *
+     * @param record   the record the form shows
+     * @param call     what the application is asked for meanwhile
+     * @param focus    knows the field the reader was in
+     * @param question asks the reader
+     * @param save     saves the record
+     * @param discard  brings the saved state back
+     */
+    FormLeave(FormRecord record, FormCall call, FormFocus focus, Supplier<Choice> question, Runnable save,
+              Runnable discard) {
+        this.record = record;
+        this.call = call;
+        this.focus = focus;
+        this.question = question;
+        this.save = save;
+        this.discard = discard;
+    }
+
+    /**
+     * The application wants to leave the record. While the question shows that is not heard: the reader is about to say
+     * what becomes of their changes, and where that leads is settled. While the record is being saved the last wish
+     * counts, since the reader chose it after the others.
+     *
+     * @param next what the application does once nothing is lost by it
+     */
+    void leave(Runnable next) {
+        if (asking) {
+            return;
+        }
+        current = new Wish(next);
+        if (!isSaving()) {
+            decide(current);
+        }
+    }
+
+    /** Another record shows: whoever wanted to leave the one before has left it. */
+    void forget() {
+        current = null;
+    }
+
+    /**
+     * The application answered, and the form shows what.
+     *
+     * @param done whether it did what it was asked for
+     */
+    void answered(boolean done) {
+        Wish wish = current;
+        if (wish == null) {
+            return;
+        }
+        if (wish.saves && !done) {
+            stay();
+        } else {
+            // Nothing is left to ask about, unless the reader typed on or the save they pressed themselves failed.
+            decide(wish);
+        }
+    }
+
+    private void decide(Wish wish) {
+        if (!record.getState().isChanged()) {
+            go(wish);
+            return;
+        }
+        Choice choice = ask();
+        if (current != wish) {
+            // The application opened another record while the question showed: the answer is not about that one.
+            return;
+        }
+        if (choice == Choice.SAVE) {
+            save(wish);
+        } else if (choice == Choice.DISCARD) {
+            call.forget();
+            discard.run();
+            go(wish);
+        } else {
+            stay();
+        }
+    }
+
+    private Choice ask() {
+        asking = true;
+        try {
+            return question.get();
+        } catch (RuntimeException | Error failure) {
+            forget();
+            throw failure;
+        } finally {
+            asking = false;
+        }
+    }
+
+    private void save(Wish wish) {
+        wish.saves = true;
+        if (!isSaving()) {
+            // An action that still runs would keep the form from asking for anything else.
+            call.forget();
+            save.run();
+        }
+        if (current == wish && !isSaving()) {
+            // Nobody was asked: a field is wrong, or the application saves nothing.
+            stay();
+        }
+    }
+
+    private void go(Wish wish) {
+        current = null;
+        wish.next.run();
+    }
+
+    private void stay() {
+        current = null;
+        focus.giveBack();
+    }
+
+    /** An action that runs holds nobody: what it answers is about a record the reader wants to leave. */
+    private boolean isSaving() {
+        return call.isRunning() && call.getRequest().stores();
+    }
+}

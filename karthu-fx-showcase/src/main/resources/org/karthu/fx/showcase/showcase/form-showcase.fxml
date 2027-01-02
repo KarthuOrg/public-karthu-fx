@@ -34,7 +34,7 @@
             <Label text="Narrow place"/>
             <ToggleSwitch fx:id="narrowPlace" accessibleText="Narrow place"/>
         </HBox>
-        <Label text="Change a field and save with Ctrl+S. Empty the host and save, and the form says what to fix. Another encryption brings its usual port. Send a test mail before you save, and choose above what the server answers; no mail is sent."
+        <Label text="Change a field and save with Ctrl+S, or choose another record, and the form asks. Empty the host and save, and it says what to fix. Another encryption brings its usual port. Send a test mail before you save, and choose above what the server answers; no mail is sent."
                styleClass="showcase-page-description" wrapText="true" minHeight="-Infinity"/>
         <BorderPane fx:id="exampleWindow" prefHeight="560" minHeight="420" VBox.vgrow="ALWAYS"
                     style="-fx-border-color: -fx-control-border; -fx-border-width: 1;">

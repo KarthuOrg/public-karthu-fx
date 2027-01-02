@@ -91,7 +91,10 @@ final class FormCheck {
         return entries.stream().<FormEntry<?>>filter(some::contains).toList();
     }
 
-    /** Returns the first field after one that shows and takes the focus, or else the nearest before it. */
+    /**
+     * Returns the first field after one that shows and takes the focus, or else the nearest before it. Null for the one
+     * gives the first field of all, and null is the answer where no field takes the focus.
+     */
     FormEntry<?> nextTo(FormEntry<?> entry) {
         int place = entries.indexOf(entry);
         for (FormEntry<?> after : entries.subList(place + 1, entries.size())) {
@@ -99,7 +102,7 @@ final class FormCheck {
                 return after;
             }
         }
-        for (FormEntry<?> before : entries.subList(0, place).reversed()) {
+        for (FormEntry<?> before : entries.subList(0, Math.max(0, place)).reversed()) {
             if (before.isReachable()) {
                 return before;
             }

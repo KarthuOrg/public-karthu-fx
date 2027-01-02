@@ -114,6 +114,12 @@ final class FormFooter extends Region {
         return call.isRunning() ? call.getRequest().running().get() : "";
     }
 
+    /** Names the changed fields, for the status and for the question before the reader leaves them. */
+    String changedText() {
+        String labels = record.getState().changed().stream().map(FormEntry::getLabel).collect(Collectors.joining(", "));
+        return FormTexts.filled(texts.getChangedText(), labels);
+    }
+
     private String statusText() {
         FormRecord.State state = record.getState();
         if (call.isRunning()) {
@@ -123,8 +129,7 @@ final class FormFooter extends Region {
             return texts.getNotSavedYetText();
         }
         if (state.isChanged()) {
-            String labels = state.changed().stream().map(FormEntry::getLabel).collect(Collectors.joining(", "));
-            return FormTexts.filled(texts.getChangedText(), labels);
+            return changedText();
         }
         if (state.savedAt() == null) {
             return texts.getNoChangesText();

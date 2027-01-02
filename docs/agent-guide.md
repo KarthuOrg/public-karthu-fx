@@ -655,8 +655,8 @@ form.open(() -> {
 - No `setDefaultButton`, no listener on Enter and none on Ctrl+S: the form has its keys. In a window
   with a `CommandRegistry`, call `form.registerCommands(registry, group, "server.form")`, so that
   the window's list of keys shows *Save*.
-- `changedProperty()` tells whether there are changes, such as for a mark in the window's title. Ask
-  before you open another record over them.
+- `changedProperty()` tells whether there are changes, such as for a mark in the window's title. Do
+  not ask the reader yourself before you open another record over them: see *Leaving a record* below.
 - Texts in another language: one `FormTexts` for all forms, `new Form(texts)`.
 
 ### What the server answers, and a button beside *Save*
@@ -692,6 +692,47 @@ form.addAction("Send a test mail", () -> {
 - Name an action by what it does, as its button says it: the form names it in the status and above the
   buttons. Say with `done(text)` what came out of it. After *Save* the status says enough, so `done()`
   is the usual answer.
+
+### Leaving a record
+
+```java
+records.getSelectionModel().selectedItemProperty().addListener((observable, before, chosen) -> {
+    if (chosen != null && chosen != shown.get()) {
+        Platform.runLater(() -> {
+            records.getSelectionModel().select(shown.get());
+            form.leave(() -> {
+                form.open(() -> name.setValue(chosen));
+                shown.set(chosen);
+                records.getSelectionModel().select(chosen);
+            });
+        });
+    }
+});
+
+newButton.setOnAction(event -> form.leave(() -> {
+    form.openNew(() -> { });
+    form.requestFocus();
+}));
+
+stage.setOnCloseRequest(event -> {
+    event.consume();
+    form.leave(stage::close);
+});
+```
+
+- Every way out of a record goes through `form.leave(next)`: another record, a new one, closing the
+  window, another page in its place. Put everything that belongs to the next record into `next`, and
+  write no question, no check of `isChanged()` and no dialog of your own. Without changes `next` runs
+  at once.
+- The form tells nobody that the reader stays. So a list beside the form marks the shown record until
+  `next` runs: set its selection back first, in a `Platform.runLater`, since a listener must not
+  change the selection that is changing.
+- `next` may run later, once the server took the record, and may never run. Do nothing after the call
+  that counts on it.
+- After `openNew` call `form.requestFocus()`, so that the reader can type at once. After `open` from a
+  list do not: the reader may go on through the list with the arrow keys.
+- In a test replace the question, or a dialog opens and waits:
+  `form.setLeaveQuestion(request -> LeaveQuestion.Choice.DISCARD)`.
 
 ### Any other control in a form
 
@@ -1866,7 +1907,8 @@ the owner window, so the dialog is centred on it and takes its icon. They block 
   never deletes by mistake. Escape and the window's close button cancel.
 - A question with two ways on and one back takes `cancelButton(true)` (from 1.1.0-RC3): the answer is
   `YES`, `NO` or `CANCEL`, and Escape and the window's close button give `CANCEL`. Read it from
-  `showAndWait()`; `showAndWaitForConfirmation()` does not tell *Discard* from *Keep editing*.
+  `showAndWait()`; `showAndWaitForConfirmation()` does not tell *Discard* from *Keep editing*. For the
+  changes in a `Form` this question is there already: `form.leave(next)`.
 
 ### Settings dialog
 
@@ -1924,7 +1966,8 @@ new SettingsDialog.Builder()
 - Form inputs sit in `FormField`s; required fields and wrong values produce a `FieldMessage`, in a
   `Form` by `required()` and the rules of the entries.
 - A record that is opened, changed and saved has a `Form`, whose save handler answers in every case
-  and whose command is registered where the window has a `CommandRegistry`.
+  and whose command is registered where the window has a `CommandRegistry`. Every way out of the
+  record, closing the window too, goes through `form.leave(next)`.
 - Numbers and paths are read with `toNumber()` and `toPath()`, and the empty case is handled.
 - Nothing from a package outside section 1 is imported.
 - Dialogs are `CustomDialog`s with an owner, not `Alert`s.

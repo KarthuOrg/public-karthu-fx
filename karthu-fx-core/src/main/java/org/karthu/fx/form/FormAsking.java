@@ -20,6 +20,7 @@ final class FormAsking {
     private final FormCall call;
     private final Runnable refresh;
     private final Consumer<FormEntry<?>> goTo;
+    private final Consumer<Boolean> answered;
 
     /**
      * Creates the way of the requests of a form.
@@ -31,9 +32,10 @@ final class FormAsking {
      * @param call     asks the application
      * @param refresh  has the fields show what is wrong with them now
      * @param goTo     takes the reader to a field
+     * @param answered hears whether the application did what it was asked for, once the reader sees its answer
      */
     FormAsking(FormTexts texts, FormRecord record, FormCheck check, FormProblems problems, FormCall call,
-               Runnable refresh, Consumer<FormEntry<?>> goTo) {
+               Runnable refresh, Consumer<FormEntry<?>> goTo, Consumer<Boolean> answered) {
         this.texts = texts;
         this.record = record;
         this.check = check;
@@ -41,6 +43,7 @@ final class FormAsking {
         this.call = call;
         this.refresh = refresh;
         this.goTo = goTo;
+        this.answered = answered;
     }
 
     /**
@@ -71,6 +74,7 @@ final class FormAsking {
             } else {
                 failed(request, asked, answer);
             }
+            answered.accept(answer.isDone());
         });
     }
 

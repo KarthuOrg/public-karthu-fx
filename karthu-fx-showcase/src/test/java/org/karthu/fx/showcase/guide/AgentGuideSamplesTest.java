@@ -106,6 +106,7 @@ import org.karthu.fx.form.FormConverter;
 import org.karthu.fx.form.FormEntry;
 import org.karthu.fx.form.FormField;
 import org.karthu.fx.form.FormSection;
+import org.karthu.fx.form.LeaveQuestion;
 import org.karthu.fx.form.NodeInput;
 import org.karthu.fx.form.NumberInput;
 import org.karthu.fx.form.PasswordInput;
@@ -545,6 +546,64 @@ class AgentGuideSamplesTest {
         });
         ((Button) form.lookup(".form-action")).fire();
         assertEquals("berta@example.org", asked.poll(10, TimeUnit.SECONDS));
+    }
+
+    @Test
+    @DisplayName("Leaving a record: another one chosen in a list, a new one, and the window closed")
+    void leavingARecord() throws Exception {
+        CompletableFuture<Runnable> afterwards = new CompletableFuture<>();
+        onFxThread(() -> {
+            Stage stage = new Stage();
+            Form form = new Form();
+            FormEntry<String> name = form.addSection("Person").add("Name", 6, new TextInput());
+            stage.setScene(new Scene(form));
+            ListView<String> records = new ListView<>();
+            records.getItems().setAll("Anna", "Berta");
+            ObjectProperty<String> shown = new SimpleObjectProperty<>();
+            Button newButton = new Button("New");
+            List<String> asked = new ArrayList<>();
+            form.setLeaveQuestion(request -> {
+                asked.add(request.question());
+                return LeaveQuestion.Choice.DISCARD;
+            });
+
+            records.getSelectionModel().selectedItemProperty().addListener((observable, before, chosen) -> {
+                if (chosen != null && chosen != shown.get()) {
+                    Platform.runLater(() -> {
+                        records.getSelectionModel().select(shown.get());
+                        form.leave(() -> {
+                            form.open(() -> name.setValue(chosen));
+                            shown.set(chosen);
+                            records.getSelectionModel().select(chosen);
+                        });
+                    });
+                }
+            });
+
+            newButton.setOnAction(event -> form.leave(() -> {
+                form.openNew(() -> { });
+                form.requestFocus();
+            }));
+
+            stage.setOnCloseRequest(event -> {
+                event.consume();
+                form.leave(stage::close);
+            });
+
+            records.getSelectionModel().select("Berta");
+            afterwards.complete(() -> {
+                assertEquals("Berta", name.getValue());
+                name.setValue("Berta B.");
+                newButton.fire();
+                assertEquals("", name.getValue());
+                assertSame(name.getInput().getFocusTarget(), stage.getScene().getFocusOwner());
+                name.setValue("Carla");
+                stage.fireEvent(new WindowEvent(stage, WindowEvent.WINDOW_CLOSE_REQUEST));
+                assertEquals(List.of("Save the changes?", "Save the changes?"), asked);
+                assertFalse(form.isChanged());
+            });
+        });
+        onFxThread(afterwards.get());
     }
 
     @Test

@@ -7,6 +7,7 @@ import javafx.scene.Scene;
 import java.util.IdentityHashMap;
 import java.util.Map;
 import java.util.function.Consumer;
+import java.util.function.UnaryOperator;
 
 /**
  * Which field of a form the reader is in, or was in last. It follows the scene's focus owner and not the nodes' focused
@@ -18,7 +19,9 @@ final class FormFocus {
     private final ChangeListener<Node> ownerListener = (observable, before, owner) -> ownerChanged(owner);
     private final Consumer<FormEntry<?>> entered;
     private final Consumer<FormEntry<?>> left;
-    /** The field that had the focus last. */
+    /** Finds the next field that takes the focus, after one or from the first on. */
+    private final UnaryOperator<FormEntry<?>> nextTo;
+    /** The field that had the focus last, null while the reader was in none of the record that shows. */
     private FormEntry<?> last;
     /** The field the reader is in, null while they are in none. */
     private FormEntry<?> current;
@@ -29,25 +32,40 @@ final class FormFocus {
      * @param form    the form
      * @param entered hears of each field the focus comes into
      * @param left    hears of each field the focus goes from to another control, before the other field is entered
+     * @param nextTo  gives the first field after one that takes the focus, or the first of all after null
      */
-    FormFocus(Form form, Consumer<FormEntry<?>> entered, Consumer<FormEntry<?>> left) {
+    FormFocus(Form form, Consumer<FormEntry<?>> entered, Consumer<FormEntry<?>> left,
+              UnaryOperator<FormEntry<?>> nextTo) {
         this.entered = entered;
         this.left = left;
+        this.nextTo = nextTo;
         form.sceneProperty().addListener((observable, before, scene) -> sceneChanged(before, scene));
     }
 
-    /** Adds an entry. The first one counts as the last field until the reader was in one. */
     void add(FormEntry<?> entry) {
         entriesByRow.put(entry.getRow(), entry);
-        if (last == null) {
-            last = entry;
+    }
+
+    /** Another record shows, in which the reader was in no field yet. */
+    void forget() {
+        last = null;
+    }
+
+    /** Puts the focus back into the field the reader was in last. In one of the fields it stays where it is. */
+    void giveBack() {
+        if (current == null) {
+            request();
         }
     }
 
-    /** Puts the focus back into the field that had it last. */
-    void giveBack() {
-        if (last != null) {
-            last.getInput().getFocusTarget().requestFocus();
+    /**
+     * Puts the focus into the field the reader was in last, or into the first one of a record in which they were in
+     * none. Where nobody can reach that field, the next one takes it.
+     */
+    void request() {
+        FormEntry<?> target = last != null && last.isReachable() ? last : nextTo.apply(last);
+        if (target != null) {
+            target.getFocusTarget().requestFocus();
         }
     }
 
@@ -77,6 +95,7 @@ final class FormFocus {
         FormEntry<?> before = current;
         current = entryOf(owner);
         if (before != null && before != current) {
+            last = before;
             left.accept(before);
         }
         if (current != null) {
