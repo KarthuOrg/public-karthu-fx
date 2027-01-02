@@ -59,9 +59,10 @@ import java.util.function.Consumer;
  * by a click on the icon or F1 while the focus is in the input. Kept open, it stays while the user types and until
  * Escape, a click outside the row or a second click on the icon; one help at a time stays open in a window. Escape is
  * used up by an open help, so a dialog around the row stays open, and without one it passes on; so does F1 in a row
- * without a help. The icon is not in the focus traversal. A link in the help goes to
- * {@linkplain #onHelpLinkActionProperty() the application's handler}; it is followed with the mouse alone, since the
- * keys stay with the field. A screen reader gets the help, as plain text, as
+ * without a help. A help that is higher than the room on the screen takes the side of the field with more of it and
+ * scrolls there, with the wheel, and with Page Up and Page Down while it is kept open. The icon is not in the focus
+ * traversal. A link in the help goes to {@linkplain #onHelpLinkActionProperty() the application's handler}; it is
+ * followed with the mouse alone, since the keys stay with the field. A screen reader gets the help, as plain text, as
  * the input's {@linkplain Node#accessibleHelpProperty() accessible help}.
  *
  * <p><b>Messages.</b> Under the input, first the messages the input reports itself
@@ -101,7 +102,9 @@ import java.util.function.Consumer;
  *       label beside it</li>
  *   <li>{@code form-field-help}: the icon of the help, a {@link Button} (also with the class {@code icon-button}),
  *       shown while there is a help, with the pseudo-class {@code :showing} while the help is open</li>
- *   <li>{@code form-help-popup}: what the help's popup shows, a {@link VBox} around the Markdown view</li>
+ *   <li>{@code form-help-popup}: what the help's popup shows, a {@link VBox} around the scroll pane</li>
+ *   <li>{@code form-help-scroll}: what a help higher than the room scrolls in, a
+ *       {@link javafx.scene.control.ScrollPane} around the Markdown view</li>
  *   <li>{@code form-field-messages}: the box of the messages, shown while there is one</li>
  *   <li>{@code form-field-message}: each message, a selectable, read-only, wrapping text (a {@link TextArea}, also
  *       with the class {@code form-selectable-text}) with its whole text as tooltip and the pseudo-class of its
@@ -343,9 +346,10 @@ public class FormField extends VBox {
     /**
      * The help, a text in Markdown that says what the field means (default empty: none). While there is one, an icon
      * stands at the end of the label line. The help shows under the field and its messages, or above the field where
-     * the screen ends, never over it: while the mouse rests on the icon, and after a click on the icon or F1 in the
-     * input until Escape, a click outside the row or a second click on the icon. It closes as well when the row leaves
-     * its window or is hidden, when its input is disabled and when this text turns empty. As plain text it is the
+     * the screen ends, never over it, and scrolls where neither side has room for all of it. It is open while the mouse
+     * rests on the icon, and after a click on the icon or F1 in the input until Escape, a click outside the row or a
+     * second click on the icon. It closes as well when the row leaves its window or is hidden, when its input is
+     * disabled and when this text turns empty. As plain text it is the
      * {@linkplain Node#accessibleHelpProperty() accessible help} of the input's
      * {@linkplain FormInput#getFocusTarget() focus target}, unless the application gave that node one of its own.
      *

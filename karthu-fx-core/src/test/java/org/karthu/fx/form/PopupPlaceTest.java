@@ -60,6 +60,23 @@ class PopupPlaceTest {
     }
 
     @Test
+    @DisplayName("the room for a popup is that of the side with more of it, where it then goes")
+    void room() {
+        Bounds high = new BoundingBox(100, 300, 300, 60);
+        assertEquals(1000 - 360 - 2, FieldHelp.PLACE.room(high, SCREEN));
+        assertEquals(362, FieldHelp.PLACE.of(high, 140, size(320, 638), SCREEN).getY());
+
+        Bounds low = new BoundingBox(100, 600, 300, 60);
+        assertEquals(600 - 2, FieldHelp.PLACE.room(low, SCREEN));
+        assertEquals(0, FieldHelp.PLACE.of(low, 140, size(320, 598), SCREEN).getY());
+
+        // A bar of the system at the top of the screen, and a part of a pixel on a screen that is enlarged.
+        assertEquals(600 - 2 - 31, FieldHelp.PLACE.room(low, new Rectangle2D(0, 30.4, 1920, 969.6)));
+        // A field as high as the screen leaves none. A line shows all the same.
+        assertEquals(40, FieldHelp.PLACE.room(new BoundingBox(100, 10, 300, 980), SCREEN));
+    }
+
+    @Test
     @DisplayName("kept within the width of the screen the field is on")
     void staysWithinTheWidth() {
         Bounds help = size(320, 80);

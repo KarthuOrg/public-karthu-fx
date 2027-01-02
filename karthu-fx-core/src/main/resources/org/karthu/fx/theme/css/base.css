@@ -3381,6 +3381,18 @@ Text {
     -fx-padding: 1;
 }
 
+/* What a help that is higher than the room on the screen scrolls in. */
+.form-help-scroll,
+.form-help-scroll > .viewport {
+    -fx-background-color: transparent;
+    -fx-background: transparent;
+}
+
+.form-help-scroll {
+    -fx-border-width: 0;
+    -fx-padding: 0;
+}
+
 .form-help-popup .markdown-view {
     -fx-background-color: transparent;
     -fx-padding: 0;

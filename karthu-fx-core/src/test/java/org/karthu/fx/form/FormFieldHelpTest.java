@@ -18,6 +18,7 @@ import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
 import javafx.scene.input.MouseButton;
 import javafx.scene.input.MouseEvent;
+import javafx.scene.input.ScrollEvent;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
 import javafx.scene.text.Text;
@@ -58,6 +59,7 @@ import static org.karthu.fx.form.FormTestSupport.tokenSwatch;
 class FormFieldHelpTest {
 
     private static final String HELP = "Name or IP address of the **server**, without `http://`.";
+    private static final String LONG = "One paragraph of many.\n\n".repeat(40);
 
     private FormField row;
     private TextInput input;
@@ -480,6 +482,114 @@ class FormFieldHelpTest {
         assertEquals(List.of(), stops(popup(row)));
     }
 
+    // --- Higher than the room ------------------------------------------------------------------------
+
+    @Test
+    @DisplayName("a help higher than the room gets that much and scrolls by the wheel, one that fits is as its text")
+    void scrollsWithoutRoom() {
+        layOut(popup(row));
+        double oneLine = popup(row).getHeight();
+        popup(row).setRoom(200);
+        layOut(popup(row));
+        assertEquals(oneLine, popup(row).getHeight());
+        assertFalse(scrollBar(row).isVisible());
+
+        row.setHelp(LONG);
+        layOut(popup(row));
+        assertEquals(200, popup(row).getHeight());
+        assertTrue(scrollBar(row).isVisible());
+        assertTrue(view(row).getHeight() > 400, "height " + view(row).getHeight());
+        assertEquals(0, scrolled(row), 1);
+        view(row).lookup(".markdown-text").fireEvent(wheelDown());
+        assertTrue(scrolled(row) > 10, "scrolled by " + scrolled(row));
+
+        popup(row).setRoom(5000);
+        layOut(popup(row));
+        assertTrue(popup(row).getHeight() > 400, "the field moved to where there is room");
+        assertFalse(scrollBar(row).isVisible());
+    }
+
+    @Test
+    @DisplayName("opened to stay, it goes on by Page Down and back by Page Up; every other key is the field's")
+    void pages() {
+        row.setHelp(LONG);
+        popup(row).setRoom(200);
+        layOut(other, row, popup(row));
+        press(KeyCode.F1);
+        List<KeyEvent> heard = new ArrayList<>();
+        input.getFocusTarget().addEventFilter(KeyEvent.KEY_PRESSED, heard::add);
+
+        press(KeyCode.PAGE_DOWN);
+        double page = scrolled(row);
+        assertTrue(page > 150 && page < 200, "a line of the page before stays: " + page);
+        press(KeyCode.PAGE_DOWN);
+        assertEquals(2 * page, scrolled(row), 2);
+        press(KeyCode.PAGE_UP);
+        assertEquals(page, scrolled(row), 2);
+        for (int i = 0; i < 30; i++) {
+            press(KeyCode.PAGE_DOWN);
+        }
+        assertEquals(view(row).getHeight(), scrolled(row) + 198, 2, "the end of the text at the lower edge");
+        assertEquals(List.of(), heard);
+
+        double end = scrolled(row);
+        for (KeyCode code : List.of(KeyCode.DOWN, KeyCode.UP, KeyCode.SPACE, KeyCode.HOME)) {
+            press(code);
+        }
+        // With another key down it goes to another tab of the form.
+        input.getFocusTarget().fireEvent(controlKeyPressed(KeyCode.PAGE_UP));
+        assertEquals(5, heard.size());
+        assertEquals(end, scrolled(row), 0.1);
+
+        press(KeyCode.ESCAPE);
+        press(KeyCode.F1);
+        assertEquals(0, scrolled(row), 1, "a help begins at its beginning");
+    }
+
+    @Test
+    @DisplayName("Page Down is the field's while the help fits, and while it only shows under the mouse")
+    void pagesOfTheField() {
+        popup(row).setRoom(200);
+        layOut(other, row, popup(row));
+        press(KeyCode.F1);
+        List<KeyEvent> heard = new ArrayList<>();
+        input.getFocusTarget().addEventFilter(KeyEvent.KEY_PRESSED, heard::add);
+        press(KeyCode.PAGE_DOWN);
+        assertEquals(1, heard.size());
+        press(KeyCode.ESCAPE);
+
+        row.setHelp(LONG);
+        layOut(other, row, popup(row));
+        icon(row).fireEvent(mouse(MouseEvent.MOUSE_ENTERED));
+        assertTrue(isOpen(row));
+        press(KeyCode.PAGE_DOWN);
+        assertEquals(2, heard.size());
+        assertEquals(0, scrolled(row), 1);
+        press(KeyCode.F1);
+        press(KeyCode.PAGE_DOWN);
+        assertEquals(3, heard.size(), "F1 itself, which keeps it open");
+        assertTrue(scrolled(row) > 100);
+    }
+
+    private void press(KeyCode code) {
+        input.getFocusTarget().fireEvent(keyPressed(code));
+        popup(row).layout();
+    }
+
+    /** How far the reader scrolled, in pixels. */
+    private static double scrolled(FormField field) {
+        return popup(field).sceneToLocal(view(field).localToScene(0, 0)).getY() * -1 + 1;
+    }
+
+    private static Node scrollBar(FormField field) {
+        return popup(field).lookup(".form-help-scroll > .scroll-bar:vertical");
+    }
+
+    private static ScrollEvent wheelDown() {
+        return new ScrollEvent(ScrollEvent.SCROLL, 5, 5, 5, 5, false, false, false, false, false, false, 0, -40, 0, -40,
+                ScrollEvent.HorizontalTextScrollUnits.NONE, 0, ScrollEvent.VerticalTextScrollUnits.NONE, 0, 0, null);
+    }
+
     private static List<Node> stops(Node node) {
         List<Node> stops = new ArrayList<>();
         if (node.isFocusTraversable() && FormReader.isShown(node)) {
@@ -588,12 +698,12 @@ class FormFieldHelpTest {
         return field.fieldHelp().isOpen();
     }
 
-    private static Region popup(FormField field) {
+    private static HelpPane popup(FormField field) {
         return field.fieldHelp().popupContent();
     }
 
     private static MarkdownView view(FormField field) {
-        return (MarkdownView) popup(field).lookup(".markdown-view");
+        return (MarkdownView) ((ScrollPane) popup(field).getChildren().getFirst()).getContent();
     }
 
     private Bounds boundsInRow(Node node) {

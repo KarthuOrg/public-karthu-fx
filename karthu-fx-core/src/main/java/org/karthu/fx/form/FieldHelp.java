@@ -5,7 +5,6 @@ import javafx.beans.InvalidationListener;
 import javafx.beans.binding.Bindings;
 import javafx.beans.value.ChangeListener;
 import javafx.css.PseudoClass;
-import javafx.event.EventDispatcher;
 import javafx.event.EventHandler;
 import javafx.event.EventTarget;
 import javafx.geometry.BoundingBox;
@@ -22,10 +21,8 @@ import javafx.scene.input.KeyCombination;
 import javafx.scene.input.KeyEvent;
 import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.Region;
-import javafx.scene.layout.VBox;
 import javafx.stage.Window;
 import javafx.util.Duration;
-import org.karthu.fx.markdown.MarkdownView;
 import org.karthu.fx.markdown.parser.DocumentTexts;
 import org.karthu.fx.markdown.parser.TypedEmojis;
 import org.kordamp.ikonli.bootstrapicons.BootstrapIcons;
@@ -44,9 +41,9 @@ import java.util.List;
  * Escape and to presses in the whole window, ahead of everything in it, so that Escape closes the help and not the
  * dialog around the row, also while the focus is in another field; and to what takes the row out of sight.
  *
- * <p><b>The keys stay the field's.</b> The reader types on while the help is open. JavaFX hands the keys of a window
- * to the content of its popups first, and a Markdown view uses some of them (the shortcut key plus C and A, and its
- * scroll pane Space and the arrows), so no key event enters the popup's content at all.
+ * <p><b>The keys stay the field's.</b> The reader types on while the help is open, so no key event enters the popup's
+ * content at all ({@link HelpPane}). Page Up and Page Down alone scroll a help that is kept open and higher than the
+ * room: they are heard where Escape is, and only then.
  *
  * <p><b>No auto-hide of JavaFX's</b>, as for the suggestion input's popup: what closes the help is decided here, where
  * a test reaches it without a window. The popup hides with the window around it, which closes the help too.
@@ -62,6 +59,8 @@ final class FieldHelp {
 
     private static final KeyCombination OPEN = new KeyCodeCombination(KeyCode.F1);
     private static final KeyCombination CLOSE = new KeyCodeCombination(KeyCode.ESCAPE);
+    private static final KeyCombination ONWARDS = new KeyCodeCombination(KeyCode.PAGE_DOWN);
+    private static final KeyCombination BACK = new KeyCodeCombination(KeyCode.PAGE_UP);
     private static final PseudoClass SHOWING_PSEUDO_CLASS = PseudoClass.getPseudoClass("showing");
 
     private final FormField row;
@@ -69,7 +68,7 @@ final class FieldHelp {
     private final PauseTransition resting = new PauseTransition(REST);
 
     /** The popup's content and its window, made for the first help that opens: most rows never show theirs. */
-    private VBox content;
+    private HelpPane content;
     private PopupControl popup;
 
     private boolean open;
@@ -163,18 +162,9 @@ final class FieldHelp {
      *
      * @return the popup's content
      */
-    Region popupContent() {
+    HelpPane popupContent() {
         if (content == null) {
-            MarkdownView text = new MarkdownView();
-            text.setFitToContent(true);
-            text.setZoomBarVisible(false);
-            text.markdownProperty().bind(row.helpProperty());
-            text.onLinkActionProperty().bind(row.onHelpLinkActionProperty());
-            content = new VBox(text);
-            content.getStyleClass().add("form-help-popup");
-            EventDispatcher dispatcher = content.getEventDispatcher();
-            content.setEventDispatcher((event, tail) ->
-                    event instanceof KeyEvent ? event : dispatcher.dispatchEvent(event, tail));
+            content = new HelpPane(row);
         }
         return content;
     }
@@ -220,6 +210,7 @@ final class FieldHelp {
         if (!open) {
             open = true;
             icon.pseudoClassStateChanged(SHOWING_PSEUDO_CLASS, true);
+            popupContent().toTop();
             listen(scene);
             showPopup(scene.getWindow());
         }
@@ -244,13 +235,16 @@ final class FieldHelp {
 
     /**
      * Listens to what closes the open help: Escape and a press outside the row, anywhere in the window, and the row
-     * leaving its scene or going out of sight with a parent, as behind another tab.
+     * leaving its scene or going out of sight with a parent, as behind another tab. And to the keys that scroll it.
      */
     private void listen(Scene scene) {
         EventHandler<KeyEvent> keys = event -> {
             if (CLOSE.match(event)) {
                 event.consume();
                 close();
+            } else if (kept && popupContent().isCut() && (ONWARDS.match(event) || BACK.match(event))) {
+                event.consume();
+                popupContent().page(ONWARDS.match(event));
             }
         };
         // In the row the reader goes on: a press in the input leaves the help open, and the icon has its own click.
@@ -333,6 +327,7 @@ final class FieldHelp {
         };
         // Its size is known once it shows, and it moves to its place before anything of it is drawn.
         Bounds field = fieldOnScreen();
+        content.setRoom(PLACE.room(field));
         popup.show(row, field.getMinX(), field.getMaxY());
         // A popup gives its first focusable node the focus, which a screen reader would follow away from the field.
         content.requestFocus();
@@ -378,6 +373,7 @@ final class FieldHelp {
         if (field == null || iconBounds == null) {
             return;
         }
+        content.setRoom(PLACE.room(field));
         PLACE.move(popup, field, iconBounds.getMinX());
     }
 

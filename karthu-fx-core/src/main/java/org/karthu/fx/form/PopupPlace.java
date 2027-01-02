@@ -23,6 +23,9 @@ import java.util.List;
  */
 record PopupPlace(double gap, double inset) {
 
+    /** How high a popup is at least, also at a field that leaves no room on its screen. */
+    private static final double LEAST = 40;
+
     /**
      * Moves a showing popup to its place, on the screen the field is on.
      *
@@ -31,13 +34,33 @@ record PopupPlace(double gap, double inset) {
      * @param start where the popup's content starts on the screen, from left
      */
     void move(PopupControl popup, Bounds field, double start) {
-        List<Screen> screens = Screen.getScreensForRectangle(field.getMinX(), field.getMinY(), field.getWidth(),
-                field.getHeight());
-        Screen screen = screens.isEmpty() ? Screen.getPrimary() : screens.getFirst();
-        Point2D place = of(field, start, new BoundingBox(0, 0, popup.getWidth(), popup.getHeight()),
-                screen.getVisualBounds());
+        Point2D place = of(field, start, new BoundingBox(0, 0, popup.getWidth(), popup.getHeight()), screenOf(field));
         popup.setAnchorX(place.getX());
         popup.setAnchorY(place.getY());
+    }
+
+    /** Returns the part a window may cover of the screen a field is on. */
+    private static Rectangle2D screenOf(Bounds field) {
+        List<Screen> screens = Screen.getScreensForRectangle(field.getMinX(), field.getMinY(), field.getWidth(),
+                field.getHeight());
+        return (screens.isEmpty() ? Screen.getPrimary() : screens.getFirst()).getVisualBounds();
+    }
+
+    /**
+     * Returns how high a popup may be that can do with less than it asks for. With that height it goes to the side of
+     * the field with more room, and ends with the screen.
+     *
+     * @param field the field on the screen
+     * @return the height, in whole pixels, never less than a line
+     */
+    double room(Bounds field) {
+        return room(field, screenOf(field));
+    }
+
+    /** As {@link #room(Bounds)}, on a screen of which a window may cover this part. */
+    double room(Bounds field, Rectangle2D screen) {
+        double more = Math.max(screen.getMaxY() - field.getMaxY(), field.getMinY() - screen.getMinY());
+        return Math.max(LEAST, Math.floor(more - gap));
     }
 
     /**
