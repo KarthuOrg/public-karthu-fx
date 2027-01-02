@@ -154,11 +154,6 @@ final class MarkdownTable extends TableView<MarkdownTable.Row> implements Select
     private static final double DEFAULT_CELL_SIZE = 24;
 
     /**
-     * What a sum of sizes that are no whole numbers may miss another by, far less than a pixel.
-     */
-    private static final double INEXACT = 1e-6;
-
-    /**
      * The row of the header among the search's texts ({@link TextKey}, {@link SearchText}): before every body row.
      */
     private static final int HEADER_ROW = -1;
@@ -895,7 +890,7 @@ final class MarkdownTable extends TableView<MarkdownTable.Row> implements Select
         column.setCellFactory(tableColumn -> {
             BodyCell cell = new BodyCell(textAlignment, runs);
             // Before the cell is in its row: a change there asks the flow for a layout, which lays the rows out now.
-            ((MarkdownTable) tableColumn.getTableView()).roundsWithTable(cell);
+            roundAs(tableColumn.getTableView(), cell);
             return cell;
         });
         column.setComparator(new CellOrder());
@@ -979,7 +974,7 @@ final class MarkdownTable extends TableView<MarkdownTable.Row> implements Select
 
     @Override
     protected void layoutChildren() {
-        pixels();
+        updateSnapToPixel();
         if (getSkin() instanceof TableSkin skin) {
             fitColumns(getWidth(), skin);
         }
@@ -990,9 +985,9 @@ final class MarkdownTable extends TableView<MarkdownTable.Row> implements Select
      * The largest width of the table within a width that leaves no part of a pixel of the screen beside its columns.
      */
     double wholeWidth(double width) {
-        ScreenPixels pixels = pixels();
+        ScreenPixels pixels = updateSnapToPixel();
         double insets = snappedLeftInset() + snappedRightInset();
-        return pixels.areJavaFx() ? width : insets + pixels.down(width - insets);
+        return pixels.areUnscaled() ? width : insets + pixels.down(width - insets);
     }
 
     /**
@@ -1087,7 +1082,7 @@ final class MarkdownTable extends TableView<MarkdownTable.Row> implements Select
         double insets = row.snappedTopInset() + row.snappedBottomInset();
         double cellSize = row.getSkin() instanceof CellSkinBase<?> skin ? skin.getCellSize() : DEFAULT_CELL_SIZE;
         if (cellSize < DEFAULT_CELL_SIZE) {
-            return pixels().up(insets + cellSize);
+            return updateSnapToPixel().up(insets + cellSize);
         }
         double tallest = 0;
         for (Node child : row.getChildrenUnmodifiable()) {
@@ -1098,7 +1093,7 @@ final class MarkdownTable extends TableView<MarkdownTable.Row> implements Select
                 }
             }
         }
-        return pixels().up(insets + Math.max(tallest, cellSize));
+        return updateSnapToPixel().up(insets + Math.max(tallest, cellSize));
     }
 
     /**
@@ -1200,24 +1195,26 @@ final class MarkdownTable extends TableView<MarkdownTable.Row> implements Select
      * The width of a pixel of the screen, 1 without a window, a zoom and a scale of the interface.
      */
     private double pixel() {
-        return pixels().pixel();
+        return updateSnapToPixel().pixel();
     }
 
     /**
-     * The pixels of the screen under the table. Where JavaFX's rounding misses them, the table, its header and its
-     * rows do not round by it: their sizes are whole pixels of the screen already.
+     * Sets whether the table, and its header and rows with it, rounds as JavaFX does ({@link #snapToPixelProperty()}):
+     * not in a scaled document, where that misses the pixels of the screen and their sizes are whole ones already.
+     *
+     * @return the pixels of the screen under the table, which it goes by
      */
-    private ScreenPixels pixels() {
+    private ScreenPixels updateSnapToPixel() {
         ScreenPixels pixels = ScreenPixels.under(this);
-        setSnapToPixel(pixels.areJavaFx());
+        setSnapToPixel(pixels.areUnscaled());
         return pixels;
     }
 
     /**
-     * Has a part of the table round its places and sizes as the table does.
+     * Has a part of the table round its places and sizes as the table, or a larger part of it, does.
      */
-    private void roundsWithTable(Region part) {
-        part.snapToPixelProperty().bind(snapToPixelProperty());
+    private static void roundAs(Region whole, Region part) {
+        part.snapToPixelProperty().bind(whole.snapToPixelProperty());
     }
 
     /**
@@ -1337,10 +1334,10 @@ final class MarkdownTable extends TableView<MarkdownTable.Row> implements Select
         protected VirtualFlow<TableRow<Row>> createVirtualFlow() {
             VirtualFlow<TableRow<Row>> flow = super.createVirtualFlow();
             MarkdownTable table = (MarkdownTable) getSkinnable();
-            table.roundsWithTable(flow);
+            roundAs(table, flow);
             for (Node part : flow.getChildrenUnmodifiable()) {
                 if (part instanceof Region region && !(part instanceof ScrollBar)) {
-                    table.roundsWithTable(region);
+                    roundAs(table, region);
                 }
             }
             return flow;
@@ -1361,7 +1358,7 @@ final class MarkdownTable extends TableView<MarkdownTable.Row> implements Select
         protected void layoutChildren(double x, double y, double width, double height) {
             double header = headerHeight();
             super.layoutChildren(x, y, width, getSkinnable().isSnapToPixel() ? height
-                    : header + Math.ceil(height - header + INEXACT) + INEXACT);
+                    : header + Math.ceil(height - header + ScreenPixels.INEXACT) + ScreenPixels.INEXACT);
         }
 
         /**
@@ -1397,7 +1394,7 @@ final class MarkdownTable extends TableView<MarkdownTable.Row> implements Select
                     tallest = Math.max(tallest, now);
                 }
             }
-            return ((MarkdownTable) getSkinnable()).pixels()
+            return ((MarkdownTable) getSkinnable()).updateSnapToPixel()
                     .up(tallestNow == 0 ? height : height - tallestNow + tallest);
         }
 
@@ -1469,7 +1466,7 @@ final class MarkdownTable extends TableView<MarkdownTable.Row> implements Select
         HeaderRow(TableSkin skin) {
             super(skin);
             table = (MarkdownTable) skin.getSkinnable();
-            table.roundsWithTable(this);
+            roundAs(table, this);
         }
 
         /**
@@ -1481,22 +1478,18 @@ final class MarkdownTable extends TableView<MarkdownTable.Row> implements Select
                 @Override
                 protected TableColumnHeader createTableColumnHeader(TableColumnBase column) {
                     TableColumnHeader header = super.createTableColumnHeader(column);
-                    roundWithRow(header);
+                    roundAs(this, header);
                     for (Node part : header.getChildrenUnmodifiable()) {
                         if (part instanceof Label label) {
-                            roundWithRow(label);
-                            roundWithRow((Region) label.getGraphic());
+                            roundAs(this, label);
+                            roundAs(this, (Region) label.getGraphic());
                         }
                     }
                     return header;
                 }
             };
-            roundWithRow(root);
+            roundAs(this, root);
             return root;
-        }
-
-        private void roundWithRow(Region part) {
-            part.snapToPixelProperty().bind(snapToPixelProperty());
         }
 
         /**
@@ -1508,7 +1501,7 @@ final class MarkdownTable extends TableView<MarkdownTable.Row> implements Select
 
         @Override
         protected double computePrefHeight(double width) {
-            return table.pixels().up(super.computePrefHeight(width));
+            return table.updateSnapToPixel().up(super.computePrefHeight(width));
         }
     }
 
@@ -1521,7 +1514,7 @@ final class MarkdownTable extends TableView<MarkdownTable.Row> implements Select
 
         BodyRow(MarkdownTable table) {
             this.table = table;
-            table.roundsWithTable(this);
+            roundAs(table, this);
         }
 
         /**
@@ -1540,12 +1533,12 @@ final class MarkdownTable extends TableView<MarkdownTable.Row> implements Select
         @Override
         protected double computePrefWidth(double height) {
             double columns = super.computePrefWidth(height);
-            return isSnapToPixel() ? columns : columns - INEXACT;
+            return isSnapToPixel() ? columns : columns - ScreenPixels.INEXACT;
         }
 
         @Override
         protected double computePrefHeight(double width) {
-            return table.pixels().up(super.computePrefHeight(width));
+            return table.updateSnapToPixel().up(super.computePrefHeight(width));
         }
     }
 
@@ -1571,7 +1564,7 @@ final class MarkdownTable extends TableView<MarkdownTable.Row> implements Select
                 setGraphic(null);
             } else {
                 CellFlow flow = new CellFlow(this, alignment);
-                flow.snapToPixelProperty().bind(snapToPixelProperty());
+                roundAs(this, flow);
                 runs.accept(flow, cell.content());
                 setGraphic(flow);
                 showSearchMatches();

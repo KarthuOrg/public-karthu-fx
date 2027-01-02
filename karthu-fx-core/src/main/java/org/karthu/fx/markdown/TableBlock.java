@@ -10,6 +10,7 @@ import javafx.scene.shape.Rectangle;
 
 import java.util.List;
 import java.util.OptionalInt;
+import java.util.function.DoubleUnaryOperator;
 
 /**
  * The block of a table in the document. It gives its table ({@link MarkdownTable}) the document's width, or the
@@ -94,7 +95,7 @@ final class TableBlock extends Region implements Searchable {
     protected void layoutChildren() {
         ScreenPixels pixels = ScreenPixels.under(this);
         // A table moved to a whole pixel of the screen may end a part of one beyond the block.
-        double beyond = pixels.areJavaFx() ? 0 : pixels.pixel();
+        double beyond = pixels.areUnscaled() ? 0 : pixels.pixel();
         clip.setX(-beyond);
         clip.setY(-beyond);
         clip.setWidth(getWidth() + 2 * beyond);
@@ -122,16 +123,22 @@ final class TableBlock extends Region implements Searchable {
      * The table's width for the width inside the block: that width, or the table's minimum when it is wider.
      */
     private double tableWidth(double inside) {
-        double minimum = table.minWidth(-1);
-        return Math.max(table.wholeWidth(inside), ScreenPixels.under(this).areJavaFx() ? snapSizeX(minimum) : minimum);
+        return Math.max(table.wholeWidth(inside), snappedUnlessScaled(table.minWidth(-1), this::snapSizeX));
     }
 
     /**
-     * The table's height at a width, which a table in a scaled document makes of whole pixels of the screen itself.
+     * The table's height at a width.
      */
     private double tableHeight(double tableWidth) {
-        double height = table.prefHeight(tableWidth);
-        return ScreenPixels.under(this).areJavaFx() ? snapSizeY(height) : height;
+        return snappedUnlessScaled(table.prefHeight(tableWidth), this::snapSizeY);
+    }
+
+    /**
+     * A size of the table, rounded as JavaFX does, except in a scaled document, where the table makes it of whole
+     * pixels of the screen itself.
+     */
+    private double snappedUnlessScaled(double size, DoubleUnaryOperator snap) {
+        return ScreenPixels.under(this).areUnscaled() ? snap.applyAsDouble(size) : size;
     }
 
     /**

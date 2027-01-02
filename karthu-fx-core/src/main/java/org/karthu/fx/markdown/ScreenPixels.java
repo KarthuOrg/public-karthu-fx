@@ -16,8 +16,11 @@ import org.karthu.fx.theme.scale.SceneScale;
  */
 record ScreenPixels(double zoom, double interfaceScale, double rendered) {
 
-    /** How much a size may miss a whole number of pixels by, in pixels, and still count as it: sums are not exact. */
-    private static final double INEXACT = 1e-6;
+    /**
+     * How much a sum of sizes that are no whole numbers may miss another or a whole number by and still count as it,
+     * far less than a pixel.
+     */
+    static final double INEXACT = 1e-6;
 
     /**
      * The pixels under a node.
@@ -48,7 +51,7 @@ record ScreenPixels(double zoom, double interfaceScale, double rendered) {
      *
      * @return {@code true} at a zoom of 1.0 and a scale of 1.0
      */
-    boolean areJavaFx() {
+    boolean areUnscaled() {
         return zoom == 1 && interfaceScale == 1;
     }
 
@@ -59,7 +62,7 @@ record ScreenPixels(double zoom, double interfaceScale, double rendered) {
      * @return the size, as it is where JavaFX rounds
      */
     double up(double size) {
-        return areJavaFx() ? size : Math.ceil(size / pixel() - INEXACT) * pixel();
+        return areUnscaled() ? size : Math.ceil(size / pixel() - INEXACT) * pixel();
     }
 
     /**
@@ -69,7 +72,7 @@ record ScreenPixels(double zoom, double interfaceScale, double rendered) {
      * @return the size, as it is where JavaFX rounds
      */
     double down(double size) {
-        return areJavaFx() ? size : Math.floor(size / pixel() + INEXACT) * pixel();
+        return areUnscaled() ? size : Math.floor(size / pixel() + INEXACT) * pixel();
     }
 
     /**
@@ -79,7 +82,7 @@ record ScreenPixels(double zoom, double interfaceScale, double rendered) {
      * @return the way in the node's own pixels, 0 where JavaFX rounds
      */
     double toWhole(double inScene) {
-        if (areJavaFx()) {
+        if (areUnscaled()) {
             return 0;
         }
         double onScreen = inScene * rendered;

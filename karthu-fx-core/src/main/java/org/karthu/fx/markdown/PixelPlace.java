@@ -41,7 +41,7 @@ final class PixelPlace {
         part = laidOut;
         x = pointX;
         y = pointY;
-        boolean scaled = !ScreenPixels.under(region).areJavaFx();
+        boolean scaled = !ScreenPixels.under(region).areUnscaled();
         if (scaled != follows) {
             follows = scaled;
             if (scaled) {
