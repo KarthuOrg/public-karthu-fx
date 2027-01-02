@@ -383,7 +383,9 @@ final class ConversationScroll {
             messages.layout();
             IndexedCell<?> cell = flow.getVisibleCell(newest);
             if (cell == null) {
-                messages.scrollTo(newest);
+                // The list jumps by an estimate of its rows' heights, and may stop short of its last row, each time
+                // anew, so that a new message would stay out of sight below the list. Its end is where the row lies.
+                flow.setPosition(1);
                 continue;
             }
             double bottom = flow.sceneToLocal(cell.localToScene(0, cell.getHeight())).getY();

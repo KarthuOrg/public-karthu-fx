@@ -505,6 +505,8 @@ someone who uses the library. The sections follow [Keep a Changelog](https://kee
 - `MarkdownView`: no empty box behind an emoji without a drawing, such as ✏️, 👋🏽 or 1️⃣, and a
   double click takes one whole.
 - The searches of `MarkdownView` and the search fields find an emoji in every skin tone.
+- Chat: a new message no longer stays out of sight below the list for a reader at the end, nor the
+  first unread one for a reader who returns, as happened at some heights of the window.
 - Chat: Enter in *New room*, *Invite* and a room's settings presses the default button also while a
   person's check box or a save choice has the focus, instead of ticking or picking it.
 - `SettingsDialog` shows the given title when no resource bundle holds it, not "Settings".

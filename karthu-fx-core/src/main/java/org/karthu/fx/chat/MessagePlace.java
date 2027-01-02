@@ -127,13 +127,39 @@ final class MessagePlace {
             list.layout();
             IndexedCell<?> cell = flow.getVisibleCell(index);
             if (cell == null) {
-                flow.scrollToTop(index);
+                if (round == 0) {
+                    flow.scrollToTop(index);
+                } else {
+                    scrollTowards(flow, index);
+                }
                 continue;
             }
             double off = partTop(flow, cell) - offset;
             if (Math.abs(off) < 0.5 || flow.scrollPixels(off) == 0) {
                 return;
             }
+        }
+    }
+
+    /**
+     * Scrolls by a page towards a row the list does not show though it jumped there. The list jumps by an estimate of
+     * its rows' heights, and for a row near its end it may stop just short of it, each time anew. From where the jump
+     * ended the pixels of a page reach it. Where the list scrolls by no pixels, as on a touch screen while its bar is
+     * hidden, it goes to its end for a row below, and jumps again for one above.
+     *
+     * @param flow  the list's flow, laid out after the jump
+     * @param index the row's index
+     */
+    private static void scrollTowards(VirtualFlow<?> flow, int index) {
+        IndexedCell<?> last = flow.getLastVisibleCell();
+        boolean below = last != null && last.getIndex() < index;
+        if (last != null && flow.scrollPixels(below ? flow.getHeight() : -flow.getHeight()) != 0) {
+            return;
+        }
+        if (below) {
+            flow.setPosition(1);
+        } else {
+            flow.scrollToTop(index);
         }
     }
 

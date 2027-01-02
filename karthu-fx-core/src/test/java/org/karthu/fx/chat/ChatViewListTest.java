@@ -12,6 +12,8 @@ import javafx.scene.layout.Region;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.karthu.fx.markdown.MarkdownView;
 
 import java.util.List;
@@ -28,6 +30,7 @@ import static org.karthu.fx.chat.ChatTestHost.laidOut;
 import static org.karthu.fx.chat.ChatTestHost.markdown;
 import static org.karthu.fx.chat.ChatTestHost.relayOut;
 import static org.karthu.fx.chat.ChatTestHost.sceneBounds;
+import static org.karthu.fx.chat.ChatTestHost.settle;
 import static org.karthu.fx.chat.ChatTestHost.shownNode;
 import static org.karthu.fx.chat.ChatTestHost.wheel;
 
@@ -100,6 +103,36 @@ class ChatViewListTest {
 
         assertTrue(cardTexts(view).stream().noneMatch(text -> text.startsWith("The newest")),
                 () -> "scrolled back to the newest: " + cardTexts(view));
+    }
+
+    @ParameterizedTest(name = "returning: {0}, after a tall one: {1}")
+    @CsvSource({"false, false", "true, false", "false, true", "true, true"})
+    @DisplayName("a new message shows whole at the bottom at every height of the window, for a reader at the end and"
+            + " for one who returns to it as the only unread one, also below a message taller than the list")
+    void newMessageAtEveryHeight(boolean returning, boolean tall) {
+        for (int height = 420; height < 620; height += 10) {
+            ChatTestHost host = new ChatTestHost();
+            ChatRoom room = host.direct(host.anna);
+            for (int i = 1; i <= 30; i++) {
+                host.write(room, host.anna, i % 7 == 0 ? "Long " + i + "\n\nof two\n\nor three" : "Message " + i);
+            }
+            if (tall) {
+                host.write(room, host.anna, "A line of many\n\n".repeat(40));
+            }
+            host.model.setOpenRoom(room);
+            ChatView view = laidOut(host.view(), ChatTestHost.WIDTH, height);
+            settle(view);
+
+            host.write(room, host.anna, "The last one");
+            if (returning) {
+                room.setUnreadCount(1);
+                host.model.readerReturns();
+            }
+            settle(view);
+
+            assertTrue(cardTexts(view).contains("The last one"), "not in sight at a height of " + height);
+            assertNewestAtTheBottom(view, "The last one");
+        }
     }
 
     @Test
