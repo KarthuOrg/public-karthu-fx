@@ -1227,45 +1227,44 @@ The ring bar, outside the view, above the host's window:
 | `:ringing` | `chat-ring-button`, while the reader's ring runs in the open room, the bell then read *End ring* | the icon in `-fx-accent-color` and the stroke `chat-ring-cross` across it |
 | `:own`, `:missed` | `chat-ring-bar-row`, the reader's own ringing from another device and a missed ringing | the stripe and the text in `-fx-text-secondary-color` while `:missed`, the text normal; `:own` no look of its own |
 
-**Form fields** (package `org.karthu.fx.form`) — a collection of standardized form inputs that
-look and behave alike: text, password, number (with spinner arrows), combo, editable combo, text
-area, path and cron, each in the same shell, a switch without one, and the form row that holds any
-of them. Every input
-implements `FormInput` (its node, its value, its binding, read-only, its state and the messages it
-reports itself). The search field (`SearchInput`) and the search field with suggestions
-(`SuggestionInput`) sit in the same shell and look like the inputs next to them, but are no form
-inputs: they have no value in the form sense, no row and no binding.
-Every input type but the switch sits in one shell, `FieldShell`: one border around the JavaFX control it wraps (its
-content), an optional leading graphic left of it, its small trailing icons and its own controls, so
-the input reads as one control, with the state, read-only, the binding and the drop look shared. Single-line text inputs are built on
-`FieldFrame`, the shell around one borderless text field. The look comes from the text field's rules,
-never from fixed pixel values: in `base.css` the shell (style class `form-frame`) shares the text
-field's rules under *Text fields* (grouped selectors: `.text-field, .form-frame` for the border,
-background, radius and padding, `.text-field:focused, .form-frame:focus-within` for the focus border,
-and the read-only and disabled rules alike), so a change there carries over to every shell, and a
-frame's inner text field keeps the text field's padding. A frame is exactly as high as a plain text
-field beside it, in this theme as in any skin that maps its tokens; a skin that overrides
-`.text-field` itself overrides `.form-frame` alike. The shell's own rules are in `base.css` under
-*Form fields*, in sections (the frame, its trailing icons, the type's own controls, its leading
-graphic, its states: warning and error, drop target, read-only; then one section per input: text,
-password, number and its spinner arrows, combo, editable combo, text area, path, cron, the search
-input and the suggestion input; then the binding, the switch input and the row); colours
-through the theme's tokens only, for every input: `-fx-control-border` (borders, the divider, the
-line above the popup's footer), `-fx-field-color` (also the suggestion popup), `-fx-readonly-bg`
-(read-only), `-fx-accent-color` (focus, drop target, the search's marks),
+**Form fields** (package `org.karthu.fx.form`) — a collection of standardized form inputs that look
+and behave alike: text, password, number (with spinner arrows), combo, editable combo, text area,
+path, date and cron, each in the same shell, a switch and any other control without one, and the
+form row that holds any of them. Every input implements `FormInput` (its node, its value, its
+binding, read-only, its state and the messages it reports itself). The search field (`SearchInput`)
+and the search field with suggestions (`SuggestionInput`) sit in the same shell and look like the
+inputs next to them, but are no form inputs: they have no value in the form sense, no row and no
+binding. Every input type but the switch and `NodeInput` sits in one shell, `FieldShell`: one border
+around the JavaFX control it wraps (its content), an optional leading graphic left of it, its small
+trailing icons and its own controls, so the input reads as one control, with the state, read-only,
+the binding and the drop look shared. Single-line text inputs are built on `FieldFrame`, the shell
+around one borderless text field. The look comes from the text field's rules, never from fixed pixel
+values: in `base.css` the shell (style class `form-frame`) shares the text field's rules under *Text
+fields* (grouped selectors: `.text-field, .form-frame` for the border, background, radius and
+padding, `.text-field:focused, .form-frame:focus-within` for the focus border, and the read-only and
+disabled rules alike), so a change there carries over to every shell, and a frame's inner text field
+keeps the text field's padding. A frame is exactly as high as a plain text field beside it, in this
+theme as in any skin that maps its tokens; a skin that overrides `.text-field` itself overrides
+`.form-frame` alike. The shell's own rules are in `base.css` under *Form fields*, in sections (the
+frame, its trailing icons, the type's own controls, its leading graphic, its states: warning and
+error, drop target, read-only; then one section per input: text, password, number and its spinner
+arrows, combo, editable combo, text area, path, date, cron, the search input and the suggestion
+input; then the binding, the switch input, another control, the row, its help and its selectable
+texts); colours through the theme's tokens only, for every input: `-fx-control-border` (borders, the
+divider, the line above the popup's footer), `-fx-field-color` (also the suggestion popup),
+`-fx-readonly-bg` (read-only), `-fx-accent-color` (focus, drop target, the search's marks),
 `-fx-text-color`, `-fx-text-placeholder-color` (prompts), `-fx-text-secondary-color` (muted icons,
-details, the search's counter, the popup's *No matches* and footer), `-fx-status-error`
-(error messages, the required mark, a missing chip's text), `-fx-error-border` (the borders of
-errors), `-fx-status-paused` (warnings, the theme's warning colour, the search's counter with no
-match), `-fx-selection-color` and `-fx-selection-text-color` (the popup's preselected row),
-`-fx-accent-tint-color` and `-fx-accent-tint-text-color` (the binding) and, through
-`icon-button`, `-fx-hover-color` (also the revealed eye and the popup's row under the pointer), and
+details, the search's counter, the popup's *No matches* and footer), `-fx-status-error` (error
+messages, the required mark, a missing chip's text), `-fx-error-border` (the borders of errors),
+`-fx-status-paused` (warnings, the theme's warning colour, the search's counter with no match),
+`-fx-selection-color` and `-fx-selection-text-color` (the popup's preselected row),
+`-fx-accent-tint-color` and `-fx-accent-tint-text-color` (the binding) and, through `icon-button`,
+`-fx-hover-color` (also the revealed eye and the popup's row under the pointer), and
 `-fx-selection-neutral-color`, the button's `-fx-button-hover-color` and `-fx-button-pressed-color`
-(the cron input's format selector). No input
-has a token of its own. The style
-classes and pseudo-classes are a public contract, also listed in the classes' JavaDoc: renaming one
-is a breaking change. Like every karthu-fx control, the components are used on the JavaFX
-Application Thread only.
+(the cron input's format selector). No input has a token of its own. The style classes and
+pseudo-classes are a public contract, also listed in the classes' JavaDoc: renaming one is a
+breaking change. Like every karthu-fx control, the components are used on the JavaFX Application
+Thread only.
 
 | Class | What it is |
 |---|---|
@@ -1273,7 +1272,7 @@ Application Thread only.
 | `FieldState` | an input's state: `NORMAL`, `WARNING`, `ERROR` |
 | `FieldBinding` | an input's binding to a variable, known by name: bindable, bound name, candidates, missing, and its texts |
 | `BindingCandidate` | a variable that fits: a name and an optional detail (such as its type) |
-| `FieldShell` | the abstract shell of every input type: its content, trailing icons, the type's own controls, the binding's `{}` icon and chip, state, read-only, the drop look |
+| `FieldShell` | the abstract shell of every input type but the switch and `NodeInput`: its content, trailing icons, the type's own controls, the binding's `{}` icon and chip, state, read-only, the drop look |
 | `FieldFrame` | the single-line text frame, a `FieldShell` around one text field |
 | `FormField` | the row of a form: label, required asterisk, description tooltip, the help behind its icon, the input, the messages (the input's own, then the application's), dimmed with a disabled input |
 | `FieldMessage`, `MessageSeverity` | a message under the input: a text and its severity, `ERROR`, `WARNING`, `INFO` |
@@ -1296,19 +1295,20 @@ Application Thread only.
 | `SearchInput` | the search field, a `FieldFrame` and no `FormInput`: a magnifier, the text with the placeholder *Search*, and a clear button while there is text; it filters a `FilteredList` with one call, counts the matches in the field and hands out highlight nodes that mark the matches in the application's cells |
 | `SuggestionInput<T>` | the search field with a popup of suggestions, a `SearchInput`: the application's own objects as entries, the matching ones in a popup under the field with the typed parts in bold, chosen with the arrows and Enter or a click; the chosen entry as an event and a property |
 
-The showcase's sidebar group *Form Inputs* starts with an *Overview* page: every input type in a
-row (*Text Input*, *Password Input*, *Number Input*, *Spinner*, *Combo Input*, *Editable Combo
-Input*, *Text Area Input*, *Path Input*, *Date Input*, *Cron Input*, *Switch Input*, *Search Input*), the states default,
-focused, disabled, error, error with the focus, bound and read-only in columns, every field filled and bindable, so that
-the types can be compared: equal heights, the same icons in the same places, the same look per state. A switch cannot be
-bound, so its *Bound* cell stays empty. The search input's
-row, the last, is built through the shell, as the search input is no form input: its states are the
-shell's, and its *Bound* cell stays empty. The *Focused* and
-*Error, focused* columns show the focus without having it, which only one field of a page can; the type names
-are never shortened, the fields give way in a narrow window. One page per type follows, in this
-order, each with a *States* card (every state side by side, with the type's own), a card that puts
-the input beside other fields (all but the text area's page) and a field to *Try it out* with a
-switch for each state:
+The showcase's sidebar group *Form Inputs* starts with an *Overview* page: every input type in a row
+(*Text Input*, *Password Input*, *Number Input*, *Spinner*, *Combo Input*, *Editable Combo Input*,
+*Text Area Input*, *Path Input*, *Date Input*, *Cron Input*, *Switch Input*, *Search Input*), the
+states default, focused, disabled, error, error with the focus, bound and read-only in columns,
+every field filled and bindable, so that the types can be compared: equal heights, the same icons in
+the same places, the same look per state. A switch cannot be bound, so its *Bound* cell stays empty.
+The search input's row, the last, is built through the shell, as the search input is no form input:
+its states are the shell's, and its *Bound* cell stays empty. The *Focused* and *Error, focused*
+columns show the focus without having it, which only one field of a page can; the type names are
+never shortened, the fields give way in a narrow window. One page per type follows, in this order
+(the spinner is on the number input's, a switch is in the forms of the page *Form*), each with a
+*States* card (every state side by side, with the type's own), a card that puts the input beside
+other fields (all but the text area's page) and a field to *Try it out* with a switch for each
+state:
 
 - *Text Input*: beside a plain text field (at rest, with a prompt text, read-only, disabled); the
   try-out field's value shown in quotes with its length.
@@ -1330,6 +1330,10 @@ switch for each state:
   remember, restore and reset the dragged size.
 - *Path Input*: beside a plain text field; the modes, filters, base directory, drop and paste, and
   the row's messages.
+- *Date Input*: its own states a text that is no date, a date outside the bounds and a pattern of
+  its own; beside a plain text field; the try-out switches *The next 30 days*, which sets the
+  bounds, and *Format*, with the showcase playing the application (a text that is no date an error,
+  a date outside the bounds a warning).
 - *Cron Input*: its own six states first (Unix valid, Quartz valid, focused, an error by a
   Quartz rule, an error by the wrong format, disabled), then bound, variable missing, read-only,
   fixed format and empty with the placeholder; beside a plain text field and a combo input; the
@@ -1343,6 +1347,10 @@ switch for each state:
   and the card are the showcase's, not karthu-fx's); a try-out suggestion input that also filters
   its names, with its chevron, the switches *Disabled*, *Read-only* and *Chevron*, and a read-out of
   its text, its counter, its chosen entry and the last choice its handler heard.
+
+The group ends with the page *Form*, a whole form (see *Form* below) beside a list of records, with
+a choice of what the pretended server answers and the switches *Narrow place*, *Read-only* and
+*Without footer*.
 
 *Shell* (`FieldShell`): its children, left to right, are the type's leading graphic, if it has one
 (the search input's magnifier), the content (the control the type wraps),
@@ -1387,11 +1395,11 @@ area keeps its rows); the `{}` icon sits at the same place at the right end, as 
 first line; the chip starts where the text starts (4px in, the text field's padding), also in the
 combo input, whose combo box has no padding of its own and whose cell holds the text; each state
 draws the same border and background, and the focus in a field with a warning or an error the same
-ring around its border; disabled dims every text and icon once, to the opacity of a
-disabled button, also the combo input's shown value, which JavaFX's own stylesheet would dim a
-second time; the room after the last icon exists only after an icon; the icons, chevrons, arrows,
-the eye and the grip are out of the tab order. A type's own shape stays its own: the text area's
-icons at the top, the number's right alignment.
+ring around its border; disabled dims every text and icon once, to the opacity of a disabled button,
+also the combo input's shown value, which JavaFX's own stylesheet would dim a second time; the room
+after the last icon exists only after an icon; the icons, chevrons, arrows, the eye and the grip are
+out of the tab order. A type's own shape stays its own: the text area's icons at the top, the
+number's right alignment.
 
 *Frame* (`FieldFrame`): the shell's single-line layout around one text field, its content and focus
 target. The frame's text field pastes through the protected `pastedText(String)` hook, which the
@@ -1399,7 +1407,7 @@ path input overrides.
 
 | Style class | On | Look |
 |---|---|---|
-| `form-frame` | the shell (every input type), a `Region` | the text field's, from the rule it shares with `.text-field`: `-fx-field-color` with a 1px `-fx-control-border` (background layers, insets `0, 1`), radius 3; its own padding `0 3 0 0` in every state (the room after the last trailing node, left out by the layout while there is none, as while read-only without icons); on one line it grows in width, never in height |
+| `form-frame` | the shell (every input type but the switch and `NodeInput`), a `Region` | the text field's, from the rule it shares with `.text-field`: `-fx-field-color` with a 1px `-fx-control-border` (background layers, insets `0, 1`), radius 3; its own padding `0 3 0 0` in every state (the room after the last trailing node, left out by the layout while there is none, as while read-only without icons); on one line it grows in width, never in height |
 | `form-shell-content` | the content, the control the type wraps | dimmed once with a disabled shell (opacity 1 inside it); a type removes its control's own frame and background in its own rules |
 | `form-frame-text` | a frame's inner `TextField` (keeps `text-field`, also `form-shell-content`) | no border, no background, also while focused; the text field's padding from `.text-field` (`4`), so the text sits where it sits in a plain text field |
 | `form-frame-icon` | each trailing icon, a `Button` that also carries `icon-button`, graphic only; also a type's own icon-like control styled with `styleAsIcon(...)` | the theme's icon button (transparent, hover `-fx-hover-color`, hand cursor, radius 3) with padding `3`; icon 14px in `-fx-text-secondary-color`, `-fx-text-color` on hover; its tooltip on hover names its shortcut where it has one (the chevrons and the spinner arrows have no tooltip, as JavaFX's combo box and spinner) |
@@ -1474,52 +1482,53 @@ so Tab passes a field in one step; an icon's tooltip names its shortcut where it
 | Tab, Shift+Tab in a text area input | move the focus to the next or the previous field, as in every field (never a tab in the text) | |
 | Ctrl+Tab in a text area input | inserts a tab in place of the selection | disabled, read-only, bound |
 
-*Row* (`FormField`): a `VBox`, the label line above the input, the messages under it, 4px apart.
-It takes any `FormInput` and only displays: the application decides what is required and which
-messages (`FieldMessage`, a text and a `MessageSeverity`: `ERROR`, `WARNING`, `INFO`) apply, and
-words them; the row shows each exactly as given (no capitalisation), puts no `!` marker beside the
-label and never validates. An input may also report messages of its own about its value
-(`FormInput.getInputMessages()`, by default none: an empty list that never changes; an input returns
-the same list every time): the row shows them first, then the application's (`getMessages()`), in
-the same look, follows the input's list as it changes, and moves to the new input's list when the
-input is replaced. The label stands above the input; without a label and not required there
-is no label line, unless there is a help. An input whose `isLabelBeside()` says so, as the switch's does, has the label line
-beside itself instead, 8px after it: that line (`form-field-beside`) has the text field's padding
-above and below its text, so it is as high as a frame and its text stands on the line of a frame's
-text, and a click on the label gives the input the focus and presses it (the accessible action
-`FIRE`), while marking the label with the mouse does not. The description is the label's tooltip (none while empty), and
-the label is the accessible text of the input's focus target (a frame's text field), unless the
-application gave that node one of its own. `labelVisible` (default true, from 1.1.0-RC3) takes the
-label away from above a control with headings of its own; it stays the accessible text, and the
-asterisk and the help's icon keep their line.
+*Row* (`FormField`): a `VBox`, the label line above the input, the messages under it, 4px apart. It
+takes any `FormInput` and only displays: the application decides what is required and which messages
+(`FieldMessage`, a text and a `MessageSeverity`: `ERROR`, `WARNING`, `INFO`) apply, and words them;
+the row shows each exactly as given (no capitalisation), puts no `!` marker beside the label and
+never validates. In a `Form` the form does the application's part. An input may also report messages
+of its own about its value (`FormInput.getInputMessages()`, by default none: an empty list that
+never changes; an input returns the same list every time): the row shows them first, then the
+application's (`getMessages()`), in the same look, follows the input's list as it changes, and moves
+to the new input's list when the input is replaced. The label stands above the input; without a
+label and not required there is no label line, unless there is a help. An input whose
+`isLabelBeside()` says so, as the switch's does, has the label line beside itself instead, 8px after
+it: that line (`form-field-beside`) has the text field's padding above and below its text, so it is
+as high as a frame and its text stands on the line of a frame's text, and a click on the label gives
+the input the focus and presses it (the accessible action `FIRE`), while marking the label with the
+mouse does not. The description is the label's tooltip (none while empty), and the label is the
+accessible text of the input's focus target (a frame's text field), unless the application gave that
+node one of its own. `labelVisible` (default true, from 1.1.0-RC3) takes the label away from above a
+control with headings of its own; it stays the accessible text, and the asterisk and the help's icon
+keep their line.
 
 The help (`help`, Markdown, from 1.1.0-RC3) says what the field means, where a description of a few
 words is not enough. While there is one, an icon stands at the end of the label line, after the
-asterisk. The help opens in a popup while the mouse rests on the icon (150 ms, so that a mouse on its
-way elsewhere opens none), and stays open after a click on the icon or F1 in the input: while the
-user types, until Escape, a click outside the row or a second click on the icon. One help at a time
-stays open in a window. It closes as well when the row leaves its window or is hidden, when its input
-is disabled and when the text turns empty. It lies 2px under the field and its messages, its text
-starting under the icon; where the screen has no room below it lies above the field, where neither
-side has enough on the side with more, and it is kept within the screen's width: never over the
-field. It is as high as its text and wraps at 320px, without scroll bars and zoom bar. A link in it
-goes to the application's handler (`onHelpLinkAction`), nowhere without one. The icon is out of the
-tab order, its accessible text is `helpIconText` (default *Help*), and the help as plain text is the
-accessible help of the input's focus target, unless the application gave that node one of its own.
+asterisk. The help opens in a popup while the mouse rests on the icon (150 ms, so that a mouse on
+its way elsewhere opens none), and stays open after a click on the icon or F1 in the input: while
+the user types, until Escape, a click outside the row or a second click on the icon. One help at a
+time stays open in a window. It closes as well when the row leaves its window or is hidden, when its
+input is disabled and when the text turns empty. It lies 2px under the field and its messages, its
+text starting under the icon; where the screen has no room below it lies above the field, where
+neither side has enough on the side with more, and it is kept within the screen's width: never over
+the field. It is as high as its text and wraps at 320px, without scroll bars and zoom bar. A link in
+it goes to the application's handler (`onHelpLinkAction`), nowhere without one. The icon is out of
+the tab order, its accessible text is `helpIconText` (default *Help*), and the help as plain text is
+the accessible help of the input's focus target, unless the application gave that node one of its
+own.
 
-The messages wrap at the row's width and never widen it:
-the row is as wide as its label line and its input. A message is never cut off or shortened with
-an ellipsis, also in a parent that sizes it without asking for its width, and its tooltip holds its
-whole text. The label and the messages are selectable, read-only text (`form-selectable-text`, a
-`TextArea` without frame, background, padding or scroll bars that looks like a label): the user
-selects them with the mouse and copies them with Shortcut+C or the context menu, for example an
-error message into a search. They are not in the focus traversal, and Tab inside one moves on.
-While its input is disabled (its own `disable` or through a parent), the row shows `:input-disabled`
-and the label, the asterisk and every message are dimmed as the input is, to the opacity of a
-disabled button, each once, so the whole row reads as taking no input; the help's icon is disabled
-with the input, which dims it alike. The row does not disable its
-texts, so they stay selectable and copyable; a row disabled through a parent of its own has its
-texts disabled with it, as JavaFX disables every node below.
+The messages wrap at the row's width and never widen it: the row is as wide as its label line and
+its input. A message is never cut off or shortened with an ellipsis, also in a parent that sizes it
+without asking for its width, and its tooltip holds its whole text. The label and the messages are
+selectable, read-only text (`form-selectable-text`, a `TextArea` without frame, background, padding
+or scroll bars that looks like a label): the user selects them with the mouse and copies them with
+Shortcut+C or the context menu, for example an error message into a search. They are not in the
+focus traversal, and Tab inside one moves on. While its input is disabled (its own `disable` or
+through a parent), the row shows `:input-disabled` and the label, the asterisk and every message are
+dimmed as the input is, to the opacity of a disabled button, each once, so the whole row reads as
+taking no input; the help's icon is disabled with the input, which dims it alike. The row does not
+disable its texts, so they stay selectable and copyable; a row disabled through a parent of its own
+has its texts disabled with it, as JavaFX disables every node below.
 
 | Style class | On | Look |
 |---|---|---|
@@ -1785,10 +1794,10 @@ text's tooltip shows the whole value while there is one.
 | `:open`, `:save`, `:directory` | `form-path-input`, exactly one at a time | the field's mode: open a file (the default), save a file, choose a directory; no rule of the theme depends on it |
 
 *Date input* (`DateInput`): a date without a time of day, a frame with the calendar icon (Bootstrap
-`CALENDAR3`) as its trailing icon. The value is the text exactly as typed; `toDate()` reads it, empty
-when it is no date, and the application reports that, with the field's `exampleText` in the message
-or in the help, never as the prompt text, where a date looks like a value. The field writes dates in
-the short form of the system's locale with the year in four digits, or in the application's
+`CALENDAR3`) as its trailing icon. The value is the text exactly as typed; `toDate()` reads it,
+empty when it is no date, and the application reports that, with the field's `exampleText` in the
+message or in the help, never as the prompt text, where a date looks like a value. The field writes
+dates in the short form of the system's locale with the year in four digits, or in the application's
 `pattern`; it reads that form, with or without leading zeros, and the ISO form, and no other. A
 change of the pattern writes the field's date in the new format and leaves any other text.
 
@@ -1857,13 +1866,13 @@ A cron input has no pseudo-class of its own: the shell's `:warning`, `:error`, `
 `:bound` and `:disabled` apply.
 
 *Switch input* (`SwitchInput`): the `ToggleSwitch` as a form input, without a shell, so it has no
-frame, icon or chip and keeps the switch's own look, size, focus ring and disabled look. The value is
-whether it is on. In a row its label stands beside it (*Row* above). The warning and the error draw a
-1px ring around the track, 1px apart from it and inside the focus ring, so that both show at once;
-the ring takes no room. Read-only it keeps its colours and its place in the tab order, takes the
-focus with a click and with Tab, and ignores clicks, Space and a screen reader's press. It offers no
-binding: its `FieldBinding` is never bindable and never bound, whatever is set on it. Rules in
-`base.css`, section *Switch input*.
+frame, icon or chip and keeps the switch's own look, size, focus ring and disabled look. The value
+is whether it is on. In a row its label stands beside it (*Row* above). The warning and the error
+draw a 1px ring around the track, 1px apart from it and inside the focus ring, so that both show at
+once; the ring takes no room. Read-only it keeps its colours and its place in the tab order, takes
+the focus with a click and with Tab, and ignores clicks, Space and a screen reader's press. It
+offers no binding: its `FieldBinding` is never bindable and never bound, whatever is set on it.
+Rules in `base.css`, section *Switch input*.
 
 | Style class | On | Look |
 |---|---|---|
@@ -1874,11 +1883,11 @@ binding: its `FieldBinding` is never bindable and never bound, whatever is set o
 | `:warning`, `:error` | `form-switch-input` | the ring around `toggle-switch-track` in `-fx-status-paused`, `-fx-error-border` |
 | `:readonly` | `form-switch-input` | the switch without the hand cursor |
 
-*Another control* (`NodeInput`): a control of the application's own, or one of the library that is no
-form input, without a shell, so it keeps the look it has anywhere. The warning and the error draw a
-1px frame around it, 1px apart from it, beside the control's own border and focus border; the frame
-takes no room. Read-only disables the control, which shows its own disabled look, while the row's
-label stays as it is: only an input that is disabled itself dims its row. With
+*Another control* (`NodeInput`): a control of the application's own, or one of the library that is
+no form input, without a shell, so it keeps the look it has anywhere. The warning and the error draw
+a 1px frame around it, 1px apart from it, beside the control's own border and focus border; the
+frame takes no room. Read-only disables the control, which shows its own disabled look, while the
+row's label stays as it is: only an input that is disabled itself dims its row. With
 `disabledWhenReadOnly` off the control stays enabled and shows its own read-only look. It offers no
 binding, as the switch. Rules in `base.css`, section *Another control*.
 
@@ -2007,13 +2016,12 @@ its mark).
   as high as it is, then it scrolls; Page Up and Page Down move as many rows. The height is measured
   from the rows' own heights, already before the list has laid out a row, so the popup's window
   opens at its final height. Its content is a `PopupControl`'s, built at once; its window shows only
-  in a shown window.
-  The list never takes the focus: the field handles the keys (see *Keyboard*), so the text field
-  keeps the focus and the caret. A click on a row applies its entry. It closes when the text field
-  loses the focus, the window moves, the field becomes disabled or read-only, or the mouse is pressed
-  in the window outside the field and the popup (the press still acts there); a press in the field
-  itself, such as one that moves the caret, keeps it open, and the `×` closes it as it empties the
-  field.
+  in a shown window. The list never takes the focus: the field handles the keys (see *Keyboard*), so
+  the text field keeps the focus and the caret. A click on a row applies its entry. It closes when
+  the text field loses the focus, the window moves, the field becomes disabled or read-only, or the
+  mouse is pressed in the window outside the field and the popup (the press still acts there); a
+  press in the field itself, such as one that moves the caret, keeps it open, and the `×` closes it
+  as it empties the field.
 - **Chevron:** off by default, so the field lays out as a search input; `chevronVisibleProperty()`
   turns it on (since 1.1.0-RC2): the combo input's chevron (Bootstrap `CHEVRON_DOWN`, a trailing
   icon) at the field's right end, after the `×`, so the field works as a filterable combo box for
@@ -2084,27 +2092,19 @@ binding and the missing flag when its variable is gone, and listens to the bound
 changes the value: while bound it is kept, hidden, and shows again after unbinding. The texts are
 properties of the binding with English defaults: *Bind to a variable (Ctrl+Space)*, *Remove
 binding*, *No variable fits*, *This variable does not exist*. In a `Form` the form does the
-application's part, from the variables it was given: the candidates, each with its value of now as the
-detail, and the missing flag.
+application's part, from the variables it was given: the candidates, each with its current value as
+the detail, and the missing flag.
 
-Where the binding appears:
-
-- **In a shell** (every input type on `FieldShell`, built): the `{}` icon (Bootstrap `BRACES`) is
-  the shell's last trailing node while the binding is bindable or bound and the input is not
-  read-only. It and Ctrl+Space in the field open the binding list under the icon. While bound, a
-  chip with the bound name and a small `×` (Bootstrap `X`) lies over the hidden content where its
-  text starts, and the `{}` icon takes the bound look. The input disables its own icons and
-  controls that act on the value (the path input's browse icon); the shell leaves an application's
-  icons as the application set them. The hidden value cannot be selected, copied or cut. The focus
-  target stays where it is (a frame's text field): a click on the chip, beside it or on its `×`
-  focuses it, as does a choice in the binding list, Backspace or Delete unbind, as the `×` and
-  *Remove binding* do. Read-only, the `{}` icon hides and the chip has
-  no `×`.
-- **Without a shell** (switches, lists; the rule, not built yet): the `{}` icon sits at the right
-  end of the form row's label row, and the chip replaces the input while bound. It reads the same
-  `FieldBinding`, uses the same classes, texts and look (`form-frame-bind`, `form-chip`,
-  `form-chip-remove`, the binding list) and follows the same read-only rule; it comes with the
-  first component that needs it.
+The binding appears in the shell. An input without one, the switch and `NodeInput`, cannot be bound.
+The `{}` icon (Bootstrap `BRACES`) is the shell's last trailing node while the binding is bindable
+or bound and the input is not read-only. It and Ctrl+Space in the field open the binding list under
+the icon. While bound, a chip with the bound name and a small `×` (Bootstrap `X`) lies over the
+hidden content where its text starts, and the `{}` icon takes the bound look. The input disables its
+own icons and controls that act on the value (the path input's browse icon); the shell leaves an
+application's icons as the application set them. The hidden value cannot be selected, copied or cut.
+The focus target stays where it is (a frame's text field): a click on the chip, beside it or on its
+`×` focuses it, as does a choice in the binding list. Backspace or Delete unbind, as the `×` and
+*Remove binding* do. Read-only, the `{}` icon hides and the chip has no `×`.
 
 The binding list is a context menu: one entry per candidate (its name, then its detail muted, the
 bound one checked), or the disabled *No variable fits* without candidates; while bound, a separator
@@ -2138,66 +2138,69 @@ the canvas, one card each, and a footer that closes it at the bottom. The cards 
 belongs together, and the footer is the one place that says where the record stands. Every field is
 a *Row* of the form fields, so nothing of a field's look is the form's.
 
-- The content is no wider than 860px and stands at the left: a longer line of fields is hard to
-  read across. 12px between the sections.
-- The footer stays at the bottom while the sections scroll. The scroll bar (12px) comes and goes over
-  the empty 16px at their right, so that no field moves when it does.
-- From 600px of the section on, its title and its text stand in a column of 240px at the left and the
-  fields 24px beside them. Below that the text stands 4px under the title and the fields 10px under
-  the text. The text is quieter and smaller than the fields, which the reader came for.
+- The content is no wider than 860px and stands at the left: a longer line of fields is hard to read
+  across. 12px between the sections.
+- The footer stays at the bottom while the sections scroll. The scroll bar (12px) comes and goes
+  over the empty 16px at their right, so that no field moves when it does.
+- From 600px of the section on, its title and its text stand in a column of 240px at the left and
+  the fields 24px beside them. Below that the text stands 4px under the title and the fields 10px
+  under the text. The text is quieter and smaller than the fields, which the reader came for.
 - A folded section shows its title and, where the fields stood, one line in the quiet text colour
   that ends with an ellipsis and then has its whole text as tooltip. The chevron stands before the
   title and points right while the section is folded, down while it is not.
 - A section's fields lie in six equal columns, 12px apart, the lines 10px apart (the form's own
-  measures, in code). Where they have less than 430px, each takes the whole width. A field is measured at the width it has, so a message that fits takes one
-  line and nothing below it stays empty. The inputs of a line stand at one height: a switch beside
-  a text field stands beside the field and not beside its label.
+  measures, in code). Where they have less than 430px, each takes the whole width. A field is
+  measured at the width it has, so a message that fits takes one line and nothing below it stays
+  empty. The inputs of a line stand at one height: a switch beside a text field stands beside the
+  field and not beside its label.
 - The footer from left to right: the actions, the legend, then at the right end the progress sign
-  (16px), the status, *Discard* and *Save*, 8px apart, 16px before *Discard* and after the actions. It
-  is as high as its buttons. Where it is narrow the legend hides first. Where less than 120px are left
-  for the status, the actions take a line of their own above, 8px apart, which goes by the width alone,
-  so that the footer keeps its height while the status changes. At last the status ends with an
-  ellipsis and has its whole text as tooltip. The buttons keep their width.
+  (16px), the status, *Discard* and *Save*, 8px apart, 16px before *Discard* and after the actions.
+  It is as high as its buttons. Where it is narrow the legend hides first. Where less than 120px are
+  left for the status, the actions take a line of their own above, 8px apart, which goes by the
+  width alone, so that the footer keeps its height while the status changes. At last the status ends
+  with an ellipsis and has its whole text as tooltip. The buttons keep their width.
 - Only *Save* has the accent colour. Changes that are not saved are no error, so the status names
   them in the warning colour and the quiet text colour comes back once they are saved.
-- Under a field whose value comes from a variable stands its value of now, in the quiet look of a message
-  that is no fault and in one line of up to 200 characters, or up to 60 in the list of the variables: a
-  longer one ends with an ellipsis. A variable that is gone shows in the error colour at once, at its chip, in
-  the message and at the tab.
+- Under a field that takes its value from a variable stands the variable's current value, in the
+  quiet look of a message that is no fault. Its line breaks show as spaces, and after 200
+  characters, or after 60 in the list of the variables, it ends with an ellipsis. A variable that is
+  gone shows in the error colour at once, at its chip, in the message and at the tab.
 - The tabs stand in a strip at the top, 28px high, on the ground of the footer, and the first title
-  begins over the edge of the cards. The strip is the theme's tab pane, and no title stands above it.
-  One tab alone has no strip.
+  begins over the edge of the cards. The strip is the theme's tab pane, and no title stands above
+  it. One tab alone has no strip.
 - After a tab's title, 3px away, is a place of 20px for its mark, also while there is none, and the
   title has the room it takes in bold. So no tab moves when a mark comes or another tab is chosen. A
-  number stands on the colour of its message, a star for an empty required field has the error colour,
-  and a dot for changes is quiet.
-- A section says at the right end of its title's line how many of its fields have an error, or else a
-  warning, in the colour of a message of that kind. Only what the reader sees under the fields counts.
+  number stands on the colour of its message, a star for an empty required field has the error
+  colour, and a dot for changes is quiet.
+- A section says at the right end of its title's line how many of its fields have an error, or else
+  a warning, in the colour of a message of that kind. Only what the reader sees under the fields
+  counts.
 - Above the footer, on the same ground and with a line of its own above, stands the list of the
   fields to fix while there is one: an icon, a few words and the labels, 8px after the icon and 10px
   apart, in as many lines as they need. The box has the colour of its kind at the edge, 3px wide at
   the left, and no coloured ground, since the links in it have to be read. A field that is right by
   now is no link any more but quiet text after a tick, in the same place and as high as the link, so
-  that the box keeps its height. A link that was followed looks like the others. With several tabs the
-  quiet title of each stands before its fields.
+  that the box keeps its height. A link that was followed looks like the others. With several tabs
+  the quiet title of each stands before its fields.
 - An answer of the server about the whole stands in the same box, as a text that wraps, up to 110px
   high and then with its whole text as tooltip. Fields after a text of several lines stand on a line
-  below it. At the right end of the box, in the middle of its height, an icon closes it. An error and
-  a success differ by the icon too, never by the colour alone.
+  below it. At the right end of the box, in the middle of its height, an icon closes it. An error
+  and a success differ by the icon too, never by the colour alone.
 - In a dialog (`FormDialog`) the form fills the window up to its frame. The title stands in the
   platform's title bar alone, and the footer is the dialog's button bar: *Cancel* stands where
-  *Discard* stands in a window, and the main button keeps the accent colour. Over a read-only form there
-  is *Close* alone, at the right end and without the accent colour. By itself the window is as large as
-  the fields need, at least 400 by 240px and at most the screen.
+  *Discard* stands in a window, and the main button keeps the accent colour. Over a read-only form
+  there is *Close* alone, at the right end and without the accent colour. By itself the window is as
+  large as the fields need, at least 400 by 240px and at most the screen.
 - Rules in `base.css`, section *Form*. Tokens: `-fx-canvas-color`, `-fx-surface-color`,
-  `-fx-control-border`, `-fx-text-secondary-color`, `-fx-status-paused`, `-fx-status-error`,
-  `-fx-status-normal`.
+  `-fx-control-border`, `-fx-text-color`, `-fx-text-secondary-color`, `-fx-link-color`,
+  `-fx-status-paused`, `-fx-status-error`, `-fx-status-normal`.
 
 | Style class | On | Look |
 |---|---|---|
 | `form` | the form, a `Region` | `-fx-canvas-color` |
 | `form-tabs` | the strip of the tabs, a `tab-pane` without content, from the second tab on | the theme's tab pane, 28px high, 4px before the first tab |
 | `form-tab-title` | the title of a tab, a `Label` | `-fx-text-secondary-color`; `-fx-text-color` under the mouse, and bold as well in front |
+| `form-tab-room` | the title once more behind the title, a `Label` that never shows: it keeps the room the title takes in front | bold |
 | `form-tab-mark` | the mark after the title, a `Label` | 11px, bold, 15px high, radius 8, `-fx-text-secondary-color` |
 | `form-tab-note` | the line of a tab with nothing to fill in, a `Label` | `-fx-text-secondary-color` |
 | `form-scroll` | the view on the sections, one for each tab, a `ScrollPane` | transparent, no border, no padding |

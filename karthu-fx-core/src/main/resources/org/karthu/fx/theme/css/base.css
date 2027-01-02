@@ -2551,7 +2551,7 @@ Text {
 }
 
 /* ===================================================================
- * Form fields (package org.karthu.fx.form) — the shell of every input
+ * Form fields (package org.karthu.fx.form) — the shell of the inputs
  * (FieldShell, style class form-frame), the single-line text frame on
  * it (FieldFrame) and the inputs built on them. The style classes and
  * pseudo-classes are a documented contract (STYLEGUIDE.md, the classes'
@@ -2560,9 +2560,10 @@ Text {
  * frame, its trailing icons, the type's own controls, its leading
  * graphic, its states (warning and error, drop target, read-only), one
  * section per input (text, password, number and its spinner arrows,
- * combo, editable combo, text area, path, cron), the search input and
- * the suggestion input, then the binding, the switch input (the one
- * without a shell) and the row.
+ * combo, editable combo, text area, path, date, cron), the search input
+ * and the suggestion input, then the binding, the two inputs without a
+ * shell (the switch input and another control), the row, its help and
+ * its selectable texts.
  * =================================================================== */
 
 /* --- Frame (FieldShell, FieldFrame) ---------------------------------
