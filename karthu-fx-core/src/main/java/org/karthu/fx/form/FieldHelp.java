@@ -41,7 +41,7 @@ import java.util.List;
  * Escape and to presses in the whole window, ahead of everything in it, so that Escape closes the help and not the
  * dialog around the row, also while the focus is in another field; and to what takes the row out of sight.
  *
- * <p><b>The keys stay the field's.</b> The reader types on while the help is open, so no key event enters the popup's
+ * <p><b>The keys stay the field's.</b> The user types on while the help is open, so no key event enters the popup's
  * content at all ({@link HelpPane}). Page Up and Page Down alone scroll a help that is kept open and higher than the
  * room: they are heard where Escape is, and only then.
  *
@@ -247,7 +247,7 @@ final class FieldHelp {
                 popupContent().page(ONWARDS.match(event));
             }
         };
-        // In the row the reader goes on: a press in the input leaves the help open, and the icon has its own click.
+        // In the row the user goes on: a press in the input leaves the help open, and the icon has its own click.
         EventHandler<MouseEvent> presses = event -> {
             if (!isInRow(event.getTarget())) {
                 close();

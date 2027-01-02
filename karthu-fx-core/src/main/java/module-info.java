@@ -10,17 +10,15 @@
  * {@link org.karthu.fx.components.KeyValueEditor}), a
  * Markdown view ({@link org.karthu.fx.markdown.MarkdownView}), which renders Markdown with standard JavaFX nodes,
  * and form inputs that look and behave alike: the contract ({@link org.karthu.fx.form.FormInput},
- * {@link org.karthu.fx.form.FieldBinding}), the shell every input sits in ({@link org.karthu.fx.form.FieldShell},
+ * {@link org.karthu.fx.form.FieldBinding}), the shell most inputs sit in ({@link org.karthu.fx.form.FieldShell},
  * {@link org.karthu.fx.form.FieldFrame}), the inputs ({@link org.karthu.fx.form.TextInput},
  * {@link org.karthu.fx.form.PasswordInput}, {@link org.karthu.fx.form.NumberInput},
  * {@link org.karthu.fx.form.ComboInput}, {@link org.karthu.fx.form.EditableComboInput},
  * {@link org.karthu.fx.form.TextAreaInput}, {@link org.karthu.fx.form.PathInput},
- * {@link org.karthu.fx.form.DateInput},
- * {@link org.karthu.fx.form.CronInput} with its {@link org.karthu.fx.form.CronFormat},
- * {@link org.karthu.fx.form.SwitchInput}) and the one that makes an input of any other control
- * ({@link org.karthu.fx.form.NodeInput}), the row of a form
- * ({@link org.karthu.fx.form.FormField}), a whole form for a record with what of it was changed
- * ({@link org.karthu.fx.form.Form}) and, in the same shell, a search field
+ * {@link org.karthu.fx.form.DateInput}, {@link org.karthu.fx.form.CronInput} with its
+ * {@link org.karthu.fx.form.CronFormat}, {@link org.karthu.fx.form.SwitchInput}) and the one that makes an input of
+ * any other control ({@link org.karthu.fx.form.NodeInput}), the row of a form ({@link org.karthu.fx.form.FormField}),
+ * a whole form for a record ({@link org.karthu.fx.form.Form}) and, in the same shell, a search field
  * ({@link org.karthu.fx.form.SearchInput}) and one with a popup of suggestions
  * ({@link org.karthu.fx.form.SuggestionInput}), and commands with their keys
  * ({@link org.karthu.fx.command.CommandRegistry}, {@link org.karthu.fx.command.Command},
@@ -76,17 +74,18 @@ module org.karthu.fx {
     // change.
     // Not exported: the window of a dialog (org.karthu.fx.window), its owner, its icons and its place on the screen,
     // which the custom dialog and the form's dialog share.
-    // Form inputs: the shell, the frame, the row and the inputs. Their pure rules stay internal, pinned down by
-    // their own tests, not by the API: the path rules (org.karthu.fx.form.path) of the path input, the number rules
-    // (org.karthu.fx.form.number) of the number input, the date rules (org.karthu.fx.form.date) of the date input,
-    // which write and read the short form of a locale and a pattern, the suggestion filter
-    // (org.karthu.fx.form.suggestion) of the editable combo input, the cron rules (org.karthu.fx.form.cron), which
-    // check, parse, describe and convert the expressions of the cron input, and the matching rule
-    // (org.karthu.fx.form.search) of the search and suggestion inputs, which decides which entries match a search and where their marks go and which the shortcut
-    // editor's search shares, beside the Markdown view's rule of a search in a document's text, which shares its
-    // folding, so that their parsed form, their messages, their plain text, their conversions and their folding can
-    // change without an API change. So does the line of a highlight node clipped with an ellipsis
-    // (org.karthu.fx.form.line), which the suggestion input's rows and the chat's table of files share.
+    // Form inputs: the shell, the frame, the row, the inputs and the form for a record. The inputs' pure rules stay
+    // internal, pinned down by their own tests, not by the API: the path rules (org.karthu.fx.form.path) of the path
+    // input, the number rules (org.karthu.fx.form.number) of the number input, the date rules
+    // (org.karthu.fx.form.date) of the date input, which write and read the short form of a locale and a pattern, the
+    // suggestion filter (org.karthu.fx.form.suggestion) of the editable combo input, the cron rules
+    // (org.karthu.fx.form.cron), which check, parse, describe and convert the expressions of the cron input, and the
+    // matching rule (org.karthu.fx.form.search) of the search and suggestion inputs, which decides which entries match
+    // a search and where their marks go and which the shortcut editor's search shares, beside the Markdown view's rule
+    // of a search in a document's text, which shares its folding, so that their parsed form, their messages, their
+    // plain text, their conversions and their folding can change without an API change. So does the line of a
+    // highlight node clipped with an ellipsis (org.karthu.fx.form.line), which the suggestion input's rows and the
+    // chat's table of files share.
     exports org.karthu.fx.form;
     // Navigation for the edge of a window: the side bar and its tabs, the navigation tree and the contract of a side
     // bar's content.

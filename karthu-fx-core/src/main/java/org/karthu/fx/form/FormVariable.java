@@ -19,18 +19,18 @@ import java.util.Objects;
  *
  * @param name  the name, which is how the record knows the variable
  * @param type  what it holds
- * @param value its value of now as a text, a date in the ISO form, which the reader sees at the field and the field's
- *              rules are asked about; null when it is not known, as for every secret
+ * @param value its current value as a text, a date in the ISO form, which the reader sees at the field and the
+ *              field's rules are asked about; null when it is not known, as for every secret
  * @since 1.1.0-RC3
  */
 public record FormVariable(String name, FormVariableType type, String value) {
 
     /**
-     * Creates a variable with its value of now.
+     * Creates a variable with its current value.
      *
      * @param name  the name
      * @param type  what it holds
-     * @param value its value of now as a text, a date in the ISO form, or null when it is not known
+     * @param value its current value as a text, a date in the ISO form, or null when it is not known
      * @throws NullPointerException     when the name or the type is null
      * @throws IllegalArgumentException when the name is blank, or when a secret comes with a value
      */
@@ -46,7 +46,7 @@ public record FormVariable(String name, FormVariableType type, String value) {
     }
 
     /**
-     * Creates a variable whose value of now is not known, such as a secret, or one that only a run of a job has.
+     * Creates a variable whose current value is not known, such as a secret, or one that only a run of a job has.
      *
      * @param name the name
      * @param type what it holds

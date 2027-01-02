@@ -341,7 +341,7 @@ public class Form extends Region {
     /**
      * Returns the variables of the application, from which the fields that are {@linkplain FormEntry#bindable()
      * bindable} can take their values. The application fills the list and changes it at any time, as when one is added
-     * in another window: what the fields offer, the values of now at them and the errors of those whose variable is
+     * in another window: what the fields offer, the current values at them and the errors of those whose variable is
      * gone follow at once. A name should be there once; of several the first counts.
      *
      * @return the list, empty at first

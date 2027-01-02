@@ -217,7 +217,7 @@ public final class FormEntry<T> {
     /**
      * Lets the field take its value from a variable of the application, which the reader chooses in a list at the
      * field. It offers those of the {@linkplain Form#getVariables() form's variables} that have the
-     * {@linkplain FormVariableType type} of its input, each with its value of now.
+     * {@linkplain FormVariableType type} of its input, each with its current value.
      *
      * <p>A field that decides about others, by their {@link #showWhen(BooleanSupplier)} or
      * {@link #requiredWhen(BooleanSupplier)}, is better not bindable: with a variable its value is the empty one, and

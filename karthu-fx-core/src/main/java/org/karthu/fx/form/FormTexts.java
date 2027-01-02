@@ -817,7 +817,7 @@ public final class FormTexts {
     }
 
     /**
-     * The line under a field that takes its value from a variable: the value of now in place of {@code {0}} (default
+     * The line under a field that takes its value from a variable: its current value in place of {@code {0}} (default
      * <i>now {0}</i>).
      *
      * @return the variable now text property
@@ -845,7 +845,7 @@ public final class FormTexts {
     }
 
     /**
-     * The line under a field whose variable holds a schedule the field can read: the value of now in place of
+     * The line under a field whose variable holds a schedule the field can read: its current value in place of
      * {@code {0}} and what it means in words in place of {@code {1}} (default <i>now {0} ({1})</i>).
      *
      * @return the variable schedule text property
@@ -901,8 +901,8 @@ public final class FormTexts {
     }
 
     /**
-     * What stands in the place of a variable's value of now that is an empty text, at the field and in the list of the
-     * variables (default <i>empty</i>).
+     * What stands in the place of a variable's current value that is an empty text, at the field and in the list of
+     * the variables (default <i>empty</i>).
      *
      * @return the variable empty text property
      */
@@ -957,7 +957,7 @@ public final class FormTexts {
     }
 
     /**
-     * What stands after the name of a secret in the list of the variables, where others have their value of now
+     * What stands after the name of a secret in the list of the variables, where others have their current value
      * (default <i>secret</i>).
      *
      * @return the secret detail text property

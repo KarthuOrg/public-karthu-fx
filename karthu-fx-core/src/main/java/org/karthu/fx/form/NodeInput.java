@@ -258,7 +258,7 @@ public class NodeInput<T> extends StackPane implements FormInput<T> {
     }
 
     /**
-     * Whether read-only disables the control (default true). Off, the control stays as it is, so that the reader can
+     * Whether read-only disables the control (default true). Off, the control stays as it is, so that the user can
      * scroll in it, and the application has it be read-only in its own way:
      *
      * <pre>{@code
