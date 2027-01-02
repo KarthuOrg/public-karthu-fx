@@ -573,7 +573,8 @@ the state of the buttons.
   yet. Every field first goes back to the value its input had when it was added, then the function
   sets the record's values, and nothing counts as changed. A field is changed while it differs from
   that, nothing and the empty text being the same, and `changedProperty()` tells whether one is.
-  *Discard* brings everything back.
+  *Discard* brings everything back. `newRecordProperty()` tells whether the record is a new one that is
+  not saved yet, for a field that only such a one needs.
 - **Saving.** The button, Ctrl+S and `save()` ask the application's handler (`setOnSave`), which
   gives a `CompletionStage<FormAnswer>` and may complete it on any thread. Meanwhile a progress sign
   shows, the buttons do nothing but are not grey, so the focus stays, and the reader can go on

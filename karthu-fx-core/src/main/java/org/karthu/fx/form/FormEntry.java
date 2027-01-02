@@ -133,6 +133,8 @@ public final class FormEntry<T> {
      * mail.requiredWhen(() -> phone.getValue().isEmpty());
      * }</pre>
      *
+     * <p>What only a {@linkplain Form#isNewRecord() new record} has to have is {@code requiredWhen(form::isNewRecord)}.
+     *
      * @param condition says whether the field has to be filled in, from the values of other entries; while it throws,
      *                  which is logged, its last answer holds, at first that the field has not
      * @return this entry

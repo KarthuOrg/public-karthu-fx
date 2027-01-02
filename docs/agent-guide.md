@@ -627,7 +627,8 @@ form.open(() -> {
   not *is invalid*.
 - `required()` already says that a field is empty. Say with `requiredWhen` that one of two fields has to
   be filled in, `phone.requiredWhen(() -> mail.getValue().isEmpty())` and the other way round, or a
-  password only for a new user: an `error` rule cannot, since it is never asked about nothing.
+  password only for a new user, `password.requiredWhen(form::isNewRecord)`: an `error` rule cannot, since
+  it is never asked about nothing. Keep no note of your own of whether the record is new.
 - A `warning` rule is asked about nothing too. It gets the empty text from a field for a text, an empty
   collection from one for a collection, and else null. A switch that is off is a value, and rules of
   both kinds are asked about its false.

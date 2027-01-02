@@ -178,6 +178,38 @@ class FormTest {
     }
 
     @Test
+    @DisplayName("the form tells whether its record is a new one, as its functions ask for it: a password is required "
+            + "until the user is stored")
+    void isNewRecord() {
+        assertFalse(form.isNewRecord(), "there is none yet");
+        FormEntry<String> password = form.addSection("Sign-in").add("Password", 3, new TextInput())
+                .requiredWhen(form::isNewRecord);
+        List<Boolean> heard = new ArrayList<>();
+        form.newRecordProperty().addListener((observable, before, isNew) -> heard.add(isNew));
+        List<Boolean> whileFilled = new ArrayList<>();
+
+        form.openNew(() -> whileFilled.add(form.isNewRecord()));
+        assertTrue(form.isNewRecord());
+        assertTrue(reader.row("Password").isRequired());
+        form.open(() -> whileFilled.add(form.isNewRecord()));
+        assertFalse(form.isNewRecord());
+        assertFalse(reader.row("Password").isRequired());
+        assertEquals(List.of(true, false), whileFilled);
+
+        form.openNew(() -> password.setValue("sample-1"));
+        CompletableFuture<FormAnswer> refused = new CompletableFuture<>();
+        form.setOnSave(() -> refused);
+        form.save();
+        refused.complete(FormAnswer.failed("No server answers."));
+        assertTrue(form.isNewRecord(), "nothing was stored");
+        form.setOnSave(() -> CompletableFuture.completedFuture(FormAnswer.done()));
+        form.save();
+        assertFalse(form.isNewRecord());
+        assertFalse(reader.row("Password").isRequired(), "asked again without a change of any field");
+        assertEquals(List.of(true, false, true, false), heard);
+    }
+
+    @Test
     @DisplayName("before a record is opened, the fields stand at their initial values and Discard goes back to them")
     void withoutARecord() {
         assertEquals("No changes", reader.status());

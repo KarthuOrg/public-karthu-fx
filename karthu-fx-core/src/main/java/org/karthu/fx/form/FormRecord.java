@@ -81,6 +81,8 @@ final class FormRecord {
      * @param fill   sets the record's values
      */
     void open(boolean stored, Runnable fill) {
+        // First of all: what the application is asked while its record comes in may depend on which one it is.
+        state.set(new State(stored, List.of(), null));
         try {
             fill(() -> {
                 restore(initial);
@@ -90,7 +92,6 @@ final class FormRecord {
             // Also after a function that failed half way: what the form shows is what the next change is held against.
             saved = snapshot();
             changed.run();
-            state.set(new State(stored, List.of(), null));
         }
     }
 

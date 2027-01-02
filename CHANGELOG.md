@@ -45,7 +45,8 @@ someone who uses the library. The sections follow [Keep a Changelog](https://kee
   another record or the closing of the window: with changes it asks *Save the changes?*
   (`LeaveQuestion`, which an application can replace) and goes on once nothing is lost.
   `Form.requestFocus()` puts the cursor into the first field of a record just opened, and later into
-  the field the reader was in last.
+  the field the reader was in last. `Form.isNewRecord()` tells whether the record was never saved, such
+  as for a password that only a new user has to have.
 - `FormDialog`, a `Form` in a themed window of its own, such as *New user*: *Cancel* in place of
   *Discard*, a main button with a text of its own, and the cursor in the first field. It closes once
   the record is saved, and `showAndWait()` says whether it was. *Cancel* closes at once, Escape and

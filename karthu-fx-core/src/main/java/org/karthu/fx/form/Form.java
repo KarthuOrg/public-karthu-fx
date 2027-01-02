@@ -81,7 +81,8 @@ import java.util.function.Supplier;
  * not have yet. Both first set every field back to the value its input had when it was added, then run the
  * application's function, which sets the record's values. How the fields stand then is the saved state. A field is
  * changed while it differs from it, where nothing and the empty text are the same, and {@link #changedProperty()} tells
- * whether one is. <i>Discard</i> brings the saved state back.
+ * whether one is. <i>Discard</i> brings the saved state back. {@link #newRecordProperty()} tells whether the record is
+ * one the application does not have yet.
  *
  * <p><b>Saving.</b> The button, Ctrl+S in any field and {@link #save()} ask the application's {@linkplain
  * #onSaveProperty() save handler}, unless there is nothing to save: a new record can be saved as it is, one the
@@ -187,6 +188,7 @@ public class Form extends Region {
     /** The content before the footer, which is the order of the Tab key. */
     private final VBox body;
     private final ReadOnlyBooleanWrapper changed = new ReadOnlyBooleanWrapper(this, "changed", false);
+    private final ReadOnlyBooleanWrapper newRecord = new ReadOnlyBooleanWrapper(this, "newRecord", false);
     private final ObjectProperty<Supplier<CompletionStage<FormAnswer>>> onSave =
             new SimpleObjectProperty<>(this, "onSave");
     private final ObjectProperty<LeaveQuestion> leaveQuestion =
@@ -235,6 +237,7 @@ public class Form extends Region {
         addEventHandler(MouseEvent.MOUSE_DRAGGED, MouseEvent::consume);
         record.stateProperty().addListener((observable, before, state) -> {
             changed.set(state.isChanged());
+            newRecord.set(!state.stored());
             tabs.refreshMarks(state);
         });
         texts.addListener(new WeakInvalidationListener(textsListener));
@@ -400,6 +403,30 @@ public class Form extends Region {
         return changed.get();
     }
 
+    /**
+     * Whether the record is a new one, opened with {@link #openNew(Runnable)} and not saved yet (read-only). A field
+     * that only a new record needs asks for it, and the form asks the field again once the record is saved.
+     *
+     * <pre>{@code
+     * password.requiredWhen(form::isNewRecord);
+     * }</pre>
+     *
+     * @return the newRecord property
+     */
+    public ReadOnlyBooleanProperty newRecordProperty() {
+        return newRecord.getReadOnlyProperty();
+    }
+
+    /**
+     * Returns whether the record is a new one that is not saved yet.
+     *
+     * @return true from {@link #openNew(Runnable)} on until the record is saved or another one is opened; false before
+     *         a record is opened
+     */
+    public boolean isNewRecord() {
+        return newRecord.get();
+    }
+
     // --- Saving --------------------------------------------------------------------------------------
 
     /**
@@ -448,6 +475,8 @@ public class Form extends Region {
     private void saved(Map<FormEntry<?>, Object> stored) {
         record.saved(stored, LocalDateTime.now(clock));
         check.stored(stored);
+        // No field changed, but what the application says may go by the record being stored.
+        refresh();
         if (dialog != null) {
             dialog.saved();
             leaving.saved(dialog::close);
