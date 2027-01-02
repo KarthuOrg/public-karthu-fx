@@ -118,7 +118,9 @@ final class FormLeave {
             // While the question shows it is an action that answered: what becomes of the changes the reader is saying.
             return;
         }
-        if (wish.choice == Choice.SAVE && !answer.isDone()) {
+        // Who cancels the save thought better of leaving, too, unless they give their changes up anyway.
+        boolean cancelled = answer.isCancelled() && wish.choice != Choice.DISCARD;
+        if (cancelled || wish.choice == Choice.SAVE && !answer.isDone()) {
             current = null;
             if (wait.isWaiting()) {
                 focus.giveBack();

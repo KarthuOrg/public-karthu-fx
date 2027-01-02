@@ -7,7 +7,8 @@ import java.util.Objects;
 
 /**
  * What an application answers a {@link Form} that asked it to save the record or to run a {@link FormAction}: that it
- * is done, or that it failed and why. An application gives it as the result of the stage its handler returns.
+ * is done, that it failed and why, or that the reader thought better of it. An application gives it as the result of
+ * the stage its handler returns.
  *
  * <pre>{@code
  * FormAnswer.done();
@@ -15,6 +16,7 @@ import java.util.Objects;
  * FormAnswer.failed("No server answers at this host and port.");
  * FormAnswer.failed(password, "was not accepted by the server");
  * FormAnswer.failed("The account was not created.").and(user, "is taken already").and(mail, "is unknown");
+ * FormAnswer.cancelled();
  * }</pre>
  *
  * <p>A text about the whole record stands above the form's buttons. A message for an entry stands at its field, in
@@ -30,15 +32,18 @@ import java.util.Objects;
  */
 public final class FormAnswer {
 
-    private static final FormAnswer DONE = new FormAnswer(true, "", Map.of());
+    private enum Outcome { DONE, FAILED, CANCELLED }
 
-    private final boolean done;
+    private static final FormAnswer DONE = new FormAnswer(Outcome.DONE, "", Map.of());
+    private static final FormAnswer CANCELLED = new FormAnswer(Outcome.CANCELLED, "", Map.of());
+
+    private final Outcome outcome;
     private final String text;
     /** What is wrong with single entries, in the order the application named them. */
     private final Map<FormEntry<?>, String> messages;
 
-    private FormAnswer(boolean done, String text, Map<FormEntry<?>, String> messages) {
-        this.done = done;
+    private FormAnswer(Outcome outcome, String text, Map<FormEntry<?>, String> messages) {
+        this.outcome = outcome;
         this.text = text;
         this.messages = messages;
     }
@@ -61,7 +66,18 @@ public final class FormAnswer {
      * @throws NullPointerException when the text is null
      */
     public static FormAnswer done(String text) {
-        return new FormAnswer(true, Objects.requireNonNull(text, "text"), Map.of());
+        return new FormAnswer(Outcome.DONE, Objects.requireNonNull(text, "text"), Map.of());
+    }
+
+    /**
+     * Returns the answer that nothing happened, since the reader thought better of it, as when the handler asks for a
+     * file or for a password and they close the dialog. They know, so the form says nothing. Changes stay changes, and
+     * a reader who wanted to {@linkplain Form#leave(Runnable) leave} stays with the record.
+     *
+     * @return the answer
+     */
+    public static FormAnswer cancelled() {
+        return CANCELLED;
     }
 
     /**
@@ -74,7 +90,7 @@ public final class FormAnswer {
      * @throws NullPointerException when the text is null
      */
     public static FormAnswer failed(String text) {
-        return new FormAnswer(false, Objects.requireNonNull(text, "text"), Map.of());
+        return new FormAnswer(Outcome.FAILED, Objects.requireNonNull(text, "text"), Map.of());
     }
 
     /**
@@ -98,24 +114,29 @@ public final class FormAnswer {
      * @return an answer that says both
      * @throws NullPointerException     when the entry or the message is null
      * @throws IllegalArgumentException when the message is blank
-     * @throws IllegalStateException    when this answer says that it is done
+     * @throws IllegalStateException    when this answer does not say that it failed
      */
     public FormAnswer and(FormEntry<?> entry, String message) {
         Objects.requireNonNull(entry, "entry");
         if (Objects.requireNonNull(message, "message").isBlank()) {
             throw new IllegalArgumentException("a message needs words");
         }
-        if (done) {
-            throw new IllegalStateException("what is done has nothing wrong with an entry");
+        if (outcome != Outcome.FAILED) {
+            throw new IllegalStateException("only what failed has something wrong with an entry");
         }
         Map<FormEntry<?>, String> more = new LinkedHashMap<>(messages);
         more.put(entry, message);
-        return new FormAnswer(false, text, Collections.unmodifiableMap(more));
+        return new FormAnswer(Outcome.FAILED, text, Collections.unmodifiableMap(more));
     }
 
     /** Returns whether it is done. */
     boolean isDone() {
-        return done;
+        return outcome == Outcome.DONE;
+    }
+
+    /** Returns whether the reader thought better of it. */
+    boolean isCancelled() {
+        return outcome == Outcome.CANCELLED;
     }
 
     /** Returns what there is to say about the whole, empty for nothing. */

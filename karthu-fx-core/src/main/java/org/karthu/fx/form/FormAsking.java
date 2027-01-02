@@ -77,7 +77,7 @@ final class FormAsking {
             if (answer.isDone()) {
                 done.accept(asked);
                 succeeded(request, answer);
-            } else {
+            } else if (!answer.isCancelled()) {
                 failed(request, asked, answer, wait);
             }
             answered.accept(answer, wait);

@@ -314,6 +314,27 @@ class FormDialogTest {
     }
 
     @Test
+    @DisplayName("a save the reader cancels keeps it open with what was typed, unless they gave that up already")
+    void cancelledSave() throws InterruptedException {
+        onFxThread(() -> {
+            reader.type("Name", "anna");
+            reader.saveButton().fire();
+            server.complete(FormAnswer.cancelled());
+            assertEquals(0, closed);
+            assertFalse(dialog.isSaved());
+            assertEquals("anna", name.getValue());
+
+            reader.saveButton().fire();
+            cancelButton().fire();
+            server.complete(FormAnswer.cancelled());
+            assertEquals(1, closed);
+            assertFalse(dialog.isSaved());
+            assertEquals("", name.getValue());
+            assertEquals(List.of(), questions);
+        });
+    }
+
+    @Test
     @DisplayName("an action of the application closes nothing")
     void action() throws InterruptedException {
         onFxThread(() -> {

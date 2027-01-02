@@ -742,6 +742,8 @@ form.addAction("Send a test mail", () -> {
 - `addAction` is for what works with the record but does not store it: test a connection, send a
   sample, calculate something. Put no button of your own beside the form for it. An action gets the
   fields right first, as *Save* does, and reads the entries in its handler on the form's thread.
+- A handler that asks for something first, such as a file to import, answers `FormAnswer.cancelled()`
+  when the reader closes that dialog. `done()` would say that it was done.
 - Name an action by what it does, as its button says it: the form names it in the status and above the
   buttons. Say with `done(text)` what came out of it. After *Save* the status says enough, so `done()`
   is the usual answer.
