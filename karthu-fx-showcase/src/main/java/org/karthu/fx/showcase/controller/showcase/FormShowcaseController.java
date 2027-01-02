@@ -1,5 +1,6 @@
 package org.karthu.fx.showcase.controller.showcase;
 
+import javafx.animation.PauseTransition;
 import javafx.application.Platform;
 import javafx.beans.binding.Bindings;
 import javafx.beans.property.ReadOnlyStringProperty;
@@ -11,12 +12,15 @@ import javafx.scene.control.Label;
 import javafx.scene.control.ListCell;
 import javafx.scene.control.ListView;
 import javafx.scene.layout.BorderPane;
+import javafx.util.Duration;
 import org.karthu.fx.components.ToggleSwitch;
 import org.karthu.fx.form.Form;
 import org.karthu.fx.showcase.viewmodel.FormShowcaseViewModel;
 import org.karthu.fx.showcase.viewmodel.FormShowcaseViewModel.Entry;
 import org.karthu.fx.showcase.viewmodel.NamedRecord;
 import org.karthu.fx.showcase.viewmodel.ServerAnswer;
+
+import java.util.function.Consumer;
 
 /**
  * Showcase page of the form: an example window with a list of records on the left and the form of the selected one
@@ -28,6 +32,8 @@ public class FormShowcaseController {
 
     /** As wide as a side panel or a small window. */
     private static final double NARROW = 420;
+    /** How long the pretended server takes. */
+    private static final Duration SERVER_TIME = Duration.millis(900);
     /** What there is to try in every example while it is read-only. */
     private static final String READ_ONLY_HINT = "Every value can be read and copied, and none changed: Save, Discard"
             + " and the marks of required fields are gone, and nobody asks who leaves. Switch it off, and what was"
@@ -70,6 +76,30 @@ public class FormShowcaseController {
     @FXML private Button newRecord;
     @FXML private Button newRecordInDialog;
 
+    private final Consumer<Runnable> server;
+
+    /**
+     * Creates the controller of the page, whose pretended server takes a moment.
+     */
+    public FormShowcaseController() {
+        this(FormShowcaseController::afterAMoment);
+    }
+
+    /**
+     * Creates the controller of a page whose pretended server has a time of its own, for a test.
+     *
+     * @param server runs what the server does, once it is its time
+     */
+    FormShowcaseController(Consumer<Runnable> server) {
+        this.server = server;
+    }
+
+    private static void afterAMoment(Runnable work) {
+        PauseTransition pause = new PauseTransition(SERVER_TIME);
+        pause.setOnFinished(event -> work.run());
+        pause.play();
+    }
+
     @FXML
     private void initialize() {
         serverAnswer.getItems().setAll(ServerAnswer.values());
@@ -78,19 +108,19 @@ public class FormShowcaseController {
                         + " asks. Empty the host and save, and it says what to fix. Another encryption brings its"
                         + " usual port. Send a test mail before you save, and choose above what the server answers; no"
                         + " mail is sent. The same form makes a new record in a dialog, too.",
-                        FormShowcaseViewModel.mailServers(), true),
+                        FormShowcaseViewModel.mailServers(server), true),
                 exampleOf("SFTP connection", "Save a new connection at once: the list names what is missing, tab by"
                         + " tab, and a link leads to it. Ctrl+Page Down goes to the next tab, back to the field you"
                         + " were in there. Test connection asks for the tab Connection alone; choose above what the"
                         + " server answers. Warehouse takes most of its values from variables, which the icon in a"
                         + " field offers, and one of them is gone.",
-                        FormShowcaseViewModel.sftpConnections(), true),
+                        FormShowcaseViewModel.sftpConnections(server), true),
                 // A user has more to it than one begins by the way beside the list.
                 exampleOf("User", "Choose a role on the tab Permissions and change a tick: the role is"
                         + " Custom then. Let the account end before it begins. Give a new user a name that somebody"
                         + " has, such as anna.keller, and create them from another tab: the server's answer leads back"
                         + " to the field.",
-                        FormShowcaseViewModel.users(), false));
+                        FormShowcaseViewModel.users(server), false));
         // For the example that shows: the changes of another one would apply where nobody sees it.
         readOnly.selectedProperty().addListener((observable, before, on) ->
                 example.getValue().form().setReadOnly(on));

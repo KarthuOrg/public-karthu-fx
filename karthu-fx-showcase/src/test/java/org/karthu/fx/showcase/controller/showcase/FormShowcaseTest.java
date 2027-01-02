@@ -41,6 +41,9 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  */
 class FormShowcaseTest {
 
+    /** What the pretended server has yet to do, whose time it is when a test says so. */
+    private final List<Runnable> serverWork = new ArrayList<>();
+
     @BeforeAll
     static void initToolkit() throws InterruptedException {
         try {
@@ -70,6 +73,14 @@ class FormShowcaseTest {
         Node footer = form.lookup(".form-footer");
         double bottom = footer.localToScene(footer.getBoundsInLocal()).getMaxY();
         assertTrue(bottom <= form.localToScene(form.getBoundsInLocal()).getMaxY() + 0.5, "the footer is cut off");
+    }
+
+    @Test
+    @DisplayName("the page also loads as the showcase loads it, with a server that has a time of its own")
+    void asInTheShowcase() throws IOException {
+        Parent root = FXMLLoader.load(page());
+        root.applyCss();
+        assertEquals(3, ((ComboBox<?>) root.lookup("#example")).getItems().size());
     }
 
     @Test
@@ -157,7 +168,7 @@ class FormShowcaseTest {
 
     @Test
     @DisplayName("what the pretended server answers is chosen above the example for all, at first that it is done")
-    void serverAnswer() throws Exception {
+    void serverAnswer() throws IOException {
         Parent root = layOut();
         ComboBox<?> answers = (ComboBox<?>) root.lookup("#serverAnswer");
         assertEquals(ServerAnswer.DONE, answers.getValue());
@@ -173,11 +184,9 @@ class FormShowcaseTest {
         assertEquals("Test connection", test.getText());
         test.fire();
         Node notice = form(root).lookup(".form-notice");
-        long end = System.nanoTime() + TimeUnit.SECONDS.toNanos(10);
-        while (!notice.isVisible() && System.nanoTime() < end) {
-            Thread.sleep(20);
-            awaitFxThread();
-        }
+        assertFalse(notice.isVisible(), "the server has not answered yet");
+        serverWork.removeFirst().run();
+        assertTrue(notice.isVisible());
         assertEquals("Test connection failed: No server answers at this host and port.",
                 ((Label) notice.lookup(".form-notice-text")).getText());
     }
@@ -292,10 +301,16 @@ class FormShowcaseTest {
 
     // --- Support -------------------------------------------------------------------------------------
 
-    private static Parent layOut() throws IOException {
+    private static URL page() {
         URL page = FormShowcaseTest.class.getResource("/org/karthu/fx/showcase/showcase/form-showcase.fxml");
         assertNotNull(page);
-        Parent root = FXMLLoader.load(page);
+        return page;
+    }
+
+    private Parent layOut() throws IOException {
+        FXMLLoader loader = new FXMLLoader(page());
+        loader.setControllerFactory(type -> new FormShowcaseController(serverWork::add));
+        Parent root = loader.load();
         Scene scene = new Scene(root);
         ThemeManager.apply(scene);
         root.applyCss();

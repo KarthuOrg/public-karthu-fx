@@ -1,6 +1,5 @@
 package org.karthu.fx.showcase.viewmodel;
 
-import javafx.animation.PauseTransition;
 import javafx.beans.property.ObjectProperty;
 import javafx.beans.property.ReadOnlyObjectProperty;
 import javafx.beans.property.ReadOnlyObjectWrapper;
@@ -11,7 +10,6 @@ import javafx.beans.value.ObservableValue;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 import javafx.stage.Window;
-import javafx.util.Duration;
 import org.karthu.fx.form.Form;
 import org.karthu.fx.form.FormDialog;
 import org.karthu.fx.form.FormEntry;
@@ -38,9 +36,6 @@ import java.util.function.Supplier;
  * @param <R> the kind of the records
  */
 public final class FormShowcaseViewModel<R extends NamedRecord> {
-
-    /** How long the pretended server takes. */
-    private static final Duration SERVER_TIME = Duration.millis(900);
 
     /**
      * A record of the list, which keeps its place there while what it holds is replaced.
@@ -137,20 +132,12 @@ public final class FormShowcaseViewModel<R extends NamedRecord> {
     }
 
     /**
-     * Creates the example of the mail servers: a form of one page. The server takes a moment.
+     * Creates the example of the mail servers: a form of one page.
      *
+     * @param server runs what the pretended server does, once it is its time, on the thread of the form
      * @return the example
      */
-    public static FormShowcaseViewModel<MailConnection> mailServers() {
-        return mailServers(FormShowcaseViewModel::afterAMoment);
-    }
-
-    /**
-     * Creates the example of the mail servers with a server of its own time.
-     *
-     * @param server runs what the server does, once it is its time
-     */
-    static FormShowcaseViewModel<MailConnection> mailServers(Consumer<Runnable> server) {
+    public static FormShowcaseViewModel<MailConnection> mailServers(Consumer<Runnable> server) {
         Wording wording = new Wording("New mail server", "New mail connection", "Create connection");
         return new FormShowcaseViewModel<>(wording, MailForm::new, List.of(
                 new MailConnection("Mail dispatch", "smtp.example.org", 587, "STARTTLS", true,
@@ -162,20 +149,12 @@ public final class FormShowcaseViewModel<R extends NamedRecord> {
     }
 
     /**
-     * Creates the example of the SFTP connections: a form with tabs. The server takes a moment.
+     * Creates the example of the SFTP connections: a form with tabs.
      *
+     * @param server runs what the pretended server does, once it is its time, on the thread of the form
      * @return the example
      */
-    public static FormShowcaseViewModel<SftpConnection> sftpConnections() {
-        return sftpConnections(FormShowcaseViewModel::afterAMoment);
-    }
-
-    /**
-     * Creates the example of the SFTP connections with a server of its own time.
-     *
-     * @param server runs what the server does, once it is its time
-     */
-    static FormShowcaseViewModel<SftpConnection> sftpConnections(Consumer<Runnable> server) {
+    public static FormShowcaseViewModel<SftpConnection> sftpConnections(Consumer<Runnable> server) {
         Wording wording = new Wording("New connection", "New SFTP connection", "Create connection");
         return new FormShowcaseViewModel<>(wording, SftpForm::new, List.of(
                 new SftpConnection("Supplier North",
@@ -206,20 +185,12 @@ public final class FormShowcaseViewModel<R extends NamedRecord> {
 
     /**
      * Creates the example of the users: a form with tabs, a table of ticks and a choice in two columns, whose server
-     * knows which user names are taken. The server takes a moment.
+     * knows which user names are taken.
      *
+     * @param server runs what the pretended server does, once it is its time, on the thread of the form
      * @return the example
      */
-    public static FormShowcaseViewModel<User> users() {
-        return users(FormShowcaseViewModel::afterAMoment);
-    }
-
-    /**
-     * Creates the example of the users with a server of its own time.
-     *
-     * @param server runs what the server does, once it is its time
-     */
-    static FormShowcaseViewModel<User> users(Consumer<Runnable> server) {
+    public static FormShowcaseViewModel<User> users(Consumer<Runnable> server) {
         Wording wording = new Wording("New user", "New user", "Create user");
         return new FormShowcaseViewModel<>(wording, pretended -> new UserForm(user -> store(pretended, user)), List.of(
                 new User(new User.Person("Anna", "Keller", "anna.keller@example.org", "English"),
@@ -252,12 +223,6 @@ public final class FormShowcaseViewModel<R extends NamedRecord> {
             case WRONG_PASSWORD -> UserServer.Answer.PASSWORD_REFUSED;
             case NOBODY -> UserServer.Answer.NOBODY;
         });
-    }
-
-    private static void afterAMoment(Runnable work) {
-        PauseTransition pause = new PauseTransition(SERVER_TIME);
-        pause.setOnFinished(event -> work.run());
-        pause.play();
     }
 
     /**
