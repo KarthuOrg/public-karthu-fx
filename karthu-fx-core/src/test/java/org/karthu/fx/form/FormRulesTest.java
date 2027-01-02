@@ -75,6 +75,61 @@ class FormRulesTest {
     }
 
     @Test
+    @DisplayName("one of two fields has to be filled in: asterisk, legend and message follow the other at every change")
+    void requiredWhen() {
+        FormEntry<String> phone = section.add("Phone", 3, new TextInput());
+        FormEntry<String> mail = section.add("Mail", 3, new TextInput()).requiredWhen(() -> phone.getValue().isEmpty());
+        phone.requiredWhen(() -> mail.getValue().isEmpty());
+        List<String> saved = new ArrayList<>();
+        FormReader reader = new FormReader(form);
+        form.setOnSave(() -> {
+            saved.add(phone.getValue() + mail.getValue());
+            return CompletableFuture.completedFuture(FormAnswer.done());
+        });
+        form.openNew(() -> { });
+        assertTrue(reader.row("Phone").isRequired());
+        assertTrue(reader.row("Mail").isRequired());
+        reader.layOut();
+        assertTrue(reader.node("form-legend").isVisible());
+
+        form.save();
+        assertEquals(List.of(), saved);
+        assertEquals(List.of("is required"), reader.messages("Phone"));
+        assertEquals(List.of("is required"), reader.messages("Mail"));
+        assertEquals("Not saved yet, please check: [Phone] [Mail]", reader.notice());
+
+        reader.type("Mail", "anna@example.org");
+        assertEquals(List.of(), reader.messages("Phone"));
+        assertFalse(reader.row("Phone").isRequired());
+        assertTrue(reader.row("Mail").isRequired(), "the only one that is left");
+        form.save();
+        assertEquals(List.of("anna@example.org"), saved);
+
+        reader.type("Phone", "123");
+        reader.layOut();
+        assertFalse(reader.row("Mail").isRequired());
+        assertFalse(reader.node("form-legend").isVisible(), "both are filled in, and one is enough");
+    }
+
+    @Test
+    @DisplayName("a condition of required that throws keeps to its last answer, at first that it is not")
+    void requiredWhenThrows() {
+        ComboInput<String> kinds = new ComboInput<>();
+        kinds.getItems().addAll("new", "stored");
+        FormEntry<String> kind = section.add("Kind", 3, kinds);
+        section.add("Password", 3, new TextInput()).requiredWhen(() -> kind.getValue().equals("new"));
+        FormReader reader = new FormReader(form);
+        form.openNew(() -> { });
+        assertFalse(reader.row("Password").isRequired());
+        kind.setValue("new");
+        assertTrue(reader.row("Password").isRequired());
+        kind.setValue(null);
+        assertTrue(reader.row("Password").isRequired());
+        kind.setValue("stored");
+        assertFalse(reader.row("Password").isRequired());
+    }
+
+    @Test
     @DisplayName("No is an answer to a required choice, while a switch has to be on, whatever its value is read as")
     void requiredNo() {
         ComboInput<Boolean> choice = new ComboInput<>();
@@ -343,8 +398,14 @@ class FormRulesTest {
         assertThrows(NullPointerException.class, () -> host.error(null));
         assertThrows(NullPointerException.class, () -> host.warning(null));
         assertThrows(NullPointerException.class, () -> host.showWhen(null));
+        assertThrows(NullPointerException.class, () -> host.requiredWhen(null));
         host.showWhen(() -> true);
         assertThrows(IllegalStateException.class, () -> host.showWhen(() -> false));
+        host.requiredWhen(() -> false);
+        assertThrows(IllegalStateException.class, () -> host.requiredWhen(() -> true));
+        assertThrows(IllegalStateException.class, host::required);
+        FormEntry<String> user = section.add("User", 6, new TextInput()).required();
+        assertThrows(IllegalStateException.class, () -> user.requiredWhen(() -> false));
     }
 
     private static void assertState(FormReader reader, String label, String expected) {

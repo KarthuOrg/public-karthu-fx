@@ -117,10 +117,30 @@ public final class FormEntry<T> {
      * {@link ComboInput} is an answer.
      *
      * @return this entry
+     * @throws IllegalStateException when it was said already when the field has to be filled in
      */
     public FormEntry<T> required() {
-        rules.require();
-        row.setRequired(true);
+        return requiredWhen(() -> true);
+    }
+
+    /**
+     * Has the reader fill in the field while a condition holds, which every change of any field asks again. While it
+     * does, the field is as with {@link #required()}, and else as without. An {@linkplain #error(Function) error rule}
+     * cannot say this, since it is not asked about nothing.
+     *
+     * <pre>{@code
+     * phone.requiredWhen(() -> mail.getValue().isEmpty());
+     * mail.requiredWhen(() -> phone.getValue().isEmpty());
+     * }</pre>
+     *
+     * @param condition says whether the field has to be filled in, from the values of other entries; while it throws,
+     *                  which is logged, its last answer holds, at first that the field has not
+     * @return this entry
+     * @throws NullPointerException  when the condition is null
+     * @throws IllegalStateException when it was said already when the field has to be filled in
+     */
+    public FormEntry<T> requiredWhen(BooleanSupplier condition) {
+        rules.require(Objects.requireNonNull(condition, "condition"));
         return rulesChanged();
     }
 
@@ -334,6 +354,8 @@ public final class FormEntry<T> {
 
     /** Asks the rules what is wrong with what the entry holds. A hidden field has no faults, nor an answer. */
     void judge(FormTexts texts) {
+        rules.decideWhetherRequired();
+        row.setRequired(rules.isRequired());
         if (!shown) {
             messages.forgetAnswer();
         }

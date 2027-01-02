@@ -30,9 +30,9 @@ someone who uses the library. The sections follow [Keep a Changelog](https://kee
   one handler. The fields scroll, the footer stays, and in a narrow place the text goes above the
   fields and the fields below each other, while the focus and the place the reader scrolled to stay.
   A section can fold to a line that says what it holds (`FormSection.foldable`). Each field takes
-  its rules (`FormEntry.required`, `error`, `warning`), and the form decides when the reader hears of
-  them: after leaving a changed field, and all at once by *Save*, which then stores nothing but lists
-  the fields to put right above the buttons, each a link. A field can show only while a condition
+  its rules (`FormEntry.required`, `requiredWhen`, `error`, `warning`), and the form decides when the
+  reader hears of them: after leaving a changed field, and all at once by *Save*, which then stores
+  nothing but lists the fields to put right above the buttons, each a link. A field can show only while a condition
   holds (`showWhen`) and say what the application did to it (`note`). A rule, a condition or a
   converter that throws is logged, and costs the reader nothing of what they typed. A form with more fields than one
   page takes spreads them over tabs (`Form.addTab`, `FormTab`), which are one record all the same:

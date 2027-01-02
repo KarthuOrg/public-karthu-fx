@@ -535,7 +535,9 @@ the state of the buttons.
   `FormEntry.hideLabel()` takes it away, and it still names the field in the footer and for a screen
   reader. In a `FormField` alone that is `setLabelVisible(false)`.
 - **Rules.** `FormEntry.required()` has a field filled in, which an asterisk shows. A switch has to be
-  on then, while a *No* chosen in a list is an answer. `error(rule)` and `warning(rule)` take a function
+  on then, while a *No* chosen in a list is an answer. `requiredWhen(condition)` asks for it only while a
+  condition holds, such as a phone number while there is no address to write to; asterisk, legend and
+  message follow it at every change. `error(rule)` and `warning(rule)` take a function
   of the typed value that gives what is wrong, in words that follow the label, or null. An empty required
   field says *is required* and nothing else, a text that cannot be read as the type is an error in the
   converter's words, such as *is no date such as 31.12.2026* in the field's own format, and what an
@@ -543,7 +545,7 @@ the state of the buttons.
   all rules again, so a rule may compare two fields and goes as either is put right. A warning shows
   while there is no error and keeps nobody from saving.
 - **Functions that throw.** A rule, a condition, a converter or the line of a folded section may fail on a
-  value nobody thought of. The form logs that once and goes on: the rule says nothing, the condition
+  value nobody thought of. The form logs that once and goes on: the rule says nothing, a condition
   keeps to its last answer, the text *cannot be read*, the line is empty. What the reader typed stays a
   change that they can save and are asked about before they leave.
 - **When messages show.** Nothing shows in a field the reader only comes through, nor while they type

@@ -25,6 +25,10 @@ final class EntryRules<T> {
 
     /** The field the rules are about, for the log. */
     private final String field;
+    /** When the entry has to be filled in, null for never. */
+    private BooleanSupplier requiredCondition;
+    private final GuardedCall requiredGuard;
+    /** What that condition said last. */
     private boolean required;
     private final List<Rule<T>> errors = new ArrayList<>();
     private final List<Rule<T>> warnings = new ArrayList<>();
@@ -42,12 +46,25 @@ final class EntryRules<T> {
     EntryRules(String label) {
         field = "the field \"" + label + "\"";
         conditionGuard = new GuardedCall("the condition of " + field);
+        requiredGuard = new GuardedCall("the condition under which one has to fill in " + field);
     }
 
-    void require() {
-        required = true;
+    /** Sets when the entry has to be filled in. */
+    void require(BooleanSupplier condition) {
+        if (requiredCondition != null) {
+            throw new IllegalStateException("it was said already when " + field + " has to be filled in");
+        }
+        requiredCondition = condition;
     }
 
+    /** Asks the application whether the entry has to be filled in now. A condition that throws keeps to its answer. */
+    void decideWhetherRequired() {
+        if (requiredCondition != null) {
+            required = requiredGuard.ask(requiredCondition::getAsBoolean, required);
+        }
+    }
+
+    /** Whether the entry has to be filled in, as {@linkplain #decideWhetherRequired() decided} last. */
     boolean isRequired() {
         return required;
     }

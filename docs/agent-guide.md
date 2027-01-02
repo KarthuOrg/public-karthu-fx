@@ -625,7 +625,9 @@ form.open(() -> {
   label without repeating it, and says what to type instead: *must be a whole number from 1 to 65535*,
   not *is invalid*.
 - `required()` already says that a field is empty. An `error` rule is never asked about nothing, a
-  `warning` rule gets null then. A rule over two fields stands at one of them and reads the other
+  `warning` rule gets null then. So say with `requiredWhen` that one of two fields has to be filled in,
+  `phone.requiredWhen(() -> mail.getValue().isEmpty())` and the other way round, or a password only for
+  a new user. A rule over two fields stands at one of them and reads the other
   through its entry, whose value may be null. Rules and conditions only read: they are asked often and
   must not change a field, ask a server or take long. One that throws is only logged, and then the form
   saves what the rule would have refused, so look for *A form goes on without* in the log.
