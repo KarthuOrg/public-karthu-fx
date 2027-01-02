@@ -19,6 +19,8 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionStage;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
 import java.util.function.Supplier;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -91,6 +93,29 @@ class FormAnswerTest {
             assertEquals("Changed: Host", reader.status());
             assertFalse(reader.node("form-progress").isVisible());
         }
+    }
+
+    @Test
+    @DisplayName("a stage with a limit ends the wait for a server that never answers, and who wanted to leave stays")
+    void limit() throws InterruptedException {
+        CountDownLatch over = new CountDownLatch(1);
+        reader.node("form-progress").visibleProperty().addListener((observable, before, asks) -> {
+            if (!asks) {
+                over.countDown();
+            }
+        });
+        form.setOnSave(() -> new CompletableFuture<FormAnswer>().orTimeout(20, TimeUnit.MILLISECONDS));
+        List<String> went = new ArrayList<>();
+        form.setLeaveQuestion(request -> LeaveQuestion.Choice.SAVE);
+        reader.type("Host", "two");
+        form.leave(() -> went.add("next"));
+        assertEquals("Saving ...", reader.status());
+
+        assertTrue(over.await(10, TimeUnit.SECONDS));
+        FormReader.awaitFxThread();
+        assertEquals("Not saved: Something went wrong. Please try again.", reader.notice());
+        assertEquals("Changed: Host", reader.status());
+        assertEquals(List.of(), went);
     }
 
     @Test

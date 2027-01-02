@@ -530,6 +530,10 @@ public class Form extends Region {
      * it reads the values of the entries, starts the work and gives a stage that completes with the answer, on any
      * thread.
      *
+     * <p>The stage needs a limit, such as {@link java.util.concurrent.CompletableFuture#orTimeout orTimeout}. The form
+     * has none of its own, since it cannot know how long the work may take: after a stage that never completes it waits
+     * for ever, asks for nothing else, and a reader who wants to {@linkplain #leave(Runnable) leave} waits with it.
+     *
      * @return the save handler property
      */
     public ObjectProperty<Supplier<CompletionStage<FormAnswer>>> onSaveProperty() {
@@ -789,8 +793,9 @@ public class Form extends Region {
      *
      * @param text    the text of the button, which also names the action in what the form says about it
      * @param handler does it; like the {@linkplain #onSaveProperty() save handler} it runs on the form's thread and
-     *                gives a stage that completes with the answer, on any thread. It reads nothing but the fields of
-     *                the tabs named here: those of another may hold anything
+     *                gives a stage that completes with the answer, on any thread, and that needs a limit, such as
+     *                {@link java.util.concurrent.CompletableFuture#orTimeout orTimeout}. It reads nothing but the
+     *                fields of the tabs named here: those of another may hold anything
      * @param needed  the tabs whose fields have to be right first, none for all there are
      * @return the action
      * @throws NullPointerException     when the text, the handler or a tab is null

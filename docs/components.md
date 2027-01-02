@@ -588,12 +588,13 @@ the state of the buttons.
   that, nothing and the empty text being the same, and `changedProperty()` tells whether one is.
   *Discard* brings everything back. `newRecordProperty()` tells whether the record is a new one that is
   not saved yet, for a field that only such a one needs.
-- **Saving.** The button, Ctrl+S and `save()` ask the application's handler (`setOnSave`), which
-  gives a `CompletionStage<FormAnswer>` and may complete it on any thread. Meanwhile a progress sign
-  shows, the buttons do nothing but are not grey, so the focus stays, and the reader can go on
-  typing: what the fields held when the form asked becomes the saved state, and what was typed since
-  is the next change. An answer that comes after another record was opened changes nothing. A handler
-  that fails leaves the changes as they are and is logged.
+- **Saving.** The button, Ctrl+S and `save()` ask the application's handler (`setOnSave`), which gives
+  a `CompletionStage<FormAnswer>` and may complete it on any thread. The form sets it no limit, so the
+  stage needs one (`orTimeout`). Meanwhile a progress sign shows, the buttons do nothing but are not
+  grey, so the focus stays, and the reader can go on typing: what the fields held when the form asked
+  becomes the saved state, and what was typed since is the next change. An answer that comes after
+  another record was opened changes nothing. A handler that fails leaves the changes as they are and
+  is logged.
 - **Answers.** `FormAnswer.done()` and `done(text)` say that it is done, `failed(text)` that the whole
   failed, and `failed(entry, message)` what the server did not take of a field; `and(entry, message)`
   adds another field. `cancelled()` is for a handler that asked the reader something more, such as

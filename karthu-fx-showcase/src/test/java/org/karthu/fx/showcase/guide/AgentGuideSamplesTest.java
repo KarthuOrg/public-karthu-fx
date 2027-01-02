@@ -463,7 +463,8 @@ class AgentGuideSamplesTest {
                 MailServer changed = new MailServer(host.getValue(), port.getValue(), needed.getValue(),
                         user.getValue());
                 return CompletableFuture.runAsync(() -> servers.store(changed))
-                        .thenApply(stored -> FormAnswer.done());
+                        .thenApply(stored -> FormAnswer.done())
+                        .orTimeout(30, TimeUnit.SECONDS);
             });
 
             form.open(() -> {
@@ -539,14 +540,15 @@ class AgentGuideSamplesTest {
                 case STORED -> FormAnswer.done();
                 case ADDRESS_TAKEN -> FormAnswer.failed(address, "belongs to another account");
                 case NO_CONNECTION -> FormAnswer.failed("The server cannot be reached. Please try again later.");
-            });
+            }).orTimeout(30, TimeUnit.SECONDS);
         });
 
         form.addAction("Send a test mail", () -> {
             String recipient = address.getValue();
             return CompletableFuture.supplyAsync(() -> accounts.sendMail(recipient)
                     ? FormAnswer.done("The mail is on its way to " + recipient + ".")
-                    : FormAnswer.failed("The server did not take the mail."));
+                    : FormAnswer.failed("The server did not take the mail."))
+                    .orTimeout(30, TimeUnit.SECONDS);
         });
 
         // The answers come on the toolkit's thread, so the form is used there alone.
@@ -678,7 +680,8 @@ class AgentGuideSamplesTest {
             String address = host.getValue();
             return CompletableFuture.supplyAsync(() -> reachable.test(address)
                     ? FormAnswer.done("Connected to " + address + ".")
-                    : FormAnswer.failed(host, "does not answer"));
+                    : FormAnswer.failed(host, "does not answer"))
+                    .orTimeout(30, TimeUnit.SECONDS);
         }, connection);
 
         form.setOnSave(() -> CompletableFuture.completedFuture(FormAnswer.done()));
@@ -737,7 +740,8 @@ class AgentGuideSamplesTest {
         form.setOnSave(() -> {
             Login changed = new Login(settingOf.apply(host), settingOf.apply(password));
             return CompletableFuture.runAsync(() -> logins.store(changed))
-                    .thenApply(stored -> FormAnswer.done());
+                    .thenApply(stored -> FormAnswer.done())
+                    .orTimeout(30, TimeUnit.SECONDS);
         });
 
         form.open(() -> {
