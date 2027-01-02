@@ -129,6 +129,16 @@ final class FormFocus {
         }
     }
 
+    /** Returns the control that has the focus, in a field or not, null while none had it yet. */
+    Node getControl() {
+        return control;
+    }
+
+    /** Returns the tab in front, null before there is one. */
+    FormTab getTab() {
+        return front.get();
+    }
+
     /** Returns whether the reader is in a control they type a text into. */
     boolean isInText() {
         return FormCaret.textOf(control) != null;

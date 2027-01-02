@@ -733,7 +733,8 @@ form.addAction("Send a test mail", () -> {
 
 - Answer in every case. What the server says about a field goes to its entry, in words that follow the
   label like those of a rule, and only what is about the whole into a sentence. Show no dialog and no
-  label of your own for it: the form shows the answer, lists the fields and goes to the first one.
+  label of your own for it: the form shows the answer, lists the fields and goes to the first one,
+  unless the reader went on meanwhile. So move no focus yourself when an answer comes.
 - Give a reader words they can act on, never the message of an exception. A handler that throws or a
   stage that fails is logged, and the form only says that something went wrong.
 - What only the server knows, such as a name that is taken, is its answer. What the form can know

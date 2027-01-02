@@ -3,6 +3,7 @@ package org.karthu.fx.form;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
 
@@ -18,9 +19,10 @@ final class FormAsking {
     private final FormCheck check;
     private final FormProblems problems;
     private final FormCall call;
+    private final FormFocus focus;
     private final Runnable refresh;
     private final Consumer<List<FormEntry<?>>> goToFirst;
-    private final Consumer<Boolean> answered;
+    private final BiConsumer<FormAnswer, FormWait> answered;
 
     /**
      * Creates the way of the requests of a form.
@@ -30,17 +32,20 @@ final class FormAsking {
      * @param check    what is wrong with the fields
      * @param problems what stands above the buttons
      * @param call     asks the application
+     * @param focus    knows where the reader is
      * @param refresh  has the fields show what is wrong with them now
      * @param goToFirst takes the reader to the first of some fields
-     * @param answered hears whether the application did what it was asked for, once the reader sees its answer
+     * @param answered hears of the application's answer, once the reader sees it, and whether they waited for it
      */
     FormAsking(FormTexts texts, FormRecord record, FormCheck check, FormProblems problems, FormCall call,
-               Runnable refresh, Consumer<List<FormEntry<?>>> goToFirst, Consumer<Boolean> answered) {
+               FormFocus focus, Runnable refresh, Consumer<List<FormEntry<?>>> goToFirst,
+               BiConsumer<FormAnswer, FormWait> answered) {
         this.texts = texts;
         this.record = record;
         this.check = check;
         this.problems = problems;
         this.call = call;
+        this.focus = focus;
         this.refresh = refresh;
         this.goToFirst = goToFirst;
         this.answered = answered;
@@ -67,14 +72,15 @@ final class FormAsking {
             return;
         }
         Map<FormEntry<?>, Object> asked = record.snapshot();
+        FormWait wait = new FormWait(focus, asked);
         call.ask(request, answer -> {
             if (answer.isDone()) {
                 done.accept(asked);
                 succeeded(request, answer);
             } else {
-                failed(request, asked, answer);
+                failed(request, asked, answer, wait);
             }
-            answered.accept(answer.isDone());
+            answered.accept(answer, wait);
         });
     }
 
@@ -88,9 +94,10 @@ final class FormAsking {
 
     /**
      * A message stands at its field as long as the field holds what the application was asked about. Where it cannot,
-     * the reader still learns of it, among what there is to say about the whole.
+     * the reader still learns of it, among what there is to say about the whole. They are taken to the first field
+     * only while they wait, and otherwise find it in what stands above the buttons.
      */
-    private void failed(FormRequest request, Map<FormEntry<?>, Object> asked, FormAnswer answer) {
+    private void failed(FormRequest request, Map<FormEntry<?>, Object> asked, FormAnswer answer, FormWait wait) {
         List<String> whole = new ArrayList<>();
         if (!answer.getText().isBlank()) {
             whole.add(answer.getText());
@@ -113,7 +120,7 @@ final class FormAsking {
                     ? FormTexts.filled(texts.getUnexpectedText()) : String.join("\n", whole);
             problems.say(FormNotice.Kind.ERROR, () -> request.failed().get() + " " + reason.get(), wrong);
         }
-        if (!wrong.isEmpty()) {
+        if (!wrong.isEmpty() && wait.isWaiting()) {
             goToFirst.accept(wrong);
         }
     }

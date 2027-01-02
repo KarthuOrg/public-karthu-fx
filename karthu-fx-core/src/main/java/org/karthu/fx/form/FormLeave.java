@@ -109,15 +109,19 @@ final class FormLeave {
     /**
      * The application answered, and the form shows what.
      *
-     * @param done whether it did what it was asked for
+     * @param answer what it answered
+     * @param wait   whether the reader waited for it, who otherwise goes on where they are
      */
-    void answered(boolean done) {
+    void answered(FormAnswer answer, FormWait wait) {
         Wish wish = current;
         if (wish == null) {
             return;
         }
-        if (wish.choice == Choice.SAVE && !done) {
-            stay();
+        if (wish.choice == Choice.SAVE && !answer.isDone()) {
+            current = null;
+            if (wait.isWaiting()) {
+                focus.giveBack();
+            }
         } else {
             // Nothing is left to ask about, unless the reader typed on or the save they pressed themselves failed.
             decide(wish);

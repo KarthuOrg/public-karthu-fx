@@ -250,7 +250,7 @@ public class Form extends Region {
         problems = new FormProblems(texts, check, notice, this::goTo);
         apply = new FormApply(texts, mode, record, focus, check, this::refresh, onApplied);
         leaving = new FormLeave(mode, record, call, focus, this::askBeforeLeaving, this::save, this::discard);
-        asking = new FormAsking(texts, record, check, problems, call, this::refresh, this::goToFirst,
+        asking = new FormAsking(texts, record, check, problems, call, focus, this::refresh, this::goToFirst,
                 leaving::answered);
         footer = new FormFooter(texts, mode, record, call, focus, check, this::discard, this::save);
         body = new VBox(tabs, notice, footer);

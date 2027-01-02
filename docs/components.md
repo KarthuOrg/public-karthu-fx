@@ -598,8 +598,9 @@ the state of the buttons.
   failed, and `failed(entry, message)` what the server did not take of a field; `and(entry, message)`
   adds another field. A text about the whole stands above the buttons, in as many lines as it needs.
   A message stands at its field until the field changes or the form asks again, and above the buttons
-  the form lists exactly those fields and goes to the first one, with tabs as after *Save*: to one on
-  the tab in front, or else the first one's tab comes to the front. A message for a field that does not
+  the form lists exactly those fields. It goes to the first one only if the reader waited, with tabs as
+  after *Save*: to one on the tab in front, or else the first one's tab comes to the front. Who typed on
+  or went elsewhere meanwhile, to another tab too, keeps their place. A message for a field that does not
   show, or that was changed meanwhile, joins the text. Without any answer the form says that something
   went wrong. What stands above the buttons has an icon that closes it, and the next message takes its
   place.

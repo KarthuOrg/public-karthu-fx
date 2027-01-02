@@ -134,9 +134,6 @@ class FormAnswerTest {
             + "and the form goes to the first")
     void failedForFields() throws InterruptedException {
         save("Host", "two");
-        reader.typeAndLeave("User", "");
-        assertEquals(List.of(), reader.messages("User"));
-        reader.typeAndLeave("User", "anna");
         answer(FormAnswer.failed(password, "was not accepted").and(host, "is unknown"));
 
         assertEquals("Not saved: [Host] [Password]", reader.notice());
@@ -147,6 +144,18 @@ class FormAnswerTest {
         assertEquals("Password was not accepted", reader.link("Password").getTooltip().getText());
         assertSame(reader.field("Host"), reader.scene().getFocusOwner());
         assertEquals("two", ((TextInputControl) reader.field("Host")).getSelectedText());
+    }
+
+    @Test
+    @DisplayName("a message stands at its field too if that hid meanwhile and shows again, with what it held")
+    void hiddenMeanwhile() throws InterruptedException {
+        save("Host", "two");
+        reader.typeAndLeave("User", "");
+        assertFalse(password.isShown());
+        reader.typeAndLeave("User", "anna");
+        answer(FormAnswer.failed(password, "was not accepted"));
+        assertEquals("Not saved: [Password]", reader.notice());
+        assertEquals(List.of("was not accepted"), reader.messages("Password"));
     }
 
     @Test

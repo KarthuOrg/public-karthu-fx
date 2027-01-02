@@ -20,7 +20,8 @@ import java.util.Objects;
  * <p>A text about the whole record stands above the form's buttons. A message for an entry stands at its field, in
  * words that follow the label as those of a {@linkplain FormEntry#error(java.util.function.Function) rule} do, until
  * the field changes or the form asks again. Above the buttons the form lists the fields of such an answer, and it takes
- * the reader to the first one. A message that cannot stand at its field, since the field does not show or was changed
+ * the reader to the first one if they waited for the answer. Who went to another place meanwhile, or typed or chose
+ * something, stays there. A message that cannot stand at its field, since the field does not show or was changed
  * while the application was asked, joins the text about the whole.
  *
  * <p>An answer never changes and only names the entries, so it can be made on any thread.

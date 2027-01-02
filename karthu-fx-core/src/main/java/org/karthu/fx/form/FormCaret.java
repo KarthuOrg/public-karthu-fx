@@ -115,7 +115,7 @@ final class FormCaret {
     /**
      * Returns the text a reader types into while a control has the focus.
      *
-     * @param control the control
+     * @param control the control, null while none has the focus
      * @return the control itself, or the editor of one that has one; null where nothing is typed
      */
     static TextInputControl textOf(Node control) {
@@ -124,7 +124,7 @@ final class FormCaret {
             case ComboBox<?> box when box.isEditable() -> box.getEditor();
             case DatePicker picker when picker.isEditable() -> picker.getEditor();
             case Spinner<?> spinner when spinner.isEditable() -> spinner.getEditor();
-            default -> null;
+            case null, default -> null;
         };
     }
 }
