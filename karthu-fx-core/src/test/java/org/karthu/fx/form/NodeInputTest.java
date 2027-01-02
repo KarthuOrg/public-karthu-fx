@@ -19,6 +19,8 @@ import javafx.scene.layout.VBox;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.karthu.fx.components.KeyValueEditor;
+import org.karthu.fx.components.KeyValueEntry;
 import org.karthu.fx.components.ToggleSwitch;
 import org.karthu.fx.components.TwinColumnSelector;
 
@@ -115,6 +117,29 @@ class NodeInputTest {
 
         input.setDisable(true);
         assertTrue(hasPseudoClass(row, "input-disabled"));
+    }
+
+    @Test
+    @DisplayName("a control that can be read-only by itself does not have to be disabled: its rows stay within reach")
+    void readOnlyByItself() {
+        KeyValueEditor editor = new KeyValueEditor();
+        editor.getEntries().add(new KeyValueEntry("Accept", "text/csv"));
+        NodeInput<List<String>> input = new NodeInput<>(editor, rights);
+        assertTrue(input.isDisabledWhenReadOnly());
+        input.setDisabledWhenReadOnly(false);
+        editor.editableProperty().bind(input.readOnlyProperty().not());
+        layOut(new FormField("Headers", input));
+
+        input.setReadOnly(true);
+        assertTrue(hasPseudoClass(input, "readonly"));
+        assertFalse(editor.isDisabled());
+        TextField key = (TextField) editor.lookup(".key-value-key");
+        assertFalse(key.isDisabled());
+        assertFalse(key.isEditable());
+        assertSame(key, input.getFocusTarget(), "past the box that is disabled");
+
+        input.setDisabledWhenReadOnly(true);
+        assertTrue(editor.isDisabled());
     }
 
     // --- State ---------------------------------------------------------------------------------------

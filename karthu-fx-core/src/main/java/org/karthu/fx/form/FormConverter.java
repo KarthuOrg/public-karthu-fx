@@ -15,8 +15,8 @@ import java.nio.file.Path;
  * FormEntry<Integer> port = server.add("Port", 2, new NumberInput(), FormConverter.wholeNumber());
  * }</pre>
  *
- * <p>A converter is asked about values only: nothing, which is null, the empty text and an empty collection, is no
- * value in either direction, and the form handles it.
+ * <p>A converter is asked about values only: nothing, which is null and the empty text, is no value in either
+ * direction, and the form handles it. An empty collection is a value.
  *
  * @param <V> the type of the input's value
  * @param <T> the type of the entry's value
@@ -27,7 +27,7 @@ public interface FormConverter<V, T> {
     /**
      * Reads what the input holds.
      *
-     * @param value the input's value, neither null nor the empty text nor an empty collection
+     * @param value the input's value, neither null nor the empty text
      * @return the value of the entry
      * @throws IllegalArgumentException when it cannot be read; its message says so to the form's reader, in words that
      *                                  follow the label, such as <i>is no whole number</i>

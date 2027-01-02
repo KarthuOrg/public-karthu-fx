@@ -14,24 +14,40 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+import java.lang.ref.WeakReference;
+import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.Comparator;
+import java.util.Deque;
+import java.util.EnumMap;
+import java.util.EnumSet;
+import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
+import java.util.LinkedList;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.SortedSet;
+import java.util.TreeMap;
 import java.util.TreeSet;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ConcurrentSkipListSet;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotSame;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * A field whose value is a list, a set or a map, from the record an application opens to the way back: for a control
- * that sets another collection with each change, and for one that keeps an observable collection and changes what is in
- * it. What counts is what is in the collection, never which object it is.
+ * that gets another collection with each value, and for one that keeps an observable collection and has what is in it
+ * changed. What the property holds as the field is added decides which of the two it is. What counts is what is in a
+ * collection, never which object it is.
  */
 class FormCollectionsTest {
 
@@ -91,21 +107,43 @@ class FormCollectionsTest {
     }
 
     @Test
-    @DisplayName("an empty collection is nothing, as no collection at all is")
-    void emptyIsNothing() {
-        ObjectProperty<List<String>> groups = new SimpleObjectProperty<>();
-        ObjectProperty<Map<String, String>> options = new SimpleObjectProperty<>(Map.of());
+    @DisplayName("a list changed in place and then replaced by an equal one is a change")
+    void changedInPlaceAndReplaced() {
+        ObjectProperty<List<String>> groups = new SimpleObjectProperty<>(List.of());
         FormEntry<List<String>> entry = add(groups);
-        section.add("Options", 3, new NodeInput<>(new ListView<>(), options));
-        form.open(() -> {
-        });
-        assertNull(entry.getValue());
+        form.open(() -> entry.setValue(List.of("Sales")));
 
-        groups.set(List.of());
-        options.set(null);
-        assertFalse(form.isChanged());
-        groups.set(List.of("Sales"));
+        List<String> now = groups.get();
+        now.add("Support");
+        groups.set(new ArrayList<>(now));
         assertTrue(form.isChanged());
+    }
+
+    @Test
+    @DisplayName("an observable list that comes into such a property later is no list the control keeps: a change in it"
+            + " counts, and each value of the application is shown")
+    void observableListLater() {
+        ObjectProperty<List<String>> groups = new SimpleObjectProperty<>(List.of());
+        List<List<String>> shown = showing(groups);
+        FormEntry<List<String>> entry = add(groups);
+
+        form.open(() -> entry.setValue(FXCollections.observableArrayList("Sales")));
+        assertEquals(List.of("Sales"), shown.getLast());
+        entry.setValue(FXCollections.observableArrayList("Support"));
+        assertEquals(List.of("Support"), shown.getLast());
+        assertTrue(form.isChanged());
+        reader.discardButton().fire();
+        assertEquals(List.of("Sales"), shown.getLast());
+        form.open(() -> entry.setValue(FXCollections.observableArrayList("Logistics")));
+        assertEquals(List.of("Logistics"), shown.getLast());
+
+        ObservableList<String> ofTheControl = FXCollections.observableArrayList("Logistics");
+        groups.set(ofTheControl);
+        assertFalse(form.isChanged());
+        ofTheControl.add("Support");
+        assertTrue(form.isChanged());
+        entry.setValue(List.of("Everyone"));
+        assertEquals(List.of("Everyone"), shown.getLast());
     }
 
     @Test
@@ -130,6 +168,99 @@ class FormCollectionsTest {
         assertEquals(List.of("Read", "write"), List.copyOf(shown.getLast()));
         TreeSet<String> own = entry.getValue();
         assertTrue(own.contains("WRITE"), "ordered as the application's set");
+    }
+
+    @Test
+    @DisplayName("a queue changed in place, which equals no other queue, is a change too and comes back as a queue")
+    void queue() {
+        ObjectProperty<Deque<String>> steps = new SimpleObjectProperty<>(new ArrayDeque<>());
+        List<Deque<String>> shown = new ArrayList<>();
+        steps.addListener((observable, before, now) -> shown.add(now));
+        FormEntry<Deque<String>> entry = section.add("Steps", 3, new NodeInput<>(new ListView<>(), steps));
+        section.add("Name", 3, new TextInput());
+        reader.layOut();
+        form.open(() -> entry.setValue(new ArrayDeque<>(List.of("Build"))));
+
+        steps.get().add("Test");
+        reader.type("Name", "Anna");
+        assertEquals("Changed: Steps, Name", reader.status());
+        reader.discardButton().fire();
+        assertEquals(List.of("Build"), List.copyOf(shown.getLast()));
+        assertFalse(form.isChanged());
+    }
+
+    // --- Nothing -------------------------------------------------------------------------------------
+
+    @Test
+    @DisplayName("nothing is an empty collection for a property that began with one, of its kind")
+    void nothingIsEmpty() {
+        ObjectProperty<List<String>> groups = new SimpleObjectProperty<>(List.of());
+        ObjectProperty<SortedSet<String>> rights = new SimpleObjectProperty<>(new TreeSet<>(Comparator.reverseOrder()));
+        ObjectProperty<Map<String, String>> options = new SimpleObjectProperty<>(Map.of());
+        FormEntry<List<String>> list = add(groups);
+        FormEntry<SortedSet<String>> set = section.add("Rights", 3, new NodeInput<>(new ListView<>(), rights));
+        FormEntry<Map<String, String>> map = section.add("Options", 3, new NodeInput<>(new ListView<>(), options));
+        form.open(() -> {
+            list.setValue(null);
+            set.setValue(null);
+            map.setValue(null);
+        });
+        assertEquals(List.of(), groups.get());
+        assertEquals(Map.of(), options.get());
+        rights.get().addAll(List.of("Read", "Write"));
+        assertEquals("Write", rights.get().first(), "in the order it began with");
+        rights.set(null);
+
+        groups.set(null);
+        options.set(null);
+        assertEquals(List.of(), list.getValue());
+        assertEquals(Set.of(), set.getValue());
+        assertEquals(Map.of(), map.getValue());
+        assertFalse(form.isChanged());
+        groups.set(List.of("Sales"));
+        assertTrue(form.isChanged());
+    }
+
+    @Test
+    @DisplayName("nothing stays null for a property that began with null, and an empty collection in it is no change")
+    void nothingIsNull() {
+        ObjectProperty<List<String>> groups = new SimpleObjectProperty<>();
+        FormEntry<List<String>> entry = add(groups);
+        form.open(() -> entry.setValue(null));
+        assertNull(groups.get());
+        assertNull(entry.getValue());
+
+        groups.set(List.of());
+        assertFalse(form.isChanged());
+        assertEquals(List.of(), entry.getValue());
+        groups.set(List.of("Sales"));
+        assertTrue(form.isChanged());
+    }
+
+    @Test
+    @DisplayName("a converter reads an empty collection as any other, so nothing is an empty one on its side too")
+    void nothingConverted() {
+        ObservableList<String> items = FXCollections.observableArrayList();
+        FormEntry<List<Integer>> entry = section.add("Ports", 3,
+                new NodeInput<>(new ListView<>(items), new SimpleObjectProperty<List<String>>(items)),
+                new FormConverter<List<String>, List<Integer>>() {
+                    @Override
+                    public List<Integer> read(List<String> value) {
+                        return value.stream().map(Integer::valueOf).toList();
+                    }
+
+                    @Override
+                    public List<String> write(List<Integer> value) {
+                        return value.stream().map(String::valueOf).toList();
+                    }
+                });
+        form.open(() -> entry.setValue(List.of(25, 587)));
+        assertEquals(List.of("25", "587"), items);
+        assertEquals(List.of(25, 587), entry.getValue());
+
+        entry.setValue(null);
+        assertEquals(List.of(), items);
+        assertEquals(List.of(), entry.getValue());
     }
 
     // --- A control that keeps its collection ---------------------------------------------------------
@@ -240,7 +371,7 @@ class FormCollectionsTest {
 
     @Test
     @DisplayName("a control that keeps another list from now on: a change in that one counts, one in the list before"
-            + " no more, and the way back leads to the list before")
+            + " no more, and the way back changes the list the control has now")
     void anotherList() {
         ObservableList<String> first = FXCollections.observableArrayList("Sales");
         ObservableList<String> second = FXCollections.observableArrayList("Sales");
@@ -252,32 +383,91 @@ class FormCollectionsTest {
         assertFalse(form.isChanged(), "the same groups");
         second.add("Support");
         assertEquals("Changed: Groups", reader.status());
-        second.remove("Support");
-        assertFalse(form.isChanged());
         first.add("Logistics");
-        assertFalse(form.isChanged(), "nobody shows this list any more");
 
-        second.add("Support");
         reader.discardButton().fire();
-        assertSame(first, groups.get());
-        assertEquals(List.of("Sales"), first);
+        assertSame(second, groups.get());
+        assertEquals(List.of("Sales"), second);
+        assertEquals(List.of("Sales", "Logistics"), first, "nobody shows this list any more");
+        assertFalse(form.isChanged());
+        first.clear();
+        assertFalse(form.isChanged());
     }
 
     @Test
-    @DisplayName("an observable list nobody can change is replaced")
+    @DisplayName("the property of a control's own list may be bound to where the control has it: nobody sets it")
+    void boundProperty() {
+        ListView<String> list = new ListView<>();
+        ObjectProperty<List<String>> groups = new SimpleObjectProperty<>();
+        groups.bind(list.itemsProperty());
+        FormEntry<List<String>> entry = section.add("Groups", 3, new NodeInput<>(list, groups));
+        form.open(() -> entry.setValue(List.of("Sales")));
+        assertEquals(List.of("Sales"), list.getItems());
+
+        list.setItems(FXCollections.observableArrayList("Support"));
+        assertTrue(form.isChanged());
+        reader.discardButton().fire();
+        assertEquals(List.of("Sales"), list.getItems());
+    }
+
+    @Test
+    @DisplayName("a property that lost its observable list gets another one")
+    void lostList() {
+        ObjectProperty<List<String>> groups = new SimpleObjectProperty<>(FXCollections.observableArrayList());
+        FormEntry<List<String>> entry = add(groups);
+        form.open(() -> entry.setValue(List.of("Sales")));
+
+        groups.set(null);
+        assertTrue(form.isChanged());
+        assertEquals(List.of(), entry.getValue());
+        reader.discardButton().fire();
+        assertEquals(List.of("Sales"), groups.get());
+        groups.get().add("Support");
+        assertTrue(form.isChanged(), "one that tells of a change in it");
+    }
+
+    @Test
+    @DisplayName("a value that is a view of the control's own list is read before the list changes")
+    void viewOfTheKeptList() {
+        ObservableList<String> items = FXCollections.observableArrayList();
+        FormEntry<List<String>> entry = add(new SimpleObjectProperty<>(items));
+        form.open(() -> entry.setValue(List.of("Sales", "Support", "Logistics")));
+
+        entry.setValue(items.filtered(item -> item.startsWith("S")));
+        assertEquals(List.of("Sales", "Support"), items);
+        entry.setValue(items.subList(0, 1));
+        assertEquals(List.of("Sales"), items);
+    }
+
+    @Test
+    @DisplayName("what is equal decides what is taken out of a kept set or map, not the order of the one that comes in,"
+            + " and null is an entry like any other")
+    void entriesTakenOut() {
+        ObservableMap<String, String> headers = FXCollections.observableMap(new LinkedHashMap<>(Map.of("accept", "x")));
+        ObservableSet<String> ticks = FXCollections.observableSet(new LinkedHashSet<>());
+        ticks.add(null);
+        FormEntry<Map<String, String>> map = section.add("Headers", 3,
+                new NodeInput<>(new ListView<>(), new SimpleObjectProperty<Map<String, String>>(headers)));
+        FormEntry<Set<String>> set = section.add("Rights", 3,
+                new NodeInput<>(new ListView<>(), new SimpleObjectProperty<Set<String>>(ticks)));
+        Map<String, String> ignoringCase = new TreeMap<>(String.CASE_INSENSITIVE_ORDER);
+        ignoringCase.put("Accept", "y");
+
+        map.setValue(ignoringCase);
+        assertEquals(Map.of("Accept", "y"), headers);
+        set.setValue(Set.of("Read"));
+        assertEquals(Set.of("Read"), ticks);
+    }
+
+    @Test
+    @DisplayName("an observable list nobody can change is no list for a control to keep, and says so at once")
     void unmodifiableObservableList() {
         ObservableList<String> items = FXCollections.observableArrayList("Sales");
-        ObjectProperty<List<String>> groups =
-                new SimpleObjectProperty<>(FXCollections.unmodifiableObservableList(items));
-        FormEntry<List<String>> entry = add(groups);
-        form.open(() -> entry.setValue(List.of("Support")));
-        assertEquals(List.of("Support"), groups.get());
+        FormEntry<List<String>> entry =
+                add(new SimpleObjectProperty<>(FXCollections.unmodifiableObservableList(items)));
 
-        groups.set(FXCollections.unmodifiableObservableList(items));
-        items.add("Logistics");
-        assertEquals("Changed: Groups", reader.status());
-        reader.discardButton().fire();
-        assertEquals(List.of("Support"), groups.get());
+        assertThrows(UnsupportedOperationException.class, () -> entry.setValue(List.of("Support")));
+        assertEquals(List.of("Sales"), items);
     }
 
     // --- What belongs to whom ------------------------------------------------------------------------
@@ -309,20 +499,102 @@ class FormCollectionsTest {
     }
 
     @Test
-    @DisplayName("an observable list from the application, set into a control without one of its own, is no list the"
-            + " control keeps: each one is shown")
-    void observableListOfTheApplication() {
-        ObjectProperty<List<String>> groups = new SimpleObjectProperty<>(List.of());
-        List<List<String>> shown = showing(groups);
-        FormEntry<List<String>> entry = add(groups);
+    @DisplayName("a copy is of the class of the collection, where the JDK or JavaFX has one for everybody, and a usual"
+            + " list, set or map else")
+    void classesOfCopies() {
+        ObjectProperty<Object> value = new SimpleObjectProperty<>();
+        FormEntry<Object> entry = section.add("Any", 3, new NodeInput<>(new ListView<>(), value));
+        EnumMap<FieldState, String> colours = new EnumMap<>(Map.of(FieldState.ERROR, "red"));
+        for (Object each : List.of(new ArrayList<>(List.of(1)), new LinkedList<>(List.of(1)),
+                new ArrayDeque<>(List.of(1)), new LinkedHashSet<>(List.of(1)), new TreeSet<>(List.of(1)),
+                EnumSet.of(FieldState.ERROR), new LinkedHashMap<>(Map.of(1, 2)), new TreeMap<>(Map.of(1, 2)), colours,
+                FXCollections.observableArrayList(1), FXCollections.observableSet(1),
+                FXCollections.observableMap(new LinkedHashMap<>(Map.of(1, 2))))) {
+            entry.setValue(each);
+            assertSame(each.getClass(), value.get().getClass());
+            assertNotSame(each, value.get());
+            assertEquals(each.toString(), value.get().toString());
+            assertNotSame(value.get(), entry.getValue());
+        }
+        entry.setValue(List.of(1));
+        assertSame(ArrayList.class, value.get().getClass());
+        entry.setValue(Map.of(1, 2));
+        assertSame(LinkedHashMap.class, value.get().getClass());
+        entry.setValue(new ConcurrentSkipListSet<>(List.of(1)));
+        assertSame(TreeSet.class, value.get().getClass());
+    }
 
-        form.open(() -> entry.setValue(FXCollections.observableArrayList("Sales")));
-        assertEquals(List.of("Sales"), shown.getLast());
-        entry.setValue(FXCollections.observableArrayList("Support"));
-        assertEquals(List.of("Support"), shown.getLast());
-        assertTrue(form.isChanged());
+    @Test
+    @DisplayName("a view of the application's list is copied as any other, in and out")
+    void views() {
+        String[] array = {"Read"};
+        List<String> groups = new ArrayList<>(List.of("Sales"));
+        ObjectProperty<List<String>> property = new SimpleObjectProperty<>(List.of());
+        FormEntry<List<String>> entry = add(property);
+        FormEntry<List<String>> rights =
+                section.add("Rights", 3, new NodeInput<>(new ListView<>(), new SimpleObjectProperty<>(List.of())));
+        form.open(() -> {
+            entry.setValue(Collections.unmodifiableList(groups));
+            rights.setValue(Arrays.asList(array));
+        });
+
+        // As an application does that stores into the list its record has.
+        List<String> value = entry.getValue();
+        groups.clear();
+        groups.addAll(value);
+        assertEquals(List.of("Sales"), groups);
+        array[0] = "Write";
+        assertEquals(List.of("Read"), rights.getValue());
+
+        property.set(Collections.unmodifiableList(groups));
+        List<String> shown = entry.getValue();
+        groups.add("Support");
+        assertEquals(List.of("Sales"), shown);
+    }
+
+    @Test
+    @DisplayName("the collections in a collection are copied with it, each in its own order")
+    void nested() {
+        ObjectProperty<Map<String, Set<String>>> permissions = new SimpleObjectProperty<>(Map.of());
+        FormEntry<Map<String, Set<String>>> entry =
+                section.add("Permissions", 3, new NodeInput<>(new ListView<>(), permissions));
+        section.add("Name", 3, new TextInput());
+        reader.layOut();
+        Set<String> sales = new TreeSet<>(Comparator.reverseOrder());
+        sales.addAll(List.of("Read", "Write"));
+        Map<String, Set<String>> stored = new LinkedHashMap<>(Map.of("Sales", sales));
+        form.open(() -> entry.setValue(stored));
+
+        sales.clear();
+        entry.getValue().get("Sales").clear();
+        assertEquals(Map.of("Sales", Set.of("Read", "Write")), entry.getValue());
+        assertEquals(List.of("Write", "Read"), List.copyOf(permissions.get().get("Sales")));
+
+        permissions.get().get("Sales").remove("Write");
+        reader.type("Name", "Anna");
+        assertEquals("Changed: Permissions, Name", reader.status());
         reader.discardButton().fire();
-        assertEquals(List.of("Sales"), shown.getLast());
+        assertEquals(Map.of("Sales", Set.of("Read", "Write")), permissions.get());
+    }
+
+    @Test
+    @DisplayName("a property that outlives the form does not keep it, and a form that is there goes on to hear it")
+    void formIsGone() {
+        ObservableList<String> items = FXCollections.observableArrayList();
+        Property<List<String>> groups = new SimpleObjectProperty<>(items);
+        Form stays = formOn(groups);
+        WeakReference<Form> goes = new WeakReference<>(formOn(groups));
+
+        assertTrue(isCollected(goes));
+        assertFalse(stays.isChanged());
+        items.add("Sales");
+        assertTrue(stays.isChanged());
+    }
+
+    private static Form formOn(Property<List<String>> groups) {
+        Form form = new Form();
+        form.addSection("Permissions").add("Groups", 3, new NodeInput<>(new ListView<>(), groups));
+        return form;
     }
 
     // --- Support -------------------------------------------------------------------------------------
@@ -336,5 +608,20 @@ class FormCollectionsTest {
         List<List<String>> shown = new ArrayList<>();
         value.addListener((observable, before, now) -> shown.add(now == null ? null : List.copyOf(now)));
         return shown;
+    }
+
+    /**
+     * Whether the referenced object is collected: the garbage collector is asked a few times, with some allocation in
+     * between, since one request is a hint only.
+     */
+    private static boolean isCollected(WeakReference<?> reference) {
+        for (int attempt = 0; attempt < 20 && reference.get() != null; attempt++) {
+            System.gc();
+            byte[][] garbage = new byte[64][];
+            for (int index = 0; index < garbage.length; index++) {
+                garbage[index] = new byte[16 * 1024];
+            }
+        }
+        return reference.get() == null;
     }
 }

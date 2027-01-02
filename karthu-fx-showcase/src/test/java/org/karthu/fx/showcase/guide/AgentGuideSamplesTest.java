@@ -3,6 +3,7 @@ package org.karthu.fx.showcase.guide;
 import javafx.application.ColorScheme;
 import javafx.application.Platform;
 import javafx.beans.InvalidationListener;
+import javafx.beans.Observable;
 import javafx.beans.binding.Bindings;
 import javafx.beans.property.BooleanProperty;
 import javafx.beans.property.IntegerProperty;
@@ -492,6 +493,54 @@ class AgentGuideSamplesTest {
         selector.getSelectedItems().add("Logistics");
         assertEquals(List.of("Sales", "Logistics"), groups.getValue());
         assertTrue(form.isChanged());
+    }
+
+    @Test
+    @DisplayName("A control with entries that change themselves: a list of values beside them, and read-only its way")
+    void keyValueEditorInAForm() {
+        Form form = new Form();
+        FormSection request = form.addSection("Request");
+
+        KeyValueEditor editor = new KeyValueEditor();
+        editor.setTitle("Headers");
+        ObjectProperty<List<KeyValueEntry.Snapshot>> pairs = new SimpleObjectProperty<>(List.of());
+        ObservableList<KeyValueEntry> rows = FXCollections.observableArrayList(row -> new Observable[] {
+                row.enabledProperty(), row.keyProperty(), row.valueProperty(), row.maskedProperty()});
+        editor.getEntries().addListener((ListChangeListener<KeyValueEntry>) change ->
+                rows.setAll(editor.getEntries()));
+        rows.addListener((ListChangeListener<KeyValueEntry>) change -> pairs.set(editor.snapshot()));
+        pairs.addListener((observable, before, shown) -> {
+            if (!editor.snapshot().equals(shown)) {
+                editor.getEntries().setAll(shown.stream().map(pair -> new KeyValueEntry(
+                        pair.enabled(), pair.key(), pair.value(), pair.masked())).toList());
+            }
+        });
+
+        NodeInput<List<KeyValueEntry.Snapshot>> input = new NodeInput<>(editor, pairs);
+        input.setDisabledWhenReadOnly(false);
+        editor.editableProperty().bind(input.readOnlyProperty().not());
+        FormEntry<List<KeyValueEntry.Snapshot>> headers = request.add("Headers", 6, input).hideLabel();
+
+        KeyValueEntry.Snapshot accept = new KeyValueEntry.Snapshot(true, "Accept", "text/csv", false);
+        KeyValueEntry.Snapshot token = new KeyValueEntry.Snapshot(true, "Token", "1234", true);
+        form.open(() -> headers.setValue(List.of(accept, token)));
+        assertEquals(List.of(accept, token), editor.snapshot());
+        assertFalse(form.isChanged());
+
+        editor.getEntries().getFirst().setValue("text/plain");
+        assertTrue(form.isChanged(), "an edit in a row");
+        editor.getEntries().getFirst().setValue("text/csv");
+        assertFalse(form.isChanged());
+        editor.getEntries().getLast().setValue("5678");
+        editor.getEntries().add(new KeyValueEntry("Host", "example.org"));
+        assertEquals("5678", headers.getValue().get(1).value());
+        ((Button) form.lookup(".form-discard")).fire();
+        assertEquals(List.of(accept, token), editor.snapshot());
+        assertFalse(form.isChanged());
+
+        input.setReadOnly(true);
+        assertFalse(editor.isEditable());
+        assertFalse(editor.isDisabled());
     }
 
     @Test

@@ -1878,8 +1878,9 @@ binding: its `FieldBinding` is never bindable and never bound, whatever is set o
 form input, without a shell, so it keeps the look it has anywhere. The warning and the error draw a
 1px frame around it, 1px apart from it, beside the control's own border and focus border; the frame
 takes no room. Read-only disables the control, which shows its own disabled look, while the row's
-label stays as it is: only an input that is disabled itself dims its row. It offers no binding, as
-the switch. Rules in `base.css`, section *Another control*.
+label stays as it is: only an input that is disabled itself dims its row. With
+`disabledWhenReadOnly` off the control stays enabled and shows its own read-only look. It offers no
+binding, as the switch. Rules in `base.css`, section *Another control*.
 
 | Style class | On | Look |
 |---|---|---|
@@ -1888,7 +1889,7 @@ the switch. Rules in `base.css`, section *Another control*.
 | Pseudo-class | On | Look |
 |---|---|---|
 | `:warning`, `:error` | `form-node-input` | the frame in `-fx-status-paused`, `-fx-error-border`, radius 5 |
-| `:readonly` | `form-node-input` | none; the control is disabled |
+| `:readonly` | `form-node-input` | none; the control is disabled, unless `disabledWhenReadOnly` is off |
 
 *Search input* (`SearchInput`): a search field in the look of the form fields, on the frame: the
 magnifier (Bootstrap `SEARCH`) as the shell's leading graphic, the text with the placeholder

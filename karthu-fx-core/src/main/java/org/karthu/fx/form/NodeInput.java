@@ -32,11 +32,20 @@ import java.util.Objects;
  * and sets in it what the user does. The input never looks at the control itself. A control without such a property
  * gets one from the application, with a listener in each direction.
  *
- * <p><b>A list, a set or a map</b> comes in one of two ways. The control sets another one in the property with each
- * change, such as a {@code List.copyOf} of what is chosen. Or it keeps an {@linkplain javafx.collections.ObservableList
- * observable} one: that one stands in the property, and the control follows what is in it. A {@link Form} then changes
- * what is in it and never puts another in its place. A collection that is neither replaced nor observable tells
- * nobody that it changed.
+ * <p><b>A list, a set or a map</b> comes in one of two ways, and what the property holds as the input is added to a
+ * {@link Form} decides between them for good.
+ * <ul>
+ *   <li>Any collection that is not observable, such as {@code List.of()}: the value is replaced. The control sets
+ *       another collection in the property with each change, such as a {@code List.copyOf} of what is chosen, and the
+ *       form does the same, so the control listens to the property.</li>
+ *   <li>An {@linkplain javafx.collections.ObservableList observable} one: that is the control's own, which shows every
+ *       change in it. The form changes what is in it and sets none in the property, so a control that listens to the
+ *       property alone is told of nothing and must not begin with an observable one. It has to be one that can be
+ *       changed.</li>
+ * </ul>
+ * <p>The entries are values. A control whose entries change themselves, such as the rows of a
+ * {@link org.karthu.fx.components.KeyValueEditor}, tells of no such change by its list: give it a property with a list
+ * of values that do not change, and a listener in each direction.
  *
  * <pre>{@code
  * Property<List<String>> recipients = new SimpleObjectProperty<>(editor.getRecipients());
@@ -52,7 +61,9 @@ import java.util.Objects;
  * <p><b>States.</b> Warning and error ({@code :warning}, {@code :error}) draw a frame around the control in their
  * colour, which takes no room from it. Read-only ({@code :readonly}) disables the control, as the input cannot know how
  * to keep the user from changing it: unlike another read-only input it is greyed out and out of the tab order, and the
- * application can still set the value. A node the application disabled itself stays so.
+ * application can still set the value. A node the application disabled itself stays so. A disabled list or table does
+ * not scroll either, so a control that has a way of its own to be read-only is better left enabled
+ * ({@link #disabledWhenReadOnlyProperty()}), with that way bound to {@link #readOnlyProperty()}.
  *
  * <p><b>No binding.</b> The control shows no variable in its place, so the input has a
  * {@linkplain #getBinding() binding}, as every input does, that is never bindable and never bound, whatever is set on
@@ -85,6 +96,8 @@ public class NodeInput<T> extends StackPane implements FormInput<T> {
     /** What the application named to take the focus: the control, one of its parts, or a pane around some of them. */
     private final Node focusNode;
     private final BooleanProperty readOnly = new SimpleBooleanProperty(this, "readOnly", false);
+    private final BooleanProperty disabledWhenReadOnly =
+            new SimpleBooleanProperty(this, "disabledWhenReadOnly", true);
     private final ObjectProperty<FieldState> state = new SimpleObjectProperty<>(this, "state", FieldState.NORMAL);
     private final FieldBinding binding = FieldBinding.neverBindable();
 
@@ -122,7 +135,7 @@ public class NodeInput<T> extends StackPane implements FormInput<T> {
         // Read-only disables what is around the control: the control's own disable stays the application's.
         StackPane place = new StackPane(node);
         place.setAlignment(Pos.CENTER_LEFT);
-        place.disableProperty().bind(readOnly);
+        place.disableProperty().bind(readOnly.and(disabledWhenReadOnly));
         getChildren().add(place);
         // As every JavaFX control does, here also between the control's parts: a scroll pane around the form would take
         // the focus from the field with a press that reached it.
@@ -227,7 +240,7 @@ public class NodeInput<T> extends StackPane implements FormInput<T> {
 
     /**
      * Whether the input is read-only (default false), shown as the pseudo-class {@code :readonly}: the control is
-     * disabled.
+     * disabled, unless the application has it {@linkplain #disabledWhenReadOnlyProperty() otherwise}.
      *
      * @return the read-only property
      */
@@ -252,6 +265,39 @@ public class NodeInput<T> extends StackPane implements FormInput<T> {
      */
     public void setReadOnly(boolean value) {
         readOnly.set(value);
+    }
+
+    /**
+     * Whether read-only disables the control (default true). Off, the control stays as it is, so that the reader can
+     * scroll in it, and the application has it be read-only in its own way:
+     *
+     * <pre>{@code
+     * input.setDisabledWhenReadOnly(false);
+     * editor.editableProperty().bind(input.readOnlyProperty().not());
+     * }</pre>
+     *
+     * @return the disabledWhenReadOnly property
+     */
+    public BooleanProperty disabledWhenReadOnlyProperty() {
+        return disabledWhenReadOnly;
+    }
+
+    /**
+     * Returns whether read-only disables the control.
+     *
+     * @return true while it does
+     */
+    public boolean isDisabledWhenReadOnly() {
+        return disabledWhenReadOnly.get();
+    }
+
+    /**
+     * Sets whether read-only disables the control.
+     *
+     * @param value false for a control that the application has be read-only in its own way
+     */
+    public void setDisabledWhenReadOnly(boolean value) {
+        disabledWhenReadOnly.set(value);
     }
 
     /**

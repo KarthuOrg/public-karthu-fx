@@ -650,15 +650,55 @@ FormEntry<List<String>> groups = permissions
   that is all: `new NodeInput<>(picker, picker.valueProperty())` for a `ColorPicker`. Where it has
   none, write the two listeners: what the user does goes into the property, and what is set in the
   property is shown.
-- A list, a set or a map counts by what is in it, so set a new one with each change, as `List.copyOf`
-  above. A control that keeps an `ObservableList` and shows every change in it needs no listeners:
-  `new NodeInput<>(editor, new SimpleObjectProperty<List<String>>(editor.getItems()))`. The form then
-  fills that very list for each record.
+- A list, a set or a map counts by what is in it. What the property holds when the entry is added
+  decides for good how the form sets it. Begin with `List.of()`, as above, and the form sets another
+  list with each value: set a new one with each change of the user too, as `List.copyOf` above.
+- Begin with an `ObservableList` only where the control keeps that very list and shows every change in
+  it, such as the items of a `ListView`:
+  `new NodeInput<>(list, new SimpleObjectProperty<List<String>>(list.getItems()))`. The form then
+  changes what is in that list and never sets the property, so a control that listens to the property
+  alone is told of nothing.
+- **Do not begin with `TwinColumnSelector.getSelectedItems()` or `KeyValueEditor.getEntries()`.** The
+  selector would show a chosen item in both columns, and the editor's list does not tell of an edit
+  in a row, so *Save* would stay disabled. Write the listeners, as above and below.
+- An empty collection counts as nothing. Where the property began with a collection, `getValue()`
+  never gives `null`, and `setValue(null)` sets an empty one.
+- The form copies every collection in and out, as a usual list, set or map. Let the type of the entry
+  be an interface, such as `List<String>`, not a class of your own.
 - `hideLabel()` is for a control with headings of its own. Give the label all the same: it names the
   field in the footer and for a screen reader.
 - The focus goes to the first part that takes it. Name another one as the third argument.
 - Read-only disables the control, and it cannot be bound to a variable. An input of the library is a
   `FormInput` already: do not wrap it.
+- A disabled list or table does not scroll. Where the control can be read-only by itself, switch that
+  off with `setDisabledWhenReadOnly(false)` and bind the control's own property, as below.
+
+A control whose entries change themselves, here the rows of a `KeyValueEditor`:
+
+```java
+KeyValueEditor editor = new KeyValueEditor();
+editor.setTitle("Headers");
+ObjectProperty<List<KeyValueEntry.Snapshot>> pairs = new SimpleObjectProperty<>(List.of());
+ObservableList<KeyValueEntry> rows = FXCollections.observableArrayList(row -> new Observable[] {
+        row.enabledProperty(), row.keyProperty(), row.valueProperty(), row.maskedProperty()});
+editor.getEntries().addListener((ListChangeListener<KeyValueEntry>) change ->
+        rows.setAll(editor.getEntries()));
+rows.addListener((ListChangeListener<KeyValueEntry>) change -> pairs.set(editor.snapshot()));
+pairs.addListener((observable, before, shown) -> {
+    if (!editor.snapshot().equals(shown)) {
+        editor.getEntries().setAll(shown.stream().map(pair -> new KeyValueEntry(
+                pair.enabled(), pair.key(), pair.value(), pair.masked())).toList());
+    }
+});
+
+NodeInput<List<KeyValueEntry.Snapshot>> input = new NodeInput<>(editor, pairs);
+input.setDisabledWhenReadOnly(false);
+editor.editableProperty().bind(input.readOnlyProperty().not());
+FormEntry<List<KeyValueEntry.Snapshot>> headers = request.add("Headers", 6, input).hideLabel();
+```
+
+- The value is a list of `Snapshot`s, which do not change. `rows` tells of every edit in a row, which
+  `getEntries()` does not.
 
 ### File or directory
 

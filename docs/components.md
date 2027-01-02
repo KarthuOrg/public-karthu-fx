@@ -447,7 +447,9 @@ them. No new dependency.
   property with its value. To go to it is to go to the first of its parts that takes the focus, or to
   the one the application names, and a screen reader hears the label for the control as a whole. An
   error and a warning draw a frame around it. Read-only disables it, since the input cannot know how
-  to keep the user from changing it. It cannot be bound to a variable.
+  to keep the user from changing it; a control that can be read-only by itself, as a
+  `KeyValueEditor`, can stay enabled, so that the reader still scrolls in it
+  (`setDisabledWhenReadOnly(false)`). It cannot be bound to a variable.
 
 ### Search fields in the same look
 
@@ -496,12 +498,13 @@ the state of the buttons.
   value: a text, the item of a choice, a `Boolean` for a switch, a `BigDecimal` for a number input,
   a `LocalDate` for a date input, and any other type through a `FormConverter`, of which a whole
   number and a `Path` are ready.
-  Nothing is the empty text, false or null, by the type, and a text that cannot be read gives null.
+  Nothing is the empty text, false, an empty collection or null, by the type, and a text that cannot
+  be read gives null.
 - **Lists, sets and maps.** The value of a `NodeInput` may be a collection. It counts by what is in
-  it, a list by its order, a set and a map regardless of one, and an empty one is nothing. A control
-  that sets another collection with each change gets the one from before back. Of a control that keeps
-  an observable list, set or map the form hears every change in it, and fills that one for each
-  record instead of putting another in its place. The application sets and gets copies.
+  it, a list by its order, a set and a map regardless of one, and an empty one is nothing. What the
+  control's property holds when the field is added decides how the form sets it: an observable
+  collection is the control's own, and the form changes what is in it; any other is replaced with each
+  value. The application sets and gets copies, which include the collections in a collection.
 - **No label above.** A control with headings of its own needs no label above it:
   `FormEntry.hideLabel()` takes it away, and it still names the field in the footer and for a screen
   reader. In a `FormField` alone that is `setLabelVisible(false)`.
