@@ -11,12 +11,12 @@ import org.karthu.fx.markdown.MarkdownView;
  * is, in which the text then scrolls, by the wheel and by the page.
  *
  * <p><b>No key enters it.</b> JavaFX hands the keys of a window to the content of its popups first, and a Markdown view
- * uses some of them (the shortcut key plus C and A, and its scroll pane Space and the arrows), while the reader goes on
+ * uses some of them (the shortcut key plus C and A, and its scroll pane Space and the arrows), while the user goes on
  * typing in the field.
  */
 final class HelpPane extends VBox {
 
-    /** How much of the page before stays in view, so that the reader finds the line they were at. */
+    /** How much of the page before stays in view, so that the user finds the line they were at. */
     private static final double KEPT = 20;
 
     private final MarkdownView text = new MarkdownView();

@@ -63,7 +63,7 @@ class FormVariablesTest {
     // --- What is offered -----------------------------------------------------------------------------
 
     @Test
-    @DisplayName("a field offers the variables of its input's type, each with its value of now")
+    @DisplayName("a field offers the variables of its input's type, each with its current value")
     void fitting() {
         section.add("Until", 3, germanDate()).bindable();
         section.add("Times", 3, new CronInput()).bindable();

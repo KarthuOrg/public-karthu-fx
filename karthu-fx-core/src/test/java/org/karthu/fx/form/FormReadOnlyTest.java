@@ -179,7 +179,7 @@ class FormReadOnlyTest {
     }
 
     @Test
-    @DisplayName("a variable shows with its value of now and nobody can take it away, and one that is gone still says so")
+    @DisplayName("a variable shows with its current value and nobody can take it away, one that is gone still says so")
     void variables() {
         form.getVariables().setAll(new FormVariable("mail.host", FormVariableType.TEXT, "smtp.example.org"),
                 new FormVariable("mail.user", FormVariableType.TEXT, ""));

@@ -16,7 +16,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * What stands under a field that takes its value from a variable: the value of now, what the rules say about it, which
+ * What stands under a field that takes its value from a variable: its current value, what the rules say about it, which
  * keeps nobody from saving, and nothing at all of a secret's value.
  */
 class FormVariableMessagesTest {
@@ -49,11 +49,11 @@ class FormVariableMessagesTest {
         return variable;
     }
 
-    // --- The value of now ----------------------------------------------------------------------------
+    // --- The current value ---------------------------------------------------------------------------
 
     @Test
-    @DisplayName("under the field stands the value of now: a date as the field writes it, a schedule also in words")
-    void valueOfNow() {
+    @DisplayName("under the field stands the current value: a date as the field writes it, a schedule also in words")
+    void currentValue() {
         DateInput date = new DateInput();
         date.setPattern("dd.MM.yyyy");
         CronInput cron = new CronInput();
@@ -130,7 +130,7 @@ class FormVariableMessagesTest {
     }
 
     @Test
-    @DisplayName("a note gives way to the value of now, and shows where there is none to say")
+    @DisplayName("a note gives way to the current value, and shows where there is none to say")
     void note() {
         FormEntry<String> host = section.add("Host", 3, new TextInput()).bindable();
         add("north.host", FormVariableType.TEXT, "files.example.org");
@@ -148,7 +148,7 @@ class FormVariableMessagesTest {
     // --- What the rules say about it -----------------------------------------------------------------
 
     @Test
-    @DisplayName("what a rule says about the value of now is a warning that names it, and keeps nobody from saving")
+    @DisplayName("what a rule says about the current value is a warning that names it, and keeps nobody from saving")
     void warning() {
         FormEntry<String> host = section.add("Host", 3, new TextInput()).required().bindable()
                 .error(text -> text.contains("://") ? "is an address" : null)
@@ -174,7 +174,7 @@ class FormVariableMessagesTest {
     }
 
     @Test
-    @DisplayName("as a record opens the value of now alone shows, and what is wrong with it once the reader saves")
+    @DisplayName("as a record opens the current value alone shows, and what is wrong with it once the reader saves")
     void heldBack() {
         FormEntry<String> host = section.add("Host", 3, new TextInput()).bindable()
                 .error(text -> text.contains("://") ? "is an address" : null);
@@ -192,7 +192,7 @@ class FormVariableMessagesTest {
     }
 
     @Test
-    @DisplayName("a rule gets the value of now in the field's own type, and a value that cannot be read says so")
+    @DisplayName("a rule gets the current value in the field's own type, and a value that cannot be read says so")
     void typed() {
         DateInput date = new DateInput();
         date.setPattern("dd.MM.yyyy");

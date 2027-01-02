@@ -154,6 +154,8 @@ import java.util.function.Supplier;
  *   <li>{@code form-tabs}: the strip of the tabs, a {@link javafx.scene.control.TabPane} without content, shown from
  *       the second tab on</li>
  *   <li>{@code form-tab-title}: the title of a tab, a {@link javafx.scene.control.Label}</li>
+ *   <li>{@code form-tab-room}: the title once more, a {@code Label} that never shows and keeps the room the title takes
+ *       in front</li>
  *   <li>{@code form-tab-mark}: what is to do on a tab, a {@code Label} after the title, with the pseudo-class
  *       {@code :error}, {@code :missing} (an empty required field) or {@code :warning}, and none of them for
  *       changes</li>

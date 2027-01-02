@@ -82,7 +82,7 @@ final class SftpForm implements RecordForm<SftpConnection> {
         form.setOnSave(() -> sftpServer.store(read(FieldValues.ofAll()))
                 .thenApply(answer -> answer.toForm(secret(), "")));
         form.addAction("Test connection", () -> {
-            String address = SampleVariables.valueOfNow(host);
+            String address = SampleVariables.currentValueOf(host);
             return sftpServer.tryOut()
                     .thenApply(answer -> answer.toForm(secret(), "Connected to " + address + "."));
         }, connection);

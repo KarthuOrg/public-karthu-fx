@@ -16,7 +16,8 @@ import javafx.scene.Node;
  * Disabled is the node's own {@code disable}. Like every karthu-fx control, an input is used on the JavaFX Application
  * Thread only.
  *
- * <p>Every input can be bound to a variable through its {@linkplain #getBinding() binding}, known by name only.
+ * <p>An input can be bound to a variable through its {@linkplain #getBinding() binding}, known by name only. One that
+ * cannot take a variable, as {@link SwitchInput} and {@link NodeInput}, has a binding that is never bindable.
  *
  * @param <T> the type of the input's value
  */

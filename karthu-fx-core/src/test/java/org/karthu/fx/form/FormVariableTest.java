@@ -10,12 +10,12 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * A variable an application gives to a form: its name, what it holds and its value of now, which a secret never has.
+ * A variable an application gives to a form: its name, what it holds and its current value, which a secret never has.
  */
 class FormVariableTest {
 
     @Test
-    @DisplayName("a variable has a name, a type and a value of now, or none where nobody knows it")
+    @DisplayName("a variable has a name, a type and a current value, or none where nobody knows it")
     void variable() {
         FormVariable host = new FormVariable("mail.host", FormVariableType.TEXT, "smtp.example.org");
         assertEquals("mail.host", host.name());

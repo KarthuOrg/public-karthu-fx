@@ -28,11 +28,12 @@ import java.util.List;
 import java.util.function.UnaryOperator;
 
 /**
- * The shell of every input of the form collection: one border around the input's content (the JavaFX control it
- * wraps), its small trailing icons and its own controls, so that the input reads as one control, with everything an
- * input shares: its state, read-only, its binding to a variable with the chip, the binding list and the {@code {}}
- * icon, and the drop look. A field type puts its content into the shell and adds what only it has; {@link FieldFrame},
- * the single-line text frame, is the shell around one text field, and {@link PathInput} is built on it.
+ * The shell of every input of the form collection but {@link SwitchInput} and {@link NodeInput}: one border around the
+ * input's content (the JavaFX control it wraps), its small trailing icons and its own controls, so that the input reads
+ * as one control, with everything these inputs share: the state, read-only, the binding to a variable with the chip,
+ * the binding list and the {@code {}} icon, and the drop look. A field type puts its content into the shell and adds
+ * what only it has; {@link FieldFrame}, the single-line text frame, is the shell around one text field, and
+ * {@link PathInput} is built on it.
  *
  * <p><b>Children</b>, left to right: the type's {@linkplain #setLeadingGraphic(Node) leading graphic}, if it has one
  * (such as a search field's magnifier), the {@linkplain #setContent(Node) content}, the

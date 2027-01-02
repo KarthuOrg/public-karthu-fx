@@ -34,7 +34,7 @@ final class SampleVariables {
     }
 
     /** Returns what a field comes to when it is used now: what was typed, or else what its variable holds. */
-    static String valueOfNow(FormEntry<String> entry) {
+    static String currentValueOf(FormEntry<String> entry) {
         return ALL.stream().filter(variable -> variable.name().equals(entry.getVariable())).findFirst()
                 .map(FormVariable::value).orElseGet(entry::getValue);
     }
