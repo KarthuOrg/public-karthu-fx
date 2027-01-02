@@ -1,5 +1,7 @@
 package org.karthu.fx.form;
 
+import org.karthu.fx.form.FormEntry.Held;
+
 import java.time.Clock;
 import java.time.LocalDateTime;
 import java.util.IdentityHashMap;
@@ -47,10 +49,10 @@ final class FormDone {
      * @param answer what it answered
      */
     void saved(FormWait asked, FormAnswer answer) {
-        Map<FormEntry<?>, Object> given = take(asked, answer);
+        Map<FormEntry<?>, Held> given = take(asked, answer);
         int shown = record.getNumber();
         if (shown == asked.getRecord()) {
-            Map<FormEntry<?>, Object> stored = new IdentityHashMap<>(asked.getHeld());
+            Map<FormEntry<?>, Held> stored = new IdentityHashMap<>(asked.getHeld());
             stored.putAll(given);
             apply.saved(stored);
             check.stored(stored);
@@ -69,7 +71,7 @@ final class FormDone {
      * @param answer what it answered
      */
     void did(FormWait asked, FormAnswer answer) {
-        Map<FormEntry<?>, Object> given = take(asked, answer);
+        Map<FormEntry<?>, Held> given = take(asked, answer);
         if (!given.isEmpty()) {
             int shown = record.getNumber();
             apply.saved(given);
@@ -85,7 +87,7 @@ final class FormDone {
      * asked, and in any case their place in the text they are in. A step that throws is logged and takes nothing from
      * what the application said: it is done.
      */
-    private Map<FormEntry<?>, Object> take(FormWait asked, FormAnswer answer) {
+    private Map<FormEntry<?>, Held> take(FormWait asked, FormAnswer answer) {
         Runnable values = answer.getValues();
         if (values == null) {
             return Map.of();
@@ -96,14 +98,14 @@ final class FormDone {
             return null;
         }, null);
         Runnable back = FormCaret.note(focus.getControl());
-        Map<FormEntry<?>, Object> given = record.take(asked.getHeld(), guarded);
+        Map<FormEntry<?>, Held> given = record.take(asked.getHeld(), guarded);
         back.run();
         check.given(given);
         return given;
     }
 
     /** No field changed for the reader, but what the application says of them may go by what is saved now. */
-    private void follow(int shown, Map<FormEntry<?>, Object> given) {
+    private void follow(int shown, Map<FormEntry<?>, Held> given) {
         record.refresh();
         if (shown == record.getNumber()) {
             // Again, now that it is known which fields show: of one that does not the application has nothing.

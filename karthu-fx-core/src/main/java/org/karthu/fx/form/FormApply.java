@@ -1,6 +1,7 @@
 package org.karthu.fx.form;
 
 import javafx.beans.value.ObservableValue;
+import org.karthu.fx.form.FormEntry.Held;
 
 import java.util.ArrayList;
 import java.util.IdentityHashMap;
@@ -26,7 +27,7 @@ final class FormApply {
     private final FormLog log;
     private final List<FormEntry<?>> entries = new ArrayList<>();
     /** What the application has of each entry. Of a field that was hidden that is nothing, whatever stood in it. */
-    private final Map<FormEntry<?>, Object> taken = new IdentityHashMap<>();
+    private final Map<FormEntry<?>, Held> taken = new IdentityHashMap<>();
     /** The handler as it is asked for each entry: one that fails for one of them may work for another. */
     private final Map<FormEntry<?>, GuardedCall> guards = new IdentityHashMap<>();
     /** The entries that had an error when it was looked at last. */
@@ -79,7 +80,7 @@ final class FormApply {
     }
 
     /** The application has what some entries, or all of them, held at a {@linkplain FormRecord#snapshot() snapshot}. */
-    void saved(Map<FormEntry<?>, Object> stored) {
+    void saved(Map<FormEntry<?>, Held> stored) {
         stored.forEach((entry, held) -> taken.put(entry, entry.givenOf(held)));
     }
 
@@ -143,7 +144,7 @@ final class FormApply {
 
     /** Whether an entry gives another value than the one the application has. */
     private boolean isNew(FormEntry<?> entry) {
-        return !FormEntry.same(taken.get(entry), entry.givenOf(entry.snapshot()));
+        return !taken.get(entry).isSame(entry.givenOf(entry.snapshot()));
     }
 
     /**
@@ -152,8 +153,8 @@ final class FormApply {
      */
     private void apply(FormEntry<?> entry) {
         int shown = record.getNumber();
-        Object takenBefore = taken.put(entry, entry.givenOf(entry.snapshot()));
-        Object savedBefore = record.setSaved(entry, entry.snapshot());
+        Held takenBefore = taken.put(entry, entry.givenOf(entry.snapshot()));
+        Held savedBefore = record.setSaved(entry, entry.snapshot());
         Consumer<FormEntry<?>> application = handler.getValue();
         boolean took = application == null || guards.get(entry).ask(() -> {
             application.accept(entry);

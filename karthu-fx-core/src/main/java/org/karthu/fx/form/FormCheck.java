@@ -4,6 +4,7 @@ import javafx.beans.property.ReadOnlyBooleanProperty;
 import javafx.beans.property.ReadOnlyBooleanWrapper;
 import javafx.beans.property.ReadOnlyIntegerProperty;
 import javafx.beans.property.ReadOnlyIntegerWrapper;
+import org.karthu.fx.form.FormEntry.Held;
 
 import java.util.ArrayList;
 import java.util.Collection;
@@ -86,7 +87,7 @@ final class FormCheck {
      *
      * @param stored what every entry held as the application was asked
      */
-    void stored(Map<FormEntry<?>, Object> stored) {
+    void stored(Map<FormEntry<?>, Held> stored) {
         entries.stream().filter(entry -> entry.isSame(stored.get(entry)))
                 .forEach(entry -> entry.getMessages().stored());
     }
@@ -97,7 +98,7 @@ final class FormCheck {
      *
      * @param given what it set, by the entries
      */
-    void given(Map<FormEntry<?>, Object> given) {
+    void given(Map<FormEntry<?>, Held> given) {
         given.forEach((entry, held) -> {
             if (entry.isSame(held)) {
                 entry.getMessages().given();

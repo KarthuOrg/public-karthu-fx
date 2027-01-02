@@ -1,5 +1,7 @@
 package org.karthu.fx.form;
 
+import org.karthu.fx.form.FormEntry.Held;
+
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -100,7 +102,7 @@ final class FormAsking {
      * only while they wait, and otherwise find it in what stands above the buttons.
      */
     private void failed(FormRequest request, FormAnswer answer, FormWait wait) {
-        Map<FormEntry<?>, Object> asked = wait.getHeld();
+        Map<FormEntry<?>, Held> asked = wait.getHeld();
         List<String> whole = new ArrayList<>(answer.getTexts());
         List<FormEntry<?>> atTheirFields = new ArrayList<>();
         answer.getMessages().forEach((entry, words) -> {

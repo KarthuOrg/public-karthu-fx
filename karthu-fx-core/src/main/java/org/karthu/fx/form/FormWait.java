@@ -2,6 +2,7 @@ package org.karthu.fx.form;
 
 import javafx.scene.Node;
 import javafx.scene.control.TextInputControl;
+import org.karthu.fx.form.FormEntry.Held;
 
 import java.util.Map;
 
@@ -20,7 +21,7 @@ final class FormWait {
     /** What was typed there, which may be no field of the form; null where nobody types. */
     private final String typed;
     private final int record;
-    private final Map<FormEntry<?>, Object> held;
+    private final Map<FormEntry<?>, Held> held;
 
     /**
      * Notes where the reader is now.
@@ -30,7 +31,7 @@ final class FormWait {
      *               another than the one that shows if the handler opened one
      * @param held   what every entry holds
      */
-    FormWait(FormFocus focus, int record, Map<FormEntry<?>, Object> held) {
+    FormWait(FormFocus focus, int record, Map<FormEntry<?>, Held> held) {
         this.focus = focus;
         this.record = record;
         this.tab = focus.getTab();
@@ -45,7 +46,7 @@ final class FormWait {
     }
 
     /** Returns what every entry held as the application was asked. */
-    Map<FormEntry<?>, Object> getHeld() {
+    Map<FormEntry<?>, Held> getHeld() {
         return held;
     }
 

@@ -2,6 +2,7 @@ package org.karthu.fx.form;
 
 import javafx.beans.property.ReadOnlyObjectProperty;
 import javafx.beans.property.ReadOnlyObjectWrapper;
+import org.karthu.fx.form.FormEntry.Held;
 
 import java.time.LocalDateTime;
 import java.util.ArrayList;
@@ -41,9 +42,9 @@ final class FormRecord {
 
     private final List<FormEntry<?>> entries = new ArrayList<>();
     /** What each entry held as it joined the form: what it goes back to before a record is opened. */
-    private final Map<FormEntry<?>, Object> initial = new IdentityHashMap<>();
+    private final Map<FormEntry<?>, Held> initial = new IdentityHashMap<>();
     /** What counts as saved. */
-    private Map<FormEntry<?>, Object> saved = new IdentityHashMap<>();
+    private Map<FormEntry<?>, Held> saved = new IdentityHashMap<>();
     private final ReadOnlyObjectWrapper<State> state =
             new ReadOnlyObjectWrapper<>(this, "state", NONE);
     /** What follows the values of the entries. */
@@ -121,8 +122,8 @@ final class FormRecord {
     }
 
     /** Returns what every entry holds now. */
-    Map<FormEntry<?>, Object> snapshot() {
-        Map<FormEntry<?>, Object> held = new IdentityHashMap<>();
+    Map<FormEntry<?>, Held> snapshot() {
+        Map<FormEntry<?>, Held> held = new IdentityHashMap<>();
         for (FormEntry<?> entry : entries) {
             held.put(entry, entry.snapshot());
         }
@@ -133,7 +134,7 @@ final class FormRecord {
      * The application stored what the entries held at a {@linkplain #snapshot() snapshot}: that is the saved state, and
      * what an entry was changed to since counts as changed.
      */
-    void saved(Map<FormEntry<?>, Object> stored, LocalDateTime time) {
+    void saved(Map<FormEntry<?>, Held> stored, LocalDateTime time) {
         saved = stored;
         state.set(new State(true, changed(), time));
     }
@@ -147,10 +148,10 @@ final class FormRecord {
      * @return what it set, by the entries; what each of them is saved with, whatever it holds for the reader. Nothing
      *         when it opened another record, which is as it should be
      */
-    Map<FormEntry<?>, Object> take(Map<FormEntry<?>, Object> asked, Runnable values) {
-        Map<FormEntry<?>, Object> given = new IdentityHashMap<>();
+    Map<FormEntry<?>, Held> take(Map<FormEntry<?>, Held> asked, Runnable values) {
+        Map<FormEntry<?>, Held> given = new IdentityHashMap<>();
         fill(() -> {
-            Map<FormEntry<?>, Object> before = snapshot();
+            Map<FormEntry<?>, Held> before = snapshot();
             Map<FormEntry<?>, Integer> timesSet = new IdentityHashMap<>();
             entries.forEach(entry -> timesSet.put(entry, entry.getTimesSet()));
             int shown = number;
@@ -158,13 +159,13 @@ final class FormRecord {
             if (number != shown) {
                 return;
             }
-            Map<FormEntry<?>, Object> kept = snapshot();
+            Map<FormEntry<?>, Held> kept = snapshot();
             for (FormEntry<?> entry : entries) {
                 // Counted too, since the reader may have typed just what the application sets.
                 if (entry.getTimesSet() != timesSet.get(entry) || !entry.isSame(before.get(entry))) {
                     given.put(entry, kept.get(entry));
                 }
-                if (!FormEntry.same(asked.get(entry), before.get(entry))) {
+                if (!before.get(entry).isSame(asked.get(entry))) {
                     kept.put(entry, before.get(entry));
                 }
             }
@@ -174,7 +175,7 @@ final class FormRecord {
     }
 
     /** Some entries are saved with other values than before, which the {@linkplain #updateState() state} follows. */
-    void setSaved(Map<FormEntry<?>, Object> given) {
+    void setSaved(Map<FormEntry<?>, Held> given) {
         saved.putAll(given);
     }
 
@@ -186,7 +187,7 @@ final class FormRecord {
      * @param held  what it holds, which counts as saved from now on
      * @return what counted as saved before
      */
-    Object setSaved(FormEntry<?> entry, Object held) {
+    Held setSaved(FormEntry<?> entry, Held held) {
         return saved.put(entry, held);
     }
 
@@ -200,7 +201,7 @@ final class FormRecord {
      * Has every entry hold again what it held. Twice, since an application may have one field follow another: as the
      * one goes back, the other, back already, would follow it away.
      */
-    private void restore(Map<FormEntry<?>, Object> held) {
+    private void restore(Map<FormEntry<?>, Held> held) {
         for (int pass = 0; pass < 2; pass++) {
             for (FormEntry<?> entry : entries) {
                 entry.restore(held.get(entry));

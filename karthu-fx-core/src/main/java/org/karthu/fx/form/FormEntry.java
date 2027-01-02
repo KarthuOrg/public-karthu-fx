@@ -397,7 +397,16 @@ public final class FormEntry<T> {
      * @param typed    what its input held
      * @param variable the name of the variable over it, null for none
      */
-    private record Held(Object typed, String variable) {
+    record Held(Object typed, String variable) {
+
+        /**
+         * Whether the entry had the same value at another moment: nothing and the empty text are the same, and with
+         * the same variable it does not matter what waits under it.
+         */
+        boolean isSame(Held other) {
+            return Objects.equals(variable, other.variable)
+                    && (variable != null || EntryValue.same(typed, other.typed));
+        }
     }
 
     /** Returns the row that shows the entry. */
@@ -415,8 +424,8 @@ public final class FormEntry<T> {
         return startsRow;
     }
 
-    /** Returns everything the entry holds, which {@link #restore(Object)} takes back and {@link #isSame} compares. */
-    Object snapshot() {
+    /** Returns everything the entry holds, which {@link #restore(Held)} takes back and {@link #isSame} compares. */
+    Held snapshot() {
         return new Held(value.snapshot(), variable.getName());
     }
 
@@ -426,36 +435,24 @@ public final class FormEntry<T> {
     }
 
     /** Has the entry hold again what it held at a {@link #snapshot()}, also what waits under a variable. */
-    void restore(Object snapshot) {
-        Held held = (Held) snapshot;
+    void restore(Held held) {
         if (!EntryValue.same(value.snapshot(), held.typed())) {
             value.restore(held.typed());
         }
         variable.restoreName(held.variable());
     }
 
-    /**
-     * Whether the entry has the value it had at a {@link #snapshot()}: nothing and the empty text are the same, and
-     * with the same variable it does not matter what waits under it.
-     */
-    boolean isSame(Object snapshot) {
-        return same(snapshot(), snapshot);
-    }
-
-    /** Whether an entry had the same value at two {@linkplain #snapshot() snapshots}, by the same rule. */
-    static boolean same(Object one, Object other) {
-        Held held = (Held) one;
-        Held later = (Held) other;
-        return Objects.equals(held.variable(), later.variable())
-                && (held.variable() != null || EntryValue.same(held.typed(), later.typed()));
+    /** Whether the entry has {@linkplain Held#isSame(Held) the value} it had at a {@link #snapshot()}. */
+    boolean isSame(Held held) {
+        return snapshot().isSame(held);
     }
 
     /**
      * Returns what an application has that took the entry as it was at a {@link #snapshot()}: nothing and no variable
      * while the field is hidden, as {@link #getValue()} and {@link #getVariable()} give it.
      */
-    Object givenOf(Object snapshot) {
-        return shown ? snapshot : new Held(value.nothing(), null);
+    Held givenOf(Held held) {
+        return shown ? held : new Held(value.nothing(), null);
     }
 
     /** Returns whether the value that changes right now was chosen as a whole, in a field that also takes typing. */
