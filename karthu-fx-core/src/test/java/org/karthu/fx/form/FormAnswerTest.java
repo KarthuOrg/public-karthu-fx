@@ -371,6 +371,25 @@ class FormAnswerTest {
     }
 
     @Test
+    @DisplayName("that goes by the lines of the text, whatever the font and the padding make of their height")
+    void fieldsAfterTheTextInAnyFont() throws InterruptedException {
+        save("User", "berta");
+        answer(FormAnswer.failed("No.\nReally not.").and(user, "is taken already"));
+        Node text = reader.node("form-notice-text");
+        reader.link("User").setStyle("-fx-padding: 12 1;");
+        reader.layOut();
+        assertTrue(reader.link("User").getBoundsInParent().getMinY() >= text.getBoundsInParent().getMaxY(),
+                "two lines are two lines beside a high link too");
+
+        form.save();
+        answer(FormAnswer.failed("No.").and(user, "is taken already"));
+        text.setStyle("-fx-font-size: 40px;");
+        reader.layOut();
+        assertTrue(reader.link("User").getBoundsInParent().getMinX() >= text.getBoundsInParent().getMaxX(),
+                "one line is one line in a large font too");
+    }
+
+    @Test
     @DisplayName("the texts are the application's, and a change of them shows at once")
     void texts() throws InterruptedException {
         FormTexts texts = form.getTexts();

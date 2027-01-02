@@ -2,6 +2,7 @@ package org.karthu.fx.form;
 
 import javafx.geometry.Orientation;
 import javafx.scene.Node;
+import javafx.scene.control.Labeled;
 import javafx.scene.layout.Pane;
 
 import java.util.ArrayList;
@@ -16,8 +17,6 @@ final class FormNoticeLine extends Pane {
 
     private static final double GAP = 10;
     private static final double LINE_GAP = 2;
-    /** A text is one of several lines once it is so many times as high as what would stand beside it. */
-    private static final double SEVERAL_LINES = 1.5;
 
     /** A child with the size it gets. */
     private record Part(Node node, double x, double width, double height) {
@@ -30,6 +29,8 @@ final class FormNoticeLine extends Pane {
         private double width;
         private double above;
         private double below;
+        /** Whether nothing stands behind what is there. */
+        private boolean closed;
 
         private void add(Node node, double width, double height) {
             double x = parts.isEmpty() ? 0 : this.width + GAP;
@@ -37,15 +38,25 @@ final class FormNoticeLine extends Pane {
             this.width = x + width;
             above = Math.max(above, node.getBaselineOffset());
             below = Math.max(below, height - node.getBaselineOffset());
+            closed = hasLineBreak(node);
         }
 
-        private boolean takes(double width, double height, double room) {
-            return parts.isEmpty() || this.width + GAP + width <= room && height() <= SEVERAL_LINES * height;
+        private boolean takes(double width, double room) {
+            return parts.isEmpty() || !closed && this.width + GAP + width <= room;
         }
 
         private double height() {
             return above + below;
         }
+    }
+
+    /**
+     * Whether a text has several lines of its own. One that wraps has the whole width, so nothing fits beside it
+     * anyway. How high they are says nothing for sure: that depends on the fonts and on what else is in the line.
+     */
+    private static boolean hasLineBreak(Node node) {
+        String text = node instanceof Labeled labeled ? labeled.getText() : null;
+        return text != null && (text.indexOf('\n') >= 0 || text.indexOf('\r') >= 0);
     }
 
     private List<Row> rows(double room) {
@@ -55,7 +66,7 @@ final class FormNoticeLine extends Pane {
         for (Node child : getManagedChildren()) {
             double width = Math.min(snapSizeX(child.prefWidth(-1)), room);
             double height = snapSizeY(Math.min(child.prefHeight(width), child.maxHeight(width)));
-            if (!row.takes(width, height, room)) {
+            if (!row.takes(width, room)) {
                 row = new Row();
                 rows.add(row);
             }
