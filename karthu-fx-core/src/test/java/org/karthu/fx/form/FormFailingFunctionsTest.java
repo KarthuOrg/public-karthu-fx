@@ -17,6 +17,7 @@ import java.time.LocalTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
+import java.util.function.Function;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -200,6 +201,58 @@ class FormFailingFunctionsTest {
         form.getTexts().setUnreadableText("ist nicht lesbar");
         assertEquals(List.of("ist nicht lesbar"), reader.messages("Code"));
         assertEquals(List.of(), uncaught);
+    }
+
+    @Test
+    @DisplayName("a converter's own words stand under the field, those of the JDK, which repeat the text, do not")
+    void convertersWords() {
+        section.add("Code", 2, new TextInput(), number(text -> {
+            throw new IllegalArgumentException("is no code");
+        }));
+        section.add("Port", 2, new TextInput(), number(Integer::valueOf));
+        FormReader reader = new FormReader(form);
+        form.open(() -> { });
+
+        reader.typeAndLeave("Code", "12x");
+        reader.typeAndLeave("Port", "12x");
+        assertEquals(List.of("is no code"), reader.messages("Code"));
+        assertEquals(List.of("cannot be read"), reader.messages("Port"));
+    }
+
+    @Test
+    @DisplayName("what a converter says of a password is not shown, since the password may stand in it")
+    void convertersWordsOfPassword() {
+        section.add("PIN", 2, new PasswordInput(), number(Integer::valueOf));
+        section.add("Code", 2, new PasswordInput(), number(text -> {
+            throw new IllegalArgumentException(text + " is no code");
+        }));
+        section.add("Key", 2, new PasswordInput(), FormConverter.wholeNumber());
+        FormReader reader = new FormReader(form);
+        form.open(() -> { });
+
+        for (String label : List.of("PIN", "Code", "Key")) {
+            reader.typeAndLeave(label, "12secret34");
+            assertEquals(List.of("cannot be read"), reader.messages(label), label);
+        }
+        form.save();
+        for (String label : List.of("PIN", "Code", "Key")) {
+            assertEquals(label + " cannot be read", reader.link(label).getTooltip().getText());
+        }
+    }
+
+    /** Between a text and a number, by a function that may throw. */
+    private static FormConverter<String, Integer> number(Function<String, Integer> read) {
+        return new FormConverter<>() {
+            @Override
+            public Integer read(String text) {
+                return read.apply(text);
+            }
+
+            @Override
+            public String write(Integer number) {
+                return number.toString();
+            }
+        };
     }
 
     @Test

@@ -5,7 +5,7 @@ import java.util.function.Function;
 /**
  * Says that what an input holds cannot be read as the type of its entry, in words an application can translate: they
  * come from the {@link FormTexts} of the form in which the field stands. The converters of the library throw it; one of
- * an application has its words in the message of any {@link IllegalArgumentException}.
+ * an application has its words in the message of an {@link IllegalArgumentException}.
  */
 final class UnreadableValueException extends IllegalArgumentException {
 

@@ -32,7 +32,9 @@ final class EntryValue<V, T> {
     /** Between the two types, null when they are one. */
     private final FormConverter<V, T> converter;
     private final GuardedCall converterGuard;
-    /** What counts when the converter throws what it must not, such as a {@code DateTimeException}. */
+    /** Whether the input holds a password, which may stand in what the converter says about it. */
+    private final boolean secret;
+    /** What counts when the converter has no words for the reader, as when it throws a {@code DateTimeException}. */
     private final Reading<T> failed =
             new Reading<>(null, new UnreadableValueException(FormTexts::getUnreadableText));
     /**
@@ -63,6 +65,7 @@ final class EntryValue<V, T> {
         held = input.valueProperty();
         this.converter = converter;
         converterGuard = GuardedCall.ofValue("the converter of the field \"" + label + "\"", input);
+        secret = input instanceof PasswordInput;
         nothing = nothingOf(held);
         keeps = Contents.isObservable(held.getValue());
         // Not a change listener: that one compares with the value before, and a list that was changed in place and
@@ -130,9 +133,18 @@ final class EntryValue<V, T> {
             try {
                 return new Reading<>(converter.read(value), null);
             } catch (IllegalArgumentException unreadable) {
-                return new Reading<>(null, unreadable);
+                return hasWords(unreadable) ? new Reading<>(null, unreadable) : failed;
             }
         }, failed);
+    }
+
+    /**
+     * Whether what a converter threw says something to the reader. The message of a subclass, such as a
+     * {@code NumberFormatException}, is for a programmer and repeats the text.
+     */
+    private boolean hasWords(IllegalArgumentException unreadable) {
+        return !secret && (unreadable.getClass() == IllegalArgumentException.class
+                || unreadable instanceof UnreadableValueException);
     }
 
     /** Returns the typed value of an input that holds nothing. */
