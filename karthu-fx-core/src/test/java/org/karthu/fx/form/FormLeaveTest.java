@@ -38,6 +38,7 @@ class FormLeaveTest {
     private FormEntry<String> user;
     private FormReader reader;
     private CompletableFuture<FormAnswer> server;
+    private CompletableFuture<FormAnswer> tested;
 
     @BeforeAll
     static void initToolkit() throws InterruptedException {
@@ -49,7 +50,10 @@ class FormLeaveTest {
         FormSection section = form.addSection("Server");
         host = section.add("Host", 6, new TextInput()).required();
         user = section.add("User", 6, new TextInput());
-        form.addAction("Test", () -> new CompletableFuture<>());
+        form.addAction("Test", () -> {
+            tested = new CompletableFuture<>();
+            return tested;
+        });
         form.setOnSave(() -> {
             stored.add(host.getValue() + " " + user.getValue());
             server = new CompletableFuture<>();
@@ -346,6 +350,27 @@ class FormLeaveTest {
         assertEquals("Saving ...", reader.status());
         answer(FormAnswer.done());
         assertEquals(List.of("one", "one", "two"), went);
+    }
+
+    @Test
+    @DisplayName("an action that answers while the question shows brings no second one, and the choice counts")
+    void actionAnswersMeanwhile() {
+        List<FormAnswer> answers = List.of(FormAnswer.done(), FormAnswer.failed("No server answers."));
+        for (FormAnswer answer : answers) {
+            ((Button) reader.node("form-action")).fire();
+            reader.type("Host", "changed " + answers.indexOf(answer));
+            questions.clear();
+            form.setLeaveQuestion(request -> {
+                questions.add(request);
+                tested.complete(answer);
+                return questions.size() == 1 ? Choice.SAVE : Choice.KEEP_EDITING;
+            });
+            leave();
+            assertEquals(1, questions.size());
+            assertEquals("Saving ...", reader.status());
+            server.complete(FormAnswer.done());
+        }
+        assertEquals(List.of("changed 0", "changed 1"), went);
     }
 
     // --- Faults of the application -------------------------------------------------------------------

@@ -114,7 +114,8 @@ final class FormLeave {
      */
     void answered(FormAnswer answer, FormWait wait) {
         Wish wish = current;
-        if (wish == null) {
+        if (wish == null || asking) {
+            // While the question shows it is an action that answered: what becomes of the changes the reader is saying.
             return;
         }
         if (wish.choice == Choice.SAVE && !answer.isDone()) {
