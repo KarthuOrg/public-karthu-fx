@@ -8,6 +8,7 @@ import javafx.beans.property.SimpleObjectProperty;
 import javafx.geometry.HPos;
 import javafx.geometry.Orientation;
 import javafx.geometry.VPos;
+import javafx.scene.Node;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
@@ -16,9 +17,12 @@ import org.karthu.fx.command.CommandRegistry;
 
 import java.time.Clock;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.concurrent.CompletionStage;
+import java.util.function.Consumer;
 import java.util.function.Supplier;
 
 /**
@@ -28,7 +32,7 @@ import java.util.function.Supplier;
  *
  * <pre>{@code
  * Form form = new Form();
- * FormSection server = form.addSection("Server");
+ * FormSection server = form.addSection("Server", "The server that takes the mails.");
  * FormEntry<String> host = server.add("Host", 4, new TextInput());
  * FormEntry<BigDecimal> port = server.add("Port", 2, new NumberInput());
  *
@@ -40,9 +44,17 @@ import java.util.function.Supplier;
  * });
  * }</pre>
  *
- * <p><b>Building.</b> Sections are added with {@link #addSection(String)}, fields with the {@code add} methods of a
- * {@link FormSection}, which give a {@link FormEntry} with the field's typed value. The order of the code is the order
- * on the screen and of the Tab key. A form is built once, before it is shown; nothing is taken out of it.
+ * <p><b>Building.</b> Sections are added with {@link #addSection(String, String)}, fields with the {@code add} methods
+ * of a {@link FormSection}, which give a {@link FormEntry} with the field's typed value. The order of the code is the
+ * order on the screen and of the Tab key. A form is built once, before it is shown; nothing is taken out of it.
+ *
+ * <p><b>Explaining.</b> A section's text stands beside its fields, in Markdown with lists, tables, code and links: what
+ * holds for all of them. What a single field means stands behind an icon at its label
+ * ({@link FormEntry#help(String)}). The links of both go to one {@linkplain #onLinkActionProperty() handler}.
+ *
+ * <p><b>Places.</b> The fields scroll, the footer stays in view. In a narrow place the texts go above the fields and
+ * the fields below each other. The focus, what was typed and the place the reader scrolled to stay as they are. A field
+ * that gets the focus by the Tab key comes into view.
  *
  * <p><b>Records.</b> {@link #open(Runnable)} shows a record the application has, {@link #openNew(Runnable)} one it does
  * not have yet. Both first set every field back to the value its input had when it was added, then run the
@@ -74,9 +86,16 @@ import java.util.function.Supplier;
  * <a href="https://github.com/KarthuOrg/public-karthu-fx/blob/main/STYLEGUIDE.md">STYLEGUIDE.md</a>, <i>Form</i>).
  * <ul>
  *   <li>{@code form}: the form</li>
+ *   <li>{@code form-scroll}: the view on the sections, a {@link javafx.scene.control.ScrollPane}</li>
  *   <li>{@code form-content}: the sections, one below the other</li>
- *   <li>{@code form-section}: a section, with its title and its fields</li>
+ *   <li>{@code form-section}: a section, with its title, its text and its fields, and the pseudo-class
+ *       {@code :foldable} for one that can fold</li>
+ *   <li>{@code form-section-head}: the line of the title</li>
  *   <li>{@code form-section-title}: the title, a {@link javafx.scene.control.Label}</li>
+ *   <li>{@code form-section-fold}: the icon that folds a section, a {@link javafx.scene.control.Button} (also with the
+ *       class {@code icon-button})</li>
+ *   <li>{@code form-section-text}: the text, a {@link org.karthu.fx.markdown.MarkdownView}</li>
+ *   <li>{@code form-section-summary}: the line of a folded section, a {@code Label}</li>
  *   <li>{@code form-grid}: the fields of a section; each is a {@link FormField}</li>
  *   <li>{@code form-footer}: the line below the sections</li>
  *   <li>{@code form-legend}: the legend, a {@code Label}</li>
@@ -95,17 +114,25 @@ import java.util.function.Supplier;
 public class Form extends Region {
 
     private final FormTexts texts;
-    private final FormRecord record = new FormRecord();
+    private final FormRecord record = new FormRecord(this::refresh);
     private final FormCall call = new FormCall();
-    private final FormFocus focus = new FormFocus(this);
+    private final FormPress press = new FormPress(this);
+    private final FormFocus focus = new FormFocus(this, this::entered);
     private final FormKeys keys = new FormKeys(this, record);
-    private final VBox content = new VBox();
+    private final List<FormSection> sections = new ArrayList<>();
+    private final FormScroll scroll = new FormScroll(this::landmarks);
     /** The content before the footer, which is the order of the Tab key. */
     private final VBox body;
     private final ReadOnlyBooleanWrapper changed = new ReadOnlyBooleanWrapper(this, "changed", false);
     private final ObjectProperty<Supplier<CompletionStage<FormAnswer>>> onSave =
             new SimpleObjectProperty<>(this, "onSave");
+    private final ObjectProperty<Consumer<String>> onLinkAction = new SimpleObjectProperty<>(this, "onLinkAction");
     private Clock clock = Clock.systemDefaultZone();
+    /**
+     * Whether the form is built: it has a scene, or a record was opened in it. Before, nothing asks the application's
+     * functions, which may read fields that are not there yet.
+     */
+    private boolean built;
 
     /**
      * Creates an empty form with the English texts.
@@ -123,32 +150,80 @@ public class Form extends Region {
     public Form(FormTexts texts) {
         this.texts = Objects.requireNonNull(texts, "texts");
         getStyleClass().add("form");
-        content.getStyleClass().add("form-content");
-        VBox.setVgrow(content, Priority.ALWAYS);
-        body = new VBox(content, new FormFooter(texts, record, call, focus, this::discard, this::save));
+        VBox.setVgrow(scroll, Priority.ALWAYS);
+        body = new VBox(scroll, new FormFooter(texts, record, call, focus, this::discard, this::save));
         getChildren().add(body);
         record.stateProperty().addListener((observable, before, state) -> changed.set(state.isChanged()));
+        sceneProperty().addListener((observable, before, scene) -> {
+            if (scene != null) {
+                begin();
+            }
+        });
     }
 
     // --- Building ------------------------------------------------------------------------------------
 
     /**
-     * Adds a section below the others.
+     * Adds a section without a text below the others.
      *
      * @param title the title, empty for none
      * @return the section, which takes the fields
      * @throws NullPointerException when the title is null
      */
     public FormSection addSection(String title) {
-        FormSection section = new FormSection(Objects.requireNonNull(title, "title"), this::add);
-        content.getChildren().add(section.getNode());
+        return addSection(title, "");
+    }
+
+    /**
+     * Adds a section below the others. Without a title and a text its fields take the whole width.
+     *
+     * @param title the title, empty for none
+     * @param text  what the reader should know before filling in the fields, in Markdown, empty for none
+     * @return the section, which takes the fields
+     * @throws NullPointerException when the title or the text is null
+     */
+    public FormSection addSection(String title, String text) {
+        FormSection section = new FormSection(this, Objects.requireNonNull(title, "title"),
+                Objects.requireNonNull(text, "text"));
+        sections.add(section);
+        scroll.add(section.getPane());
         return section;
     }
 
     /** Takes an entry a section made into the form. */
-    private void add(FormEntry<?> entry) {
+    void add(FormEntry<?> entry) {
         record.add(entry);
         focus.add(entry);
+        entry.getRow().onHelpLinkActionProperty().bind(onLinkAction);
+        entry.getRow().helpIconTextProperty().bind(texts.helpTextProperty());
+    }
+
+    /**
+     * What a click on a link does, in the text of a section and in the help of a field: a handler that gets the link's
+     * address (default null: nothing). The form opens no browser by itself.
+     *
+     * @return the link handler property
+     */
+    public ObjectProperty<Consumer<String>> onLinkActionProperty() {
+        return onLinkAction;
+    }
+
+    /**
+     * Returns the handler of the links.
+     *
+     * @return the handler, or null
+     */
+    public Consumer<String> getOnLinkAction() {
+        return onLinkAction.get();
+    }
+
+    /**
+     * Sets the handler of the links.
+     *
+     * @param handler the handler, which gets the link's address, or null
+     */
+    public void setOnLinkAction(Consumer<String> handler) {
+        onLinkAction.set(handler);
     }
 
     /**
@@ -186,8 +261,10 @@ public class Form extends Region {
 
     private void open(boolean stored, Runnable fill) {
         Objects.requireNonNull(fill, "fill");
+        begin();
         call.forget();
         record.open(stored, fill);
+        scroll.toTop();
     }
 
     /**
@@ -314,6 +391,35 @@ public class Form extends Region {
      */
     public void registerCommands(CommandRegistry registry, CommandGroup group, String idPrefix) {
         keys.register(registry, group, idPrefix);
+    }
+
+    // --- What follows the fields ---------------------------------------------------------------------
+
+    private void begin() {
+        if (!built) {
+            built = true;
+            refresh();
+        }
+    }
+
+    /** Asks the application's functions again, which may read any field. */
+    void refresh() {
+        if (built) {
+            sections.forEach(FormSection::refresh);
+        }
+    }
+
+    /** The focus came into a field: a reader who came by a key has to see it. Under the mouse it is in view. */
+    private void entered(FormEntry<?> entry) {
+        if (!press.isDown()) {
+            scroll.show(entry.getRow());
+        }
+    }
+
+    private List<Node> landmarks() {
+        List<Node> landmarks = new ArrayList<>();
+        sections.forEach(section -> landmarks.addAll(section.getPane().landmarks()));
+        return landmarks;
     }
 
     // --- Region --------------------------------------------------------------------------------------

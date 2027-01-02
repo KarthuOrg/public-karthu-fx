@@ -4,32 +4,44 @@
 <?import javafx.scene.control.Label?>
 <?import javafx.scene.control.ListView?>
 <?import javafx.scene.layout.BorderPane?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.Region?>
 <?import javafx.scene.layout.VBox?>
+<?import org.karthu.fx.components.ToggleSwitch?>
 
 <!-- The page of the form. The controller puts the form of the selected record into the example window, a frame that
-     stands for an application's window: the records on the left, the form beside them. The texts' minimum height is
-     their preferred one (-Infinity is USE_PREF_SIZE), and so is the example window's: the showcase fits a page to its
-     window's height, which would cut them. -->
+     stands for an application's window: the records on the left, the form beside them. The example takes the height the
+     page's texts leave of the window, so that the form's footer is in view, but never less than its minimum height. The
+     texts' minimum height is their preferred one (-Infinity is USE_PREF_SIZE), or they would be cut for it. -->
 
 <VBox xmlns="http://javafx.com/javafx"
       xmlns:fx="http://javafx.com/fxml"
       fx:controller="org.karthu.fx.showcase.controller.showcase.FormShowcaseController"
-      styleClass="showcase-page" spacing="16">
+      styleClass="showcase-page" spacing="12">
 
     <Label text="Form" styleClass="showcase-page-title"/>
-    <Label text="A whole form for one record, package org.karthu.fx.form. An application describes its sections and fields once, in the order they are read, says how many of six columns each field takes, and gets an entry with a typed value for each. It opens a record in the form and stores what the form hands over. The form knows what was changed, brings it back with Discard, asks the application to save and says in its footer where things stand."
+    <Label text="A whole form for one record. An application describes its fields once; the form lays them out and knows what was changed."
            styleClass="showcase-page-description" wrapText="true" minHeight="-Infinity"/>
 
-    <VBox styleClass="showcase-card" spacing="12">
-        <Label text="The form of a mail server" styleClass="showcase-card-title"/>
-        <Label text="Change a field: the footer names it, and Save and Discard wake up. Change it back, and nothing counts as changed any more. Save, or Ctrl+S in any field, asks a pretended server that takes a moment; you can go on typing meanwhile, and what you type then is the next change. Enter does nothing, so nothing is saved by mistake. Another encryption brings its usual port along, unless you typed one of your own. Choosing another record drops what you changed in this one."
+    <VBox styleClass="showcase-card" spacing="8" VBox.vgrow="ALWAYS">
+        <HBox alignment="CENTER_LEFT" spacing="8">
+            <Label text="The form of a mail server" styleClass="showcase-card-title"/>
+            <Region HBox.hgrow="ALWAYS"/>
+            <Label text="Narrow place"/>
+            <ToggleSwitch fx:id="narrowPlace" accessibleText="Narrow place"/>
+        </HBox>
+        <Label text="Change a field, save with Ctrl+S and type on. Another encryption brings its usual port. Sender folds by its title."
                styleClass="showcase-page-description" wrapText="true" minHeight="-Infinity"/>
-        <BorderPane fx:id="exampleWindow" prefHeight="640" minHeight="-Infinity"
+        <BorderPane fx:id="exampleWindow" prefHeight="560" minHeight="420" VBox.vgrow="ALWAYS"
                     style="-fx-border-color: -fx-control-border; -fx-border-width: 1;">
             <left>
-                <VBox spacing="8" prefWidth="200" minWidth="160" style="-fx-padding: 8;">
-                    <Button text="New mail server" onAction="#showNew" maxWidth="Infinity"/>
-                    <ListView fx:id="recordList" VBox.vgrow="ALWAYS"/>
+                <!-- The list ends where the form ends, without a frame of its own. -->
+                <VBox prefWidth="140"
+                      style="-fx-border-color: -fx-control-border; -fx-border-width: 0 1 0 0;">
+                    <VBox style="-fx-padding: 8;">
+                        <Button text="New mail server" onAction="#showNew" maxWidth="Infinity"/>
+                    </VBox>
+                    <ListView fx:id="recordList" VBox.vgrow="ALWAYS" style="-fx-border-width: 1 0 0 0;"/>
                 </VBox>
             </left>
         </BorderPane>

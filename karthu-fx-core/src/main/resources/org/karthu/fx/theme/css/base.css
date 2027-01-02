@@ -3436,7 +3436,20 @@ Text {
     -fx-background-color: -fx-canvas-color;
 }
 
-/* No wider than a line of fields can be read across. */
+/* The view on the sections has no frame: the form is one ground. */
+.form-scroll,
+.form-scroll > .viewport {
+    -fx-background-color: transparent;
+    -fx-background: transparent;
+}
+
+.form-scroll {
+    -fx-border-width: 0;
+    -fx-padding: 0;
+}
+
+/* No wider than a line of fields can be read across. The padding at the right
+ * is where the scroll bar comes and goes. */
 .form-content {
     -fx-padding: 12 16 16 16;
     -fx-spacing: 12;
@@ -3448,12 +3461,52 @@ Text {
     -fx-background-insets: 0, 1;
     -fx-background-radius: 3, 2;
     -fx-padding: 12 14 14 14;
-    -fx-spacing: 10;
+}
+
+.form-section-head {
+    -fx-spacing: 6;
+    -fx-alignment: center-left;
 }
 
 .form-section-title {
     -fx-font-size: 14px;
     -fx-font-weight: bold;
+}
+
+/* A click on the title of a section that folds does what the icon before
+ * it does. */
+.form-section:foldable .form-section-title {
+    -fx-cursor: hand;
+}
+
+/* The text beside the fields: Markdown on the section's own ground, quieter
+ * and smaller than the fields, which are what the reader came for. Its
+ * tables are no stops on the way of the Tab key through the fields. */
+.form-section .form-section-text {
+    -fx-background-color: transparent;
+    -fx-padding: 0;
+    -fx-font-size: 12px;
+}
+
+.form-section .form-section-text .markdown-document {
+    -fx-padding: 0;
+    -fx-spacing: 6;
+}
+
+.form-section .form-section-text .markdown-paragraph .markdown-text {
+    -fx-fill: -fx-text-secondary-color;
+}
+
+.form-section .form-section-text .markdown-paragraph .markdown-link {
+    -fx-fill: -fx-link-color;
+}
+
+.form-section .form-section-text .table-view {
+    -fx-focus-traversable: false;
+}
+
+.form-section-summary {
+    -fx-text-fill: -fx-text-secondary-color;
 }
 
 .form-footer {

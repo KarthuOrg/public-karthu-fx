@@ -96,14 +96,10 @@ final class FormFooter extends Region {
         }
         if (state.isChanged()) {
             String labels = state.changed().stream().map(FormEntry::getLabel).collect(Collectors.joining(", "));
-            return filled(texts.getChangedText(), labels);
+            return FormTexts.filled(texts.getChangedText(), labels);
         }
         return state.savedAt() == null ? texts.getNoChangesText()
-                : filled(texts.getSavedText(), time(state.savedAt()));
-    }
-
-    private static String filled(String text, String value) {
-        return text == null ? "" : text.replace("{0}", value);
+                : FormTexts.filled(texts.getSavedText(), time(state.savedAt()));
     }
 
     /** The time in the pattern of the texts, or in the default one when the formatter does not take the pattern. */

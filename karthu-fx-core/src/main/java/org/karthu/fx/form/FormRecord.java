@@ -42,8 +42,19 @@ final class FormRecord {
     private Map<FormEntry<?>, Object> saved = new IdentityHashMap<>();
     private final ReadOnlyObjectWrapper<State> state =
             new ReadOnlyObjectWrapper<>(this, "state", new State(true, List.of(), null));
+    /** What follows the values of the entries. */
+    private final Runnable changed;
     /** Whether the entries are being filled: what counts is how they stand afterwards. */
     private boolean filling;
+
+    /**
+     * Creates a record without entries.
+     *
+     * @param changed runs whenever the entries may hold something else than before, once they all hold it
+     */
+    FormRecord(Runnable changed) {
+        this.changed = changed;
+    }
 
     /** Adds an entry. What it holds now is its initial value and counts as saved. */
     void add(FormEntry<?> entry) {
@@ -78,6 +89,7 @@ final class FormRecord {
         } finally {
             // Also after a function that failed half way: what the form shows is what the next change is held against.
             saved = snapshot();
+            changed.run();
             state.set(new State(stored, List.of(), null));
         }
     }
@@ -132,6 +144,7 @@ final class FormRecord {
 
     private void entryChanged() {
         if (!filling) {
+            changed.run();
             State before = state.get();
             state.set(new State(before.stored(), changed(), before.savedAt()));
         }

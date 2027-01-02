@@ -1,53 +1,60 @@
 package org.karthu.fx.form;
 
-import javafx.scene.Node;
-import javafx.scene.control.Label;
-import javafx.scene.layout.VBox;
+import javafx.beans.property.BooleanProperty;
+import javafx.beans.property.SimpleBooleanProperty;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.Objects;
-import java.util.function.Consumer;
+import java.util.function.Supplier;
 
 /**
- * A part of a {@link Form}: a title over the fields that belong together, in six columns. An application gets it from
- * {@link Form#addSection(String)} and adds its fields in the order the reader goes through them.
+ * A part of a {@link Form}: the fields that belong together, in six columns, and beside them a title and a text that
+ * says what they are about. An application gets it from {@link Form#addSection(String, String)} and adds its fields in
+ * the order the reader goes through them.
  *
  * <pre>{@code
- * FormSection server = form.addSection("Server");
+ * FormSection server = form.addSection("Server", "The server that takes the mails.");
  * FormEntry<String> host = server.add("Host", 4, new TextInput());
  * FormEntry<BigDecimal> port = server.add("Port", 2, new NumberInput());
  * }</pre>
  *
- * <p>The order of the code is the order on the screen and of the Tab key. Nobody places a field by line and column:
- * each says how many of the six columns it takes, and goes on to the next line where there is no room left for them.
- * Fields are added as the form is built, before it is shown, and stay.
+ * <p><b>Order.</b> The order of the code is the order on the screen and of the Tab key. Nobody places a field by line
+ * and column: each says how many of the six columns it takes, and goes on to the next line where there is no room left
+ * for them. Fields are added as the form is built, before it is shown, and stay.
+ *
+ * <p><b>Narrow places.</b> The title and the text stand beside the fields, and above them where the section has less
+ * than 600 pixels. Where the fields have less than 430 pixels, each takes a line of its own.
+ *
+ * <p><b>Folding.</b> A section of rarely used fields can {@linkplain #foldable(Supplier) fold} and then says in one
+ * line what it holds, so that nobody unfolds it only to look.
  *
  * @since 1.1.0-RC3
  */
 public final class FormSection {
 
+    private final Form form;
     private final String title;
-    private final Consumer<FormEntry<?>> form;
+    private final String text;
     private final FormGrid grid = new FormGrid();
-    private final VBox pane = new VBox();
+    private final FormSectionPane pane;
+    private final BooleanProperty folded = new SimpleBooleanProperty(this, "folded", false);
+    /** Gives the line of the folded section, null for a section that cannot fold. */
+    private Supplier<String> summary;
 
     /**
      * Creates an empty section.
      *
+     * @param form  the form it is a part of
      * @param title the title, empty for none
-     * @param form  takes each entry into the form
+     * @param text  the text in Markdown, empty for none
      */
-    FormSection(String title, Consumer<FormEntry<?>> form) {
-        this.title = title;
+    FormSection(Form form, String title, String text) {
         this.form = form;
-        pane.getStyleClass().add("form-section");
-        if (!title.isEmpty()) {
-            Label titleNode = new Label(title);
-            titleNode.getStyleClass().add("form-section-title");
-            pane.getChildren().add(titleNode);
-        }
-        pane.getChildren().add(grid);
+        this.title = title;
+        this.text = text;
+        pane = new FormSectionPane(this, grid, form.getTexts(), form.onLinkActionProperty());
+        folded.addListener((observable, before, now) -> foldedChanged());
     }
 
     /**
@@ -58,6 +65,80 @@ public final class FormSection {
     public String getTitle() {
         return title;
     }
+
+    /**
+     * Returns the text that stands with the title.
+     *
+     * @return the text in Markdown, empty for none
+     */
+    public String getText() {
+        return text;
+    }
+
+    // --- Folding -------------------------------------------------------------------------------------
+
+    /**
+     * Lets the reader fold the section, by an icon at the title and by a click on the title. Folded, it shows its title
+     * and the line of the function, which the form asks again at every change of a field, such as <i>Timeout 30 s, 3
+     * retries</i>. The section starts unfolded, unless the application {@linkplain #setFolded(boolean) folds} it.
+     *
+     * @param summary gives the line, from the values of the fields
+     * @return this section
+     * @throws NullPointerException  when the function is null
+     * @throws IllegalStateException when the section has no title, which is all a folded one has to be found by, or can
+     *                               be folded already
+     */
+    public FormSection foldable(Supplier<String> summary) {
+        Objects.requireNonNull(summary, "summary");
+        if (title.isEmpty()) {
+            throw new IllegalStateException("a section without a title cannot be folded");
+        }
+        if (this.summary != null) {
+            throw new IllegalStateException("the section \"" + title + "\" can be folded already");
+        }
+        this.summary = summary;
+        pane.makeFoldable();
+        foldedChanged();
+        return this;
+    }
+
+    /**
+     * Whether the section is folded (default false). The reader changes it, and so can the application. It stays as it
+     * is when another record is opened. Without a function for {@linkplain #foldable(Supplier) its line} the section
+     * shows its fields whatever this says.
+     *
+     * @return the folded property
+     */
+    public BooleanProperty foldedProperty() {
+        return folded;
+    }
+
+    /**
+     * Returns whether the section is folded.
+     *
+     * @return true while it is
+     */
+    public boolean isFolded() {
+        return folded.get();
+    }
+
+    /**
+     * Folds or unfolds the section.
+     *
+     * @param value true to fold it
+     */
+    public void setFolded(boolean value) {
+        folded.set(value);
+    }
+
+    private void foldedChanged() {
+        if (summary != null) {
+            pane.showFolded(folded.get());
+            form.refresh();
+        }
+    }
+
+    // --- Fields --------------------------------------------------------------------------------------
 
     /**
      * Adds a field whose value has the type of its input: a text, the type of a choice's items, {@code Boolean} for a
@@ -142,13 +223,22 @@ public final class FormSection {
             throw new IllegalArgumentException("the input of the field \"" + label + "\" has a place already");
         }
         FormEntry<T> entry = new FormEntry<>(label, columns, input, new EntryValue<>(input, converter));
-        form.accept(entry);
+        form.add(entry);
         grid.add(entry);
         return entry;
     }
 
-    /** Returns the node that shows the section. */
-    Node getNode() {
+    // --- For the form --------------------------------------------------------------------------------
+
+    /** Returns the card that shows the section. */
+    FormSectionPane getPane() {
         return pane;
+    }
+
+    /** Follows the values of the fields. */
+    void refresh() {
+        if (summary != null && folded.get()) {
+            pane.setSummary(summary.get());
+        }
     }
 }

@@ -6,6 +6,7 @@ import javafx.scene.Scene;
 
 import java.util.IdentityHashMap;
 import java.util.Map;
+import java.util.function.Consumer;
 
 /**
  * Which field of a form the reader is in, or was in last. It follows the scene's focus owner and not the nodes' focused
@@ -15,14 +16,17 @@ final class FormFocus {
 
     private final Map<Node, FormEntry<?>> entriesByRow = new IdentityHashMap<>();
     private final ChangeListener<Node> ownerListener = (observable, before, owner) -> ownerChanged(owner);
+    private final Consumer<FormEntry<?>> entered;
     private FormEntry<?> last;
 
     /**
      * Follows the focus of the form's scene, also when the form moves to another one.
      *
-     * @param form the form
+     * @param form    the form
+     * @param entered hears of each field the focus comes into
      */
-    FormFocus(Form form) {
+    FormFocus(Form form, Consumer<FormEntry<?>> entered) {
+        this.entered = entered;
         form.sceneProperty().addListener((observable, before, scene) -> sceneChanged(before, scene));
     }
 
@@ -56,6 +60,7 @@ final class FormFocus {
             FormEntry<?> entry = entriesByRow.get(node);
             if (entry != null) {
                 last = entry;
+                entered.accept(entry);
                 return;
             }
         }

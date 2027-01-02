@@ -2,13 +2,17 @@ package org.karthu.fx.form;
 
 import javafx.application.Platform;
 import javafx.event.EventTarget;
+import javafx.event.EventType;
 import javafx.scene.Node;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
 import javafx.scene.control.Button;
 import javafx.scene.control.Labeled;
+import javafx.scene.control.ScrollPane;
 import javafx.scene.control.TextInputControl;
 import javafx.scene.input.KeyEvent;
+import javafx.scene.input.MouseButton;
+import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.StackPane;
 import org.karthu.fx.theme.ThemeManager;
 
@@ -146,6 +150,43 @@ final class FormReader {
     /** Presses a key on a node. */
     void press(EventTarget target, KeyEvent key) {
         ((Node) target).fireEvent(key);
+    }
+
+    /** Presses the primary mouse button on a node and holds it. */
+    void pressMouse(Node node) {
+        node.fireEvent(mouse(MouseEvent.MOUSE_PRESSED, true));
+    }
+
+    /** Lets the primary mouse button go over a node, which ends a click on it. */
+    void releaseMouse(Node node) {
+        node.fireEvent(mouse(MouseEvent.MOUSE_RELEASED, false));
+        node.fireEvent(mouse(MouseEvent.MOUSE_CLICKED, false));
+    }
+
+    /** Clicks on a node. */
+    void click(Node node) {
+        pressMouse(node);
+        releaseMouse(node);
+    }
+
+    private static MouseEvent mouse(EventType<MouseEvent> type, boolean down) {
+        return new MouseEvent(type, 2, 2, 2, 2, MouseButton.PRIMARY, 1, false, false, false, false, down, false, false,
+                true, false, true, null);
+    }
+
+    /** Scrolls until the top of a field stands a number of pixels below the top edge of the view. */
+    void scrollTo(String label, double below) {
+        ScrollPane scroll = scroll();
+        Node row = row(label);
+        double content = scroll.getContent().getLayoutBounds().getHeight();
+        double top = scroll.getContent().sceneToLocal(row.localToScene(row.getLayoutBounds())).getMinY();
+        scroll.setVvalue((top - below) / (content - scroll.getViewportBounds().getHeight()));
+        layOut();
+    }
+
+    /** What the fields scroll in. */
+    ScrollPane scroll() {
+        return (ScrollPane) node("form-scroll");
     }
 
     /** Waits until the JavaFX Application Thread has done what was handed to it so far. */

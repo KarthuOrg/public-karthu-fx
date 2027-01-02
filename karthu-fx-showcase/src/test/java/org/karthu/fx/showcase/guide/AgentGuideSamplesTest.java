@@ -435,12 +435,14 @@ class AgentGuideSamplesTest {
         MailServers servers = kept::add;
 
         Form form = new Form();
-        FormSection server = form.addSection("Server");
-        FormEntry<String> host = server.add("Host", 4, new TextInput());
+        FormSection server = form.addSection("Server", "The server that takes the mails.");
+        FormEntry<String> host = server.add("Host", 4, new TextInput())
+                .help("Name or IP address, such as `smtp.example.org`.");
         FormEntry<Integer> port = server.add("Port", 2, new NumberInput(), FormConverter.wholeNumber());
         FormSection signIn = form.addSection("Sign-in");
         FormEntry<Boolean> needed = signIn.add("The server asks for a sign-in", 6, new SwitchInput());
         FormEntry<String> user = signIn.add("User name", 3, new TextInput());
+        signIn.foldable(() -> needed.getValue() ? user.getValue() : "without a sign-in");
 
         form.setOnSave(() -> {
             MailServer changed = new MailServer(host.getValue(), port.getValue(), needed.getValue(),

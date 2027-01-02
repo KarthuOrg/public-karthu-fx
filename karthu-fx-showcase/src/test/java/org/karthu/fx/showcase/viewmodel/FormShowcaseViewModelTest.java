@@ -16,6 +16,7 @@ import org.karthu.fx.form.FormField;
 import org.karthu.fx.form.FormInput;
 import org.karthu.fx.form.NumberInput;
 import org.karthu.fx.form.TextInput;
+import org.karthu.fx.markdown.MarkdownView;
 import org.karthu.fx.theme.ThemeManager;
 
 import java.util.ArrayDeque;
@@ -71,6 +72,21 @@ class FormShowcaseViewModelTest {
         assertEquals("smtp.example.org", text("Host").getValue());
         assertEquals("No changes", status());
         assertFalse(form.isChanged());
+    }
+
+    @Test
+    @DisplayName("each section says what it is about, a field what its label does not, and Sender folds to a line")
+    void textsAndHelp() {
+        List<String> texts = form.lookupAll(".form-section-text").stream()
+                .map(text -> ((MarkdownView) text).getMarkdown()).toList();
+        assertEquals(List.of("The server that takes the mails.", "Most servers take mails of known senders only.",
+                "What the recipients see."), texts);
+        assertEquals("Name or IP address, such as smtp.example.org.", field(form, "Host").getHelp());
+        assertEquals("Empty: to the address above.", field(form, "Answers go to").getHelp());
+
+        ((Button) form.lookup(".form-section-fold")).fire();
+        assertEquals("Example Ltd, noreply@example.org", ((Label) form.lookupAll(".form-section-summary").stream()
+                .filter(Node::isVisible).findFirst().orElseThrow()).getText());
     }
 
     @Test

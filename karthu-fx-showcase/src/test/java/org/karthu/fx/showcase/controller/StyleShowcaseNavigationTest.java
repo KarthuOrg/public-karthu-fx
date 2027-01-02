@@ -588,6 +588,24 @@ class StyleShowcaseNavigationTest {
                 navigation.getSearchInput());
     }
 
+    @Test
+    @DisplayName("the form's page shows its example down to the form's footer in a window of 1300 by 940 pixels")
+    void formsExampleInView() throws IOException {
+        Window window = load();
+        // What the frame of a window of that size leaves its content.
+        Scene scene = new Scene(window.root, 1284, 900);
+        ThemeManager.apply(scene);
+        window.viewModel.selectedItemProperty().set(page(window, "Form"));
+        window.root.applyCss();
+        window.root.layout();
+
+        ScrollPane view = (ScrollPane) window.root.lookup("#contentScrollPane");
+        Node footer = window.contentArea.lookup(".form-footer");
+        double bottom = footer.localToScene(footer.getBoundsInLocal()).getMaxY();
+        double edge = view.localToScene(view.getBoundsInLocal()).getMaxY();
+        assertTrue(bottom < edge, "the footer ends at " + bottom + ", the page's view at " + edge);
+    }
+
     /** Puts the window into a scene that is never shown, in the theme, laid out tall enough for every row. */
     private static Scene laidOut(Window window) {
         Scene scene = new Scene(window.root, 1200, 3000);

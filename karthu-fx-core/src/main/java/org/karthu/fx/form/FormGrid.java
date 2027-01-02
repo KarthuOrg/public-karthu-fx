@@ -5,10 +5,10 @@ import javafx.scene.layout.Region;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.function.ToDoubleFunction;
 
 /**
- * The fields of a section in lines of six columns. It decides which entries share a line and where each stands.
+ * The fields of a section in lines of six columns, and one below the other where there is no room for six. It decides
+ * which entries share a line and where each stands.
  *
  * <p>The entries follow each other in the order of the code, and a line ends where the next entry's columns have no
  * room or where that entry begins a line of its own. The inputs of one line stand at one height, whatever stands above
@@ -23,6 +23,8 @@ final class FormGrid extends Region {
     static final int COLUMNS = 6;
     private static final double COLUMN_GAP = 12;
     private static final double LINE_GAP = 10;
+    /** From this width on the columns are wide enough to hold something. */
+    private static final double COLUMNS_FROM = 430;
 
     private final List<FormEntry<?>> entries = new ArrayList<>();
 
@@ -36,28 +38,39 @@ final class FormGrid extends Region {
         getChildren().add(entry.getRow());
     }
 
-    /** An entry in its line: the first column it takes. */
-    private record Cell(FormEntry<?> entry, int column) {
+    /** Returns the rows of the fields that show, from top to bottom. */
+    List<FormField> getShownRows() {
+        List<FormField> rows = new ArrayList<>();
+        for (FormEntry<?> entry : entries) {
+            rows.add(entry.getRow());
+        }
+        return rows;
+    }
+
+    /** An entry in its line: the first column it takes, and how many. */
+    private record Cell(FormEntry<?> entry, int column, int columns) {
 
         /** The cell's width when a column is as wide as given. */
         double width(double columnWidth) {
-            return entry.getColumns() * columnWidth + (entry.getColumns() - 1) * COLUMN_GAP;
+            return columns * columnWidth + (columns - 1) * COLUMN_GAP;
         }
     }
 
-    /** The lines, each with its entries from left to right. */
-    private List<List<Cell>> lines() {
+    /** The lines of a grid of a width, each with its entries from left to right. */
+    private List<List<Cell>> lines(double width) {
+        boolean narrow = width < COLUMNS_FROM;
         List<List<Cell>> lines = new ArrayList<>();
         List<Cell> line = new ArrayList<>();
         int taken = 0;
         for (FormEntry<?> entry : entries) {
-            if (!line.isEmpty() && (entry.isRowStart() || taken + entry.getColumns() > COLUMNS)) {
+            int columns = narrow ? COLUMNS : entry.getColumns();
+            if (!line.isEmpty() && (entry.isRowStart() || taken + columns > COLUMNS)) {
                 lines.add(line);
                 line = new ArrayList<>();
                 taken = 0;
             }
-            line.add(new Cell(entry, taken));
-            taken += entry.getColumns();
+            line.add(new Cell(entry, taken, columns));
+            taken += columns;
         }
         if (!line.isEmpty()) {
             lines.add(line);
@@ -75,7 +88,7 @@ final class FormGrid extends Region {
         double columnWidth = (width - left - snappedRightInset() - (COLUMNS - 1) * COLUMN_GAP) / COLUMNS;
         double y = snappedTopInset();
         boolean first = true;
-        for (List<Cell> line : lines()) {
+        for (List<Cell> line : lines(width)) {
             if (!first) {
                 y += LINE_GAP;
             }
@@ -111,17 +124,6 @@ final class FormGrid extends Region {
         return Math.max(0, right - leftOf(cell, left, columnWidth));
     }
 
-    /** The width at which every entry has the width it asks for. */
-    private double widthFor(ToDoubleFunction<FormField> wanted) {
-        double columnWidth = 0;
-        for (FormEntry<?> entry : entries) {
-            double own = wanted.applyAsDouble(entry.getRow()) - (entry.getColumns() - 1) * COLUMN_GAP;
-            columnWidth = Math.max(columnWidth, own / entry.getColumns());
-        }
-        return snappedLeftInset() + snapSizeX(COLUMNS * columnWidth + (COLUMNS - 1) * COLUMN_GAP)
-                + snappedRightInset();
-    }
-
     // --- Region --------------------------------------------------------------------------------------
 
     @Override
@@ -129,14 +131,26 @@ final class FormGrid extends Region {
         return Orientation.HORIZONTAL;
     }
 
+    /** The width at which every entry has the width it asks for in its columns. */
     @Override
     protected double computePrefWidth(double height) {
-        return widthFor(row -> row.prefWidth(-1));
+        double columnWidth = 0;
+        for (FormEntry<?> entry : entries) {
+            double own = entry.getRow().prefWidth(-1) - (entry.getColumns() - 1) * COLUMN_GAP;
+            columnWidth = Math.max(columnWidth, own / entry.getColumns());
+        }
+        return snappedLeftInset() + snapSizeX(COLUMNS * columnWidth + (COLUMNS - 1) * COLUMN_GAP)
+                + snappedRightInset();
     }
 
+    /** As narrow as the widest field alone: one below the other they need no more. */
     @Override
     protected double computeMinWidth(double height) {
-        return widthFor(row -> row.minWidth(-1));
+        double width = 0;
+        for (FormEntry<?> entry : entries) {
+            width = Math.max(width, entry.getRow().minWidth(-1));
+        }
+        return snappedLeftInset() + snapSizeX(width) + snappedRightInset();
     }
 
     @Override

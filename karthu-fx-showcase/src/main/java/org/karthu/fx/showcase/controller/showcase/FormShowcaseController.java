@@ -1,9 +1,13 @@
 package org.karthu.fx.showcase.controller.showcase;
 
+import javafx.beans.binding.Bindings;
 import javafx.fxml.FXML;
+import javafx.geometry.Pos;
 import javafx.scene.control.ListCell;
 import javafx.scene.control.ListView;
 import javafx.scene.layout.BorderPane;
+import org.karthu.fx.components.ToggleSwitch;
+import org.karthu.fx.form.Form;
 import org.karthu.fx.showcase.viewmodel.FormShowcaseViewModel;
 import org.karthu.fx.showcase.viewmodel.FormShowcaseViewModel.Entry;
 
@@ -13,6 +17,10 @@ import org.karthu.fx.showcase.viewmodel.FormShowcaseViewModel.Entry;
  */
 public class FormShowcaseController {
 
+    /** As wide as a side panel or a small window. */
+    private static final double NARROW = 420;
+
+    @FXML private ToggleSwitch narrowPlace;
     @FXML private BorderPane exampleWindow;
     @FXML private ListView<Entry> recordList;
 
@@ -20,7 +28,11 @@ public class FormShowcaseController {
 
     @FXML
     private void initialize() {
-        exampleWindow.setCenter(viewModel.getForm());
+        Form form = viewModel.getForm();
+        exampleWindow.setCenter(form);
+        BorderPane.setAlignment(form, Pos.TOP_LEFT);
+        form.maxWidthProperty().bind(Bindings.when(narrowPlace.selectedProperty())
+                .then(NARROW).otherwise(Double.MAX_VALUE));
         recordList.setItems(viewModel.getEntries());
         recordList.setCellFactory(list -> new RecordCell());
         recordList.getSelectionModel().selectedItemProperty().addListener((observable, before, entry) -> {

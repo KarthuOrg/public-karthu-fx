@@ -2,6 +2,7 @@ package org.karthu.fx.showcase.controller.showcase;
 
 import javafx.application.Platform;
 import javafx.fxml.FXMLLoader;
+import javafx.geometry.Bounds;
 import javafx.scene.Node;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
@@ -12,6 +13,7 @@ import javafx.scene.control.TextInputControl;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.karthu.fx.components.ToggleSwitch;
 import org.karthu.fx.form.Form;
 import org.karthu.fx.form.FormField;
 import org.karthu.fx.theme.ThemeManager;
@@ -28,8 +30,8 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * The page of the form in the group <i>Form Inputs</i>, loaded from its FXML and laid out with the theme in a scene that
- * is never shown: the list of records, the form beside it, and what choosing another record does to it.
+ * The page of the form in the group <i>Form Inputs</i>, loaded from its FXML and laid out with the theme in a scene
+ * that is never shown: the list of records, the form beside it, and what choosing another record does to it.
  */
 class FormShowcaseTest {
 
@@ -62,6 +64,33 @@ class FormShowcaseTest {
         Node footer = form.lookup(".form-footer");
         double bottom = footer.localToScene(footer.getBoundsInLocal()).getMaxY();
         assertTrue(bottom <= form.localToScene(form.getBoundsInLocal()).getMaxY() + 0.5, "the footer is cut off");
+    }
+
+    @Test
+    @DisplayName("the switch gives the form a narrow place, where the texts go above the fields, and back")
+    void narrowPlace() throws IOException {
+        Parent root = layOut();
+        Form form = form(root);
+        double wide = form.getWidth();
+        assertTrue(place(title(form)).getMaxX() < place(row(form, "Host")).getMinX(), "beside the fields");
+
+        ToggleSwitch narrow = (ToggleSwitch) root.lookup("#narrowPlace");
+        narrow.setSelected(true);
+        root.layout();
+        assertTrue(form.getWidth() < 430, "wide as " + form.getWidth());
+        assertTrue(place(title(form)).getMaxY() < place(row(form, "Name")).getMinY(), "above the fields");
+        assertTrue(place(row(form, "Host")).getMaxY() < place(row(form, "Port")).getMinY(), "one below the other");
+
+        narrow.setSelected(false);
+        root.layout();
+        assertEquals(wide, form.getWidth());
+    }
+
+    @Test
+    @DisplayName("the list of the records ends where the form ends")
+    void listEndsWithTheForm() throws IOException {
+        Parent root = layOut();
+        assertEquals(place(form(root)).getMaxY(), place(records(root)).getMaxY(), 0.5);
     }
 
     @Test
@@ -112,11 +141,24 @@ class FormShowcaseTest {
     }
 
     private static String text(Form form, String label) {
+        return ((TextInputControl) row(form, label).getInput().getFocusTarget()).getText();
+    }
+
+    private static FormField row(Form form, String label) {
         for (Node row : form.lookupAll(".form-field")) {
             if (((FormField) row).getLabel().equals(label)) {
-                return ((TextInputControl) ((FormField) row).getInput().getFocusTarget()).getText();
+                return (FormField) row;
             }
         }
         throw new AssertionError("no field " + label);
+    }
+
+    /** The title of the form's first section. */
+    private static Node title(Form form) {
+        return form.lookup(".form-section-title");
+    }
+
+    private static Bounds place(Node node) {
+        return node.localToScene(node.getBoundsInLocal());
     }
 }

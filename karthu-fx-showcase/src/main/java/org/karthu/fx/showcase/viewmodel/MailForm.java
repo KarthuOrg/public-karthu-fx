@@ -14,10 +14,13 @@ import org.karthu.fx.form.TextInput;
 import java.util.Map;
 import java.util.concurrent.CompletionStage;
 import java.util.function.Function;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 /**
  * The form of a mail server on the form's page, described the way an application describes one: three sections of
- * fields, a record opened in them and read from them, and a port that follows the encryption while it is a usual one.
+ * fields with their texts and helps, the last of which folds to a line, a record opened in them and read from them, and
+ * a port that follows the encryption while it is a usual one.
  */
 public final class MailForm {
 
@@ -52,24 +55,32 @@ public final class MailForm {
         PasswordInput passwordInput = new PasswordInput();
         passwordInput.setRevealAllowed(true);
 
-        FormSection server = form.addSection("Server");
-        name = server.add("Name", 6, new TextInput());
-        host = server.add("Host", 4, new TextInput());
-        port = server.add("Port", 2, portInput, FormConverter.wholeNumber());
+        FormSection server = form.addSection("Server", "The server that takes the mails.");
+        name = server.add("Name", 6, new TextInput()).help("How the connection is called in lists and logs.");
+        host = server.add("Host", 4, new TextInput()).help("Name or IP address, such as smtp.example.org.");
+        port = server.add("Port", 2, portInput, FormConverter.wholeNumber()).help("587, 465 or 25.");
         encryption = server.add("Encryption", 3, encryptionInput);
 
-        FormSection signIn = form.addSection("Sign-in");
+        FormSection signIn = form.addSection("Sign-in", "Most servers take mails of known senders only.");
         signInNeeded = signIn.add("The server asks for a sign-in", 6, signInInput);
         user = signIn.add("User name", 3, new TextInput());
         password = signIn.add("Password", 3, passwordInput);
 
-        FormSection sender = form.addSection("Sender");
-        senderName = sender.add("Sender's name", 3, new TextInput());
+        FormSection sender = form.addSection("Sender", "What the recipients see.");
+        senderName = sender.add("Sender's name", 3, new TextInput()).help("Such as the company's name.");
         senderMail = sender.add("Address", 3, new TextInput());
-        replyTo = sender.add("Answers go to", 3, new TextInput());
+        replyTo = sender.add("Answers go to", 3, new TextInput()).help("Empty: to the address above.");
+        sender.foldable(this::senderLine);
 
         encryptionInput.valueProperty().addListener((observable, before, chosen) -> encryptionChosen(chosen));
         form.setOnSave(() -> store.apply(read()));
+    }
+
+    /** What the folded section of the sender says. */
+    private String senderLine() {
+        return Stream.of(senderName.getValue(), senderMail.getValue())
+                .filter(part -> !part.isBlank())
+                .collect(Collectors.joining(", "));
     }
 
     /** A port the reader typed stays: only another encryption's usual port follows. */

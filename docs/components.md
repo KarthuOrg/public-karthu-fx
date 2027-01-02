@@ -487,13 +487,27 @@ and a footer with *Discard* and *Save*. An application describes the fields, ope
 stores what it gets back. It writes no code for what counts as changed, for the way back or for
 the state of the buttons.
 
-- **Sections and fields.** `Form.addSection(title)` gives a `FormSection`, a card with a title, and
-  its `add(label, columns, input)` a field: a `FormField` with any of the inputs above. A section has
+- **Sections and fields.** `Form.addSection(title, text)` gives a `FormSection`, a card, and its
+  `add(label, columns, input)` a field: a `FormField` with any of the inputs above. A section has
   six columns. Each field says how many it takes, follows the one before in the order of the code,
   which is the order of the Tab key too, and goes on to the next line where there is no room left;
   `startRow()` begins a line earlier. Nobody places a field by line and column. A message wraps at
   the width of its field, and a switch stands on the line of the inputs beside it. A form is built
   once, before it shows, and nothing is taken out of it.
+- **Text and help.** `Form.addSection(title, text)` puts a Markdown text beside the fields, with lists,
+  tables, code and links: what holds for the whole section. `FormEntry.help(markdown)` puts what a
+  single field means behind an icon at its label. The links of both go to one handler of the form,
+  `setOnLinkAction`.
+- **Places.** The fields scroll and the footer stays in view. Title and text stand beside the fields,
+  and above them in a section below 600 pixels. Where the fields have less than 430 pixels, each
+  takes a line of its own. While the form gets narrow and wide again, the focus, the typed text and
+  the field at the top edge stay as they are, and the scroll bar comes and goes without moving a
+  field. A field that gets the focus by Tab comes into view with its label and its messages.
+- **Folding.** `FormSection.foldable(summary)` lets the reader fold a section of rarely used fields by
+  an icon at its title or by the title itself, and `setFolded(true)` starts it folded. Folded it
+  shows one line, such as *Timeout 30 s, 3 retries*, from a function that the form asks again at
+  every change. The icon is a stop of the Tab key, works with Space and Enter and tells a screen
+  reader its state. The fields of a folded section are no stops.
 - **Typed values.** `add` gives a `FormEntry<T>`, through which the application reads and sets the
   value: a text, the item of a choice, a `Boolean` for a switch, a `BigDecimal` for a number input,
   a `LocalDate` for a date input, and any other type through a `FormConverter`, of which a whole

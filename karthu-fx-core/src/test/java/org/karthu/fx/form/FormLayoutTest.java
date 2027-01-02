@@ -1,9 +1,11 @@
 package org.karthu.fx.form;
 
 import javafx.geometry.Bounds;
+import javafx.geometry.Orientation;
 import javafx.scene.Node;
 import javafx.scene.TraversalDirection;
 import javafx.scene.control.Label;
+import javafx.scene.control.ScrollBar;
 import javafx.scene.layout.Region;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.DisplayName;
@@ -15,6 +17,7 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -153,7 +156,8 @@ class FormLayoutTest {
     }
 
     @Test
-    @DisplayName("a section shows its title above its fields, one without a title none; sections follow each other")
+    @DisplayName("a section shows its title beside its fields, one without a title its fields alone, and they follow "
+            + "each other")
     void sections() {
         form.addSection("Server").add("Host", 6, new TextInput());
         form.addSection("").add("Name", 6, new TextInput());
@@ -162,9 +166,118 @@ class FormLayoutTest {
         List<Node> titles = reader.nodes("form-section-title");
         assertEquals(1, titles.size());
         assertEquals("Server", ((Label) titles.get(0)).getText());
-        assertTrue(place(titles.get(0)).getMaxY() <= place(reader.row("Host")).getMinY());
+        assertTrue(place(titles.get(0)).getMaxX() <= place(reader.row("Host")).getMinX());
         List<Node> sections = reader.nodes("form-section");
+        assertEquals(place(titles.get(0)).getMinX(), place(reader.row("Name")).getMinX(), 0.5);
         assertTrue(place(sections.get(0)).getMaxY() < place(sections.get(1)).getMinY());
+    }
+
+    // --- Scrolling -----------------------------------------------------------------------------------
+
+    @Test
+    @DisplayName("a form with more fields than room scrolls them, its footer stays, another record starts at the top")
+    void footerStays() {
+        manyFields();
+        FormReader reader = new FormReader(form);
+        Bounds footer = place(reader.node("form-footer"));
+        assertEquals(700, footer.getMaxY(), 0.5, "the place's lower edge");
+        assertEquals(footer.getMinY(), place(reader.scroll()).getMaxY(), 0.5);
+
+        reader.scrollTo("Field 20", 0);
+        assertEquals(footer, place(reader.node("form-footer")));
+        assertEquals(place(reader.scroll()).getMinY(), place(reader.row("Field 20")).getMinY(), 1);
+        form.open(() -> { });
+        reader.layOut();
+        assertEquals(0, reader.scroll().getVvalue());
+    }
+
+    @Test
+    @DisplayName("a field that gets the focus by Tab comes into view whole, with its label and its message")
+    void tabScrolls() {
+        manyFields();
+        FormReader reader = new FormReader(form);
+        reader.row("Field 30").getMessages().add(FieldMessage.error("is wrong"));
+        reader.layOut();
+        reader.field("Field 1").requestFocus();
+        for (int i = 2; i <= 40; i++) {
+            reader.scene().getFocusOwner().requestFocusTraversal(TraversalDirection.NEXT);
+            reader.layOut();
+            assertInView(reader, "Field " + i);
+        }
+        for (int i = 39; i >= 1; i--) {
+            reader.scene().getFocusOwner().requestFocusTraversal(TraversalDirection.PREVIOUS);
+            reader.layOut();
+            assertInView(reader, "Field " + i);
+        }
+    }
+
+    @Test
+    @DisplayName("a field the reader presses with the mouse does not move under it")
+    void pressDoesNotScroll() {
+        manyFields();
+        FormReader reader = new FormReader(form);
+        reader.scrollTo("Field 20", -10);
+        double before = reader.scroll().getVvalue();
+
+        reader.pressMouse(reader.row("Field 20").getInput().getNode());
+        assertSame(reader.field("Field 20"), reader.scene().getFocusOwner());
+        assertEquals(before, reader.scroll().getVvalue());
+        reader.releaseMouse(reader.row("Field 20").getInput().getNode());
+        assertEquals(before, reader.scroll().getVvalue());
+    }
+
+    @Test
+    @DisplayName("what the reader looks at stays where it is when a field above it gets a message")
+    void messageAboveTheView() {
+        manyFields();
+        FormReader reader = new FormReader(form);
+        reader.scrollTo("Field 20", 5);
+        double before = place(reader.row("Field 20")).getMinY();
+
+        reader.row("Field 3").getMessages().add(FieldMessage.error(LONG_TEXT.repeat(4)));
+        reader.layOut();
+        assertEquals(before, place(reader.row("Field 20")).getMinY(), 1);
+    }
+
+    @Test
+    @DisplayName("the scroll bar takes no room from the fields: they stand as they stood when it comes, and beside it")
+    void scrollBarMovesNothing() {
+        FormSection section = form.addSection("");
+        for (int i = 1; i <= 10; i++) {
+            section.add("Field " + i, 3, new TextInput());
+        }
+        FormReader reader = new FormReader(form);
+        for (double width : new double[] {500, 1000}) {
+            reader.row("Field 1").getMessages().clear();
+            reader.resize(width);
+            ScrollBar bar = (ScrollBar) reader.scroll().lookupAll(".scroll-bar").stream()
+                    .filter(each -> each.getParent() == reader.scroll()
+                            && ((ScrollBar) each).getOrientation() == Orientation.VERTICAL)
+                    .findFirst().orElseThrow();
+            assertFalse(bar.isVisible());
+            Bounds before = place(reader.row("Field 2"));
+
+            reader.row("Field 1").getMessages().add(FieldMessage.error(LONG_TEXT.repeat(40)));
+            reader.layOut();
+            assertTrue(bar.isVisible());
+            assertEquals(before.getMinX(), place(reader.row("Field 2")).getMinX());
+            assertEquals(before.getWidth(), place(reader.row("Field 2")).getWidth());
+            assertTrue(place(reader.node("form-section")).getMaxX() <= place(bar).getMinX(), "beside the bar");
+        }
+    }
+
+    private void manyFields() {
+        FormSection section = form.addSection("Many");
+        for (int i = 1; i <= 40; i++) {
+            section.add("Field " + i, 6, new TextInput());
+        }
+    }
+
+    private static void assertInView(FormReader reader, String label) {
+        Bounds view = place(reader.scroll());
+        Bounds row = place(reader.row(label));
+        assertTrue(row.getMinY() >= view.getMinY() && row.getMaxY() <= view.getMaxY(),
+                label + " at " + row.getMinY() + " to " + row.getMaxY() + " of " + view);
     }
 
     // --- The footer ----------------------------------------------------------------------------------

@@ -2137,8 +2137,16 @@ a *Row* of the form fields, so nothing of a field's look is the form's.
 
 - The content is no wider than 860px and stands at the left: a longer line of fields is hard to
   read across. 12px between the sections.
+- The footer stays at the bottom while the sections scroll. The scroll bar (12px) comes and goes over
+  the empty 16px at their right, so that no field moves when it does.
+- From 600px of the section on, its title and its text stand in a column of 240px at the left and the
+  fields 24px beside them. Below that the text stands 4px under the title and the fields 10px under
+  the text. The text is quieter and smaller than the fields, which the reader came for.
+- A folded section shows its title and, where the fields stood, one line in the quiet text colour
+  that ends with an ellipsis and then has its whole text as tooltip. The chevron stands before the
+  title and points right while the section is folded, down while it is not.
 - A section's fields lie in six equal columns, 12px apart, the lines 10px apart (the form's own
-  measures, in code). A field is measured at the width it has, so a message that fits takes one
+  measures, in code). Where they have less than 430px, each takes the whole width. A field is measured at the width it has, so a message that fits takes one
   line and nothing below it stays empty. The inputs of a line stand at one height: a switch beside
   a text field stands beside the field and not beside its label.
 - The footer from left to right: the legend, then at the right end the progress sign (16px), the
@@ -2153,9 +2161,14 @@ a *Row* of the form fields, so nothing of a field's look is the form's.
 | Style class | On | Look |
 |---|---|---|
 | `form` | the form, a `Region` | `-fx-canvas-color` |
+| `form-scroll` | the view on the sections, a `ScrollPane` | transparent, no border, no padding |
 | `form-content` | the sections, one below the other | padding `12 16 16 16`, spacing 12, at most 860px wide |
-| `form-section` | a section: its title, then its fields | `-fx-surface-color`, 1px `-fx-control-border`, radius 3, padding `12 14 14 14`, spacing 10 |
-| `form-section-title` | the title, a `Label`; none for a section without one | 14px, bold |
+| `form-section` | a section: its title, its text and its fields | `-fx-surface-color`, 1px `-fx-control-border`, radius 3, padding `12 14 14 14` |
+| `form-section-head` | the line of the title; none for a section without one | spacing 6 |
+| `form-section-fold` | the chevron before the title of a section that folds, a `Button` beside `icon-button`, Bootstrap `CHEVRON_RIGHT` and `CHEVRON_DOWN` | the theme's icon button |
+| `form-section-title` | the title, a `Label` | 14px, bold |
+| `form-section-text` | the text, a `markdown-view` as high as it is | no background and no padding of its own, 12px, paragraphs `-fx-text-secondary-color`, links `-fx-link-color`; its tables are no stops of the Tab key |
+| `form-section-summary` | the line of a folded section, a `Label` | `-fx-text-secondary-color` |
 | `form-grid` | the fields of a section, each a `form-field` | no look of its own |
 | `form-footer` | the line below the sections | `-fx-surface-color`, a 1px `-fx-control-border` line above, padding `8 16` |
 | `form-legend` | the legend *\* required*, a `Label` | 12px, `-fx-text-secondary-color` |
@@ -2166,6 +2179,7 @@ a *Row* of the form fields, so nothing of a field's look is the form's.
 
 | Pseudo-class | On | Look |
 |---|---|---|
+| `:foldable` | `form-section`, while the reader can fold it | the title has the hand as mouse pointer |
 | `:changed` | `form-status`, while a field is changed | `-fx-status-paused` |
 
 ---

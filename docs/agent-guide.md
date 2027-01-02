@@ -584,12 +584,14 @@ VBox form = new VBox(8,
 
 ```java
 Form form = new Form();
-FormSection server = form.addSection("Server");
-FormEntry<String> host = server.add("Host", 4, new TextInput());
+FormSection server = form.addSection("Server", "The server that takes the mails.");
+FormEntry<String> host = server.add("Host", 4, new TextInput())
+        .help("Name or IP address, such as `smtp.example.org`.");
 FormEntry<Integer> port = server.add("Port", 2, new NumberInput(), FormConverter.wholeNumber());
 FormSection signIn = form.addSection("Sign-in");
 FormEntry<Boolean> needed = signIn.add("The server asks for a sign-in", 6, new SwitchInput());
 FormEntry<String> user = signIn.add("User name", 3, new TextInput());
+signIn.foldable(() -> needed.getValue() ? user.getValue() : "without a sign-in");
 
 form.setOnSave(() -> {
     MailServer changed = new MailServer(host.getValue(), port.getValue(), needed.getValue(),
@@ -618,6 +620,14 @@ form.open(() -> {
 - A field takes 1 to 6 of six columns and follows the one before. Do not put fields into layouts of
   your own. `startRow()` begins a new line. Every label is different from the others of the form,
   since the footer names the changed fields by it.
+- What holds for a whole section, or what the reader has to know before the first field, belongs into
+  the section's text, as Markdown: a list, a small table, an example. What a single field means goes
+  behind its icon with `help`. Neither repeats the label, and a field that is plain by its label has
+  no help. Give the form `setOnLinkAction` once a text holds a link.
+- Fold a section that most readers leave as it is (`foldable`, then `setFolded(true)`), and let its
+  line name the values that matter, not the number of fields. Do not fold what has to be filled in.
+- Do not put the form into a `ScrollPane`: its fields scroll by themselves, above a footer that stays.
+  Give it the room the window has.
 - No `setDefaultButton`, no listener on Enter and none on Ctrl+S: the form has its keys. In a window
   with a `CommandRegistry`, call `form.registerCommands(registry, group, "server.form")`, so that
   the window's list of keys shows *Save*.

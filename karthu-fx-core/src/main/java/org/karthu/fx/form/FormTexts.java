@@ -35,6 +35,16 @@ public final class FormTexts {
             new SimpleStringProperty(this, "savedText", "Saved {0}");
     private final StringProperty timeFormatText =
             new SimpleStringProperty(this, "timeFormatText", "HH:mm");
+    private final StringProperty helpText =
+            new SimpleStringProperty(this, "helpText", "Help");
+    private final StringProperty showFieldsText =
+            new SimpleStringProperty(this, "showFieldsText", "Show the fields");
+    private final StringProperty hideFieldsText =
+            new SimpleStringProperty(this, "hideFieldsText", "Hide the fields");
+    private final StringProperty foldedText =
+            new SimpleStringProperty(this, "foldedText", "{0}, folded");
+    private final StringProperty unfoldedText =
+            new SimpleStringProperty(this, "unfoldedText", "{0}, unfolded");
     private final StringProperty commandContextText =
             new SimpleStringProperty(this, "commandContextText", "Form");
 
@@ -42,6 +52,15 @@ public final class FormTexts {
      * Creates the texts with their English defaults.
      */
     public FormTexts() {
+    }
+
+    /** Puts values into the places {0}, {1} and so on of a text, which an application may have set to null. */
+    static String filled(String text, String... values) {
+        String filled = text == null ? "" : text;
+        for (int i = 0; i < values.length; i++) {
+            filled = filled.replace("{" + i + "}", values[i]);
+        }
+        return filled;
     }
 
     /**
@@ -291,6 +310,143 @@ public final class FormTexts {
      */
     public void setTimeFormatText(String text) {
         timeFormatText.set(text);
+    }
+
+    /**
+     * What a screen reader says for the icon of a field's help (default <i>Help</i>).
+     *
+     * @return the help text property
+     */
+    public StringProperty helpTextProperty() {
+        return helpText;
+    }
+
+    /**
+     * Returns the help text.
+     *
+     * @return the text
+     */
+    public String getHelpText() {
+        return helpText.get();
+    }
+
+    /**
+     * Sets the help text.
+     *
+     * @param text the text
+     */
+    public void setHelpText(String text) {
+        helpText.set(text);
+    }
+
+    /**
+     * The tooltip of the icon that unfolds a section (default <i>Show the fields</i>).
+     *
+     * @return the show fields text property
+     */
+    public StringProperty showFieldsTextProperty() {
+        return showFieldsText;
+    }
+
+    /**
+     * Returns the show fields text.
+     *
+     * @return the text
+     */
+    public String getShowFieldsText() {
+        return showFieldsText.get();
+    }
+
+    /**
+     * Sets the show fields text.
+     *
+     * @param text the text
+     */
+    public void setShowFieldsText(String text) {
+        showFieldsText.set(text);
+    }
+
+    /**
+     * The tooltip of the icon that folds a section (default <i>Hide the fields</i>).
+     *
+     * @return the hide fields text property
+     */
+    public StringProperty hideFieldsTextProperty() {
+        return hideFieldsText;
+    }
+
+    /**
+     * Returns the hide fields text.
+     *
+     * @return the text
+     */
+    public String getHideFieldsText() {
+        return hideFieldsText.get();
+    }
+
+    /**
+     * Sets the hide fields text.
+     *
+     * @param text the text
+     */
+    public void setHideFieldsText(String text) {
+        hideFieldsText.set(text);
+    }
+
+    /**
+     * What a screen reader says for the icon of a folded section, whose title takes the place of {@code {0}} (default
+     * <i>{0}, folded</i>).
+     *
+     * @return the folded text property
+     */
+    public StringProperty foldedTextProperty() {
+        return foldedText;
+    }
+
+    /**
+     * Returns the folded text.
+     *
+     * @return the text
+     */
+    public String getFoldedText() {
+        return foldedText.get();
+    }
+
+    /**
+     * Sets the folded text.
+     *
+     * @param text the text
+     */
+    public void setFoldedText(String text) {
+        foldedText.set(text);
+    }
+
+    /**
+     * What a screen reader says for the icon of an unfolded section, whose title takes the place of {@code {0}}
+     * (default <i>{0}, unfolded</i>).
+     *
+     * @return the unfolded text property
+     */
+    public StringProperty unfoldedTextProperty() {
+        return unfoldedText;
+    }
+
+    /**
+     * Returns the unfolded text.
+     *
+     * @return the text
+     */
+    public String getUnfoldedText() {
+        return unfoldedText.get();
+    }
+
+    /**
+     * Sets the unfolded text.
+     *
+     * @param text the text
+     */
+    public void setUnfoldedText(String text) {
+        unfoldedText.set(text);
     }
 
     /**

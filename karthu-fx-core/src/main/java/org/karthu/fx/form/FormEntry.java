@@ -72,6 +72,20 @@ public final class FormEntry<T> {
     }
 
     /**
+     * Gives the field a help, in Markdown, behind an icon at its label: what the field means, with examples of what to
+     * type. What holds for several fields belongs into the {@linkplain Form#addSection(String, String) text of the
+     * section}. The help's links go to the {@linkplain Form#onLinkActionProperty() form's handler}.
+     *
+     * @param markdown the help; empty, blank or null for none
+     * @return this entry
+     * @see FormField#helpProperty()
+     */
+    public FormEntry<T> help(String markdown) {
+        row.setHelp(markdown);
+        return this;
+    }
+
+    /**
      * Returns the label.
      *
      * @return the label
