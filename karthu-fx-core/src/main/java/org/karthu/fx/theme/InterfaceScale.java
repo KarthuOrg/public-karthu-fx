@@ -23,9 +23,9 @@ import java.util.Objects;
 
 /**
  * The scale of the whole interface: one factor for the application, 1.0 being 100 %, at which every window the theme
- * was applied to ({@link ThemeManager#apply(Scene)}) shows, with its menus, submenus, context menus, tooltips,
- * drop-down lists and dialogs. Texts, icons, lines and spacing grow or shrink together, as a page does in a web
- * browser.
+ * was applied to ({@link ThemeManager#apply(Scene)}) shows, with its menus, submenus, context menus, tooltips and
+ * drop-down lists, and the library's dialogs. Texts, icons, lines and spacing grow or shrink together, as a page does
+ * in a web browser.
  *
  * <p>The application sets it with {@link #setScale(double)}, to any factor from 0.5 to 3.0, and offers its user the
  * {@linkplain #getSteps() steps}, in a list of its settings or with the commands <i>Larger</i>, <i>Smaller</i> and
@@ -70,7 +70,12 @@ import java.util.Objects;
  * <p>Coordinates of a node are its own, unscaled; those of the scene and the screen are scaled. Code that sets a size
  * or a place of a node from a mouse event converts the event's place with {@link javafx.scene.Node#sceneToLocal(double,
  * double)}, as for any other transform. A size set on a {@link javafx.stage.Stage} itself is in the pixels of the
- * screen, so an application multiplies it by {@link #getScale()}; the library's dialogs do so with theirs.
+ * screen, so an application multiplies it by {@link #getScale()}. The library's dialogs do so with the sizes they are
+ * given, except for the window's frame, which does not scale.
+ *
+ * <p><b>JavaFX's own dialogs stay at 100 %</b>, an {@link javafx.scene.control.Alert}, also one the theme was applied
+ * to, and the dialog a colour picker opens for a colour of the user's own. An application does not scale them itself:
+ * it shows a {@link org.karthu.fx.dialog.CustomDialog} in place of an alert.
  *
  * <p>Threads: as for the theme manager. Once a themed scene is shown, the scale is set on the JavaFX Application
  * Thread only; before, one other thread may set it. The listeners of {@link #scaleProperty()} run after every themed
@@ -80,11 +85,10 @@ import java.util.Objects;
  */
 public final class InterfaceScale {
 
-    private static final double NORMAL = 1.0;
+    private static final List<Double> STEPS = List.of(0.5, 0.75, SceneScale.NORMAL, 1.25, 1.5, 1.75, 2.0, 2.5, 3.0);
 
-    private static final List<Double> STEPS = List.of(0.5, 0.75, NORMAL, 1.25, 1.5, 1.75, 2.0, 2.5, 3.0);
-
-    private static final DoubleProperty SCALE = new SimpleDoubleProperty(InterfaceScale.class, "scale", NORMAL) {
+    private static final DoubleProperty SCALE = new SimpleDoubleProperty(InterfaceScale.class, "scale",
+            SceneScale.NORMAL) {
 
         @Override
         public void set(double scale) {
@@ -103,7 +107,7 @@ public final class InterfaceScale {
         public double get() {
             // The value of a bound property comes past set.
             double scale = super.get();
-            return Double.isNaN(scale) ? NORMAL : limited(scale);
+            return Double.isNaN(scale) ? SceneScale.NORMAL : limited(scale);
         }
 
         @Override
@@ -197,12 +201,21 @@ public final class InterfaceScale {
      * @since 1.1.0-RC3
      */
     public static void reset() {
-        setScale(NORMAL);
+        setScale(SceneScale.NORMAL);
     }
 
     /**
      * Returns the root the application gave a scene: {@link Scene#getRoot()} at 1.0, and the root inside the
      * library's region at any other scale.
+     *
+     * <p>What the application does to this root, a translation, a rotation, a scale or a transform of its own, means
+     * the same at every scale as at 1.0, in the root's own unscaled pixels.
+     *
+     * <p>A popup's scene has a root of JavaFX, a pane around the popup's content. At any other scale than 1.0 a pane
+     * of the library holds the content in its place, and this method gives that one. The content moves from one to
+     * the other and keeps all that is set on it. What is set on the pane itself, such as a padding, a style class or a
+     * translation, stays with that pane and does not show while the other is in place, so an application sets it on
+     * the popup's content. A root the application gave a popup's scene itself is treated as a window's.
      *
      * @param scene the scene, themed or not
      * @return the application's root
@@ -294,7 +307,7 @@ public final class InterfaceScale {
                 SceneScale.set(popup, scale);
             }
         }
-        if (scale != NORMAL && !watchingWindows) {
+        if (scale != SceneScale.NORMAL && !watchingWindows) {
             watchingWindows = true;
             Window.getWindows().addListener(InterfaceScale::windowsChanged);
         }
@@ -320,7 +333,7 @@ public final class InterfaceScale {
         while (change.next()) {
             for (Window window : change.getAddedSubList()) {
                 if (window instanceof PopupWindow popup) {
-                    SceneScale.set(popup, isThemed(popup) ? getScale() : NORMAL);
+                    SceneScale.set(popup, isThemed(popup) ? getScale() : SceneScale.NORMAL);
                 }
             }
         }

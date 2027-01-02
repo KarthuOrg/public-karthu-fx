@@ -16,16 +16,28 @@ final class OnFxThread implements InvocationInterceptor {
     @Override
     public void interceptTestMethod(Invocation<Void> test, ReflectiveInvocationContext<Method> method,
                                     ExtensionContext context) throws Throwable {
-        run(test);
+        proceed(test);
     }
 
     @Override
     public void interceptAfterEachMethod(Invocation<Void> after, ReflectiveInvocationContext<Method> method,
                                          ExtensionContext context) throws Throwable {
-        run(after);
+        proceed(after);
     }
 
-    private static void run(Invocation<Void> invocation) throws Throwable {
+    /**
+     * Runs a step without a result on the JavaFX Application Thread and waits for it, for a test that runs on JUnit's.
+     *
+     * @param step the step
+     */
+    static void run(Runnable step) {
+        ShownWindow.onFxThread(() -> {
+            step.run();
+            return null;
+        });
+    }
+
+    private static void proceed(Invocation<Void> invocation) throws Throwable {
         Throwable failure = ShownWindow.onFxThread(() -> {
             try {
                 invocation.proceed();

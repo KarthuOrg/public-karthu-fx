@@ -12,8 +12,9 @@ import javafx.stage.WindowEvent;
  * The window of a dialog of the library, each time it opens: its size, which the dialog gives at 100 % or leaves to
  * its content, and its place in the middle of its owner.
  *
- * <p><b>On the screen.</b> The window is never larger than the area for windows of the screen that shows the most of its
- * owner, and lies wholly on it, at every scale: a text too wide for the screen wraps, and the buttons can be reached.
+ * <p><b>On the screen.</b> The window is never larger than the area for windows of the screen that shows the most of
+ * its owner, and lies wholly on it, at every scale: a text too wide for the screen wraps, and the buttons can be
+ * reached.
  *
  * <p><b>The window manager's frame does not scale.</b> A size the dialog gives is that of the window with its frame, so
  * at another scale the content is as large as at 100 % times the scale, and the frame is added to that. How wide the

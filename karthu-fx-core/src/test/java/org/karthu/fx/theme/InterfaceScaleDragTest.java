@@ -54,6 +54,7 @@ import java.util.concurrent.TimeUnit;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.karthu.fx.theme.OnFxThread.run;
 import static org.karthu.fx.theme.ShownWindow.letLayOut;
 import static org.karthu.fx.theme.ShownWindow.onFxThread;
 import static org.karthu.fx.theme.ShownWindow.onScreen;
@@ -440,12 +441,5 @@ class InterfaceScaleDragTest {
 
     private static StackPane item() {
         return new StackPane(new Label("An item"));
-    }
-
-    private static void run(Runnable step) {
-        onFxThread(() -> {
-            step.run();
-            return null;
-        });
     }
 }

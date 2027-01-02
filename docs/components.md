@@ -60,10 +60,10 @@ and `drop.wav`, and their long versions `ping-long.wav`, `bell-long.wav`, `knock
 - **The title bar** stays as the operating system draws it, in both schemes: JavaFX does not colour
   it.
 - **The scale of the interface** (from 1.1.0-RC3). `InterfaceScale.setScale(double)` shows every
-  window the theme was applied to larger or smaller, with its menus, lists, tooltips and dialogs:
-  texts, icons, lines and spacing together, as a page in a web browser. 1.0 is 100 %, the range is
-  0.5 to 3.0, and `getSteps()` are the steps to offer: 50, 75, 100, 125, 150, 175, 200, 250 and
-  300 %. `larger()`, `smaller()` and `reset()` go from step to step, and
+  window the theme was applied to larger or smaller, with its menus, lists and tooltips, and the
+  library's dialogs: texts, icons, lines and spacing together, as a page in a web browser. 1.0 is
+  100 %, the range is 0.5 to 3.0, and `getSteps()` are the steps to offer: 50, 75, 100, 125, 150,
+  175, 200, 250 and 300 %. `larger()`, `smaller()` and `reset()` go from step to step, and
   `registerCommands(registry, group, idPrefix)` adds them to an application's commands as *Larger*,
   *Smaller* and *100 %* on Ctrl with plus, minus and 0, on the numeric keypad too. In a Markdown
   view that shows its zoom bar these keys zoom the document. As with the scheme, the application
@@ -75,6 +75,13 @@ and `drop.wav`, and their long versions `ping-long.wav`, `bell-long.wav`, `knock
   onto the screen and keeps its size. In a Markdown view images and table lines are made for the
   pixels they show at, zoom times scale, so both stay sharp. The image window scales its bar: its
   100 % stays one image pixel on one screen pixel, and *Fit* fills the room there is.
+- **Dialogs at a scale.** The library's dialogs scale their content, not the window's frame. At every
+  scale, 100 % included, they open at most as large as the screen's area for windows and wholly on
+  it, on the screen that shows the most of their owner. JavaFX's own dialogs stay at 100 %, an
+  `Alert` as well as the one a `ColorPicker` opens for a colour of the user's own, and an
+  application does not scale an `Alert` itself: it shows a `CustomDialog`.
+- **Lines between whole pixels.** At 125, 150 and 175 % a line of one pixel is one and a quarter, one
+  and a half or one and three quarters of a pixel wide and looks a little softer. Text stays sharp.
 - **What a change of the scale does.** Every themed scene takes it at once and keeps its focus and
   its selection; a window keeps its size and lays its content out in the room there is, and an open
   menu, list or tooltip closes. Sizes in code and stylesheets stay written at 100 %. At 1.0 nothing
@@ -87,6 +94,11 @@ and `drop.wav`, and their long versions `ping-long.wav`, `bell-long.wav`, `knock
   scene's pixels, so while the scale is not 1.0 they, and nothing else, get the press and the drag
   with their places in the scene divided by it. A filter, and every other handler, gets JavaFX's
   event.
+- **Scrolling at a scale.** The wheel scrolls by lines of the content, as at 100 %, and so by more
+  pixels of the screen at a larger scale. What a finger scrolls on a touch screen stays under the
+  finger: the handlers of a direct `ScrollEvent` get its distances divided by the scale, its filters
+  get JavaFX's. Two drags of a finger are not corrected, the handles of a text field's selection and
+  the swipe of a `Pagination`.
 - **In the showcase.** A *Light* / *Dark* / *System* switch at the right end of the toolbar, bound to
   the theme's choice, which starts in Dark, and beside it the list *Scale* of the steps, bound to the
   interface's scale.

@@ -26,6 +26,7 @@ import java.util.function.Supplier;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.karthu.fx.theme.OnFxThread.run;
 import static org.karthu.fx.theme.ShownWindow.letLayOut;
 import static org.karthu.fx.theme.ShownWindow.onFxThread;
 
@@ -153,12 +154,5 @@ class InterfaceScaleLookTest {
     private static void scaleTo(double scale) {
         run(() -> InterfaceScale.setScale(scale));
         letLayOut();
-    }
-
-    private static void run(Runnable step) {
-        onFxThread(() -> {
-            step.run();
-            return null;
-        });
     }
 }

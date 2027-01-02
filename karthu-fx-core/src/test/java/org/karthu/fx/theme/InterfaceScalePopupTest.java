@@ -44,6 +44,7 @@ import java.util.stream.IntStream;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.karthu.fx.theme.OnFxThread.run;
 import static org.karthu.fx.theme.ShownWindow.letLayOut;
 import static org.karthu.fx.theme.ShownWindow.onFxThread;
 import static org.karthu.fx.theme.ShownWindow.onScreen;
@@ -470,12 +471,5 @@ class InterfaceScalePopupTest {
 
     private static Rectangle2D screen() {
         return Screen.getPrimary().getVisualBounds();
-    }
-
-    private static void run(Runnable step) {
-        onFxThread(() -> {
-            step.run();
-            return null;
-        });
     }
 }

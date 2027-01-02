@@ -32,6 +32,7 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.karthu.fx.theme.OnFxThread.run;
 import static org.karthu.fx.theme.ShownWindow.letLayOut;
 import static org.karthu.fx.theme.ShownWindow.onFxThread;
 
@@ -339,12 +340,5 @@ class InterfaceScaleDialogTest {
     private static void close(Stage stage) {
         run(stage::close);
         letLayOut();
-    }
-
-    private static void run(Runnable step) {
-        onFxThread(() -> {
-            step.run();
-            return null;
-        });
     }
 }

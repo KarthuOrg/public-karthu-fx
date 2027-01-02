@@ -17,7 +17,7 @@ import javafx.stage.PopupWindow;
 public final class SceneScale {
 
     /** The scale without a region: 100 %. */
-    private static final double NORMAL = 1.0;
+    public static final double NORMAL = 1.0;
 
     private SceneScale() {
     }
