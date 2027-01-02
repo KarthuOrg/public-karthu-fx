@@ -68,12 +68,13 @@ import java.util.function.Supplier;
  * {@link FormEntry#error(java.util.function.Function)} and
  * {@link FormEntry#warning(java.util.function.Function)}. The form decides when the reader hears of it: never in a
  * field they only came through, but once they changed it and went on to another control, and from then on with every
- * change. <i>Save</i> shows everything there is, lists the fields with an error above the buttons, each a link to its
- * field, and takes the reader to the first, in a form with tabs to the first on the tab in front if there is one. A
- * field that is right by then keeps its place in the list with a tick. A warning keeps nobody from saving. A field can
- * show only {@linkplain FormEntry#showWhen(java.util.function.BooleanSupplier) while a condition holds}. Should one of
- * these functions throw, that is logged and the form goes on without its answer, so that nobody loses what they typed
- * by it: a rule says nothing then, and a condition keeps to its last answer.
+ * change. Once the record is saved that begins anew, but for a field whose warning shows and for one changed
+ * meanwhile. <i>Save</i> shows everything there is, lists the fields with an error above the buttons, each a link to
+ * its field, and takes the reader to the first, in a form with tabs to the first on the tab in front if there is one.
+ * A field that is right by then keeps its place in the list with a tick. A warning keeps nobody from saving. A field
+ * can show only {@linkplain FormEntry#showWhen(java.util.function.BooleanSupplier) while a condition holds}. Should one
+ * of these functions throw, that is logged and the form goes on without its answer, so that nobody loses what they
+ * typed by it: a rule says nothing then, and a condition keeps to its last answer.
  *
  * <p><b>Records.</b> {@link #open(Runnable)} shows a record the application has, {@link #openNew(Runnable)} one it does
  * not have yet. Both first set every field back to the value its input had when it was added, then run the
@@ -432,7 +433,10 @@ public class Form extends Region {
     public void save() {
         Supplier<CompletionStage<FormAnswer>> handler = getOnSave();
         if (handler != null && record.getState().isSavable()) {
-            asking.ask(FormRequest.save(texts, handler), stored -> record.saved(stored, LocalDateTime.now(clock)));
+            asking.ask(FormRequest.save(texts, handler), stored -> {
+                record.saved(stored, LocalDateTime.now(clock));
+                check.stored(stored);
+            });
         }
     }
 

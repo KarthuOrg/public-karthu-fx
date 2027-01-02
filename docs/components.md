@@ -552,7 +552,9 @@ the state of the buttons.
   in it for the first time. What is wrong shows once they changed the field and went on to another
   control, and from then on with every change. Going to another program leaves no field, and a message
   that comes of a press with the mouse waits until the button is up, so the press hits what it aimed
-  at. Another record and *Discard* hold everything back again.
+  at. Another record and *Discard* hold everything back again. So does a *Save* that the application
+  took, but for a field whose warning shows and for one that was changed since the press: a reader who
+  then empties a field to type it again hears nothing until they leave it.
 - **Fields that come and go.** `showWhen(condition)` shows a field only while the condition holds.
   Hidden it gives the empty value, has no messages and does not count as changed, but keeps what was
   typed for when it shows again. A section none of whose fields shows is hidden too, and the focus of a

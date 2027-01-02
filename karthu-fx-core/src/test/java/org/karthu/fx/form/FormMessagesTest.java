@@ -178,6 +178,70 @@ class FormMessagesTest {
     }
 
     @Test
+    @DisplayName("after Save the form begins anew: a field that is emptied to be typed again is quiet until it is left")
+    void afterSaving() {
+        CompletableFuture<FormAnswer> answer = new CompletableFuture<>();
+        form.setOnSave(() -> answer);
+        reader.typeAndLeave("Host", "one");
+        reader.type("Port", "10");
+        form.save();
+        assertEquals(List.of("is unusual"), reader.messages("Port"));
+        answer.complete(FormAnswer.done());
+
+        reader.type("Host", "");
+        assertEquals(List.of(), reader.messages("Host"));
+        assertEquals("Changed: Host", reader.status());
+        reader.field("Port").requestFocus();
+        assertEquals(List.of("is required"), reader.messages("Host"));
+
+        assertEquals(List.of("is unusual"), reader.messages("Port"), "a warning that shows stays");
+        reader.type("Port", "");
+        assertEquals(List.of("is required"), reader.messages("Port"), "and the field with it goes on saying");
+    }
+
+    @Test
+    @DisplayName("after Save a reader only comes through a field again, also one they changed before")
+    void throughAfterSaving() {
+        port.error(number -> host.getValue().equals("two") ? "does not fit" : null);
+        form.setOnSave(() -> CompletableFuture.completedFuture(FormAnswer.done()));
+        reader.type("Host", "one");
+        reader.type("Port", "25");
+        form.save();
+
+        reader.type("Host", "two");
+        reader.field("Port").requestFocus();
+        reader.field("Host").requestFocus();
+        assertEquals(List.of(), reader.messages("Port"));
+        form.save();
+        assertEquals(List.of("does not fit"), reader.messages("Port"));
+    }
+
+    @Test
+    @DisplayName("a field changed since the press goes on, and so does every one after a failed Save or an action")
+    void notAnew() {
+        CompletableFuture<FormAnswer> first = new CompletableFuture<>();
+        form.setOnSave(() -> first);
+        reader.type("Port", "25");
+        reader.type("Host", "one");
+        form.save();
+        reader.type("Host", "two");
+        first.complete(FormAnswer.done());
+        reader.type("Host", "");
+        assertEquals(List.of("is required"), reader.messages("Host"));
+
+        form.setOnSave(() -> CompletableFuture.completedFuture(FormAnswer.failed("The server is full.")));
+        reader.type("Host", "three");
+        form.save();
+        reader.type("Port", "");
+        assertEquals(List.of("is required"), reader.messages("Port"));
+
+        reader.type("Port", "26");
+        form.addAction("Test", () -> CompletableFuture.completedFuture(FormAnswer.done())).run();
+        reader.type("Port", "");
+        assertEquals(List.of("is required"), reader.messages("Port"));
+    }
+
+    @Test
     @DisplayName("a field the reader comes to by Tab is in view also when the one before gets its message then")
     void inViewBelowANewMessage() {
         FormSection many = form.addSection("Many");

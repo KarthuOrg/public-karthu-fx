@@ -64,6 +64,17 @@ final class EntryMessages {
         return more;
     }
 
+    /**
+     * The application stored what the field holds. The reader who empties it to type something else is as far from
+     * done as in a field they come into first, so its faults are held back again. One that it has now goes on showing.
+     */
+    void stored() {
+        if (faults.isEmpty()) {
+            revealed = false;
+            edited = false;
+        }
+    }
+
     /** Another record shows: nothing is left of what happened to the one before. */
     void forget() {
         revealed = false;

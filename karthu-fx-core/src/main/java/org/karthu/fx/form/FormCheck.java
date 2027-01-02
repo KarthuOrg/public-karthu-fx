@@ -8,6 +8,7 @@ import javafx.beans.property.ReadOnlyIntegerWrapper;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
+import java.util.Map;
 import java.util.function.Consumer;
 import java.util.function.Predicate;
 
@@ -74,6 +75,17 @@ final class FormCheck {
     void reveal(Predicate<FormEntry<?>> needed) {
         entries.forEach(entry -> entry.getMessages().forgetAnswer());
         entries.stream().filter(FormEntry::isShown).filter(needed).forEach(entry -> entry.getMessages().reveal());
+    }
+
+    /**
+     * The application stored the record: what is wrong is held back again in every field that still holds what was
+     * stored, unless there is something wrong with it already.
+     *
+     * @param stored what every entry held as the application was asked
+     */
+    void stored(Map<FormEntry<?>, Object> stored) {
+        entries.stream().filter(entry -> entry.isSame(stored.get(entry)))
+                .forEach(entry -> entry.getMessages().stored());
     }
 
     /** Another record shows: what is wrong is held back again, from the next run on. */
