@@ -1,5 +1,7 @@
 package org.karthu.fx.showcase.viewmodel;
 
+import java.util.Map;
+
 /**
  * A mail server's record of the form's page: what an application would store of it. Its fields have the types an
  * application works with, and a text that is empty says nothing.
@@ -14,9 +16,11 @@ package org.karthu.fx.showcase.viewmodel;
  * @param senderName   the sender's name the recipients see
  * @param senderMail   the sender's address
  * @param replyTo      the address answers go to, empty for the sender's
+ * @param variables    the names of the variables that stand in for values, by the labels of their fields
  */
 public record MailConnection(String name, String host, Integer port, String encryption, boolean signInNeeded,
-                             String user, String password, String senderName, String senderMail, String replyTo)
+                             String user, String password, String senderName, String senderMail, String replyTo,
+                             Map<String, String> variables)
         implements Connection {
 
     @Override

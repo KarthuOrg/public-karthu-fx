@@ -69,7 +69,8 @@ public class FormShowcaseController {
                 exampleOf("SFTP connection", "Save a new connection at once: the list names what is missing, tab by"
                         + " tab, and a link leads to it. Ctrl+Page Down goes to the next tab, back to the field you"
                         + " were in there. Test connection asks for the tab Connection alone; choose above what the"
-                        + " server answers.",
+                        + " server answers. Warehouse takes most of its values from variables, which the icon in a"
+                        + " field offers, and one of them is gone.",
                         FormShowcaseViewModel.sftpConnections(), true),
                 // A user has more to it than one begins by the way beside the list.
                 exampleOf("User", "Choose a role on the tab Permissions and change a tick: the role is"

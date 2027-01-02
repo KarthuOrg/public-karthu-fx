@@ -35,6 +35,7 @@ final class SftpForm implements ConnectionForm<SftpConnection> {
     static final String DELETE = "Delete them";
 
     private final Form form = new Form();
+    private final VariableFields variables;
 
     private FormEntry<String> name;
     private FormEntry<String> host;
@@ -76,9 +77,12 @@ final class SftpForm implements ConnectionForm<SftpConnection> {
         describeConnection(connection);
         describeFiles(form.addTab("Files"));
         describeSchedule(form.addTab("Schedule"));
+        // Not the fields that decide about others, such as what to sign in with.
+        variables = new VariableFields(form, host, port, user, password, key, passphrase, timeout, proxyHost,
+                remoteFolder, localFolder, moveTo, times);
         form.setOnSave(() -> sftpServer.store(read()).thenApply(answer -> answer(answer, "")));
         form.addAction("Test connection", () -> {
-            String address = host.getValue();
+            String address = SampleVariables.valueOfNow(host);
             return sftpServer.tryOut().thenApply(answer -> answer(answer, "Connected to " + address + "."));
         }, connection);
     }
@@ -166,7 +170,8 @@ final class SftpForm implements ConnectionForm<SftpConnection> {
 
     /** What the folded section says. */
     private String advancedLine() {
-        return "Timeout " + timeout.getValue() + " s, " + retries.getValue() + " retries, " + encoding.getValue() + ", "
+        String wait = timeout.getVariable() != null ? timeout.getVariable() : timeout.getValue() + " s";
+        return "Timeout " + wait + ", " + retries.getValue() + " retries, " + encoding.getValue() + ", "
                 + (throughProxy.getValue() ? "through a proxy" : "no proxy");
     }
 
@@ -312,6 +317,8 @@ final class SftpForm implements ConnectionForm<SftpConnection> {
             nextTry.setValue(schedule.nextTry());
             sendMail.setValue(schedule.sendMail());
             mailTo.setValue(schedule.mailTo());
+
+            variables.open(connection.variables());
         });
     }
 
@@ -331,6 +338,7 @@ final class SftpForm implements ConnectionForm<SftpConnection> {
                 new SftpConnection.Files(remoteFolder.getValue(), localFolder.getValue(), afterwards.getValue(),
                         moveTo.getValue(), names.getValue(), olderThan.getValue(), withFoldersBelow.getValue()),
                 new SftpConnection.Schedule(automatic.getValue(), times.getValue(), nextTry.getValue(),
-                        sendMail.getValue(), mailTo.getValue()));
+                        sendMail.getValue(), mailTo.getValue()),
+                variables.read());
     }
 }

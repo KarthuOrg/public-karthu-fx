@@ -15,6 +15,7 @@ import org.karthu.fx.form.FormDialog;
 
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionStage;
@@ -142,11 +143,11 @@ public final class FormShowcaseViewModel<R extends NamedRecord> {
         Wording wording = new Wording("New mail server", "New mail connection", "Create connection");
         return new FormShowcaseViewModel<>(wording, MailForm::new, List.of(
                 new MailConnection("Mail dispatch", "smtp.example.org", 587, "STARTTLS", true,
-                        "noreply@example.org", "sample-456", "Example Ltd", "noreply@example.org", ""),
+                        "noreply@example.org", "sample-456", "Example Ltd", "noreply@example.org", "", Map.of()),
                 new MailConnection("Newsletter", "mail.example.net", 2525, "SSL/TLS", true,
-                        "news", "sample-789", "Example News", "news@example.net", "office@example.org"),
+                        "news", "sample-789", "Example News", "news@example.net", "office@example.org", Map.of()),
                 new MailConnection("Printers in the office", "10.0.0.25", 25, "None", false,
-                        "", "", "Printer", "printer@example.org", "")), server);
+                        "", "", "Printer", "printer@example.org", "", Map.of())), server);
     }
 
     /**
@@ -173,13 +174,23 @@ public final class FormShowcaseViewModel<R extends NamedRecord> {
                         new SftpConnection.Advanced(30, 3, "UTF-8", false, "", null),
                         new SftpConnection.Files("/out/orders", "data/in/north", SftpForm.MOVE, "/out/done", "*.csv", 0,
                                 false),
-                        new SftpConnection.Schedule(true, "0 6 * * 1-5", 10, true, "it@example.org")),
+                        new SftpConnection.Schedule(true, "0 6 * * 1-5", 10, true, "it@example.org"), Map.of()),
                 new SftpConnection("Archive",
                         new SftpConnection.Server("archive.example.org", 22),
                         new SftpConnection.SignIn("backup", SftpForm.PRIVATE_KEY, "", "keys/id_ed25519", "", ""),
                         new SftpConnection.Advanced(120, 3, "ISO-8859-1", true, "proxy.example.org", 3128),
                         new SftpConnection.Files("/archive", "data/archive", SftpForm.LEAVE, "", "*", 15, true),
-                        new SftpConnection.Schedule(false, "", 10, false, ""))), server);
+                        new SftpConnection.Schedule(false, "", 10, false, ""), Map.of()),
+                // Most of it comes from variables, and the one of its folder is gone.
+                new SftpConnection("Warehouse",
+                        new SftpConnection.Server("", null),
+                        new SftpConnection.SignIn("warehouse", SftpForm.PASSWORD, "", "", "",
+                                "SHA256:4Tn8wB1kLz7vQeR2yHs6uXcJ9pMd3aGfKoV5iNt0WqE"),
+                        new SftpConnection.Advanced(30, 3, "UTF-8", false, "", null),
+                        new SftpConnection.Files("", "data/warehouse", SftpForm.LEAVE, "", "*", 0, false),
+                        new SftpConnection.Schedule(true, "", 10, false, ""),
+                        Map.of("Host", "archive.host", "Port", "sftp.port", "Password", "archive.password",
+                                "Remote folder", "warehouse.folder", "Times", "every.night"))), server);
     }
 
     /**

@@ -1,18 +1,21 @@
 package org.karthu.fx.showcase.viewmodel;
 
+import java.util.Map;
+
 /**
  * An SFTP connection's record of the form's page: what an application would store of a job that fetches files from a
  * server. A text that is empty says nothing, and so does a number that is null.
  *
- * @param name     how the connection is called in lists and logs
- * @param server   where the files are
- * @param signIn   who the job is on the server
- * @param advanced what is right for most servers as it is
- * @param files    what is fetched
- * @param schedule when it is fetched
+ * @param name      how the connection is called in lists and logs
+ * @param server    where the files are
+ * @param signIn    who the job is on the server
+ * @param advanced  what is right for most servers as it is
+ * @param files     what is fetched
+ * @param schedule  when it is fetched
+ * @param variables the names of the variables that stand in for values, by the labels of their fields
  */
 public record SftpConnection(String name, Server server, SignIn signIn, Advanced advanced, Files files,
-                             Schedule schedule) implements Connection {
+                             Schedule schedule, Map<String, String> variables) implements Connection {
 
     /**
      * Where the files are.

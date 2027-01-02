@@ -35,6 +35,7 @@ import java.util.concurrent.TimeUnit;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -157,6 +158,31 @@ class FormShowcaseViewModelTest {
         encryption.setValue("None");
         assertEquals("2525", port.getValue());
         assertEquals(List.of(), messages("Port"));
+        port.setValue("");
+        assertEquals(List.of(), failuresOf(() -> encryption.setValue("SSL/TLS")));
+        assertEquals("", port.getValue(), "nobody knows yet what it is to be");
+    }
+
+    @Test
+    @DisplayName("a port from a variable stays when the encryption changes, and comes back with Discard")
+    void portFromAVariable() {
+        NumberInput port = (NumberInput) input("Port");
+        port.getBinding().setBoundName("test.port");
+        assertEquals("Changed: Port", status());
+        assertEquals(List.of("now 2222"), messages("Port"));
+        assertEquals(List.of(), failuresOf(() -> encryption().setValue("SSL/TLS")));
+        assertEquals("test.port", port.getBinding().getBoundName());
+        assertEquals("587", port.getValue(), "under the variable too");
+        assertEquals(List.of("now 2222"), messages("Port"));
+        form.save();
+        server.remove().run();
+        MailConnection stored = viewModel.getEntries().get(0).getRecord();
+        assertEquals(Map.of("Port", "test.port"), stored.variables());
+        assertNull(stored.port());
+
+        port.getBinding().setBoundName(null);
+        button("form-discard").fire();
+        assertEquals("test.port", port.getBinding().getBoundName());
     }
 
     @Test
@@ -387,6 +413,20 @@ class FormShowcaseViewModelTest {
     }
 
     // --- Support -------------------------------------------------------------------------------------
+
+    /** What listeners threw during a change, which JavaFX hands to the thread in place of the caller. */
+    private static List<Throwable> failuresOf(Runnable change) {
+        List<Throwable> failures = new ArrayList<>();
+        Thread thread = Thread.currentThread();
+        Thread.UncaughtExceptionHandler before = thread.getUncaughtExceptionHandler();
+        thread.setUncaughtExceptionHandler((failing, failure) -> failures.add(failure));
+        try {
+            change.run();
+        } finally {
+            thread.setUncaughtExceptionHandler(before);
+        }
+        return failures;
+    }
 
     /** Runs an action where a window has to be made even when it is never shown, and waits for it. */
     private static void onFxThread(Runnable action) throws Exception {

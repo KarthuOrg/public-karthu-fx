@@ -198,7 +198,7 @@ class FormShowcaseTest {
         Form sftp = form(root);
         assertNotSame(mail, sftp);
         assertEquals("Supplier North", text(sftp, "Name"));
-        assertEquals(2, records(root).getItems().size());
+        assertEquals(3, records(root).getItems().size());
         assertEquals(List.of("Connection", "Files", "Schedule"), sftp.lookupAll(".form-tab-title").stream()
                 .map(title -> ((Label) title).getText()).toList());
         assertEquals("New connection", ((Button) root.lookup("#newRecord")).getText());

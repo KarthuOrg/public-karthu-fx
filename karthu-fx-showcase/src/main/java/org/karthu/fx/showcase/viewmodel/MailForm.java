@@ -37,6 +37,7 @@ final class MailForm implements ConnectionForm<MailConnection> {
     private final FormEntry<String> senderName;
     private final FormEntry<String> senderMail;
     private final FormEntry<String> replyTo;
+    private final VariableFields variables;
 
     /**
      * Describes the form.
@@ -77,6 +78,7 @@ final class MailForm implements ConnectionForm<MailConnection> {
         replyTo = sender.add("Answers go to", 3, new TextInput()).error(ConnectionRules::mailProblem)
                 .help("Empty: to the address above.");
         sender.foldable(this::senderLine);
+        variables = new VariableFields(form, host, port, user, password);
 
         encryptionInput.valueProperty().addListener((observable, before, chosen) -> encryptionChosen(chosen));
         form.setOnSave(() -> mailServer.store(read()).thenApply(answer -> answer(answer, "")));
@@ -103,10 +105,14 @@ final class MailForm implements ConnectionForm<MailConnection> {
                 .collect(Collectors.joining(", "));
     }
 
-    /** A port the reader typed stays: only another encryption's usual port follows, and the field says so. */
+    /**
+     * A port the reader typed stays: only another encryption's usual port follows, and the field says so. One from a
+     * variable stays too: the field has no value then.
+     */
     private void encryptionChosen(String chosen) {
         Integer usual = chosen == null ? null : USUAL_PORTS.get(chosen);
-        if (usual != null && !usual.equals(port.getValue()) && USUAL_PORTS.containsValue(port.getValue())) {
+        Integer present = port.getValue();
+        if (usual != null && present != null && !usual.equals(present) && USUAL_PORTS.containsValue(present)) {
             port.setValue(usual);
             port.note("Set to " + usual + " for " + chosen + ".");
         }
@@ -131,6 +137,7 @@ final class MailForm implements ConnectionForm<MailConnection> {
             senderName.setValue(connection.senderName());
             senderMail.setValue(connection.senderMail());
             replyTo.setValue(connection.replyTo());
+            variables.open(connection.variables());
         });
     }
 
@@ -143,6 +150,6 @@ final class MailForm implements ConnectionForm<MailConnection> {
     private MailConnection read() {
         return new MailConnection(name.getValue(), host.getValue(), port.getValue(), encryption.getValue(),
                 signInNeeded.getValue(), user.getValue(), password.getValue(), senderName.getValue(),
-                senderMail.getValue(), replyTo.getValue());
+                senderMail.getValue(), replyTo.getValue(), variables.read());
     }
 }

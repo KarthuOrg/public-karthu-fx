@@ -18,10 +18,13 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.karthu.fx.form.BindingCandidate;
 import org.karthu.fx.form.ComboInput;
 import org.karthu.fx.form.FieldMessage;
 import org.karthu.fx.form.Form;
 import org.karthu.fx.form.FormField;
+import org.karthu.fx.form.FormVariable;
+import org.karthu.fx.form.FormVariableType;
 import org.karthu.fx.form.SwitchInput;
 import org.karthu.fx.showcase.viewmodel.FormShowcaseViewModel.Entry;
 import org.karthu.fx.theme.ThemeManager;
@@ -29,6 +32,7 @@ import org.karthu.fx.theme.ThemeManager;
 import java.util.ArrayDeque;
 import java.util.Deque;
 import java.util.List;
+import java.util.Map;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 
@@ -136,7 +140,7 @@ class SftpFormTest {
                 new SftpConnection.SignIn("carrier", SftpForm.PRIVATE_KEY, "", "keys/id_ed25519", "sample-321", ""),
                 new SftpConnection.Advanced(30, 3, "UTF-8", false, "", null),
                 new SftpConnection.Files("/out", "data/in/west", SftpForm.DELETE, "", "*", 0, false),
-                new SftpConnection.Schedule(true, "0 5 * * *", 10, false, "")), added.getRecord());
+                new SftpConnection.Schedule(true, "0 5 * * *", 10, false, ""), Map.of()), added.getRecord());
     }
 
     @Test
@@ -193,6 +197,8 @@ class SftpFormTest {
     @Test
     @DisplayName("every record comes out of the form as it went in")
     void recordsPassUnchanged() {
+        // Without it Warehouse cannot be saved.
+        form.getVariables().add(new FormVariable("warehouse.folder", FormVariableType.TEXT, "/out"));
         for (Entry<SftpConnection> entry : viewModel.getEntries()) {
             SftpConnection before = entry.getRecord();
             viewModel.show(entry);
@@ -234,12 +240,82 @@ class SftpFormTest {
     @DisplayName("the section of what is right for most servers is folded and says in a line what it holds")
     void advanced() {
         viewModel.show(viewModel.getEntries().get(1));
-        assertEquals("Timeout 120 s, 3 retries, ISO-8859-1, through a proxy",
-                form.lookupAll(".form-section-summary").stream().filter(Node::isVisible)
-                        .map(summary -> ((Label) summary).getText()).findFirst().orElseThrow());
+        assertEquals("Timeout 120 s, 3 retries, ISO-8859-1, through a proxy", summary());
+    }
+
+    @Test
+    @DisplayName("Warehouse: most of it comes from variables, and the tab Files says at once that one is gone")
+    void warehouse() {
+        Entry<SftpConnection> warehouse = viewModel.getEntries().getLast();
+        assertEquals("Warehouse", warehouse.nameProperty().getValue());
+        viewModel.show(warehouse);
+        layOut();
+        assertEquals(List.of("Connection", "Files, 1 error", "Schedule"), tabs());
+        assertEquals("archive.host", variable("Host"));
+        assertEquals(List.of("now archive.example.org"), messages("Host"));
+        assertEquals(List.of("now 22"), messages("Port"));
+        assertEquals(List.of("a secret, read when it is used"), messages("Password"));
+        assertEquals(List.of("now 0 2 * * * (At 02:00, every day)"), messages("Times"));
+        assertEquals(List.of("the variable warehouse.folder does not exist"), messages("Remote folder"));
+
+        Button test = (Button) form.lookup(".form-action");
+        test.fire();
+        server.remove().run();
+        assertEquals("Connected to archive.example.org.", notice(), "what the variable holds now");
+
+        type("Name", "Store");
+        form.save();
+        assertNull(server.poll());
+        assertEquals("Files", front());
+        row("Remote folder").getInput().getBinding().setBoundName(null);
+        type("Remote folder", "/out");
+        form.save();
+        server.remove().run();
+        SftpConnection stored = warehouse.getRecord();
+        assertEquals("/out", stored.files().remoteFolder());
+        assertEquals("", stored.server().host());
+        assertEquals(Map.of("Host", "archive.host", "Port", "sftp.port", "Password", "archive.password",
+                "Times", "every.night"), stored.variables());
+    }
+
+    @Test
+    @DisplayName("each field offers the variables that fit it, a host that is an address is said to be unusual")
+    void variables() {
+        assertEquals(List.of("archive.host", "north.host", "test.host", "mail.host", "job.user", "data.folder"),
+                offered("Host"));
+        assertEquals(List.of("sftp.port", "test.port", "job.timeout"), offered("Port"));
+        assertEquals(List.of("archive.password", "north.password", "mail.password"), offered("Password"));
+        assertEquals(List.of("every.night", "working.days"), offered("Times"));
+        assertFalse(row("Sign in with").getInput().getBinding().isBindable(), "it decides about other fields");
+
+        row("Host").getInput().getBinding().setBoundName("test.host");
+        assertEquals(List.of("now sftp://test.example.org, takes the name only: test.example.org"), messages("Host"));
+        form.save();
+        server.remove().run();
+        assertTrue(status().endsWith(", 1 warning"), status());
+    }
+
+    @Test
+    @DisplayName("the line of the folded section names the variable of a field that has one")
+    void variableInTheLine() {
+        row("Timeout (seconds)").getInput().getBinding().setBoundName("job.timeout");
+        assertEquals("Timeout job.timeout, 3 retries, UTF-8, no proxy", summary());
     }
 
     // --- Support -------------------------------------------------------------------------------------
+
+    private String summary() {
+        return form.lookupAll(".form-section-summary").stream().filter(Node::isVisible)
+                .map(summary -> ((Label) summary).getText()).findFirst().orElseThrow();
+    }
+
+    private String variable(String label) {
+        return row(label).getInput().getBinding().getBoundName();
+    }
+
+    private List<String> offered(String label) {
+        return row(label).getInput().getBinding().getCandidates().stream().map(BindingCandidate::name).toList();
+    }
 
     private void layOut() {
         form.applyCss();
