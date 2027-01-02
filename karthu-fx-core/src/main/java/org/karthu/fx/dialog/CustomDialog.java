@@ -17,13 +17,13 @@ import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
 import javafx.stage.Modality;
 import javafx.stage.Stage;
-import javafx.stage.StageStyle;
 import javafx.stage.Window;
 import javafx.stage.WindowEvent;
 
 import org.kordamp.ikonli.bootstrapicons.BootstrapIcons;
 import org.kordamp.ikonli.javafx.FontIcon;
 import org.karthu.fx.theme.ThemeManager;
+import org.karthu.fx.window.DialogWindow;
 
 /**
  * Custom dialog system with theme and stage icon support.
@@ -88,21 +88,10 @@ public class CustomDialog {
     private String inputValue = null;
 
     private CustomDialog(Builder builder) {
-        dialogStage = new Stage();
-        dialogStage.initStyle(StageStyle.DECORATED);
-        dialogStage.initModality(builder.modality);
-        dialogStage.setResizable(true);
+        dialogStage = DialogWindow.create(builder.owner, builder.modality);
         dialogStage.setTitle(builder.title);
         // The window's close button chooses nothing: it cancels, also in a dialog shown again
         dialogStage.addEventHandler(WindowEvent.WINDOW_CLOSE_REQUEST, e -> result = DialogResult.CANCEL);
-
-        if (builder.owner != null) {
-            dialogStage.initOwner(builder.owner);
-            // Inherit stage icons from owner
-            if (builder.owner instanceof Stage ownerStage) {
-                dialogStage.getIcons().addAll(ownerStage.getIcons());
-            }
-        }
 
         // Root container
         VBox root = new VBox();
@@ -190,15 +179,6 @@ public class CustomDialog {
         }
         if (builder.prefHeight > 0) {
             dialogStage.setHeight(builder.prefHeight);
-        }
-
-        // Center on owner
-        if (builder.owner != null) {
-            Window owner = builder.owner;
-            dialogStage.setOnShown(e -> {
-                dialogStage.setX(owner.getX() + (owner.getWidth() - dialogStage.getWidth()) / 2);
-                dialogStage.setY(owner.getY() + (owner.getHeight() - dialogStage.getHeight()) / 2);
-            });
         }
 
         // Handle input field enter key

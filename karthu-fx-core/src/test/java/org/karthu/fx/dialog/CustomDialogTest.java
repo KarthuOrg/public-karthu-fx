@@ -9,9 +9,12 @@ import javafx.scene.Scene;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.control.TextField;
+import javafx.scene.image.WritableImage;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
+import javafx.stage.Modality;
 import javafx.stage.Stage;
+import javafx.stage.StageStyle;
 import javafx.stage.WindowEvent;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.DisplayName;
@@ -265,6 +268,33 @@ class CustomDialogTest {
             button(cancelScene, "Cancel").fire();
             assertEquals(DialogResult.CANCEL, cancel.getResult());
             assertNull(cancel.getInputValue());
+        });
+    }
+
+    @Test
+    @DisplayName("it is a modal window of its owner, with its icons, over its middle as it opens")
+    void window() throws InterruptedException {
+        onFxThread(() -> {
+            Stage owner = new Stage();
+            owner.getIcons().add(new WritableImage(16, 16));
+            owner.setX(100);
+            owner.setY(50);
+            owner.setWidth(800);
+            owner.setHeight(600);
+            Stage window = new CustomDialog.Builder(DialogType.INFORMATION).title("Stored").owner(owner)
+                    .prefSize(400, 300).build().getStage();
+            assertEquals("Stored", window.getTitle());
+            assertSame(owner, window.getOwner());
+            assertEquals(Modality.APPLICATION_MODAL, window.getModality());
+            assertEquals(StageStyle.DECORATED, window.getStyle());
+            assertTrue(window.isResizable());
+            assertEquals(owner.getIcons(), window.getIcons());
+
+            window.fireEvent(new WindowEvent(window, WindowEvent.WINDOW_SHOWN));
+            assertEquals(300, window.getX());
+            assertEquals(200, window.getY());
+
+            assertNull(new CustomDialog.Builder(DialogType.INFORMATION).build().getStage().getOwner());
         });
     }
 

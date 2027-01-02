@@ -74,6 +74,8 @@ module org.karthu.fx {
     // Not exported: the monospace font choice (org.karthu.fx.font), shared by the Markdown view's code and the cron
     // input's expression, so that both pick the same font the same way and the choice can change without an API
     // change.
+    // Not exported: the window of a dialog (org.karthu.fx.window), its owner, its icons and its place on the screen,
+    // which the custom dialog and the form's dialog share.
     // Form inputs: the shell, the frame, the row and the inputs. Their pure rules stay internal, pinned down by
     // their own tests, not by the API: the path rules (org.karthu.fx.form.path) of the path input, the number rules
     // (org.karthu.fx.form.number) of the number input, the date rules (org.karthu.fx.form.date) of the date input,
