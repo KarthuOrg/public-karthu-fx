@@ -1,12 +1,14 @@
 package org.karthu.fx.form;
 
 import javafx.scene.Node;
+import javafx.scene.input.MouseEvent;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.math.BigDecimal;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
 
@@ -119,6 +121,42 @@ class FormMessagesTest {
         assertEquals(List.of(), reader.messages("Host"));
         reader.releaseMouse(reader.row("Port").getInput().getNode());
         assertEquals(List.of("takes no folder"), reader.messages("Host"));
+    }
+
+    @Test
+    @DisplayName("a press on an empty place of the form leaves the reader in the field, with its message held back")
+    void pressBeside() {
+        FormSection signIn = form.addSection("Sign-in", "Who the reader is *there*.");
+        signIn.add("User name", 3, new TextInput());
+        reader.layOut();
+        reader.type("Host", "a/b");
+        List<Object> heard = new ArrayList<>();
+        form.getParent().addEventHandler(MouseEvent.MOUSE_PRESSED, heard::add);
+
+        for (Node beside : List.of(reader.node("form-section"), reader.node("form-section-title"),
+                reader.node("form-grid"), reader.node("form-content"), reader.scroll(), reader.node("form-footer"),
+                reader.node("form-status"), form)) {
+            reader.click(beside);
+            assertSame(reader.field("Host"), reader.scene().getFocusOwner(), beside.toString());
+            assertEquals(List.of(), reader.messages("Host"));
+        }
+        assertEquals(List.of(), heard, "a tab pane around the form would take the focus of a press that reaches it");
+
+        Node text = reader.node("form-section-text");
+        reader.pressMouse(text.lookup(".markdown-paragraph"));
+        assertTrue(isInside(text, reader.scene().getFocusOwner()), "the text can be marked, and copied by the key");
+        assertEquals(List.of(), reader.messages("Host"));
+        reader.releaseMouse(text.lookup(".markdown-paragraph"));
+        assertEquals(List.of("takes no folder"), reader.messages("Host"));
+    }
+
+    private static boolean isInside(Node outer, Node inner) {
+        for (Node node = inner; node != null; node = node.getParent()) {
+            if (node == outer) {
+                return true;
+            }
+        }
+        return false;
     }
 
     @Test

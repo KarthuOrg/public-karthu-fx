@@ -13,6 +13,7 @@ import javafx.geometry.VPos;
 import javafx.scene.Node;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.TextInputControl;
+import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
@@ -58,7 +59,8 @@ import java.util.function.Supplier;
  *
  * <p><b>Places.</b> The fields scroll, the footer stays in view. In a narrow place the texts go above the fields and
  * the fields below each other. The focus, what was typed and the place the reader scrolled to stay as they are. A field
- * that gets the focus by the Tab key comes into view.
+ * that gets the focus by the Tab key comes into view. A press on an empty place of the form takes the focus from
+ * nobody: the reader goes on typing in the field they were in.
  *
  * <p><b>Faults.</b> What is wrong is the application's to say, entry by entry: {@link FormEntry#required()},
  * {@link FormEntry#error(java.util.function.Function)} and
@@ -205,6 +207,10 @@ public class Form extends Region {
         footer = new FormFooter(texts, record, call, focus, check, this::discard, this::save);
         body = new VBox(scroll, notice, footer);
         getChildren().add(body);
+        // A press no part of the form took ends here: a tab pane or a scroll pane around the form would take the focus
+        // out of the field. So does its drag, which such a parent would measure from another press.
+        addEventHandler(MouseEvent.MOUSE_PRESSED, MouseEvent::consume);
+        addEventHandler(MouseEvent.MOUSE_DRAGGED, MouseEvent::consume);
         record.stateProperty().addListener((observable, before, state) -> changed.set(state.isChanged()));
         texts.addListener(new WeakInvalidationListener(textsListener));
         sceneProperty().addListener((observable, before, scene) -> {

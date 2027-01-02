@@ -502,7 +502,8 @@ the state of the buttons.
   and above them in a section below 600 pixels. Where the fields have less than 430 pixels, each
   takes a line of its own. While the form gets narrow and wide again, the focus, the typed text and
   the field at the top edge stay as they are, and the scroll bar comes and goes without moving a
-  field. A field that gets the focus by Tab comes into view with its label and its messages.
+  field. A field that gets the focus by Tab comes into view with its label and its messages. A press
+  on an empty place of the form leaves the focus in the field.
 - **Folding.** `FormSection.foldable(summary)` lets the reader fold a section of rarely used fields by
   an icon at its title or by the title itself, and `setFolded(true)` starts it folded. Folded it
   shows one line, such as *Timeout 30 s, 3 retries*, from a function that the form asks again at

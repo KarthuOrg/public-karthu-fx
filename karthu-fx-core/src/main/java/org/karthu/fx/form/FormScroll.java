@@ -5,6 +5,7 @@ import javafx.geometry.Orientation;
 import javafx.scene.Node;
 import javafx.scene.Parent;
 import javafx.scene.control.ScrollPane;
+import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.VBox;
 
 import java.util.List;
@@ -48,6 +49,9 @@ final class FormScroll extends ScrollPane {
         // The sections are wider than the viewport by the scroll bar. That is no way to go.
         setHbarPolicy(ScrollBarPolicy.NEVER);
         setHmax(0);
+        // A scroll pane takes the focus by every press that reaches it, and the reader's next keys would go nowhere.
+        // Its own handler comes after this one and leaves a press alone that ended here.
+        addEventHandler(MouseEvent.MOUSE_PRESSED, MouseEvent::consume);
         widthProperty().addListener(observable -> content.requestLayout());
         vvalueProperty().addListener(observable -> {
             // A layout moves the content too, but not the reader.
