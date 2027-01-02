@@ -3,10 +3,11 @@ package org.karthu.fx.form;
 import javafx.beans.value.ChangeListener;
 import javafx.scene.Node;
 import javafx.scene.Scene;
-import javafx.scene.control.TextInputControl;
 
+import java.util.HashSet;
 import java.util.IdentityHashMap;
 import java.util.Map;
+import java.util.Set;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
 
@@ -16,33 +17,22 @@ import java.util.function.Supplier;
  */
 final class FormFocus {
 
-    /**
-     * Where the reader was on a tab.
-     *
-     * @param entry  the field
-     * @param cursor the cursor in its text and what was marked, null where nobody knows or the field has no text
-     */
-    private record Place(FormEntry<?> entry, Cursor cursor) {
-    }
-
-    /**
-     * The cursor in a text.
-     *
-     * @param anchor where the marked text begins, the cursor's place for none
-     * @param caret  where the cursor stands
-     */
-    private record Cursor(int anchor, int caret) {
-    }
-
     private final Map<Node, FormEntry<?>> entriesByRow = new IdentityHashMap<>();
     private final ChangeListener<Node> ownerListener = (observable, before, owner) -> ownerChanged(owner);
     private final Supplier<FormTab> front;
     private final Consumer<FormEntry<?>> entered;
     private final Consumer<FormEntry<?>> left;
-    /** Where the reader was last on each tab they were on. */
-    private final Map<FormTab, Place> places = new IdentityHashMap<>();
+    /** Where the reader is or was last on each tab, whichever record shows. */
+    private final Map<FormTab, FormCaret> places = new IdentityHashMap<>();
+    /** The tabs they were on in a field of the record that shows. */
+    private final Set<FormTab> visited = new HashSet<>();
     /** The field the reader is in, null while they are in none. */
     private FormEntry<?> current;
+    /**
+     * The field the reader was in as another record opened, on a tab that made room for the first one: they leave it
+     * with the record before, and have no place on that tab in this one. Null otherwise.
+     */
+    private FormEntry<?> passed;
     /** Whether the reader comes back to a place, which then stays as they left it. */
     private boolean comingBack;
 
@@ -74,7 +64,8 @@ final class FormFocus {
 
     /** Another record shows, in which the reader was in no field yet, on any tab. */
     void forget() {
-        places.clear();
+        visited.clear();
+        passed = current != null && current.getTab() != front.get() ? current : null;
     }
 
     /** Puts the focus back into the field the reader was in last. In one of the fields it stays where it is. */
@@ -85,8 +76,8 @@ final class FormFocus {
     }
 
     /**
-     * Puts the focus into the field the reader was in last on the tab in front, or into the first one there of a record
-     * in which they were in none.
+     * Puts the focus into the field the reader was in last on the tab in front, with the caret where it was, or into
+     * the first one there of a record in which they were in none.
      */
     void request() {
         FormTab tab = front.get();
@@ -95,45 +86,32 @@ final class FormFocus {
         }
     }
 
-    /** Keeps the cursor of the field the reader is in: JavaFX forgets it as the focus goes. */
-    void keepCursor() {
-        if (current != null) {
-            TextInputControl text = current.getTextControl();
-            places.put(current.getTab(), new Place(current,
-                    text == null ? null : new Cursor(text.getAnchor(), text.getCaretPosition())));
-        }
-    }
-
     /**
-     * Puts the focus into a tab: into the field the reader was in there, with the cursor where it was. Where nobody can
+     * Puts the focus into a tab: into the field the reader was in there, with the caret where it was. Where nobody can
      * reach that field the next one takes it, and where they were in none the first one. Without a field the page
      * itself has it, so that the keys of the form go on.
      *
      * @return the field that stands in for the reader's own, which may lie outside the view; null otherwise
      */
     FormEntry<?> enter(FormTab tab) {
-        Place place = places.get(tab);
-        boolean gone = place != null && !place.entry().isReachable();
+        boolean gone = visited.contains(tab) && !places.get(tab).getEntry().isReachable();
         enter(tab, true);
         return gone ? current : null;
     }
 
     private void enter(FormTab tab, boolean asItWas) {
-        Place place = places.get(tab);
-        boolean there = place != null && place.entry().isReachable();
-        FormEntry<?> entry = there ? place.entry() : tab.reachableAfter(place == null ? null : place.entry());
-        if (entry == null) {
-            tab.getPage().requestFocus();
-            return;
-        }
+        FormCaret place = visited.contains(tab) ? places.get(tab) : null;
         comingBack = asItWas;
         try {
-            entry.getFocusTarget().requestFocus();
+            if (place != null && place.getEntry().isReachable()) {
+                place.giveBack();
+                return;
+            }
+            FormEntry<?> entry = tab.reachableAfter(place == null ? null : place.getEntry());
+            Node target = entry == null ? tab.getPage() : entry.getFocusTarget();
+            target.requestFocus();
         } finally {
             comingBack = false;
-        }
-        if (there && place.cursor() != null) {
-            entry.getTextControl().selectRange(place.cursor().anchor(), place.cursor().caret());
         }
     }
 
@@ -160,14 +138,16 @@ final class FormFocus {
         FormEntry<?> before = current;
         current = entryOf(owner);
         if (before != null && before != current) {
-            if (before.getTab() == front.get()) {
-                // Known already, unless another record opened around the reader. A tab that hides has kept its own.
-                places.putIfAbsent(before.getTab(), new Place(before, null));
+            if (before != passed) {
+                // Known already, unless another record opened around the reader.
+                visited.add(before.getTab());
             }
+            passed = null;
             left.accept(before);
         }
         if (current != null) {
-            places.put(current.getTab(), new Place(current, null));
+            places.computeIfAbsent(current.getTab(), tab -> new FormCaret()).follow(current, owner);
+            visited.add(current.getTab());
             if (!comingBack) {
                 entered.accept(current);
             }

@@ -27,7 +27,6 @@ final class FormTabs extends VBox {
     static final Comparator<FormEntry<?>> BY_TAB = Comparator.comparingInt(entry -> entry.getTab().getIndex());
 
     private final Form form;
-    private final Runnable leaving;
     private final Consumer<FormTab> enter;
     private final List<FormTab> tabs = new ArrayList<>();
     private final Strip strip = new Strip();
@@ -38,13 +37,11 @@ final class FormTabs extends VBox {
     /**
      * Creates the place of the tabs, without one.
      *
-     * @param form    the form
-     * @param leaving runs before another tab shows, while the focus is where it was
-     * @param enter   puts the focus into a tab
+     * @param form  the form
+     * @param enter puts the focus into a tab
      */
-    FormTabs(Form form, Runnable leaving, Consumer<FormTab> enter) {
+    FormTabs(Form form, Consumer<FormTab> enter) {
         this.form = form;
-        this.leaving = leaving;
         this.enter = enter;
         VBox.setVgrow(pages, Priority.ALWAYS);
         getChildren().add(pages);
@@ -145,7 +142,6 @@ final class FormTabs extends VBox {
             then.run();
             return;
         }
-        leaving.run();
         front = tab;
         strip.getSelectionModel().select(tab.getIndex());
         tab.getPage().setVisible(true);

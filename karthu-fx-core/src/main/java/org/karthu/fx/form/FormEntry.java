@@ -1,8 +1,6 @@
 package org.karthu.fx.form;
 
 import javafx.scene.Node;
-import javafx.scene.control.ComboBox;
-import javafx.scene.control.TextInputControl;
 
 import java.util.List;
 import java.util.Objects;
@@ -436,15 +434,6 @@ public final class FormEntry<T> {
     /** Returns the node that takes the focus for the field. */
     Node getFocusTarget() {
         return getInput().getFocusTarget();
-    }
-
-    /** Returns the control whose text the reader types, null for a field without one. */
-    TextInputControl getTextControl() {
-        Node target = getFocusTarget();
-        if (target instanceof TextInputControl text) {
-            return text;
-        }
-        return target instanceof ComboBox<?> box && box.isEditable() ? box.getEditor() : null;
     }
 
     FormSection getSection() {

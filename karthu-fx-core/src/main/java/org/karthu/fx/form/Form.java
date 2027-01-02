@@ -12,6 +12,8 @@ import javafx.collections.ObservableList;
 import javafx.geometry.HPos;
 import javafx.geometry.Orientation;
 import javafx.geometry.VPos;
+import javafx.scene.Node;
+import javafx.scene.control.TextInputControl;
 import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
@@ -111,7 +113,8 @@ import java.util.function.Supplier;
  * <p><b>Leaving.</b> {@link #leave(Runnable)} is the one call before the application shows another record or closes the
  * window. With changes it asks the reader what becomes of them, in a dialog that an application can
  * {@linkplain #leaveQuestionProperty() replace}, and goes on once nothing is lost by it. {@link #requestFocus()} puts
- * the cursor into the first field of a record just opened, and later into the field the reader was in last.
+ * the cursor into the first field of a record just opened, and later into the field the reader was in last, where they
+ * were in it.
  *
  * <p><b>In a dialog.</b> A {@link FormDialog} shows a form in a window of its own, such as <i>New user</i>. There
  * <i>Cancel</i> ({@code form-cancel}) stands in place of <i>Discard</i>, the main button has a text of the dialog's,
@@ -186,7 +189,7 @@ public class Form extends Region {
     private final FormCall call = new FormCall();
     private final FormPress press = new FormPress(this);
     private final FormFocus focus = new FormFocus(this, this::front, this::entered, this::left);
-    private final FormTabs tabs = new FormTabs(this, focus::keepCursor, this::enter);
+    private final FormTabs tabs = new FormTabs(this, this::enter);
     private final FormCheck check;
     private final FormProblems problems;
     private final FormAsking asking;
@@ -598,10 +601,11 @@ public class Form extends Region {
     // --- Focus ---------------------------------------------------------------------------------------
 
     /**
-     * Puts the focus into a field: the one the reader was in last, or the first one of a record just opened. In a form
-     * with tabs that is a field on the tab in front, which for a record just opened is the first tab. An application
-     * calls it after it opened a new record, so that the reader can begin to type, and to bring them back from another
-     * part of the window. A field that nobody can reach, such as one in a folded section, gives way to the next.
+     * Puts the focus into a field: the one the reader was in last, with the caret and what was marked as they left
+     * them, or the first one of a record just opened. In a form with tabs that is a field on the tab in front, which
+     * for a record just opened is the first tab. An application calls it after it opened a new record, so that the
+     * reader can begin to type, and to bring them back from another part of the window. A field that nobody can reach,
+     * such as one in a folded section, gives way to the next.
      *
      * <p>{@link #open(Runnable)} and {@link #openNew(Runnable)} alone leave the focus where it is, since a reader who
      * goes through a list by the arrow keys wants to stay there. Without a scene this does nothing.
@@ -809,9 +813,11 @@ public class Form extends Region {
         entry.getSection().fold(false);
         tabs.show(entry.getTab(), () -> {
             bringIntoView(entry);
-            entry.getFocusTarget().requestFocus();
-            if (entry.getTextControl() != null) {
-                entry.getTextControl().selectAll();
+            Node target = entry.getFocusTarget();
+            target.requestFocus();
+            TextInputControl text = FormCaret.textOf(target);
+            if (text != null) {
+                text.selectAll();
             }
         });
     }

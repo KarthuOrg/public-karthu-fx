@@ -616,7 +616,7 @@ the state of the buttons.
   dialog names the changed fields and asks *Save the changes?*. *Save*, which Enter presses, runs
   `next` once the record is stored, and not when a field is wrong or the server refuses. *Discard*
   takes the changes back and runs it. *Keep editing*, which Escape and the window's close button
-  press, puts the cursor back into the reader's field. While the form is being saved the answer is
+  press, takes the reader back into their field. While the form is being saved the answer is
   awaited first. `setLeaveQuestion` replaces the dialog by a `LeaveQuestion` of the application's own.
 - **In a dialog.** `new FormDialog(owner, title, form)` puts a form into a themed window of its own, such
   as *New user*. It belongs to its owner, which waits meanwhile, takes its icons, opens over its middle
@@ -629,7 +629,9 @@ the state of the buttons.
   list or calendar before the dialog. While the record is being saved each of them waits for the answer.
 - **Focus.** `requestFocus()` of the form puts the cursor into the first field of a record just opened,
   such as a new one, and later into the field the reader was in last, with tabs the one on the tab in
-  front. Opening a record alone moves no focus, so the arrow keys go on through a list beside the form.
+  front. Whenever the reader gets their field back, also as a button turns grey, a message is closed or
+  its tab comes to the front again, the caret and what they marked are as they left them. Opening a
+  record alone moves no focus, so the arrow keys go on through a list beside the form.
 - **Footer.** The actions, the legend of the asterisk, the progress sign, the status, *Discard* and
   *Save*. The status says *No changes*, names the changed fields, or says *Not saved yet* for a new
   record and *Saved 14:02* after saving, with the number of warnings if there are any. More than three

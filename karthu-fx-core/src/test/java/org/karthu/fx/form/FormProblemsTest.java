@@ -6,8 +6,10 @@ import javafx.scene.AccessibleRole;
 import javafx.scene.Node;
 import javafx.scene.control.Button;
 import javafx.scene.control.ComboBox;
+import javafx.scene.control.DatePicker;
 import javafx.scene.control.Hyperlink;
 import javafx.scene.control.Labeled;
+import javafx.scene.control.Spinner;
 import javafx.scene.control.TextInputControl;
 import javafx.scene.layout.Region;
 import javafx.scene.paint.Paint;
@@ -17,6 +19,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.time.Clock;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.util.ArrayList;
@@ -147,6 +150,26 @@ class FormProblemsTest {
         ComboBox<?> box = (ComboBox<?>) reader.field("Zone");
         assertSame(box, reader.scene().getFocusOwner());
         assertEquals("three", box.getEditor().getSelectedText());
+    }
+
+    @Test
+    @DisplayName("so is the text of a control of the application's that has an editor")
+    void linkToAControlWithAnEditor() {
+        Spinner<Integer> spinner = new Spinner<>(0, 1000, 100);
+        spinner.setEditable(true);
+        account.add("Count", 3, new NodeInput<>(spinner, spinner.getValueFactory().valueProperty()))
+                .error(count -> "is too much");
+        DatePicker picker = new DatePicker(LocalDate.of(2027, 1, 2));
+        account.add("Day", 3, new NodeInput<>(picker, picker.valueProperty())).error(day -> "is a holiday");
+        host.setValue("one");
+        user.setValue("root");
+        save();
+        assertSame(spinner, reader.scene().getFocusOwner());
+        assertEquals("100", spinner.getEditor().getSelectedText());
+        reader.link("Day").fire();
+        assertSame(picker, reader.scene().getFocusOwner());
+        assertEquals(picker.getEditor().getText(), picker.getEditor().getSelectedText());
+        assertFalse(picker.getEditor().getText().isEmpty());
     }
 
     @Test
