@@ -62,7 +62,7 @@ final class EntryValue<V, T> {
     EntryValue(String label, FormInput<V> input, FormConverter<V, T> converter) {
         held = input.valueProperty();
         this.converter = converter;
-        converterGuard = new GuardedCall("the converter of the field \"" + label + "\"");
+        converterGuard = GuardedCall.ofValue("the converter of the field \"" + label + "\"", input);
         nothing = nothingOf(held);
         keeps = Contents.isObservable(held.getValue());
         // Not a change listener: that one compares with the value before, and a list that was changed in place and

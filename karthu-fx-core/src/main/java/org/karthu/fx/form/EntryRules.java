@@ -25,6 +25,7 @@ final class EntryRules<T> {
 
     /** The field the rules are about, for the log. */
     private final String field;
+    private final FormInput<?> input;
     /** When the entry has to be filled in, null for never. */
     private BooleanSupplier requiredCondition;
     private final GuardedCall requiredGuard;
@@ -42,9 +43,11 @@ final class EntryRules<T> {
      * Creates the rules of an entry, none at first.
      *
      * @param label the label of its field
+     * @param input its input
      */
-    EntryRules(String label) {
+    EntryRules(String label, FormInput<?> input) {
         field = "the field \"" + label + "\"";
+        this.input = input;
         conditionGuard = new GuardedCall("the condition of " + field);
         requiredGuard = new GuardedCall("the condition under which one has to fill in " + field);
     }
@@ -70,11 +73,11 @@ final class EntryRules<T> {
     }
 
     void addError(Function<? super T, String> rule) {
-        errors.add(new Rule<>(rule, new GuardedCall("an error rule of " + field)));
+        errors.add(new Rule<>(rule, GuardedCall.ofValue("an error rule of " + field, input)));
     }
 
     void addWarning(Function<? super T, String> rule) {
-        warnings.add(new Rule<>(rule, new GuardedCall("a warning rule of " + field)));
+        warnings.add(new Rule<>(rule, GuardedCall.ofValue("a warning rule of " + field, input)));
     }
 
     /** Sets when the entry shows. */
