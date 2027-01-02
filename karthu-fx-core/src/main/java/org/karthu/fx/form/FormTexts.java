@@ -26,6 +26,7 @@ public final class FormTexts {
 
     private final StringProperty saveText = text("saveText", "Save");
     private final StringProperty discardText = text("discardText", "Discard");
+    private final StringProperty cancelText = text("cancelText", "Cancel");
     private final StringProperty requiredLegendText = text("requiredLegendText", "* required");
     private final StringProperty noChangesText = text("noChangesText", "No changes");
     private final StringProperty changedText = text("changedText", "Changed: {0}");
@@ -162,6 +163,33 @@ public final class FormTexts {
      */
     public void setDiscardText(String text) {
         discardText.set(text);
+    }
+
+    /**
+     * The text of the button that closes a {@link FormDialog} without saving (default <i>Cancel</i>).
+     *
+     * @return the cancel text property
+     */
+    public StringProperty cancelTextProperty() {
+        return cancelText;
+    }
+
+    /**
+     * Returns the cancel text.
+     *
+     * @return the text
+     */
+    public String getCancelText() {
+        return cancelText.get();
+    }
+
+    /**
+     * Sets the cancel text.
+     *
+     * @param text the text
+     */
+    public void setCancelText(String text) {
+        cancelText.set(text);
     }
 
     /**

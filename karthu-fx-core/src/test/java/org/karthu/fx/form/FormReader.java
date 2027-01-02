@@ -60,6 +60,17 @@ final class FormReader {
         resize(width);
     }
 
+    /**
+     * Reads the form of a dialog, in the dialog's own scene.
+     *
+     * @param dialog the dialog, which is not shown
+     */
+    FormReader(FormDialog dialog) {
+        this.form = dialog.getForm();
+        place = (StackPane) dialog.getStage().getScene().getRoot();
+        resize(860);
+    }
+
     /** Gives the place another width, as the reader does with a window. */
     void resize(double width) {
         place.applyCss();

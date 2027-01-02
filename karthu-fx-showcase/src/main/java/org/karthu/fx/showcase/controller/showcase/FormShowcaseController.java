@@ -34,11 +34,12 @@ public class FormShowcaseController {
      * @param newName what the button for a new record says
      * @param hint    what there is to try
      * @param records the list on the left
-     * @param showNew shows a new record
+     * @param showNew shows a new record beside the list
+     * @param makeNew makes a new record in a dialog
      * @param form    the form beside the list
      */
     private record Example(String name, String newName, String hint, ListView<?> records, Runnable showNew,
-                           Form form) {
+                           Runnable makeNew, Form form) {
 
         @Override
         public String toString() {
@@ -53,6 +54,7 @@ public class FormShowcaseController {
     @FXML private BorderPane exampleWindow;
     @FXML private BorderPane recordSide;
     @FXML private Button newRecord;
+    @FXML private Button newRecordInDialog;
 
     @FXML
     private void initialize() {
@@ -61,7 +63,7 @@ public class FormShowcaseController {
                 exampleOf("Mail server", "Change a field and save with Ctrl+S, or choose another record, and the form"
                         + " asks. Empty the host and save, and it says what to fix. Another encryption brings its"
                         + " usual port. Send a test mail before you save, and choose above what the server answers; no"
-                        + " mail is sent.",
+                        + " mail is sent. The same form makes a new record in a dialog, too.",
                         FormShowcaseViewModel.mailServers()),
                 exampleOf("SFTP connection", "Save a new connection at once: the list names what is missing, tab by"
                         + " tab, and a link leads to it. Ctrl+Page Down goes to the next tab, back to the field you"
@@ -76,6 +78,7 @@ public class FormShowcaseController {
         hint.setText(chosen.hint());
         newRecord.setText(chosen.newName());
         newRecord.setOnAction(event -> chosen.showNew().run());
+        newRecordInDialog.setOnAction(event -> chosen.makeNew().run());
         recordSide.setCenter(chosen.records());
         exampleWindow.setCenter(chosen.form());
     }
@@ -101,7 +104,15 @@ public class FormShowcaseController {
         viewModel.shownProperty().addListener((observable, before, entry) ->
                 records.getSelectionModel().select(entry));
         records.getSelectionModel().select(viewModel.shownProperty().get());
-        return new Example(name, viewModel.getNewName(), hint, records, viewModel::showNew, form);
+        return new Example(name, viewModel.getNewName(), hint, records, viewModel::showNew,
+                () -> makeNew(viewModel), form);
+    }
+
+    /** Makes a record in a dialog, and goes on to the one that was made. */
+    private <C extends Connection> void makeNew(FormShowcaseViewModel<C> viewModel) {
+        if (viewModel.newDialog(exampleWindow.getScene().getWindow()).showAndWait()) {
+            viewModel.show(viewModel.getEntries().getLast());
+        }
     }
 
     /** The list goes on to mark the record the form shows until the reader left it: they may stay. */

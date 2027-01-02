@@ -103,6 +103,7 @@ import org.karthu.fx.form.FieldState;
 import org.karthu.fx.form.Form;
 import org.karthu.fx.form.FormAnswer;
 import org.karthu.fx.form.FormConverter;
+import org.karthu.fx.form.FormDialog;
 import org.karthu.fx.form.FormEntry;
 import org.karthu.fx.form.FormField;
 import org.karthu.fx.form.FormSection;
@@ -654,6 +655,45 @@ class AgentGuideSamplesTest {
             ((Button) form.lookup(".form-action")).fire();
         });
         assertEquals("files.example.org", asked.poll(10, TimeUnit.SECONDS), "the folder is not its concern");
+    }
+
+    @Test
+    @DisplayName("A form in a dialog: shown by a button, closed by what the reader does, and asked what came of it")
+    void formInADialog() throws Exception {
+        onFxThread(() -> {
+            Window owner = new Stage();
+            Form form = new Form();
+            FormEntry<String> name = form.addSection("Person").add("Name", 6, new TextInput());
+            List<String> created = new ArrayList<>();
+            form.setOnSave(() -> {
+                created.add(name.getValue());
+                return CompletableFuture.completedFuture(FormAnswer.done());
+            });
+            Button newUser = new Button("New user ...");
+            ListView<String> users = new ListView<>();
+
+            FormDialog dialog = new FormDialog(owner, "New user", form);
+            dialog.setSaveText("Create user");
+
+            newUser.setOnAction(event -> {
+                form.openNew(() -> { });
+                if (dialog.showAndWait()) {
+                    users.getItems().add(name.getValue());
+                }
+            });
+
+            // Not by the button, which would show the window.
+            form.openNew(() -> { });
+            name.setValue("Anna");
+            Scene scene = dialog.getStage().getScene();
+            assertEquals("Cancel", ((Button) scene.lookup(".form-cancel")).getText());
+            Button save = (Button) scene.lookup(".form-save");
+            assertEquals("Create user", save.getText());
+            save.fire();
+            assertEquals(List.of("Anna"), created);
+            assertTrue(dialog.isSaved());
+            assertEquals("Anna", name.getValue());
+        });
     }
 
     @Test

@@ -47,7 +47,7 @@ Only these packages are API. Anything else in the jar is internal and not export
 | Package | Holds |
 |---|---|
 | `org.karthu.fx.theme` | `ThemeManager`, `Appearance` (from 1.1.0-RC2), `StageIcons` |
-| `org.karthu.fx.form` | form inputs, the form row, search fields, a whole form (`Form`, from 1.1.0-RC3) |
+| `org.karthu.fx.form` | form inputs, the form row, search fields, a whole form (`Form`, from 1.1.0-RC3), also in a dialog (`FormDialog`, from 1.1.0-RC3) |
 | `org.karthu.fx.markdown` | `MarkdownView` and what an application plugs into it |
 | `org.karthu.fx.command` | `CommandRegistry`, `Command`, `Shortcut`, the `ShortcutsDialog` and `ShortcutsEditor` (from 1.1.0-RC2) |
 | `org.karthu.fx.sidebar` | `SideBar`, `SideBarTab`, `NavigationTree`, `OpenMode`, `SideBarContent` (from 1.1.0-RC2), `SideBarAction` (from 1.1.0-RC3) |
@@ -64,7 +64,7 @@ Keep these; most mistakes come from breaking one of them.
 
 1. **Apply the theme to every `Scene`, before it is shown:** `ThemeManager.apply(scene)`. That
    includes every window and dialog the application builds itself. The library's own dialogs
-   (`CustomDialog`, `SettingsDialog`) apply it themselves.
+   (`CustomDialog`, `FormDialog`, `SettingsDialog`) apply it themselves.
 2. **Never load or copy the stylesheets yourself.** They are internal to the module; the only way
    in is `ThemeManager`.
 3. **Do not hardcode colours or sizes.** Use the theme's tokens (`-fx-accent-color` and the
@@ -337,6 +337,7 @@ Keep these; most mistakes come from breaking one of them.
 | A control of your own, or another one that is no form input, in a form | `NodeInput<T>` (from 1.1.0-RC3) |
 | Label, required mark, description, help and messages around any of the above | `FormField` |
 | A record with several fields that is opened, changed, saved or discarded | `Form` (from 1.1.0-RC3) |
+| The same in a window of its own, such as *New user* | `FormDialog` around the `Form` (from 1.1.0-RC3) |
 | A field that filters a list as the user types | `SearchInput` |
 | A field that proposes entries in a popup | `SuggestionInput<T>` |
 | A field that searches the text of a `MarkdownView` | `SearchInput`, connected with `search(view)` |
@@ -778,6 +779,35 @@ stage.setOnCloseRequest(event -> {
   list do not: the reader may go on through the list with the arrow keys.
 - In a test replace the question, or a dialog opens and waits:
   `form.setLeaveQuestion(request -> LeaveQuestion.Choice.DISCARD)`.
+
+### A form in a dialog
+
+```java
+FormDialog dialog = new FormDialog(owner, "New user", form);
+dialog.setSaveText("Create user");
+
+newUser.setOnAction(event -> {
+    form.openNew(() -> { });
+    if (dialog.showAndWait()) {
+        users.getItems().add(name.getValue());
+    }
+});
+```
+
+- The dialog takes an ordinary `Form` and does the rest: *Cancel* in place of *Discard*, the cursor in
+  the first field, closing once the record is saved, and the question when the reader closes the window
+  over something typed. Add no buttons, no close handler and no `form.leave` of your own.
+- Describe the form in a method when the window shows it too, and call it twice: a form stands in one
+  place, and one that was given to a dialog stays a dialog's.
+- Open a record in the form before each showing, `openNew` for a new one. The main button is never grey
+  then; pressed too early it says what is missing.
+- `showAndWait()` says whether the record was saved, by the save handler of the form. Store nothing
+  after it, only show what is there now.
+- The save handler answers in every case, also when the server does not: the dialog stays open until
+  then. It may be asked again for the same record, when the reader typed on while it was being
+  saved: store that one again, and do not create a second.
+- In a test the dialog is not shown: `dialog.getStage().getScene()` holds the form and its buttons, by
+  the style classes `form-save` and `form-cancel`, and `dialog.isSaved()` says what came of it.
 
 ### Any other control in a form
 
@@ -2015,7 +2045,7 @@ new SettingsDialog.Builder()
   record, closing the window too, goes through `form.leave(next)`.
 - Numbers and paths are read with `toNumber()` and `toPath()`, and the empty case is handled.
 - Nothing from a package outside section 1 is imported.
-- Dialogs are `CustomDialog`s with an owner, not `Alert`s.
+- Dialogs are `CustomDialog`s with an owner, not `Alert`s, and one with fields is a `FormDialog`.
 - Every key of the application is a command of the window's `CommandRegistry`, menu items and
   buttons are bound to their commands, and no text names a key that it does not take from
   `shortcutDisplayTextProperty()`.

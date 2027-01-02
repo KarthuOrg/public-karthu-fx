@@ -1,6 +1,7 @@
 package org.karthu.fx.form;
 
 import javafx.beans.binding.Bindings;
+import javafx.beans.value.ObservableValue;
 import javafx.css.PseudoClass;
 import javafx.geometry.Orientation;
 import javafx.scene.control.Button;
@@ -44,10 +45,12 @@ final class FormFooter extends Region {
     private final Label legend = new Label();
     private final ProgressIndicator progress = new ProgressIndicator();
     private final Label status = new Label();
+    /** Takes the changes back, and in a dialog closes that as well. */
     private final Button discard = new Button();
     private final Button save = new Button();
     /** The buttons of the actions, in the order they were added. */
     private final List<Button> actions = new ArrayList<>();
+    private boolean inDialog;
 
     /**
      * Creates the footer of a form.
@@ -110,7 +113,31 @@ final class FormFooter extends Region {
         actions.add(action);
     }
 
+    /**
+     * Makes the footer one of a dialog: <i>Cancel</i>, which can be pressed at any time, stands in place of
+     * <i>Discard</i>, and the other button says what the dialog is for.
+     *
+     * @param saveText the text of that button; where it holds null, the one of the form's texts stays
+     * @param onCancel what <i>Cancel</i> does
+     */
+    void standInDialog(ObservableValue<String> saveText, Runnable onCancel) {
+        inDialog = true;
+        discard.getStyleClass().removeAll("form-discard", "form-cancel");
+        discard.getStyleClass().add("form-cancel");
+        discard.textProperty().bind(texts.cancelTextProperty());
+        discard.setOnAction(event -> onCancel.run());
+        save.textProperty().bind(Bindings.createStringBinding(
+                () -> saveText.getValue() == null ? texts.getSaveText() : saveText.getValue(),
+                saveText, texts.saveTextProperty()));
+        stateChanged();
+    }
+
     // --- What it says --------------------------------------------------------------------------------
+
+    /** Returns what the button that saves says. */
+    String getSaveText() {
+        return save.getText();
+    }
 
     /** What the application is being asked for, empty while it is not. */
     private String runningText() {
@@ -172,7 +199,7 @@ final class FormFooter extends Region {
     private void stateChanged() {
         FormRecord.State state = record.getState();
         boolean nothingToSave = !state.isSavable();
-        boolean nothingToDiscard = !state.isChanged();
+        boolean nothingToDiscard = !state.isChanged() && !inDialog;
         if (nothingToSave && hasFocus(save) || nothingToDiscard && hasFocus(discard)) {
             focus.giveBack();
         }

@@ -604,6 +604,15 @@ the state of the buttons.
   takes the changes back and runs it. *Keep editing*, which Escape and the window's close button
   press, puts the cursor back into the reader's field. While the form is being saved the answer is
   awaited first. `setLeaveQuestion` replaces the dialog by a `LeaveQuestion` of the application's own.
+- **In a dialog.** `new FormDialog(owner, title, form)` puts a form into a themed window of its own, such
+  as *New user*. It belongs to its owner, which waits meanwhile, takes its icons, opens over its middle
+  with the cursor in the first field, as large as the fields need or as `setPrefSize` says and never
+  larger than the screen, and can be made larger. `setSaveText` gives the main button a text such as
+  *Create user*, which the question uses too, and *Cancel* stands in place of *Discard*, never grey. The
+  dialog closes once the record is saved, and `showAndWait()`, or `isSaved()` after `show()`, says
+  whether it was. An error in a field or a refusal of the server keeps it open. *Cancel* closes at once;
+  Escape and the window's close button ask first when something was typed. Escape closes an open help,
+  list or calendar before the dialog. While the record is being saved each of them waits for the answer.
 - **Focus.** `requestFocus()` of the form puts the cursor into the first field of a record just opened,
   such as a new one, and later into the field the reader was in last, with tabs the one on the tab in
   front. Opening a record alone moves no focus, so the arrow keys go on through a list beside the form.
@@ -640,7 +649,8 @@ to try out; the *Search Input* page also filters a list and shows person cards b
 public API. A search field connected to a Markdown view is on the *Markdown* page. The *Form* page
 shows a whole form beside a list of records, with a pretended server that stores them and tries them
 out; what it answers can be chosen. There are two examples: a mail server on one page and an SFTP
-connection on three tabs. Another record over a change asks first.
+connection on three tabs. Another record over a change asks first. The same
+form makes a new record in a dialog.
 
 ## Commands and keyboard shortcuts
 

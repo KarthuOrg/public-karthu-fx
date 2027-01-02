@@ -14,11 +14,12 @@ final class FormLeave {
     private static final class Wish {
 
         private final Runnable next;
-        /** Whether the reader was asked and wants to save first. */
-        private boolean saves;
+        /** What the reader said about their changes, null while nobody asked them. */
+        private Choice choice;
 
-        private Wish(Runnable next) {
+        private Wish(Runnable next, Choice choice) {
             this.next = next;
+            this.choice = choice;
         }
     }
 
@@ -61,12 +62,39 @@ final class FormLeave {
      * @param next what the application does once nothing is lost by it
      */
     void leave(Runnable next) {
+        want(new Wish(next, null));
+    }
+
+    /**
+     * The reader gives their changes up and wants to go, as with the button that cancels a dialog: nobody asks them.
+     * While the record is being saved this waits as well. What becomes of the record is the application's to say by
+     * then, and the reader learns it.
+     *
+     * @param next what to do once the record is as it was saved last
+     */
+    void giveUp(Runnable next) {
+        want(new Wish(next, Choice.DISCARD));
+    }
+
+    /**
+     * The record was saved, and the reader is about to see the answer. Then this is next, unless they are on their way
+     * elsewhere already, and with the changes they made meanwhile they are asked first.
+     *
+     * @param next what follows a save
+     */
+    void saved(Runnable next) {
+        if (current == null) {
+            current = new Wish(next, null);
+        }
+    }
+
+    private void want(Wish wish) {
         if (asking) {
             return;
         }
-        current = new Wish(next);
+        current = wish;
         if (!isSaving()) {
-            decide(current);
+            decide(wish);
         }
     }
 
@@ -85,7 +113,7 @@ final class FormLeave {
         if (wish == null) {
             return;
         }
-        if (wish.saves && !done) {
+        if (wish.choice == Choice.SAVE && !done) {
             stay();
         } else {
             // Nothing is left to ask about, unless the reader typed on or the save they pressed themselves failed.
@@ -98,7 +126,7 @@ final class FormLeave {
             go(wish);
             return;
         }
-        Choice choice = ask();
+        Choice choice = wish.choice == Choice.DISCARD ? Choice.DISCARD : ask();
         if (current != wish) {
             // The application opened another record while the question showed: the answer is not about that one.
             return;
@@ -127,7 +155,7 @@ final class FormLeave {
     }
 
     private void save(Wish wish) {
-        wish.saves = true;
+        wish.choice = Choice.SAVE;
         if (!isSaving()) {
             // An action that still runs would keep the form from asking for anything else.
             call.forget();

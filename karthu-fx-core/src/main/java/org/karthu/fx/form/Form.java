@@ -21,6 +21,7 @@ import org.karthu.fx.form.LeaveQuestion.Choice;
 import java.time.Clock;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.concurrent.CompletionStage;
 import java.util.function.Consumer;
@@ -103,6 +104,10 @@ import java.util.function.Supplier;
  * window. With changes it asks the reader what becomes of them, in a dialog that an application can
  * {@linkplain #leaveQuestionProperty() replace}, and goes on once nothing is lost by it. {@link #requestFocus()} puts
  * the cursor into the first field of a record just opened, and later into the field the reader was in last.
+ *
+ * <p><b>In a dialog.</b> A {@link FormDialog} shows a form in a window of its own, such as <i>New user</i>. There
+ * <i>Cancel</i> ({@code form-cancel}) stands in place of <i>Discard</i>, the main button has a text of the dialog's,
+ * and the window closes once the record is saved.
  *
  * <p><b>Footer.</b> The status says <i>No changes</i>, names the changed fields, or says <i>Not saved yet</i> for a new
  * record and <i>Saved 14:02</i> after saving. More than three changed fields of a form with tabs are told by their
@@ -188,6 +193,8 @@ public class Form extends Region {
             new SimpleObjectProperty<>(this, "leaveQuestion", LeaveQuestion.standard());
     private final ObjectProperty<Consumer<String>> onLinkAction = new SimpleObjectProperty<>(this, "onLinkAction");
     private Clock clock = Clock.systemDefaultZone();
+    /** The dialog the form stands in, null in a window of the application's own. */
+    private FormDialog dialog;
     /**
      * Whether the form is built: it has a scene, or a record was opened in it. Before, nothing asks the application's
      * functions, which may read fields that are not there yet.
@@ -433,10 +440,17 @@ public class Form extends Region {
     public void save() {
         Supplier<CompletionStage<FormAnswer>> handler = getOnSave();
         if (handler != null && record.getState().isSavable()) {
-            asking.ask(FormRequest.save(texts, handler), stored -> {
-                record.saved(stored, LocalDateTime.now(clock));
-                check.stored(stored);
-            });
+            asking.ask(FormRequest.save(texts, handler), this::saved);
+        }
+    }
+
+    /** The application stored what the fields held as it was asked. */
+    private void saved(Map<FormEntry<?>, Object> stored) {
+        record.saved(stored, LocalDateTime.now(clock));
+        check.stored(stored);
+        if (dialog != null) {
+            dialog.saved();
+            leaving.saved(dialog::close);
         }
     }
 
@@ -520,6 +534,15 @@ public class Form extends Region {
      */
     public void setLeaveQuestion(LeaveQuestion question) {
         leaveQuestion.set(question);
+    }
+
+    /**
+     * Makes the form one of a dialog, which closes once the record is saved, and by <i>Cancel</i> in place of
+     * <i>Discard</i>.
+     */
+    void standIn(FormDialog dialog) {
+        this.dialog = dialog;
+        footer.standInDialog(dialog.saveTextProperty(), () -> leaving.giveUp(dialog::close));
     }
 
     // --- Focus ---------------------------------------------------------------------------------------
@@ -709,7 +732,7 @@ public class Form extends Region {
         String note = texts.getLeaveNoteText();
         String text = footer.changedText() + (note == null || note.isBlank() ? "" : "\n" + note);
         return question.ask(new LeaveQuestion.Request(texts.getLeaveTitleText(), texts.getLeaveQuestionText(), text,
-                texts.getSaveText(), texts.getDiscardText(), texts.getKeepEditingText(),
+                footer.getSaveText(), texts.getDiscardText(), texts.getKeepEditingText(),
                 getScene() == null ? null : getScene().getWindow()));
     }
 

@@ -43,8 +43,9 @@
                 <BorderPane fx:id="recordSide" prefWidth="140"
                             style="-fx-border-color: -fx-control-border; -fx-border-width: 0 1 0 0;">
                     <top>
-                        <VBox style="-fx-padding: 8;">
+                        <VBox spacing="6" style="-fx-padding: 8;">
                             <Button fx:id="newRecord" maxWidth="Infinity"/>
+                            <Button fx:id="newRecordInDialog" text="New in a dialog" maxWidth="Infinity"/>
                         </VBox>
                     </top>
                 </BorderPane>

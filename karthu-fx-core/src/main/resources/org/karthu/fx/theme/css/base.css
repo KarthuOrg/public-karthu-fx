@@ -3668,6 +3668,7 @@ Text {
 }
 
 .form-discard,
+.form-cancel,
 .form-save {
     -fx-min-width: 80px;
 }

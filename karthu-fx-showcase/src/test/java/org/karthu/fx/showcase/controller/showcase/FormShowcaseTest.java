@@ -124,6 +124,16 @@ class FormShowcaseTest {
     }
 
     @Test
+    @DisplayName("a button beside it opens the same form in a dialog, with its text whole")
+    void newInADialog() throws IOException {
+        Parent root = layOut();
+        Button button = button(root, "New in a dialog");
+        assertNotNull(button.getOnAction());
+        assertEquals(newButton(root).getWidth(), button.getWidth());
+        assertTrue(button.getWidth() >= button.prefWidth(-1), "its text is cut");
+    }
+
+    @Test
     @DisplayName("the list marks the record the form shows, also while the reader is asked and once they stay")
     void keepEditing() throws Exception {
         Parent root = layOut();
@@ -192,6 +202,7 @@ class FormShowcaseTest {
         assertEquals(List.of("Connection", "Files", "Schedule"), sftp.lookupAll(".form-tab-title").stream()
                 .map(title -> ((Label) title).getText()).toList());
         assertEquals("New connection", ((Button) root.lookup("#newRecord")).getText());
+        assertNotNull(button(root, "New in a dialog").getOnAction());
         assertEquals(place(sftp).getMaxY(), place(records(root)).getMaxY(), 0.5);
 
         example.getSelectionModel().select(0);
@@ -237,12 +248,16 @@ class FormShowcaseTest {
     }
 
     private static Button newButton(Parent root) {
+        return button(root, "New mail server");
+    }
+
+    private static Button button(Parent root, String text) {
         for (Node button : root.lookupAll(".button")) {
-            if (button instanceof Button found && "New mail server".equals(found.getText())) {
+            if (button instanceof Button found && text.equals(found.getText())) {
                 return found;
             }
         }
-        throw new AssertionError("no button for a new record");
+        throw new AssertionError("no button " + text);
     }
 
     private static String text(Form form, String label) {

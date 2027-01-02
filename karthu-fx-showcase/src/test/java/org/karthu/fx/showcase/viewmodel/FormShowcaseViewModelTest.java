@@ -14,6 +14,7 @@ import org.junit.jupiter.api.Test;
 import org.karthu.fx.form.ComboInput;
 import org.karthu.fx.form.FieldMessage;
 import org.karthu.fx.form.Form;
+import org.karthu.fx.form.FormDialog;
 import org.karthu.fx.form.LeaveQuestion.Choice;
 import org.karthu.fx.form.FormField;
 import org.karthu.fx.form.FormInput;
@@ -28,6 +29,7 @@ import java.util.ArrayList;
 import java.util.Deque;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 
@@ -341,7 +343,64 @@ class FormShowcaseViewModelTest {
         assertEquals("", stored.password());
     }
 
+    @Test
+    @DisplayName("the same form in a dialog makes a new mail server, which stands in the list once it is stored")
+    void newRecordInADialog() throws Exception {
+        onFxThread(() -> {
+            Form inTheWindow = form;
+            text("Name").setValue("Mails");
+            FormDialog dialog = viewModel.newDialog(null);
+            assertEquals("New mail connection", dialog.getTitle());
+            form = dialog.getForm();
+            form.applyCss();
+            assertEquals("Create connection", button("form-save").getText());
+            button("form-save").fire();
+            assertEquals(List.of("Name", "Host", "User name", "Password", "Address"), listed());
+
+            text("Name").setValue("Backup");
+            text("Host").setValue("backup.example.org");
+            ((SwitchInput) input("The server asks for a sign-in")).setValue(false);
+            text("Address").setValue("backup@example.org");
+            viewModel.setServerAnswer(ServerAnswer.NOBODY);
+            button("form-save").fire();
+            server.remove().run();
+            assertEquals("Not saved: No server answers at this host and port.", notice());
+            assertFalse(dialog.isSaved());
+            assertEquals(3, names().size());
+
+            viewModel.setServerAnswer(ServerAnswer.DONE);
+            button("form-save").fire();
+            server.remove().run();
+            assertTrue(dialog.isSaved());
+            assertEquals("Backup", names().get(3));
+
+            text("Name").setValue("Backup 2");
+            form.save();
+            server.remove().run();
+            assertEquals(List.of("Mail dispatch", "Newsletter", "Printers in the office", "Backup 2"), names(),
+                    "the same one, stored again");
+
+            form = inTheWindow;
+            assertEquals("Changed: Name", status(), "the form in the window is another");
+            assertSame(viewModel.getEntries().get(0), viewModel.shownProperty().get());
+        });
+    }
+
     // --- Support -------------------------------------------------------------------------------------
+
+    /** Runs an action where a window has to be made even when it is never shown, and waits for it. */
+    private static void onFxThread(Runnable action) throws Exception {
+        CompletableFuture<Void> done = new CompletableFuture<>();
+        Platform.runLater(() -> {
+            try {
+                action.run();
+                done.complete(null);
+            } catch (Throwable failure) {
+                done.completeExceptionally(failure);
+            }
+        });
+        done.get(10, TimeUnit.SECONDS);
+    }
 
     private List<String> messages(String label) {
         return field(form, label).getMessages().stream().map(FieldMessage::text).toList();

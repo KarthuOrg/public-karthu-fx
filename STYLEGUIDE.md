@@ -2177,6 +2177,10 @@ a *Row* of the form fields, so nothing of a field's look is the form's.
   high and then with its whole text as tooltip. Fields after a text of several lines stand on a line
   below it. At the right end of the box, in the middle of its height, an icon closes it. An error and
   a success differ by the icon too, never by the colour alone.
+- In a dialog (`FormDialog`) the form fills the window up to its frame. The title stands in the
+  platform's title bar alone, and the footer is the dialog's button bar: *Cancel* stands where
+  *Discard* stands in a window, and the main button keeps the accent colour. By itself the window is as
+  large as the fields need, at least 400 by 240px and at most the screen.
 - Rules in `base.css`, section *Form*. Tokens: `-fx-canvas-color`, `-fx-surface-color`,
   `-fx-control-border`, `-fx-text-secondary-color`, `-fx-status-paused`, `-fx-status-error`,
   `-fx-status-normal`.
@@ -2212,6 +2216,8 @@ a *Row* of the form fields, so nothing of a field's look is the form's.
 | `form-status` | the status, a `Label` | `-fx-text-secondary-color` |
 | `form-discard` | *Discard*, a `Button` | the theme's button, at least 80px wide |
 | `form-save` | *Save*, a `Button` that also carries `primary-button` | the theme's primary button, at least 80px wide |
+| `form-dialog` | the content of a dialog's window, around its `form` | no look of its own |
+| `form-cancel` | *Cancel* in a dialog, a `Button` in place of `form-discard` | the theme's button, at least 80px wide |
 
 | Pseudo-class | On | Look |
 |---|---|---|

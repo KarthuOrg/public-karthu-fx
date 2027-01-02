@@ -46,6 +46,10 @@ someone who uses the library. The sections follow [Keep a Changelog](https://kee
   (`LeaveQuestion`, which an application can replace) and goes on once nothing is lost.
   `Form.requestFocus()` puts the cursor into the first field of a record just opened, and later into
   the field the reader was in last.
+- `FormDialog`, a `Form` in a themed window of its own, such as *New user*: *Cancel* in place of
+  *Discard*, a main button with a text of its own, and the cursor in the first field. It closes once
+  the record is saved, and `showAndWait()` says whether it was. *Cancel* closes at once, Escape and
+  the window's close button ask when something was typed. `FormTexts` has the text of *Cancel*.
 - `NodeInput`, which makes a form input of any other control, such as a `TwinColumnSelector`: from
   the control, a property with its value and, where it is not the first, the part that takes the
   focus. An error and a warning draw a frame around the control, read-only disables it unless the
