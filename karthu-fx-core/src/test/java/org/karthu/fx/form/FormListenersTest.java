@@ -100,6 +100,28 @@ class FormListenersTest {
     }
 
     @Test
+    @DisplayName("what an application asks for as soon as it hears that the record is saved is asked for")
+    void actionAfterSaving() {
+        createForm();
+        CompletableFuture<FormAnswer> sent = new CompletableFuture<>();
+        FormAction send = form.addAction("Send the invitation", () -> sent);
+        form.open(() -> name.setValue("anna"));
+        form.changedProperty().addListener((observable, before, changed) -> {
+            if (!changed) {
+                send.run();
+            }
+        });
+        reader.type("Mail", "anna@example.org");
+        form.save();
+        assertEquals("Send the invitation ...", reader.status());
+        sent.complete(FormAnswer.done("The invitation is on its way."));
+        assertEquals("The invitation is on its way.", reader.notice());
+        assertTrue(reader.status().startsWith("Saved "), reader.status());
+        assertTrue(reader.saveButton().isDisabled());
+        assertTrue(reader.discardButton().isDisabled());
+    }
+
+    @Test
     @DisplayName("a dialog whose record is saved closes, also if the next one is opened as soon as that is heard")
     void dialog() throws InterruptedException {
         onFxThread(() -> {

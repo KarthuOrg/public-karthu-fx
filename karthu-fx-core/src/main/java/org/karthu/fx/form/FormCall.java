@@ -21,6 +21,8 @@ final class FormCall {
     private final ReadOnlyBooleanWrapper running = new ReadOnlyBooleanWrapper(this, "running", false);
     /** The call whose answer counts, null while none runs. */
     private Call current;
+    /** What looks again once an answer was taken in, or nobody waits for it any more. */
+    private Runnable onEnd = () -> { };
     /** Whether the application is at work for a call right now, in its handler or as its answer is taken in. */
     private boolean within;
 
@@ -50,6 +52,15 @@ final class FormCall {
 
     ReadOnlyBooleanProperty runningProperty() {
         return running.getReadOnlyProperty();
+    }
+
+    /**
+     * Sets what runs once a call came to its end and the form has taken the answer in. The call is over before that, so
+     * that the application can have the form ask for something else as soon as it hears of the answer: the next call
+     * may run by then.
+     */
+    void setOnEnd(Runnable reaction) {
+        onEnd = reaction;
     }
 
     /** Returns what the application is being asked for, null while it is not. */
@@ -123,6 +134,11 @@ final class FormCall {
 
     /** Lets the answer of the call that runs come to nothing, as when the form shows another record. */
     void forget() {
+        end();
+        onEnd.run();
+    }
+
+    private void end() {
         current = null;
         running.set(false);
     }
@@ -134,7 +150,11 @@ final class FormCall {
         if (call != current) {
             return;
         }
-        forget();
-        then.accept(answer == null ? FormAnswer.failed("") : answer);
+        end();
+        try {
+            then.accept(answer == null ? FormAnswer.failed("") : answer);
+        } finally {
+            onEnd.run();
+        }
     }
 }

@@ -108,6 +108,7 @@ final class FormFooter extends Region {
         getChildren().addAll(legend, progress, status, discard, save);
         check.requiredProperty().addListener(observable -> requestLayout());
         record.stateProperty().addListener((observable, before, state) -> stateChanged());
+        call.setOnEnd(this::stateChanged);
         stateChanged();
         mode.onChange(this::modeChanged);
         modeChanged();
@@ -210,9 +211,15 @@ final class FormFooter extends Region {
     /**
      * Greys a button while it has nothing to do. The reader who pressed it is not left without a place then, nor sent
      * to the first control of the window, where JavaFX would put the focus: it goes back to the field they came from.
+     * While the application is asked both stay as they are, whatever changes meanwhile: what there is to do is known
+     * once it answered.
      */
     private void stateChanged() {
         FormRecord.State state = record.getState();
+        status.pseudoClassStateChanged(CHANGED_PSEUDO_CLASS, state.isChanged());
+        if (call.isRunning()) {
+            return;
+        }
         boolean nothingToSave = !state.isSavable();
         boolean nothingToDiscard = !state.isChanged() && !inDialog;
         if (nothingToSave && hasFocus(save) || nothingToDiscard && hasFocus(discard)) {
@@ -220,7 +227,6 @@ final class FormFooter extends Region {
         }
         save.setDisable(nothingToSave);
         discard.setDisable(nothingToDiscard);
-        status.pseudoClassStateChanged(CHANGED_PSEUDO_CLASS, state.isChanged());
     }
 
     /** Shows the buttons the reader has a use for, and nothing at all without one. */

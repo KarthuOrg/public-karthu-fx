@@ -82,6 +82,61 @@ class FormLateAnswerTest {
         button.fire();
     }
 
+    /** Whether <i>Save</i> and <i>Discard</i> can be pressed. */
+    private List<Boolean> offered() {
+        return List.of(!button("form-save").isDisabled(), !button("form-discard").isDisabled());
+    }
+
+    @Test
+    @DisplayName("a change taken back while the server is asked greys no button under the reader until it answered")
+    void takenBack() {
+        type(text(user), "b");
+        text(user).selectRange(1, 2);
+        press(button("form-save"));
+        user.setValue("anna");
+        assertEquals(List.of(true, true), offered());
+        assertSame(button("form-save"), scene.getFocusOwner());
+        server.complete(FormAnswer.done());
+        assertEquals(List.of(true, true), offered(), "the server has what was taken back");
+        assertSame(button("form-save"), scene.getFocusOwner());
+
+        press(button("form-save"));
+        user.setValue("annab");
+        assertEquals(List.of(true, true), offered());
+        server.complete(FormAnswer.cancelled());
+        assertEquals(List.of(false, false), offered(), "nothing is left to save");
+        assertSame(text(user), scene.getFocusOwner());
+    }
+
+    @Test
+    @DisplayName("nor do they while an action runs, and a button that was grey stays so until it is over")
+    void takenBackDuringAnAction() {
+        type(text(user), "b");
+        press(button("form-action"));
+        button("form-discard").requestFocus();
+        user.setValue("anna");
+        assertEquals(List.of(true, true), offered());
+        assertSame(button("form-discard"), scene.getFocusOwner());
+        server.complete(FormAnswer.done());
+        assertEquals(List.of(false, false), offered());
+        assertSame(text(user), scene.getFocusOwner());
+
+        press(button("form-action"));
+        type(text(user), "b");
+        assertEquals(List.of(false, false), offered());
+        server.complete(FormAnswer.failed("The server is full."));
+        assertEquals(List.of(true, true), offered());
+    }
+
+    @Test
+    @DisplayName("another record does not wait for the answer about the one before")
+    void otherRecord() {
+        type(text(user), "b");
+        press(button("form-save"));
+        form.open(() -> user.setValue("carla"));
+        assertEquals(List.of(false, false), offered());
+    }
+
     private void refuseUser() {
         server.complete(FormAnswer.failed(user, "is taken already"));
     }
