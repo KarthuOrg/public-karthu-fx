@@ -151,8 +151,12 @@ final class FormTabs extends VBox {
         strip.getSelectionModel().select(tab.getIndex());
         tab.getPage().setVisible(true);
         then.run();
+        if (front == before) {
+            // What applied as the reader left a field opened another record, which shows from this tab on.
+            return;
+        }
         if (hasFocus(before.getPage())) {
-            enter.accept(tab);
+            enter.accept(front);
         }
         before.getPage().setVisible(false);
     }

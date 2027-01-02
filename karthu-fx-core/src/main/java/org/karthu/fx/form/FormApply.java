@@ -33,8 +33,8 @@ final class FormApply {
     private List<FormEntry<?>> wrong = List.of();
     /** Whether the reader typed in the field they are in. */
     private boolean typing;
-    /** How many records were opened, which tells the one that shows from the one before. */
-    private int records;
+    /** Whether the form is built, or a record open: before that nothing applies. */
+    private boolean begun;
 
     /**
      * Creates what hands the values over.
@@ -73,7 +73,7 @@ final class FormApply {
 
     /** Another record shows: what it holds the application has. */
     void opened() {
-        records++;
+        begun = true;
         saved(record.snapshot());
         wrong = check.wrong(entry -> true);
     }
@@ -105,7 +105,7 @@ final class FormApply {
      * values may be right or wrong by what the reader has typed so far. Nor is it while a record is filled.
      */
     void run() {
-        if (records == 0 || typing || record.isFilling() || !mode.appliesAtOnce()) {
+        if (!begun || typing || record.isFilling() || !mode.appliesAtOnce()) {
             return;
         }
         reveal();
@@ -151,28 +151,24 @@ final class FormApply {
      * again. A handler that throws did not take it: the field says so, and the next change of it is the next try.
      */
     private void apply(FormEntry<?> entry) {
+        int shown = record.getNumber();
         Object takenBefore = taken.put(entry, entry.givenOf(entry.snapshot()));
         Object savedBefore = record.setSaved(entry, entry.snapshot());
         Consumer<FormEntry<?>> application = handler.getValue();
-        if (application == null) {
-            onTaken.run();
-            return;
-        }
-        int asked = records;
-        boolean took = guards.get(entry).ask(() -> {
+        boolean took = application == null || guards.get(entry).ask(() -> {
             application.accept(entry);
             return true;
         }, false);
         if (took) {
             onTaken.run();
-            return;
-        }
-        // A hidden field could not say so, and would be tried for ever.
-        if (asked == records && entry.isShown()) {
+        } else if (shown == record.getNumber() && entry.isShown()) {
+            // A hidden field could not say so, and would be tried for ever.
             taken.put(entry, takenBefore);
             record.setSaved(entry, savedBefore);
             entry.getMessages().setAnswer(FormTexts.filled(texts.getNotAppliedText()));
             refresh.run();
         }
+        // Last, since whoever hears that nothing is changed any more may open another record.
+        record.updateState();
     }
 }

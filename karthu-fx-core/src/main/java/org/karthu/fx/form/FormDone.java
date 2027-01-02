@@ -56,6 +56,7 @@ final class FormDone {
             check.stored(stored);
             record.saved(stored, LocalDateTime.now(clock.get()));
         } else {
+            apply.saved(given);
             record.setSaved(given);
         }
         follow(shown, given);
@@ -71,6 +72,7 @@ final class FormDone {
         Map<FormEntry<?>, Object> given = take(asked, answer);
         if (!given.isEmpty()) {
             int shown = record.getNumber();
+            apply.saved(given);
             record.setSaved(given);
             follow(shown, given);
             // A field that hides or shows by what was set applies, as by any other change.
@@ -104,7 +106,7 @@ final class FormDone {
     private void follow(int shown, Map<FormEntry<?>, Object> given) {
         record.refresh();
         if (shown == record.getNumber()) {
-            // Once it is known which fields show: of one that does not the application has nothing.
+            // Again, now that it is known which fields show: of one that does not the application has nothing.
             apply.saved(given);
         }
     }

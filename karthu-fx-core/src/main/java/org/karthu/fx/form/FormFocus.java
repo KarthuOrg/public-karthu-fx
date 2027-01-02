@@ -162,6 +162,10 @@ final class FormFocus {
             }
             passed = null;
             left.accept(before);
+            if (control != owner) {
+                // What applied as the reader left took them elsewhere, which is known already.
+                return;
+            }
         }
         if (current != null) {
             places.computeIfAbsent(current.getTab(), tab -> new FormCaret()).follow(current, owner);

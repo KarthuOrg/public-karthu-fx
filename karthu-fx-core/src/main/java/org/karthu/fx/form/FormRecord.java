@@ -97,9 +97,13 @@ final class FormRecord {
      * @param fill   sets the record's values
      */
     void open(boolean stored, Runnable fill) {
-        number++;
+        int opening = ++number;
         // First of all: what the application is asked while its record comes in may depend on which one it is.
         state.set(new State(stored, List.of(), null));
+        if (opening != number) {
+            // Whoever heard of it opened another one, which shows by now.
+            return;
+        }
         try {
             fill(() -> {
                 restore(initial);
@@ -169,23 +173,21 @@ final class FormRecord {
         return given;
     }
 
-    /** Some entries are saved with other values than before, whatever becomes of the record. */
+    /** Some entries are saved with other values than before, which the {@linkplain #updateState() state} follows. */
     void setSaved(Map<FormEntry<?>, Object> given) {
         saved.putAll(given);
-        updateState();
     }
 
     /**
-     * The application took one entry by itself, whatever becomes of the others.
+     * The application takes one entry by itself, whatever becomes of the others. The {@linkplain #updateState() state}
+     * follows once it has: whoever hears of that may open another record.
      *
      * @param entry the entry
-     * @param held  what it held then, which counts as saved from now on
+     * @param held  what it holds, which counts as saved from now on
      * @return what counted as saved before
      */
     Object setSaved(FormEntry<?> entry, Object held) {
-        Object before = saved.put(entry, held);
-        updateState();
-        return before;
+        return saved.put(entry, held);
     }
 
     /** Brings back the saved state. */
@@ -233,7 +235,8 @@ final class FormRecord {
         }
     }
 
-    private void updateState() {
+    /** Looks again at which entries differ from what is saved. */
+    void updateState() {
         State before = state.get();
         state.set(new State(before.stored(), changed(), before.savedAt()));
     }

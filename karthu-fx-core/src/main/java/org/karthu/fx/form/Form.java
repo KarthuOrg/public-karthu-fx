@@ -268,11 +268,7 @@ public class Form extends Region {
         // out of the field. So does its drag, which such a parent would measure from another press.
         addEventHandler(MouseEvent.MOUSE_PRESSED, MouseEvent::consume);
         addEventHandler(MouseEvent.MOUSE_DRAGGED, MouseEvent::consume);
-        record.stateProperty().addListener((observable, before, state) -> {
-            changed.set(state.isChanged());
-            newRecord.set(!state.stored());
-            refreshMarks();
-        });
+        record.stateProperty().addListener((observable, before, state) -> stateChanged());
         variables.addListener((InvalidationListener) observable -> variablesChanged());
         mode.onChange(this::modeChanged);
         texts.addListener(new WeakInvalidationListener(textsListener));
@@ -932,6 +928,16 @@ public class Form extends Region {
             refreshMarks();
             problems.refresh();
         }
+    }
+
+    /**
+     * Passes on where the record stands. Whoever hears of the one may open another record right there, so for the other
+     * it is asked again and not what it was before.
+     */
+    private void stateChanged() {
+        changed.set(record.getState().isChanged());
+        newRecord.set(!record.getState().stored());
+        refreshMarks();
     }
 
     private void refreshMarks() {
