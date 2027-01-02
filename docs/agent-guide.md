@@ -624,13 +624,16 @@ form.open(() -> {
   handler only while there is no error. A rule gives the message or null, in words that follow the
   label without repeating it, and says what to type instead: *must be a whole number from 1 to 65535*,
   not *is invalid*.
-- `required()` already says that a field is empty. An `error` rule is never asked about nothing, a
-  `warning` rule gets null then. So say with `requiredWhen` that one of two fields has to be filled in,
-  `phone.requiredWhen(() -> mail.getValue().isEmpty())` and the other way round, or a password only for
-  a new user. A rule over two fields stands at one of them and reads the other
-  through its entry, whose value may be null. Rules and conditions only read: they are asked often and
-  must not change a field, ask a server or take long. One that throws is only logged, and then the form
-  saves what the rule would have refused, so look for *A form goes on without* in the log.
+- `required()` already says that a field is empty. Say with `requiredWhen` that one of two fields has to
+  be filled in, `phone.requiredWhen(() -> mail.getValue().isEmpty())` and the other way round, or a
+  password only for a new user: an `error` rule cannot, since it is never asked about nothing.
+- A `warning` rule is asked about nothing too. It gets the empty text from a field for a text, an empty
+  collection from one for a collection, and else null. A switch that is off is a value, and rules of
+  both kinds are asked about its false.
+- A rule over two fields stands at one of them and reads the other through its entry, whose value may be
+  null. Rules and conditions only read: they are asked often and must not change a field, ask a server or
+  take long. One that throws is only logged, and then the form saves what the rule would have refused, so
+  look for *A form goes on without* in the log.
 - A text that is no number, no date or no path needs no rule: the converter says so, for a date with
   an example in the field's own format. A converter of your own throws an `IllegalArgumentException`
   with such words as its message. Catch what else it may run into, such as the `DateTimeException` of

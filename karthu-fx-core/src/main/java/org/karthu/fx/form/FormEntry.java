@@ -147,8 +147,9 @@ public final class FormEntry<T> {
     /**
      * Adds a rule of what is wrong with a value. A form with an error is not saved. Every change of any field asks
      * every rule again, so a rule may read other entries, and a rule over two fields shows at the entry it was added
-     * to, until either is put right. It is not asked about nothing, nor about a text that cannot be read as the
-     * entry's type, which is an error by itself. A rule that throws says nothing, which is logged.
+     * to, until either is put right. It is not asked about nothing, which is null, the empty text or an empty
+     * collection, nor about a text that cannot be read as the entry's type, which is an error by itself. A switch that
+     * is off has a value, false, which the rule is asked about. A rule that throws says nothing, which is logged.
      *
      * <pre>{@code
      * until.error(end -> from.getValue() != null && end.isBefore(from.getValue())
@@ -170,7 +171,8 @@ public final class FormEntry<T> {
      * {@linkplain #error(Function) error rules} are, but about nothing too, and shows while there is no error.
      *
      * @param rule gives what is unusual about a value, in words that follow the label, or null for nothing; the value
-     *             it gets is that of {@link #getValue()} and may be null
+     *             it gets is that of {@link #getValue()}, for nothing the empty text, an empty collection or null, by
+     *             the type
      * @return this entry
      * @throws NullPointerException when the rule is null
      */

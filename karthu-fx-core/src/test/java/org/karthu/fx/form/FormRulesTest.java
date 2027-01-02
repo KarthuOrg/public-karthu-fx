@@ -189,10 +189,16 @@ class FormRulesTest {
             warnings.add(port);
             return port == null ? "is the usual one" : null;
         });
-        section.add("Active", 3, new SwitchInput()).error(active -> active ? null : "has to be on for this server");
+        section.add("Active", 3, new SwitchInput()).error(active -> active ? null : "has to be on for this server")
+                .warning(active -> active ? "sends mails" : null);
+        section.add("Comment", 3, new TextInput()).error(text -> {
+            errors.add(text);
+            return null;
+        }).warning(text -> text.isEmpty() ? "is helpful later" : null);
         FormReader reader = checked();
 
         assertEquals(List.of(), errors);
+        assertEquals(List.of("is helpful later"), reader.messages("Comment"), "the empty text, and not null");
         assertTrue(warnings.contains(null));
         assertEquals(List.of("is the usual one"), reader.messages("Port"));
         assertEquals(List.of("has to be on for this server"), reader.messages("Active"));

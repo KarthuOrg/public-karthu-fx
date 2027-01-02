@@ -153,7 +153,8 @@ public final class FormSection {
 
     /**
      * Adds a field whose value has the type of its input: a text, the type of a choice's items, {@code Boolean} for a
-     * switch.
+     * switch. What the input holds now is what {@link Form#open(Runnable)} and {@link Form#openNew(Runnable)} set the
+     * field back to first, so an input gets its usual value before.
      *
      * @param label   the label, which names the field everywhere in the form
      * @param columns how many of the six columns it takes, from 1 to 6
@@ -169,7 +170,8 @@ public final class FormSection {
     }
 
     /**
-     * Adds a field for a number. Its value is null while the text in the field is no number.
+     * Adds a field for a number. Its value is null while the text in the field is no number. What the input holds now
+     * is what every record {@linkplain Form#open(Runnable) opens} with first.
      *
      * @param label   the label, which names the field everywhere in the form
      * @param columns how many of the six columns it takes, from 1 to 6
@@ -189,7 +191,8 @@ public final class FormSection {
      * an {@linkplain DateInput#exampleTextProperty() example} in the field's own format. A date whose year has no four
      * digits is none the field can show: {@link FormEntry#setValue(Object)} refuses it with an
      * {@link IllegalArgumentException}. What counts as changed is the date, not how it is written, so another
-     * {@linkplain DateInput#patternProperty() pattern} changes nothing in the record.
+     * {@linkplain DateInput#patternProperty() pattern} changes nothing in the record. What the input holds now is what
+     * every record {@linkplain Form#open(Runnable) opens} with first.
      *
      * @param label   the label, which names the field everywhere in the form
      * @param columns how many of the six columns it takes, from 1 to 6
@@ -205,7 +208,8 @@ public final class FormSection {
     }
 
     /**
-     * Adds a field whose value has another type than its input's.
+     * Adds a field whose value has another type than its input's. What the input holds now is what every record
+     * {@linkplain Form#open(Runnable) opens} with first.
      *
      * @param label     the label, which names the field everywhere in the form
      * @param columns   how many of the six columns it takes, from 1 to 6
