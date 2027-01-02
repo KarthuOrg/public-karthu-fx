@@ -6,8 +6,10 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.concurrent.CompletableFuture;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -185,6 +187,31 @@ class FormRulesTest {
         form.getTexts().setNoNumberText("ist keine Zahl");
         assertEquals(List.of("ist zu klein"), reader.messages("Port"));
         assertEquals(List.of("ist keine Zahl"), reader.messages("Count"));
+    }
+
+    @Test
+    @DisplayName("a text that is no date says so with an example in the field's own format, also once it has another")
+    void noDate() {
+        DateInput input = new DateInput(Locale.forLanguageTag("de-CH"));
+        section.add("Until", 3, input);
+        section.add("Host", 3, new TextInput()).required();
+        FormReader reader = checked();
+        assertEquals("Not saved yet, please check: [Host]", reader.notice());
+
+        input.setDate(LocalDate.of(2026, 5, 3));
+        input.setPattern("MM/dd/uuuu");
+        assertEquals(List.of(), reader.messages("Until"));
+        assertEquals("Not saved yet, please check: [Host]", reader.notice(), "the date was never wrong");
+        input.setPattern(null);
+
+        reader.type("Until", "31.12.26");
+        assertEquals(List.of("is no date such as 31.12.2026"), reader.messages("Until"));
+        input.setPattern("MM/dd/uuuu");
+        assertEquals(List.of("is no date such as 12/31/2026"), reader.messages("Until"));
+        form.getTexts().setNoDateText("ist kein Datum wie {0}");
+        assertEquals(List.of("ist kein Datum wie 12/31/2026"), reader.messages("Until"));
+        reader.type("Until", "5/3/2026");
+        assertEquals(List.of(), reader.messages("Until"));
     }
 
     @Test

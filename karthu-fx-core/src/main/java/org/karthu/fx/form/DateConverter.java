@@ -21,8 +21,8 @@ final class DateConverter implements FormConverter<String, LocalDate> {
 
     @Override
     public LocalDate read(String text) {
-        return input.read(text).orElseThrow(() ->
-                new IllegalArgumentException("is no date such as " + input.getExampleText()));
+        return input.read(text).orElseThrow(() -> new UnreadableValueException(texts ->
+                FormTexts.filled(texts.getNoDateText(), input.getExampleText())));
     }
 
     @Override

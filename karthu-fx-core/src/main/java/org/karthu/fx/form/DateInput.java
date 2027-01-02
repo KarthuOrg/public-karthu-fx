@@ -129,7 +129,8 @@ public class DateInput extends FieldFrame implements FormInput<String> {
 
         value.bindBidirectional(getTextField().textProperty());
         getTextField().promptTextProperty().bind(promptText);
-        useFormat(formatOf(null));
+        format = formatOf(null);
+        exampleText.set(format.example());
         pattern.addListener((observable, oldPattern, newPattern) -> changeFormat(formatOf(newPattern)));
 
         buildCalendarIcon();
@@ -296,18 +297,17 @@ public class DateInput extends FieldFrame implements FormInput<String> {
         return newPattern == null ? DateFormat.ofLocale(locale) : DateFormat.ofPattern(newPattern, locale);
     }
 
-    private void useFormat(DateFormat newFormat) {
-        format = newFormat;
-        exampleText.set(newFormat.example());
-    }
-
-    /** Another format: the date the text was is written again, any other text and a bound value stay. */
+    /**
+     * Another format: the date the text was is written again, any other text and a bound value stay. The example comes
+     * last, since whoever follows it reads the field again, and would take a date not yet written again for none.
+     */
     private void changeFormat(DateFormat newFormat) {
         Optional<LocalDate> date = toDate();
-        useFormat(newFormat);
+        format = newFormat;
         if (date.isPresent() && !value.isBound()) {
             setDate(date.get());
         }
+        exampleText.set(newFormat.example());
     }
 
     /**

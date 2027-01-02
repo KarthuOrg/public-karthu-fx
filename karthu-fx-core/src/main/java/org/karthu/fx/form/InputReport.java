@@ -25,6 +25,10 @@ final class InputReport {
     /** Runs a reaction whenever the report changes other than with the value, as after another format. */
     void onChange(Runnable reaction) {
         input.getInputMessages().addListener((InvalidationListener) observable -> reaction.run());
+        if (input instanceof DateInput date) {
+            // Another format, in which the same text may be a date, or none.
+            date.exampleTextProperty().addListener(observable -> reaction.run());
+        }
     }
 
     /** Returns the messages of a severity, each once. */

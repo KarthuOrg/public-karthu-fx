@@ -131,6 +131,33 @@ class FormEntryTest {
     }
 
     @Test
+    @DisplayName("a date stays the same date in another format: nothing changed, and Discard writes it in the format of"
+            + " now")
+    void dateInAnotherFormat() {
+        DateInput input = new DateInput(Locale.forLanguageTag("de-CH"));
+        FormEntry<LocalDate> until = section.add("Until", 3, input);
+        FormReader reader = new FormReader(form);
+        form.open(() -> until.setValue(LocalDate.of(2026, 1, 3)));
+
+        input.setPattern("MM/dd/uuuu");
+        assertEquals("01/03/2026", reader.text("Until"));
+        assertEquals("No changes", reader.status());
+        reader.type("Until", "1/3/2026");
+        assertFalse(form.isChanged(), "the same date, written in another way");
+        reader.type("Until", "soon");
+        assertEquals("Changed: Until", reader.status());
+        reader.discardButton().fire();
+        assertEquals("01/03/2026", reader.text("Until"));
+        assertFalse(form.isChanged());
+
+        form.open(() -> input.setValue("soon"));
+        reader.type("Until", "sooner");
+        assertTrue(form.isChanged(), "what is no date goes by its text");
+        reader.discardButton().fire();
+        assertEquals("soon", reader.text("Until"));
+    }
+
+    @Test
     @DisplayName("the ready converter of a whole number reads what an int holds, and nothing else")
     void wholeNumber() {
         NumberInput input = new NumberInput();

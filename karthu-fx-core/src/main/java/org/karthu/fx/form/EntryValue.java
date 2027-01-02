@@ -7,6 +7,7 @@ import javafx.beans.property.BooleanProperty;
 import javafx.beans.property.Property;
 import javafx.beans.property.StringProperty;
 
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -140,18 +141,37 @@ final class EntryValue<V, T> {
     // --- What the input holds ------------------------------------------------------------------------
 
     /** Returns what the input holds, as it is at this moment: no later change reaches it. */
-    Object held() {
+    private Object held() {
         V value = held.getValue();
         return Contents.copy(value == null ? nothing : value);
     }
 
     /**
-     * Has the input hold a value, such as what it {@linkplain #held() held} before.
+     * Returns what the input holds, to be {@linkplain #same compared} and {@linkplain #restore held} again later. For a
+     * date that is the date and not its text, which is another one once the input has another format.
+     */
+    Object snapshot() {
+        T date = converter instanceof DateConverter ? typed() : null;
+        return date == null ? held() : date;
+    }
+
+    /** Has the input hold again what it held at a {@link #snapshot()}. */
+    @SuppressWarnings("unchecked")
+    void restore(Object snapshot) {
+        if (converter instanceof DateConverter && snapshot instanceof LocalDate) {
+            setTyped((T) snapshot);
+        } else {
+            hold(snapshot);
+        }
+    }
+
+    /**
+     * Has the input hold a value.
      *
      * @param value the value, null for nothing
      */
     @SuppressWarnings("unchecked")
-    void hold(Object value) {
+    private void hold(Object value) {
         // Copied first: it may be a view of the very collection that is changed.
         Object next = Contents.copy(value == null ? nothing : value);
         V now = held.getValue();
@@ -218,8 +238,8 @@ final class EntryValue<V, T> {
     /**
      * Whether an input held the same at two moments: nothing, the empty text and an empty collection are the same.
      *
-     * @param one   what it {@linkplain #held() held}
-     * @param other what it held at another moment
+     * @param one   its {@linkplain #snapshot() snapshot}
+     * @param other the snapshot of another moment
      */
     static boolean same(Object one, Object other) {
         return Contents.same(one, other);

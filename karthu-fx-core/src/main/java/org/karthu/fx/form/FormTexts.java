@@ -44,6 +44,7 @@ public final class FormTexts {
     private final StringProperty tooSmallText = text("tooSmallText", "is too small");
     private final StringProperty tooLargeText = text("tooLargeText", "is too large");
     private final StringProperty noPathText = text("noPathText", "is no path");
+    private final StringProperty noDateText = text("noDateText", "is no date such as {0}");
     private final StringProperty pleaseCheckText = text("pleaseCheckText", "Not saved yet, please check:");
     private final StringProperty allRightText = text("allRightText", "All of it is right now:");
     private final StringProperty oneErrorText = text("oneErrorText", "1 error");
@@ -648,6 +649,34 @@ public final class FormTexts {
      */
     public void setNoPathText(String text) {
         noPathText.set(text);
+    }
+
+    /**
+     * What a field for a date says of a text that is none, after its label, with {@code {0}} as an example in the
+     * field's own format (default <i>is no date such as {0}</i>).
+     *
+     * @return the no date text property
+     */
+    public StringProperty noDateTextProperty() {
+        return noDateText;
+    }
+
+    /**
+     * Returns the no date text.
+     *
+     * @return the text
+     */
+    public String getNoDateText() {
+        return noDateText.get();
+    }
+
+    /**
+     * Sets the no date text.
+     *
+     * @param text the text
+     */
+    public void setNoDateText(String text) {
+        noDateText.set(text);
     }
 
     /**

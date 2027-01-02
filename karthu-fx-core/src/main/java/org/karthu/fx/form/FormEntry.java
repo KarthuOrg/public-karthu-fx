@@ -256,17 +256,17 @@ public final class FormEntry<T> {
 
     /** Returns everything the entry holds, which {@link #restore(Object)} takes back and {@link #isSame} compares. */
     Object snapshot() {
-        return value.held();
+        return value.snapshot();
     }
 
     /** Has the entry hold again what it held at a {@link #snapshot()}. */
     void restore(Object snapshot) {
-        value.hold(snapshot);
+        value.restore(snapshot);
     }
 
     /** Whether the entry holds what it held at a {@link #snapshot()}: nothing and the empty text are the same. */
     boolean isSame(Object snapshot) {
-        return EntryValue.same(value.held(), snapshot);
+        return EntryValue.same(value.snapshot(), snapshot);
     }
 
     /** Runs a reaction at every change of what the entry holds, and of what its input says about it. */

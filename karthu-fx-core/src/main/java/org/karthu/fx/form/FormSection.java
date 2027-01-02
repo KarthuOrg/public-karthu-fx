@@ -178,10 +178,11 @@ public final class FormSection {
     }
 
     /**
-     * Adds a field for a date. Its value is null while the text in the field is no date, and a date whose year has no
-     * four digits is none the field can show: {@link FormEntry#setValue(Object)} refuses it with an
-     * {@link IllegalArgumentException}. The form keeps the text of the field as it is written, so another
-     * {@linkplain DateInput#patternProperty() pattern} is set before a record is opened.
+     * Adds a field for a date. Its value is null while the text in the field is no date, which is an error that names
+     * an {@linkplain DateInput#exampleTextProperty() example} in the field's own format. A date whose year has no four
+     * digits is none the field can show: {@link FormEntry#setValue(Object)} refuses it with an
+     * {@link IllegalArgumentException}. What counts as changed is the date, not how it is written, so another
+     * {@linkplain DateInput#patternProperty() pattern} changes nothing in the record.
      *
      * @param label   the label, which names the field everywhere in the form
      * @param columns how many of the six columns it takes, from 1 to 6

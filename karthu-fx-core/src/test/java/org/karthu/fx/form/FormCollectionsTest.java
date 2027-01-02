@@ -67,6 +67,32 @@ class FormCollectionsTest {
         reader = new FormReader(form);
     }
 
+    // --- Filled in -----------------------------------------------------------------------------------
+
+    @Test
+    @DisplayName("a required field with a collection asks for a filled one, replaced by its control or kept")
+    void required() {
+        ObjectProperty<List<String>> replaced = new SimpleObjectProperty<>(List.of());
+        ObservableList<String> kept = FXCollections.observableArrayList();
+        section.add("Groups", 3, new NodeInput<>(new ListView<>(), replaced)).required();
+        section.add("Areas", 3, new NodeInput<>(new ListView<>(), new SimpleListProperty<>(kept))).required();
+        form.setOnSave(CompletableFuture::new);
+        form.openNew(() -> { });
+        form.save();
+        assertEquals(List.of("is required"), reader.messages("Groups"));
+        assertEquals(List.of("is required"), reader.messages("Areas"));
+        assertEquals("Not saved yet, please check: [Groups] [Areas]", reader.notice());
+
+        replaced.set(List.of("Sales"));
+        kept.add("Reports");
+        assertEquals(List.of(), reader.messages("Groups"));
+        assertEquals(List.of(), reader.messages("Areas"));
+        replaced.set(List.of());
+        kept.clear();
+        assertEquals(List.of("is required"), reader.messages("Groups"));
+        assertEquals(List.of("is required"), reader.messages("Areas"));
+    }
+
     // --- A control that sets another collection ------------------------------------------------------
 
     @Test

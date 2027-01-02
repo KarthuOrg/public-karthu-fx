@@ -513,7 +513,8 @@ the state of the buttons.
   a `LocalDate` for a date input, and any other type through a `FormConverter`, of which a whole
   number and a `Path` are ready.
   Nothing is the empty text, false, an empty collection or null, by the type, and a text that cannot
-  be read gives null.
+  be read gives null. A date counts as the date and not as its text, so another format of the field
+  changes nothing in the record.
 - **Lists, sets and maps.** The value of a `NodeInput` may be a collection. It counts by what is in
   it, a list by its order, a set and a map regardless of one, and an empty one is nothing. What the
   control's property holds when the field is added decides how the form sets it: an observable
@@ -525,8 +526,9 @@ the state of the buttons.
 - **Rules.** `FormEntry.required()` has a field filled in, which an asterisk shows. `error(rule)` and
   `warning(rule)` take a function of the typed value that gives what is wrong, in words that follow the
   label, or null. An empty required field says *is required* and nothing else, a text that cannot be
-  read as the type is an error in the converter's words, and what an input reports itself, such as the
-  schedule input, counts as a rule. Every change of any field asks all rules again, so a rule may
+  read as the type is an error in the converter's words, such as *is no date such as 31.12.2026* in
+  the field's own format, and what an input reports itself, such as the schedule input, counts as a
+  rule. Every change of any field asks all rules again, so a rule may
   compare two fields and goes as either is put right. A warning shows while there is no error and keeps
   nobody from saving.
 - **When messages show.** Nothing shows in a field the reader only comes through, nor while they type

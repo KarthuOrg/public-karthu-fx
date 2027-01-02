@@ -628,8 +628,9 @@ form.open(() -> {
   `warning` rule gets null then. A rule over two fields stands at one of them and reads the other
   through its entry, whose value may be null. Rules and conditions only read: they are asked often and
   must not change a field, ask a server or take long.
-- A text that is no number, no date or no path needs no rule: the converter says so. A converter of
-  your own throws an `IllegalArgumentException` with such words as its message.
+- A text that is no number, no date or no path needs no rule: the converter says so, for a date with
+  an example in the field's own format. A converter of your own throws an `IllegalArgumentException`
+  with such words as its message.
 - Use `warning` for what is unusual and still allowed. Use `showWhen` for fields that mean nothing
   without another one, and let the condition read the other entry. A hidden field gives the empty
   value, so store what `getValue()` gives and do not look at the condition again.
