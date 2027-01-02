@@ -243,6 +243,10 @@ public final class FormSection {
 
     // --- For the form --------------------------------------------------------------------------------
 
+    Form getForm() {
+        return form;
+    }
+
     FormTab getTab() {
         return tab;
     }

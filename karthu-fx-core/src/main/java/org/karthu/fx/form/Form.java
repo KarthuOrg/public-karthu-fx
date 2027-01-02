@@ -641,6 +641,13 @@ public class Form extends Region {
         }
     }
 
+    /** The application asks something more of a field. That holds from now on, or once the form is built. */
+    void rulesChanged() {
+        if (built) {
+            record.refresh();
+        }
+    }
+
     /** Asks the application's functions again, which may read any field. */
     void refresh() {
         if (built) {

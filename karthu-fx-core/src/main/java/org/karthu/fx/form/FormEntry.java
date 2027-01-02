@@ -32,7 +32,8 @@ import java.util.function.Function;
  * <p><b>Place.</b> A section has six columns. An entry takes as many as it was added with, in the order of the code,
  * and goes on to the next line where its columns have no room left; {@link #startRow()} has it begin a line of its own.
  *
- * <p>An entry stays in its form for good, and is used on the JavaFX Application Thread only.
+ * <p>An entry stays in its form for good, and is used on the JavaFX Application Thread only. Its rules are best given
+ * as the form is built. One that comes while the form shows holds at once.
  *
  * @param <T> the type of the value
  * @since 1.1.0-RC3
@@ -120,7 +121,7 @@ public final class FormEntry<T> {
     public FormEntry<T> required() {
         rules.require();
         row.setRequired(true);
-        return this;
+        return rulesChanged();
     }
 
     /**
@@ -141,7 +142,7 @@ public final class FormEntry<T> {
      */
     public FormEntry<T> error(Function<? super T, String> rule) {
         rules.addError(Objects.requireNonNull(rule, "rule"));
-        return this;
+        return rulesChanged();
     }
 
     /**
@@ -155,7 +156,7 @@ public final class FormEntry<T> {
      */
     public FormEntry<T> warning(Function<? super T, String> rule) {
         rules.addWarning(Objects.requireNonNull(rule, "rule"));
-        return this;
+        return rulesChanged();
     }
 
     /**
@@ -171,6 +172,11 @@ public final class FormEntry<T> {
      */
     public FormEntry<T> showWhen(BooleanSupplier condition) {
         rules.setCondition(Objects.requireNonNull(condition, "condition"));
+        return rulesChanged();
+    }
+
+    private FormEntry<T> rulesChanged() {
+        section.getForm().rulesChanged();
         return this;
     }
 

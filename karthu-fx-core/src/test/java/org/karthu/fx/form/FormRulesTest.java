@@ -301,6 +301,42 @@ class FormRulesTest {
     }
 
     @Test
+    @DisplayName("what is asked of a field while the form shows holds at once, and before that nothing is asked")
+    void addedLate() {
+        List<String> asked = new ArrayList<>();
+        FormEntry<String> host = section.add("Host", 3, new TextInput());
+        FormEntry<String> user = section.add("User", 3, new TextInput()).error(name -> {
+            asked.add(name);
+            return null;
+        });
+        user.setValue("anna");
+        host.showWhen(() -> asked.add("condition"));
+        assertEquals(List.of(), asked, "the fields of a form that is being built may not all be there");
+        FormReader reader = new FormReader(form);
+        form.open(() -> user.setValue(""));
+        reader.type("User", "anna");
+        reader.field("Host").requestFocus();
+
+        user.warning(name -> "is rarely used");
+        assertEquals(List.of("is rarely used"), reader.messages("User"));
+        user.error(name -> "is not known");
+        assertEquals(List.of("is not known"), reader.messages("User"));
+        reader.type("User", "");
+        assertEquals(List.of("is rarely used"), reader.messages("User"));
+        user.required();
+        assertEquals(List.of("is required"), reader.messages("User"));
+        reader.layOut();
+        assertTrue(FormReader.isShown(reader.node("form-legend")));
+
+        reader.type("User", "berta");
+        assertEquals("Changed: User", reader.status());
+        user.showWhen(() -> false);
+        assertFalse(FormReader.isShown(reader.row("User")));
+        assertEquals("No changes", reader.status());
+        assertFalse(form.isChanged());
+    }
+
+    @Test
     @DisplayName("a rule that is null and a second condition are refused")
     void refused() {
         FormEntry<String> host = section.add("Host", 6, new TextInput());

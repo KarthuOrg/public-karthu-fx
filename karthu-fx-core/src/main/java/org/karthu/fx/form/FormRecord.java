@@ -61,7 +61,7 @@ final class FormRecord {
         entries.add(entry);
         initial.put(entry, entry.snapshot());
         saved.put(entry, entry.snapshot());
-        entry.onChange(this::entryChanged);
+        entry.onChange(this::refresh);
     }
 
     /** Returns where the record stands. */
@@ -115,7 +115,7 @@ final class FormRecord {
     /** Brings back the saved state. */
     void discard() {
         fill(() -> restore(saved));
-        entryChanged();
+        refresh();
     }
 
     /**
@@ -142,7 +142,8 @@ final class FormRecord {
         }
     }
 
-    private void entryChanged() {
+    /** An entry holds something else, or other rules go for it: looks again at what follows, and at what is changed. */
+    void refresh() {
         if (!filling) {
             try {
                 changed.run();
