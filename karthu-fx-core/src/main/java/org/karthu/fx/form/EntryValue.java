@@ -59,14 +59,15 @@ final class EntryValue<V, T> {
      *
      * @param label     the label of the field, for the log
      * @param input     the input
+     * @param kind      its kind
      * @param converter between the input's type and the entry's, null when they are one
      * @param log       takes note of a converter that fails
      */
-    EntryValue(String label, FormInput<V> input, FormConverter<V, T> converter, FormLog log) {
+    EntryValue(String label, FormInput<V> input, InputKind kind, FormConverter<V, T> converter, FormLog log) {
         held = input.valueProperty();
         this.converter = converter;
         converterGuard = new GuardedCall("the converter of the field \"" + label + "\"", log);
-        secret = input instanceof PasswordInput;
+        secret = kind.isSecret();
         nothing = nothingOf(held);
         keeps = Contents.isObservable(held.getValue());
         // Not a change listener: that one compares with the value before, and a list that was changed in place and
@@ -106,10 +107,10 @@ final class EntryValue<V, T> {
     /**
      * Returns what the rules are asked about: what the input holds.
      *
-     * @param report what the input says about it by itself
+     * @param kind the kind of the input, for what it says about it by itself
      */
-    Asked<T> asked(InputReport report) {
-        return asked(held(), report.texts(MessageSeverity.ERROR), report.texts(MessageSeverity.WARNING));
+    Asked<T> asked(InputKind kind) {
+        return asked(held(), kind.texts(MessageSeverity.ERROR), kind.texts(MessageSeverity.WARNING));
     }
 
     /**

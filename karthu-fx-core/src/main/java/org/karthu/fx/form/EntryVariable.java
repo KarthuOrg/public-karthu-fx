@@ -24,7 +24,7 @@ final class EntryVariable {
     /** The field the variable is for, for the log and in a refusal. */
     private final String field;
     private final FieldBinding binding;
-    private final VariableReader reader;
+    private final InputKind kind;
     private final GuardedCall filterGuard;
     /** Which of the variables that fit the field offers, null while it offers none. */
     private Predicate<? super FormVariable> filter;
@@ -36,16 +36,17 @@ final class EntryVariable {
     /**
      * Creates the variable of a field, which offers and has none at first.
      *
-     * @param label the label of the field
-     * @param input its input
-     * @param log   takes note of a filter that fails
+     * @param label   the label of the field
+     * @param binding the binding of its input
+     * @param kind    the kind of its input
+     * @param log     takes note of a filter that fails
      */
-    EntryVariable(String label, FormInput<?> input, FormLog log) {
+    EntryVariable(String label, FieldBinding binding, InputKind kind, FormLog log) {
         field = "the field \"" + label + "\"";
-        binding = input.getBinding();
-        reader = new VariableReader(input);
+        this.binding = binding;
+        this.kind = kind;
         filterGuard = new GuardedCall("the filter of the variables of " + field, log);
-        reader.onChange(() -> offered = null);
+        kind.onReadOtherwise(() -> offered = null);
     }
 
     // --- Which one -----------------------------------------------------------------------------------
@@ -90,11 +91,6 @@ final class EntryVariable {
         binding.boundNameProperty().addListener(observable -> reaction.run());
     }
 
-    /** Runs a reaction when the same variable may mean something else to the field. */
-    void onReadOtherwise(Runnable reaction) {
-        reader.onChange(reaction);
-    }
-
     /**
      * Follows the application's list: what the field offers, and the variable it has.
      *
@@ -107,7 +103,7 @@ final class EntryVariable {
         binding.setMissing(isGone());
         if (filter != null) {
             List<FormVariable> fitting =
-                    all.stream().filter(variable -> variable.type() == reader.getType()).toList();
+                    all.stream().filter(variable -> variable.type() == kind.getVariableType()).toList();
             offer(filterGuard.ask(() -> fitting.stream().filter(filter).toList(), fitting), texts);
         }
     }
@@ -149,7 +145,7 @@ final class EntryVariable {
             return null;
         }
         String shown = inOneLine(current.value(), LENGTH_AT_FIELD, texts);
-        String words = reader.inWords(current.value());
+        String words = kind.inWords(current.value());
         return words.isEmpty() ? FormTexts.filled(texts.getVariableNowText(), shown)
                 : FormTexts.filled(texts.getVariableScheduleText(), shown, words);
     }
@@ -168,7 +164,7 @@ final class EntryVariable {
         if (isGone()) {
             return List.of(FieldMessage.error(FormTexts.filled(texts.getVariableMissingText(), getName())));
         }
-        Asked<T> asked = isSecret() || current.value() == null ? null : reader.asked(current.value(), value);
+        Asked<T> asked = isSecret() || current.value() == null ? null : kind.asked(current.value(), value);
         if (asked == null) {
             return List.of();
         }
@@ -179,11 +175,11 @@ final class EntryVariable {
 
     /** Whether nobody may see the value: that of a secret, and every one in the field of a password. */
     private boolean isSecret() {
-        return current.type() == FormVariableType.SECRET || reader.getType() == FormVariableType.SECRET;
+        return current.type() == FormVariableType.SECRET || kind.isSecret();
     }
 
     private String inOneLine(String value, int length, FormTexts texts) {
-        String line = BREAK.matcher(reader.written(value).strip()).replaceAll(" ");
+        String line = BREAK.matcher(kind.written(value).strip()).replaceAll(" ");
         if (line.isEmpty()) {
             return FormTexts.filled(texts.getVariableEmptyText());
         }

@@ -331,7 +331,7 @@ public class Form extends Region {
 
     /** Takes an entry a section made into the form. */
     void add(FormEntry<?> entry) {
-        log.add(entry.getInput());
+        log.add(entry.getKind());
         record.add(entry);
         focus.add(entry);
         check.add(entry);

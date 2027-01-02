@@ -49,7 +49,7 @@ public final class FormEntry<T> {
     private final int columns;
     private final EntryValue<?, T> value;
     private final FormField row;
-    private final InputReport report;
+    private final InputKind kind;
     private final EntryRules<T> rules;
     private final EntryMessages messages;
     private final EntryVariable variable;
@@ -69,17 +69,19 @@ public final class FormEntry<T> {
      * @param label   the label
      * @param columns the number of columns it takes, from 1 to 6
      * @param input   the input
-     * @param value   the value of the input
+     * @param kind    its kind
+     * @param value   its value
      */
-    FormEntry(FormSection section, String label, int columns, FormInput<?> input, EntryValue<?, T> value) {
+    FormEntry(FormSection section, String label, int columns, FormInput<?> input, InputKind kind,
+              EntryValue<?, T> value) {
         this.section = section;
         this.columns = columns;
+        this.kind = kind;
         this.value = value;
         rules = new EntryRules<>(label, section.getForm().getLog());
         row = new FormField(label, input);
-        report = new InputReport(input);
-        messages = new EntryMessages(row, report);
-        variable = new EntryVariable(label, input, section.getForm().getLog());
+        messages = new EntryMessages(row, kind);
+        variable = new EntryVariable(label, input.getBinding(), kind, section.getForm().getLog());
         readOnly = new EntryReadOnly(this, input.readOnlyProperty());
         value.onChange(() -> messages.changed(!setByApplication));
         variable.onChange(() -> messages.variableChanged(!setByApplication, variable.isBound()));
@@ -456,8 +458,7 @@ public final class FormEntry<T> {
     void onChange(Runnable reaction) {
         value.onChange(reaction);
         variable.onChange(reaction);
-        variable.onReadOtherwise(reaction);
-        report.onChange(reaction);
+        kind.onChange(reaction);
     }
 
     /** Returns whether the field shows. */
@@ -482,6 +483,10 @@ public final class FormEntry<T> {
     /** Whether the reader can go to the field as the form stands. */
     boolean isReachable() {
         return shown && !section.isClosed() && !getFocusTarget().isDisabled();
+    }
+
+    InputKind getKind() {
+        return kind;
     }
 
     /** Returns the node that takes the focus for the field. */
@@ -516,7 +521,7 @@ public final class FormEntry<T> {
 
     private List<FieldMessage> faults(FormTexts texts) {
         return variable.isBound() ? variable.judge(rules, value, isRequired(), texts)
-                : rules.judge(value.asked(report), isRequired(), texts);
+                : rules.judge(value.asked(kind), isRequired(), texts);
     }
 
     /** Whether the reader has to fill in the field. Nobody has to where nobody can. */

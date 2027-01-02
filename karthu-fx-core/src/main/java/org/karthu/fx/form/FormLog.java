@@ -21,8 +21,8 @@ final class FormLog {
     private boolean secret;
 
     /** Takes an input of the form into account. */
-    void add(FormInput<?> input) {
-        secret |= input instanceof PasswordInput;
+    void add(InputKind kind) {
+        secret |= kind.isSecret();
     }
 
     /** Sets where the lines go, for a test. */

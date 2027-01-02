@@ -240,8 +240,9 @@ public final class FormSection {
             // Its new row would take it out of the place it is in, and leave that one without an input.
             throw new IllegalArgumentException("the input of the field \"" + label + "\" has a place already");
         }
-        FormEntry<T> entry = new FormEntry<>(this, label, columns, input,
-                new EntryValue<>(label, input, converter, form.getLog()));
+        InputKind kind = InputKind.of(input);
+        FormEntry<T> entry = new FormEntry<>(this, label, columns, input, kind,
+                new EntryValue<>(label, input, kind, converter, form.getLog()));
         form.add(entry);
         grid.add(entry);
         tab.updateShown();

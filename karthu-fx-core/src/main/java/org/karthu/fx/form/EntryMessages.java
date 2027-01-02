@@ -11,7 +11,7 @@ import java.util.List;
 final class EntryMessages {
 
     private final FormField row;
-    private final InputReport report;
+    private final InputKind kind;
     /** What is wrong with what the field holds, whether the reader sees it or not: errors, or else warnings. */
     private List<FieldMessage> faults = List.of();
     /** Whether the reader sees that at once, as what is no mistake of theirs. */
@@ -32,12 +32,12 @@ final class EntryMessages {
     /**
      * Creates the messages of a field.
      *
-     * @param row    the row that shows them
-     * @param report what the input says by itself
+     * @param row  the row that shows them
+     * @param kind the kind of its input, for what that says by itself
      */
-    EntryMessages(FormField row, InputReport report) {
+    EntryMessages(FormField row, InputKind kind) {
         this.row = row;
-        this.report = report;
+        this.kind = kind;
         row.leaveInputMessagesToForm();
     }
 
@@ -184,7 +184,7 @@ final class EntryMessages {
         } else if (now != null) {
             shown.add(FieldMessage.info(now));
         } else {
-            report.texts(MessageSeverity.INFO).forEach(text -> shown.add(FieldMessage.info(text)));
+            kind.texts(MessageSeverity.INFO).forEach(text -> shown.add(FieldMessage.info(text)));
             if (note != null) {
                 shown.add(FieldMessage.info(note));
             }
