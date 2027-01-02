@@ -1478,6 +1478,7 @@ so Tab passes a field in one step; an icon's tooltip names its shortcut where it
 | Escape | closes the binding list | |
 | Shortcut+A, Shortcut+C, Shortcut+X | the text field's own: select all, copy, cut | bound: select all selects nothing, copy and cut give nothing (the value is hidden); cut also not while disabled or read-only |
 | F1 | opens the help of the field's row and keeps it open (see *Row*) | the row has no help, disabled (then it passes on) |
+| Page Up, Page Down | with a row's help kept open that is higher than the room: scroll it by what shows of it | open only while the mouse rests on the icon, or all of it in view (then they pass on) |
 | Escape | with a row's help open: closes the help and is used up by it, wherever in the window the focus is | no help open (then it passes on) |
 | Tab, Shift+Tab in a text area input | move the focus to the next or the previous field, as in every field (never a tab in the text) | |
 | Ctrl+Tab in a text area input | inserts a tab in place of the selection | disabled, read-only, bound |
@@ -1511,11 +1512,13 @@ time stays open in a window. It closes as well when the row leaves its window or
 input is disabled and when the text turns empty. It lies 2px under the field and its messages, its
 text starting under the icon; where the screen has no room below it lies above the field, where
 neither side has enough on the side with more, and it is kept within the screen's width: never over
-the field. It is as high as its text and wraps at 320px, without scroll bars and zoom bar. A link in
-it goes to the application's handler (`onHelpLinkAction`), nowhere without one. The icon is out of
-the tab order, its accessible text is `helpIconText` (default *Help*), and the help as plain text is
-the accessible help of the input's focus target, unless the application gave that node one of its
-own.
+the field. It is as high as its text, or else as the room on its side, in which the text then
+scrolls, and wraps at 320px, without a zoom bar. No key enters it, so that the user types on:
+nothing in it is a stop of the Tab key, and Page Up and Page Down scroll it from the field while it
+is kept open. A link in it goes to the application's handler (`onHelpLinkAction`), nowhere without
+one. The icon is out of the tab order, its accessible text is `helpIconText` (default *Help*), and
+the help as plain text is the accessible help of the input's focus target, unless the application
+gave that node one of its own.
 
 The messages wrap at the row's width and never widen it: the row is as wide as its label line and
 its input. A message is never cut off or shortened with an ellipsis, also in a parent that sizes it
@@ -1537,7 +1540,8 @@ has its texts disabled with it, as JavaFX disables every node below.
 | `form-field-required` | the asterisk `*` after the label, a `Label`, shown while required | `-fx-status-error`, 2px after the label |
 | `form-field-beside` | the line of an input with its label beside it, an `HBox`: the input, then the label line | spacing 8, padding `4 0 4 0`; its `form-field-label` in `-fx-text-color` with the hand cursor, the default cursor while the input is disabled |
 | `form-field-help` | the icon of the help after the label and the asterisk, a `Button` beside `icon-button`, Bootstrap `INFO_CIRCLE`, shown while there is a help | 13px, `-fx-text-secondary-color`, under the pointer `-fx-accent-color`, no background, 5px after the label, its middle at the middle of the label's capitals; the label line stays as high as without it |
-| `form-help-popup` | what the help's popup shows, a `VBox` around a `markdown-view` | `-fx-raised-color` in a 1px `-fx-control-border`, radius 3; the view without a frame of its own, at most 320 wide, its document's padding 5 and 7 |
+| `form-help-popup` | what the help's popup shows, a `VBox` around the `form-help-scroll` | `-fx-raised-color` in a 1px `-fx-control-border`, radius 3; the view without a frame of its own, at most 320 wide, its document's padding 5 and 7; its tables and the copy buttons of its code blocks are no stops of the Tab key |
+| `form-help-scroll` | what a help higher than the room scrolls in, a `ScrollPane` around the `markdown-view` | no background, no border and no padding of its own |
 | `form-field-messages` | the box of the messages, shown while there is one | spacing 2 |
 | `form-field-message` | each message, a wrapping selectable text (`form-selectable-text`) with its whole text as tooltip, in the list's order | 12px |
 | `form-selectable-text` | the label and each message, a read-only `TextArea` | transparent, no padding, no scroll bars, also focused or read-only |
@@ -2158,7 +2162,8 @@ a *Row* of the form fields, so nothing of a field's look is the form's.
   It is as high as its buttons. Where it is narrow the legend hides first. Where less than 120px are
   left for the status, the actions take a line of their own above, 8px apart, which goes by the
   width alone, so that the footer keeps its height while the status changes. At last the status ends
-  with an ellipsis and has its whole text as tooltip. The buttons keep their width.
+  with an ellipsis and has its whole text as tooltip. The buttons keep their width, and while the
+  application is asked the look they had, so that none turns grey for a moment.
 - Only *Save* has the accent colour. Changes that are not saved are no error, so the status names
   them in the warning colour and the quiet text colour comes back once they are saved.
 - Under a field that takes its value from a variable stands the variable's current value, in the
@@ -2209,7 +2214,7 @@ a *Row* of the form fields, so nothing of a field's look is the form's.
 | `form-section-head` | the line of the title; none for a section without one | spacing 6 |
 | `form-section-fold` | the chevron before the title of a section that folds, a `Button` beside `icon-button`, Bootstrap `CHEVRON_RIGHT` and `CHEVRON_DOWN` | the theme's icon button |
 | `form-section-title` | the title, a `Label` | 14px, bold |
-| `form-section-text` | the text, a `markdown-view` as high as it is | no background and no padding of its own, 12px, paragraphs `-fx-text-secondary-color`, links `-fx-link-color`; its tables are no stops of the Tab key |
+| `form-section-text` | the text, a `markdown-view` as high as it is | no background and no padding of its own, 12px, paragraphs `-fx-text-secondary-color`, links `-fx-link-color`; its tables and the copy buttons of its code blocks are no stops of the Tab key |
 | `form-section-summary` | the line of a folded section, a `Label` | `-fx-text-secondary-color` |
 | `form-section-state` | the number of errors or warnings at the end of the title's line, a `Label`, shown while there are any | 12px, bold |
 | `form-grid` | the fields of a section, each a `form-field` | no look of its own |

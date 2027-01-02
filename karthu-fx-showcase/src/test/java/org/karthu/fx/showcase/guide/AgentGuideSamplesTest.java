@@ -640,6 +640,53 @@ class AgentGuideSamplesTest {
         onFxThread(answered.get(10, TimeUnit.SECONDS));
     }
 
+    /** What the server of the sample of an answer's values stored. */
+    private record StoredUser(String number) {
+    }
+
+    /** That server. */
+    private interface UserServer {
+
+        CompletableFuture<StoredUser> store(String name, String password);
+    }
+
+    @Test
+    @DisplayName("A server that gives something back: the answer sets values that are saved already")
+    void formAnswerWithValues() throws Exception {
+        List<String> sent = new ArrayList<>();
+        UserServer users = (name, password) -> {
+            sent.add(name + "/" + password);
+            return CompletableFuture.completedFuture(new StoredUser("4711"));
+        };
+        onFxThread(() -> {
+            Form form = new Form();
+            FormSection section = form.addSection("User");
+            FormEntry<String> number = section.add("Number", 2, new TextInput());
+            number.setReadOnly(true);
+            FormEntry<String> name = section.add("Name", 4, new TextInput()).required();
+            FormEntry<String> password = section.add("Password", 3, new PasswordInput())
+                    .requiredWhen(form::isNewRecord);
+
+            form.setOnSave(() -> users.store(name.getValue(), password.getValue())
+                    .orTimeout(30, TimeUnit.SECONDS)
+                    .thenApply(stored -> FormAnswer.done().withValues(() -> {
+                        number.setValue(stored.number());
+                        password.setValue("");
+                    })));
+
+            form.openNew(() -> { });
+            name.setValue("Anna");
+            password.setValue("secret");
+            form.save();
+
+            assertEquals(List.of("Anna/secret"), sent);
+            assertEquals("4711", number.getValue());
+            assertEquals("", password.getValue());
+            assertFalse(form.isChanged(), "what the server gave back is no change");
+            assertFalse(form.isNewRecord());
+        });
+    }
+
     @Test
     @DisplayName("Leaving a record: another one chosen in a list, a new one, and the window closed")
     void leavingARecord() throws Exception {

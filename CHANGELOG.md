@@ -29,9 +29,10 @@ someone who uses the library. The sections follow [Keep a Changelog](https://kee
 - `FormField.help`: a text in Markdown that says what the field means, behind an icon at the label.
   It shows under the field, or above it where the screen ends, while the mouse rests on the icon,
   and stays open after a click on the icon or F1 in the input until Escape, which an open help uses
-  up, or a click elsewhere. Its links go to `onHelpLinkAction`, a screen reader reads it with the
-  input, and the icon's accessible text is `helpIconText`. Style classes `form-field-help`
-  (`:showing`) and `form-help-popup`.
+  up, or a click elsewhere. Where the screen has no room for all of it, it scrolls. Its links go to
+  `onHelpLinkAction`, a screen reader reads it with the input, and the icon's accessible text is
+  `helpIconText`. Style classes `form-field-help` (`:showing`), `form-help-popup` and
+  `form-help-scroll`.
 - `FormField.labelVisible` and `FormEntry.hideLabel()`: no label above a control with headings of
   its own. The label still names it in the form and for a screen reader.
 - `Form`, a whole form for one record. An application describes its fields once and opens a record
@@ -51,16 +52,20 @@ someone who uses the library. The sections follow [Keep a Changelog](https://kee
   the form decides when the reader hears of them: once they left a changed field, and of all at once
   by *Save*, which with an error stores nothing and lists the fields to put right above the buttons,
   each a link. A field can show only while a condition holds (`showWhen`), and say what the
-  application did to it (`note`). A rule or a converter that throws is logged, and costs the reader
-  nothing of what they typed.
+  application did to it (`note`). A rule or a converter that throws is logged, in a form with a
+  `PasswordInput` without the words of the exception, and costs the reader nothing of what they
+  typed.
 - `Form`: tabs for more fields than one page takes (`addTab`, `FormTab`), all one record with one
   *Save*. Each shows the most urgent of what is to do on it, and Ctrl+Page Down and Ctrl+Tab go
   round them, back to the field one was in there.
 - `Form`: what the server answers (`FormAnswer`) shows above the buttons or at the fields it is
   about. `failed(entry, message)` and `and(entry, message)` name the fields, `and(text)` adds what
   the form has no field for, and `cancelled()` says that the reader thought better of it.
-  `addAction` adds a button of the application's own, such as *Send a test mail*, which is asked and
-  answered like *Save* but stores nothing (`FormAction`), and may need the fields of some tabs only.
+  `FormAnswer.withValues(step)` sets what the application learnt as it stored the record, such as
+  the number a server gave it or a password field that is emptied: it is saved already and no change
+  of the reader's. `addAction` adds a button of the application's own, such as *Send a test mail*,
+  which is asked and answered like *Save* but stores nothing (`FormAction`), and may need the fields
+  of some tabs only.
 - `Form`: `leave(next)` is the one call before another record or the closing of the window. With
   changes it asks *Save the changes?* (`LeaveQuestion`, which an application can replace) and goes
   on once nothing is lost. `requestFocus()` puts the cursor into the first field of a record just

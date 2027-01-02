@@ -630,7 +630,8 @@ Records and values:
   cannot be read as the type.
 - Read the entries in the save handler itself, on its thread, and only then hand the record to
   another thread. The stage may complete on any thread. Do not open the record again after saving:
-  what was saved is the saved state already, and the reader may have typed on meanwhile.
+  what was saved is the saved state already, and the reader may have typed on meanwhile. What the
+  server gave back goes into the answer, see *What the server answers* below.
 - `changedProperty()` tells whether there are changes, such as for a mark in the window's title. Do
   not ask the reader yourself before you open another record over them: see *Leaving a record*
   below.
@@ -656,8 +657,11 @@ Rules and messages:
   have refused, so look for *A form goes on without* in the log.
 - A text that is no number, no date or no path needs no rule: the converter says so, for a date with
   an example in the field's own format. A converter of your own throws an `IllegalArgumentException`
-  with such words as its message. Catch what else it may run into, such as the `DateTimeException`
-  of `LocalTime.parse`: for that the form only says *cannot be read*.
+  with such words as its message, which the reader sees as it is. Catch what else it may run into:
+  for the `DateTimeException` of `LocalTime.parse`, and for a subclass such as the
+  `NumberFormatException` of `Integer.valueOf`, the form only says *cannot be read*, and
+  `UUID.fromString` throws the plain class with the typed text in its message. In a `PasswordInput`
+  the form says *cannot be read* whatever you throw.
 - Use `warning` for what is unusual and still allowed. Use `showWhen` for fields that mean nothing
   without another one, and let the condition read the other entry. A hidden field gives the empty
   value, so store what `getValue()` gives and do not look at the condition again.
@@ -676,7 +680,8 @@ Fields and sections:
 - What holds for a whole section, or what the reader has to know before the first field, belongs
   into the section's text, as Markdown: a list, a small table, an example. What a single field means
   goes behind its icon with `help`. Neither repeats the label, and a field that is plain by its
-  label has no help. Give the form `setOnLinkAction` once a text holds a link.
+  label has no help. Give the form `setOnLinkAction` once a text holds a link. No key reaches a
+  link, so what a reader cannot do without is a field or an action.
 - Fold a section that most readers leave as it is (`foldable`, then `setFolded(true)`), and let its
   line name the values that matter, not the number of fields. Do not start one folded that has to be
   filled in.
@@ -768,7 +773,9 @@ form.addAction("Send a test mail", () -> {
   without asking, such as a text that is too long, is a rule.
 - `addAction` is for what works with the record but does not store it: test a connection, send a
   sample, calculate something. Put no button of your own beside the form for it. An action gets the
-  fields right first, as *Save* does, and reads the entries in its handler on the form's thread.
+  fields right first, as *Save* does, and reads the entries in its handler on the form's thread. In
+  a read-only form it runs also when a field is empty or wrong, since the reader could not put it
+  right: its handler has to expect that.
 - A handler that asks for something first, such as a file to import, answers
   `FormAnswer.cancelled()` when the reader closes that dialog. `done()` would say that it was done.
 - Name an action by what it does, as its button says it: the form names it in the status and above
@@ -803,6 +810,24 @@ form.setOnSave(() -> {
   `and(null, message)` throws, and with the stage every other message would be lost.
 - The messages are the server's words. Where they are no words for a reader, or in another language
   than the form's, turn them into yours by the code the server gives beside them.
+
+A server that gives something back, such as the number of a new user:
+
+```java
+form.setOnSave(() -> users.store(name.getValue(), password.getValue())
+        .orTimeout(30, TimeUnit.SECONDS)
+        .thenApply(stored -> FormAnswer.done().withValues(() -> {
+            number.setValue(stored.number());
+            password.setValue("");
+        })));
+```
+
+- Set what the server gave back in the step of `withValues`, never with `setValue` after the answer:
+  that would be a change of the reader's. Take the values from what was stored, not from the fields,
+  in which the reader may have typed on.
+- What comes next belongs into that step too: `form.openNew(...)` for another new record, or
+  `form.setReadOnly(true)` where nobody changes a record once it is stored. In the handler itself
+  that would come before the record is stored, and hold also when it is not.
 
 ### Leaving a record
 
@@ -896,12 +921,14 @@ newUser.setOnAction(event -> {
 - The dialog takes an ordinary `Form` and does the rest: *Cancel* in place of *Discard*, the cursor
   in the first field, closing once the record is saved, and the question when the reader closes the
   window over something typed. Add no buttons, no close handler and no `form.leave` of your own.
-- Describe the form in a method when the window shows it too, and call it twice: a form stands in
-  one place, and one that was given to a dialog stays a dialog's.
+- Keep the `FormDialog` with its form and show it again: a second one around the same form throws.
+  Describe the form in a method when the window shows it too, and call it twice, since a form that
+  was given to a dialog stays a dialog's.
 - Open a record in the form before each showing, `openNew` for a new one. The main button is never
   grey then; pressed too early it says what is missing.
 - `showAndWait()` says whether the record was saved, by the save handler of the form. Store nothing
-  after it, only show what is there now.
+  after it, only show what is there now. The handler answers `done()`: a text in it nobody would
+  see, as the dialog closes, so what there is to tell, the window behind it says.
 - The dialog stays open until the save handler's stage ends, so the limit of *What the server
   answers* above counts here too. The handler may be asked again for the same record, when the
   reader typed on while it was being saved: store that one again, and do not create a second.
