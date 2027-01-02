@@ -112,12 +112,9 @@ public final class ShortcutsDialog {
         Scene scene = new Scene(root);
         ThemeManager.apply(scene);
         stage.setScene(scene);
-        DialogWindow.size(stage, MIN_WIDTH, MIN_HEIGHT, WIDTH, HEIGHT);
+        DialogWindow.manage(stage, MIN_WIDTH, MIN_HEIGHT, WIDTH, HEIGHT);
         // Closing the window counts as Cancel.
         stage.setOnCloseRequest(event -> editor.discard());
-        if (owner != null) {
-            stage.setOnShown(event -> DialogWindow.centre(stage, owner));
-        }
     }
 
     /**

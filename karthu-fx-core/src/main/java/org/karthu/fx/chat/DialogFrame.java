@@ -61,7 +61,6 @@ final class DialogFrame {
             if (owner instanceof Stage ownerStage) {
                 stage.getIcons().addAll(ownerStage.getIcons());
             }
-            stage.setOnShown(event -> DialogWindow.centre(stage, owner));
         }
         stage.titleProperty().bind(title);
         content = new VBox(spacing);
@@ -82,6 +81,7 @@ final class DialogFrame {
         ThemeManager.apply(scene);
         scene.addEventFilter(KeyEvent.KEY_PRESSED, this::enterOnAChoice);
         stage.setScene(scene);
+        DialogWindow.manage(stage, 0, 0, 0, 0);
     }
 
     /** The dialog's window. */

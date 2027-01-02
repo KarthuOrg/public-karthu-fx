@@ -3,6 +3,7 @@ package org.karthu.fx.theme.scale;
 import javafx.scene.Node;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
+import javafx.scene.control.DialogPane;
 import javafx.scene.layout.Pane;
 import javafx.stage.PopupWindow;
 
@@ -58,7 +59,8 @@ public final class SceneScale {
     /**
      * Gives a window's scene its scale: puts a region between the scene and the application's root, or takes it out at
      * 1.0. A scene whose root is a region already, also one the application noted and set again, keeps that one. A
-     * scene whose root property the application bound cannot take a region and stays at 1.0.
+     * scene whose root property the application bound cannot take a region and stays at 1.0. So does a dialog of
+     * JavaFX, which makes its pane the scene's root again each time it opens.
      *
      * @param scene the scene
      * @param scale the factor
@@ -73,7 +75,7 @@ public final class SceneScale {
                 scaled.setScale(scale);
                 scaled.hold();
             }
-        } else if (scale != NORMAL && !scene.rootProperty().isBound()) {
+        } else if (scale != NORMAL && !scene.rootProperty().isBound() && !(root instanceof DialogPane)) {
             ScaledRoot scaled = new ScaledRoot(root, scale);
             // The region first: the content leaves the scene as its root before it gets a parent.
             scene.setRoot(scaled);

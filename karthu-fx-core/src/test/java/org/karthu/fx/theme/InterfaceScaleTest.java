@@ -315,7 +315,7 @@ class InterfaceScaleTest {
             assertSame(window, InterfaceScale.getRoot(scene));
             assertEquals(400 / later, window.getWidth(), 1e-9, "at " + later);
             assertEquals(new BoundingBox(0, 0, 400, 200), window.localToScene(window.getLayoutBounds()));
-            assertEquals(later == 1 ? 0 : 1, window.getTransforms().size());
+            assertEquals(List.of(), window.getTransforms());
         }
     }
 
@@ -432,6 +432,32 @@ class InterfaceScaleTest {
 
         InterfaceScale.reset();
         assertEquals(List.of(moved), root.getTransforms());
+    }
+
+    @Test
+    @DisplayName("a translation, a rotation and a scale of the application's on its root mean the same as at 100 %")
+    void ownMovesKept() {
+        Region root = content();
+        root.setTranslateX(30);
+        root.setLayoutY(8);
+        root.setRotate(30);
+        root.setScaleX(0.5);
+        ThemeManager.apply(new Scene(root, 400, 200));
+        layOut(root.getScene());
+        Point2D normal = root.localToScene(10, 20);
+
+        InterfaceScale.setScale(2);
+        Region scaled = content();
+        scaled.setTranslateX(30);
+        scaled.setLayoutY(8);
+        scaled.setRotate(30);
+        scaled.setScaleX(0.5);
+        ThemeManager.apply(new Scene(scaled, 800, 400));
+        layOut(scaled.getScene());
+
+        Point2D shown = scaled.localToScene(10, 20);
+        assertEquals(normal.getX() * 2, shown.getX(), 1e-9);
+        assertEquals(normal.getY() * 2, shown.getY(), 1e-9);
     }
 
     // --- The theme on a scaled scene ---------------------------------------------------------------------------------

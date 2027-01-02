@@ -1,10 +1,14 @@
 package org.karthu.fx.theme.scale;
 
 import javafx.beans.binding.Bindings;
+import javafx.beans.binding.ObjectBinding;
 import javafx.collections.ListChangeListener;
+import javafx.geometry.Point2D;
 import javafx.scene.Node;
 import javafx.scene.control.PopupControl;
 import javafx.scene.layout.Pane;
+import javafx.scene.transform.NonInvertibleTransformException;
+import javafx.scene.transform.Rotate;
 import javafx.scene.transform.Scale;
 import javafx.stage.PopupWindow;
 
@@ -116,6 +120,24 @@ final class ScaledPopupRoot extends Pane {
         return snapSizeY(super.computePrefHeight(width < 0 ? width : width / scale) * scale);
     }
 
+    /**
+     * Where the pane's corner lies for a child's transforms: behind its place, its translation, its rotation and its
+     * scale, which JavaFX applies to the node after its transforms.
+     */
+    private static Point2D cornerIn(Node child) {
+        double middleX = child.getLayoutBounds().getCenterX();
+        double middleY = child.getLayoutBounds().getCenterY();
+        try {
+            return new Rotate(child.getRotate(), middleX, middleY)
+                    .createConcatenation(new Scale(child.getScaleX(), child.getScaleY(), middleX, middleY))
+                    .inverseTransform(-child.getLayoutX() - child.getTranslateX(),
+                            -child.getLayoutY() - child.getTranslateY());
+        } catch (NonInvertibleTransformException flat) {
+            // Scaled to nothing by the application: nothing of it shows, wherever it scales from.
+            return Point2D.ZERO;
+        }
+    }
+
     private void childrenChanged(ListChangeListener.Change<? extends Node> change) {
         while (change.next()) {
             for (Node child : change.getRemoved()) {
@@ -127,10 +149,12 @@ final class ScaledPopupRoot extends Pane {
             for (Node child : change.getAddedSubList()) {
                 Scale transform = new Scale(scale, scale);
                 // A node scales from its own corner. With this pivot its place in the pane scales too.
-                transform.pivotXProperty().bind(
-                        Bindings.add(child.layoutXProperty(), child.translateXProperty()).negate());
-                transform.pivotYProperty().bind(
-                        Bindings.add(child.layoutYProperty(), child.translateYProperty()).negate());
+                ObjectBinding<Point2D> corner = Bindings.createObjectBinding(() -> cornerIn(child),
+                        child.layoutXProperty(), child.layoutYProperty(), child.translateXProperty(),
+                        child.translateYProperty(), child.rotateProperty(), child.scaleXProperty(),
+                        child.scaleYProperty(), child.layoutBoundsProperty());
+                transform.pivotXProperty().bind(corner.map(Point2D::getX));
+                transform.pivotYProperty().bind(corner.map(Point2D::getY));
                 transforms.put(child, transform);
                 // The first transform is the outermost: one of the application's own scales with the child.
                 child.getTransforms().addFirst(transform);

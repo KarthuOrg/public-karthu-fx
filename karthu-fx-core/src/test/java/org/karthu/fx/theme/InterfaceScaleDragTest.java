@@ -1,5 +1,6 @@
 package org.karthu.fx.theme;
 
+import javafx.event.Event;
 import javafx.geometry.Insets;
 import javafx.geometry.Orientation;
 import javafx.geometry.Point2D;
@@ -7,7 +8,10 @@ import javafx.geometry.Side;
 import javafx.scene.Node;
 import javafx.scene.Parent;
 import javafx.scene.control.Label;
+import javafx.scene.control.ListCell;
+import javafx.scene.control.ListView;
 import javafx.scene.control.ScrollBar;
+import javafx.scene.control.ScrollPane;
 import javafx.scene.control.Slider;
 import javafx.scene.control.Spinner;
 import javafx.scene.control.SplitPane;
@@ -22,7 +26,10 @@ import javafx.scene.control.TreeTableView;
 import javafx.scene.control.skin.NestedTableColumnHeader;
 import javafx.scene.control.skin.TableColumnHeader;
 import javafx.scene.input.MouseEvent;
+import javafx.scene.input.ScrollEvent;
 import javafx.scene.layout.BorderPane;
+import javafx.scene.layout.HBox;
+import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
@@ -200,6 +207,41 @@ class InterfaceScaleDragTest {
 
         assertFollows(new Pointer(popup.getScene()), 2, divider(pane, 0), 90, 0);
         run(popup::hide);
+    }
+
+    @ParameterizedTest(name = "at {0}")
+    @ValueSource(doubles = {0.5, 1, 2})
+    @DisplayName("what a finger scrolls on a touch screen stays under it, in a scroll pane and in a list, while the"
+            + " wheel goes by the content's lines")
+    void fingerScrolls(double scale) {
+        VBox tall = onFxThread(VBox::new);
+        ListView<String> list = onFxThread(ListView::new);
+        show(scale, () -> {
+            for (int line = 0; line < 400; line++) {
+                tall.getChildren().add(new Label("Line " + line));
+                list.getItems().add("Line " + line);
+            }
+            ScrollPane pane = new ScrollPane(tall);
+            HBox.setHgrow(pane, Priority.ALWAYS);
+            return new HBox(pane, list);
+        });
+        Node cell = onFxThread(() -> list.lookupAll(".list-cell").stream()
+                .filter(node -> node instanceof ListCell<?> one && "Line 5".equals(one.getItem())).findFirst()
+                .orElseThrow());
+
+        assertEquals(-60, scrolled(tall, tall, -60, true), 1, "the scroll pane by a finger");
+        assertEquals(-60, scrolled(cell, cell, -60, true), 1, "the list by a finger");
+        assertEquals(-60 * scale, scrolled(tall, tall, -60, false), 1, "the scroll pane by the wheel");
+    }
+
+    /** How far a node moves on the screen when a finger or the wheel scrolls over a target. */
+    private static double scrolled(Node target, Node moved, double distance, boolean finger) {
+        double before = onFxThread(() -> onScreen(moved).getMinY());
+        run(() -> Event.fireEvent(target, new ScrollEvent(ScrollEvent.SCROLL, 0, 0, 0, 0, false, false, false, false,
+                finger, false, 0, distance, 0, distance, ScrollEvent.HorizontalTextScrollUnits.NONE, 0,
+                ScrollEvent.VerticalTextScrollUnits.NONE, 0, finger ? 1 : 0, null)));
+        letLayOut();
+        return onFxThread(() -> onScreen(moved).getMinY()) - before;
     }
 
     // --- The library's own -------------------------------------------------------------------------------------------

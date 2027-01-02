@@ -1,9 +1,13 @@
 package org.karthu.fx.theme.scale;
 
+import javafx.beans.binding.Bindings;
 import javafx.collections.ListChangeListener;
+import javafx.css.CssMetaData;
+import javafx.css.Styleable;
 import javafx.geometry.Orientation;
 import javafx.scene.Node;
 import javafx.scene.Parent;
+import javafx.scene.layout.Pane;
 import javafx.scene.layout.Region;
 import javafx.scene.transform.Scale;
 
@@ -19,9 +23,14 @@ import java.util.List;
  * scaled scene, and nothing at 1.0, where there is no region. {@link SkinDrags} corrects the drags of JavaFX's own
  * skins here.
  *
+ * <p><b>A part between the region and the content carries the scale</b>, not the content: what an application does to
+ * its root, a translation or a rotation, stays in the root's own pixels and scales with it, as without a scale.
+ *
  * <p><b>The content stays the root to its stylesheets.</b> JavaFX gives a scene's root the style class {@code root}.
- * The region hands it on to the content and keeps none, so a rule on {@code .root}, such as a padding or a
- * background, holds once and where it held without a scale. Without a style of its own the region draws nothing.
+ * The region hands it on to the content and takes no style itself, so a rule on {@code .root}, such as a padding or a
+ * background, holds once and where it held without a scale. JavaFX styles a popup that belongs to a window, not to a
+ * node, as a child of the scene's root. So that it finds the theme's colours there, the region passes the content for
+ * its own parent in the order of styles, and has the content's stylesheets. The content has no parent in that order.
  *
  * <p><b>Replaced roots.</b> JavaFX refuses a node that has a parent as a scene's root, so the region lets go of its
  * content once it is no scene's root any more, and the application may set its own root again. It remembers the
@@ -32,6 +41,7 @@ import java.util.List;
 final class ScaledRoot extends Region {
 
     private final Parent content;
+    private final Holder holder = new Holder();
     private final Scale transform = new Scale(1, 1, 0, 0);
     /** The style classes JavaFX gave this region as a root, which the content carries while the region holds it. */
     private List<String> handedOn = List.of();
@@ -45,7 +55,9 @@ final class ScaledRoot extends Region {
      */
     ScaledRoot(Parent content, double scale) {
         this.content = content;
-        getChildren().addListener(this::childrenChanged);
+        holder.getTransforms().add(transform);
+        holder.getChildren().addListener(this::childrenChanged);
+        getChildren().add(holder);
         SkinDrags.correctIn(this, this::scale);
         setScale(scale);
         parentProperty().addListener(observable -> {
@@ -95,9 +107,9 @@ final class ScaledRoot extends Region {
     void hold() {
         boolean root = content.getScene() != null && content.getScene().getRoot() == content;
         if (content.getParent() == null && !root) {
-            getChildren().add(content);
+            holder.getChildren().add(content);
         }
-        if (content.getParent() == this && !getStyleClass().isEmpty()) {
+        if (isHeld() && !getStyleClass().isEmpty()) {
             handedOn = List.copyOf(getStyleClass());
             getStyleClass().clear();
             content.getStyleClass().addAll(0, handedOn);
@@ -108,7 +120,21 @@ final class ScaledRoot extends Region {
      * Lets go of the content, which is as it was before the region held it.
      */
     void letGo() {
-        getChildren().clear();
+        holder.getChildren().clear();
+    }
+
+    private boolean isHeld() {
+        return content.getParent() == holder;
+    }
+
+    @Override
+    public Styleable getStyleableParent() {
+        return getParent() == null && isHeld() ? content : getParent();
+    }
+
+    @Override
+    public List<CssMetaData<? extends Styleable, ?>> getCssMetaData() {
+        return List.of();
     }
 
     @Override
@@ -148,8 +174,7 @@ final class ScaledRoot extends Region {
 
     @Override
     protected void layoutChildren() {
-        // Sized, not placed: a scene gives its root a size and leaves its place to it.
-        content.resize(getWidth() / scale, getHeight() / scale);
+        holder.resize(getWidth() / scale, getHeight() / scale);
     }
 
     /** A size of this region in the content's own pixels; -1, no size given, stays -1. */
@@ -158,20 +183,57 @@ final class ScaledRoot extends Region {
     }
 
     /**
-     * Scales the content while the region holds it, and leaves no trace on it after, also when the application put it
-     * somewhere else, which takes it away from here.
+     * Leaves no trace on the content after the region held it, also when the application put it somewhere else, which
+     * takes it away from here.
      */
     private void childrenChanged(ListChangeListener.Change<? extends Node> change) {
         while (change.next()) {
             if (change.getRemoved().contains(content)) {
-                content.getTransforms().remove(transform);
+                Bindings.unbindContent(getStylesheets(), content.getStylesheets());
                 content.getStyleClass().removeAll(handedOn);
                 handedOn = List.of();
             }
             if (change.getAddedSubList().contains(content)) {
-                // The first transform is the outermost: one of the application's own scales with the content.
-                content.getTransforms().addFirst(transform);
+                Bindings.bindContent(getStylesheets(), content.getStylesheets());
+                holder.sizeContent();
             }
+        }
+    }
+
+    /** The part that carries the scale and holds the content. */
+    private final class Holder extends Pane {
+
+        @Override
+        public Styleable getStyleableParent() {
+            return ScaledRoot.this.getParent();
+        }
+
+        @Override
+        public List<CssMetaData<? extends Styleable, ?>> getCssMetaData() {
+            return List.of();
+        }
+
+        @Override
+        public void resize(double width, double height) {
+            boolean other = width != getWidth() || height != getHeight();
+            super.resize(width, height);
+            if (other && isHeld()) {
+                sizeContent();
+            }
+        }
+
+        /**
+         * Sizes the content, and does not place it, as a scene does with its root: when the scene's size changes, to
+         * what is left of it at the root's place.
+         */
+        private void sizeContent() {
+            content.resize(getWidth() - content.getLayoutX() - content.getTranslateX(),
+                    getHeight() - content.getLayoutY() - content.getTranslateY());
+        }
+
+        @Override
+        protected void layoutChildren() {
+            // The content has its size from this part's own.
         }
     }
 }

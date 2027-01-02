@@ -409,6 +409,10 @@ someone who uses the library. The sections follow [Keep a Changelog](https://kee
 
 ### Fixed
 
+- The library's dialogs, also at 100 %: each opens at most as large as its screen's area for windows
+  and wholly on it, so a long text wraps and the buttons can be reached. Its screen is the one that
+  shows the most of its owner. One sized by its content takes its size from it each time it opens,
+  and one wider than its content by its least size opens in the middle of its owner too.
 - `MarkdownView`: no empty box behind an emoji without a drawing, such as ✏️, 👋🏽 or 1️⃣, and a
   double click takes one whole.
 - The searches of `MarkdownView` and the search fields find an emoji in every skin tone.

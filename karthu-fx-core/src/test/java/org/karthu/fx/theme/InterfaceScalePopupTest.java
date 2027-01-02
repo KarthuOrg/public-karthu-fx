@@ -14,6 +14,7 @@ import javafx.scene.control.ListCell;
 import javafx.scene.control.ListView;
 import javafx.scene.control.Menu;
 import javafx.scene.control.MenuBar;
+import javafx.scene.control.MenuButton;
 import javafx.scene.control.MenuItem;
 import javafx.scene.control.PopupControl;
 import javafx.scene.control.Tooltip;
@@ -163,6 +164,35 @@ class InterfaceScalePopupTest {
             run(menu::hide);
             window.close();
         }
+    }
+
+    @ParameterizedTest(name = "at {0}")
+    @ValueSource(doubles = {1, 2, 0.5})
+    @DisplayName("a menu opened left of a button ends at its left side, and a menu button's own menu above it at its"
+            + " top")
+    void menuLeftOfAButtonAndAboveAMenuButton(double scale) {
+        Button button = onFxThread(() -> new Button("Attach"));
+        MenuItem[] entries = items(5).toArray(MenuItem[]::new);
+        MenuButton menuButton = onFxThread(() -> new MenuButton("More", null, entries));
+        run(() -> menuButton.setPopupSide(Side.TOP));
+        open(scale, onFxThread(() -> new VBox(button, menuButton)), 900, 600);
+        MenuItem[] others = items(5).toArray(MenuItem[]::new);
+        ContextMenu menu = onFxThread(() -> new ContextMenu(others));
+
+        run(() -> menu.show(button, Side.LEFT, 0, 0));
+        Bounds shown = shown(menu);
+        Bounds from = onFxThread(() -> onScreen(button));
+        assertEquals(from.getMinX(), shown.getMaxX(), ROUNDING);
+        assertEquals(from.getMinY(), shown.getMinY(), ROUNDING);
+        run(menu::hide);
+
+        run(menuButton::show);
+        letLayOut();
+        shown = shown(onFxThread(() -> menuButton.getItems().getFirst().getParentPopup()));
+        from = onFxThread(() -> onScreen(menuButton));
+        assertEquals(from.getMinY(), shown.getMaxY(), ROUNDING);
+        assertEquals(from.getMinX(), shown.getMinX(), ROUNDING);
+        run(menuButton::hide);
     }
 
     @ParameterizedTest(name = "at {0}")

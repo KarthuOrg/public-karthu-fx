@@ -22,6 +22,7 @@ import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
 import javafx.scene.input.MouseButton;
 import javafx.scene.input.MouseEvent;
+import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
 import javafx.stage.Popup;
 import javafx.stage.Window;
@@ -32,6 +33,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.Callable;
 
@@ -214,6 +216,47 @@ class InterfaceScaleWindowTest {
         assertEquals(onFxThread(second::getWidth) * 2, secondShown.getWidth(), ROUNDING);
         assertTrue(onFxThread(() -> popup.getX() + popup.getWidth()) >= secondShown.getMaxX() - ROUNDING);
         run(popup::hide);
+    }
+
+    @Test
+    @DisplayName("what an application does to a popup's content, a translation, a rotation or a scale, means the same"
+            + " as at 100 %, also while the popup is open")
+    void movedContentOfAPopup() {
+        List<Point2D> normal = placesOfMovedContent();
+        for (double scale : new double[]{0.5, 2}) {
+            scaleTo(scale);
+            List<Point2D> scaled = placesOfMovedContent();
+            for (int step = 0; step < normal.size(); step++) {
+                Point2D expected = normal.get(step).multiply(scale);
+                assertEquals(expected.getX(), scaled.get(step).getX(), 1e-6, "x of step " + step + " at " + scale);
+                assertEquals(expected.getY(), scaled.get(step).getY(), 1e-6, "y of step " + step + " at " + scale);
+            }
+        }
+    }
+
+    /** Where a point of a popup's content lies in the popup's root while the application moves the content. */
+    private List<Point2D> placesOfMovedContent() {
+        Region content = onFxThread(Region::new);
+        Popup popup = onFxThread(Popup::new);
+        run(() -> {
+            content.setPrefSize(120, 40);
+            content.relocate(10, 6);
+            popup.getContent().add(content);
+            popup.show(window.stage(), 500, 300);
+        });
+        List<Point2D> places = new ArrayList<>();
+        for (Runnable move : List.<Runnable>of(() -> content.setTranslateX(25), () -> content.setRotate(30),
+                () -> content.setScaleX(0.5), () -> content.setScaleY(-1), () -> content.setPrefWidth(80),
+                () -> {
+                    content.setScaleX(0);
+                    content.setScaleX(1);
+                })) {
+            run(move);
+            letLayOut();
+            places.add(onFxThread(() -> content.localToParent(4, 9)));
+        }
+        run(popup::hide);
+        return places;
     }
 
     @Test

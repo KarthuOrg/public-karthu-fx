@@ -12,7 +12,6 @@ import javafx.scene.control.Tooltip;
 import javafx.scene.layout.Region;
 import javafx.stage.PopupWindow;
 import javafx.stage.Screen;
-import javafx.stage.Window;
 
 import java.util.List;
 
@@ -193,14 +192,10 @@ final class PopupFit {
         return popup.getOwnerNode() == null && popup.getStyleableParent() instanceof ComboBoxBase<?> box ? box : null;
     }
 
-    /** The usable area of the screen the popup opens on. */
+    /** The usable area of the screen the popup opens on, of its window's where no screen has its place. */
     private Rectangle2D screen() {
         List<Screen> screens = Screen.getScreensForRectangle(popup.getAnchorX(), popup.getAnchorY(), 1, 1);
-        Window owner = popup.getOwnerWindow();
-        if (screens.isEmpty() && owner != null) {
-            screens = Screen.getScreensForRectangle(owner.getX(), owner.getY(), owner.getWidth(), owner.getHeight());
-        }
-        return (screens.isEmpty() ? Screen.getPrimary() : screens.getFirst()).getVisualBounds();
+        return screens.isEmpty() ? Screens.areaOf(popup.getOwnerWindow()) : screens.getFirst().getVisualBounds();
     }
 
     /**
