@@ -442,6 +442,12 @@ them. No new dependency.
   field's, and a click on the label turns it, as the text of a check box does. An error and a
   warning draw a ring around the switch; read-only it keeps its colours and takes the focus, but
   neither mouse nor keyboard turn it.
+- `NodeInput<T>` (from 1.1.0-RC3), any other control as a form input, one of the application's own or
+  one of the library that is none, such as a `TwinColumnSelector`. It is made of the control and a
+  property with its value. To go to it is to go to the first of its parts that takes the focus, or to
+  the one the application names, and a screen reader hears the label for the control as a whole. An
+  error and a warning draw a frame around it. Read-only disables it, since the input cannot know how
+  to keep the user from changing it. It cannot be bound to a variable.
 
 ### Search fields in the same look
 
@@ -491,6 +497,14 @@ the state of the buttons.
   a `LocalDate` for a date input, and any other type through a `FormConverter`, of which a whole
   number and a `Path` are ready.
   Nothing is the empty text, false or null, by the type, and a text that cannot be read gives null.
+- **Lists, sets and maps.** The value of a `NodeInput` may be a collection. It counts by what is in
+  it, a list by its order, a set and a map regardless of one, and an empty one is nothing. A control
+  that sets another collection with each change gets the one from before back. Of a control that keeps
+  an observable list, set or map the form hears every change in it, and fills that one for each
+  record instead of putting another in its place. The application sets and gets copies.
+- **No label above.** A control with headings of its own needs no label above it:
+  `FormEntry.hideLabel()` takes it away, and it still names the field in the footer and for a screen
+  reader. In a `FormField` alone that is `setLabelVisible(false)`.
 - **Records.** `open(fill)` shows a record the application has, `openNew(fill)` one it does not have
   yet. Every field first goes back to the value its input had when it was added, then the function
   sets the record's values, and nothing counts as changed. A field is changed while it differs from

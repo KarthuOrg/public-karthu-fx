@@ -6,11 +6,14 @@ import javafx.beans.InvalidationListener;
 import javafx.beans.binding.Bindings;
 import javafx.beans.property.BooleanProperty;
 import javafx.beans.property.IntegerProperty;
+import javafx.beans.property.ObjectProperty;
 import javafx.beans.property.SimpleBooleanProperty;
 import javafx.beans.property.SimpleIntegerProperty;
+import javafx.beans.property.SimpleObjectProperty;
 import javafx.beans.property.SimpleStringProperty;
 import javafx.beans.value.ChangeListener;
 import javafx.collections.FXCollections;
+import javafx.collections.ListChangeListener;
 import javafx.collections.ObservableList;
 import javafx.collections.transformation.FilteredList;
 import javafx.scene.AccessibleAttribute;
@@ -101,6 +104,7 @@ import org.karthu.fx.form.FormConverter;
 import org.karthu.fx.form.FormEntry;
 import org.karthu.fx.form.FormField;
 import org.karthu.fx.form.FormSection;
+import org.karthu.fx.form.NodeInput;
 import org.karthu.fx.form.NumberInput;
 import org.karthu.fx.form.PasswordInput;
 import org.karthu.fx.form.PathFilter;
@@ -456,6 +460,38 @@ class AgentGuideSamplesTest {
         assertTrue(form.isChanged());
         form.save();
         assertEquals(new MailServer("smtp.example.org", 465, true, "noreply"), kept.poll(10, TimeUnit.SECONDS));
+    }
+
+    @Test
+    @DisplayName("Any other control in a form: its value in a property of its own, no label above it")
+    void controlInAForm() {
+        List<String> allGroups = List.of("Accounting", "Logistics", "Sales");
+        Form form = new Form();
+
+        TwinColumnSelector<String> selector = new TwinColumnSelector<>();
+        selector.setAvailableHeader("Groups");
+        selector.setSelectedHeader("Member of");
+        selector.setItems(allGroups, List.of());
+        ObjectProperty<List<String>> memberOf = new SimpleObjectProperty<>(List.of());
+        selector.getSelectedItems().addListener((ListChangeListener<String>) change ->
+                memberOf.set(List.copyOf(selector.getSelectedItems())));
+        memberOf.addListener((observable, before, chosen) -> {
+            if (!selector.getSelectedItems().equals(chosen)) {
+                selector.setItems(allGroups, chosen);
+            }
+        });
+
+        FormSection permissions = form.addSection("Permissions");
+        FormEntry<List<String>> groups = permissions
+                .add("Groups", 6, new NodeInput<>(selector, memberOf)).hideLabel();
+
+        form.open(() -> groups.setValue(List.of("Sales")));
+        assertEquals(List.of("Sales"), selector.getSelectedItems());
+        assertEquals(List.of("Accounting", "Logistics"), selector.getAvailableItems());
+        assertFalse(form.isChanged());
+        selector.getSelectedItems().add("Logistics");
+        assertEquals(List.of("Sales", "Logistics"), groups.getValue());
+        assertTrue(form.isChanged());
     }
 
     @Test

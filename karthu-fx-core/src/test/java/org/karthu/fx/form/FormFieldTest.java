@@ -425,6 +425,34 @@ class FormFieldTest {
     }
 
     @Test
+    @DisplayName("a label that does not show leaves no line above the input and still names it for a screen reader; the"
+            + " asterisk and the help keep their line")
+    void labelThatDoesNotShow() {
+        row.setLabel("Groups");
+        row.setLabelVisible(false);
+        layOut(row);
+
+        assertEquals(0, boundsInRow(input).getMinY(), 0.5);
+        assertEquals("Groups", input.getFocusTarget().getAccessibleText());
+        assertEquals("Groups", row.getLabel());
+
+        row.setRequired(true);
+        layOut(row);
+        assertFalse(label().isVisible());
+        assertEquals(0, boundsInRow(asterisk()).getMinX(), 2.5, "the asterisk where the label would begin");
+        assertTrue(boundsInRow(asterisk()).getMaxY() <= boundsInRow(input).getMinY());
+        row.setRequired(false);
+        row.setHelp("What the person *sees*.");
+        layOut(row);
+        assertTrue(boundsInRow(row.lookup(".form-field-help")).getMaxY() <= boundsInRow(input).getMinY());
+
+        row.setLabelVisible(true);
+        layOut(row);
+        assertTrue(label().isVisible());
+        assertTrue(boundsInRow(label()).getMaxY() <= boundsInRow(input).getMinY());
+    }
+
+    @Test
     @DisplayName("the theme colours the label, the asterisk and each message's severity from its tokens")
     void lookInTheTheme() {
         row.setLabel("Input file");

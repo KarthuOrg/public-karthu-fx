@@ -334,6 +334,7 @@ Keep these; most mistakes come from breaking one of them.
 | A date without a time of day | `DateInput`, not JavaFX's `DatePicker` |
 | A schedule as a cron expression | `CronInput` |
 | On or off, in a form | `SwitchInput` (from 1.1.0-RC3) |
+| A control of your own, or another one that is no form input, in a form | `NodeInput<T>` (from 1.1.0-RC3) |
 | Label, required mark, description, help and messages around any of the above | `FormField` |
 | A record with several fields that is opened, changed, saved or discarded | `Form` (from 1.1.0-RC3) |
 | A field that filters a list as the user types | `SearchInput` |
@@ -623,6 +624,41 @@ form.open(() -> {
 - `changedProperty()` tells whether there are changes, such as for a mark in the window's title. Ask
   before you open another record over them.
 - Texts in another language: one `FormTexts` for all forms, `new Form(texts)`.
+
+### Any other control in a form
+
+```java
+TwinColumnSelector<String> selector = new TwinColumnSelector<>();
+selector.setAvailableHeader("Groups");
+selector.setSelectedHeader("Member of");
+selector.setItems(allGroups, List.of());
+ObjectProperty<List<String>> memberOf = new SimpleObjectProperty<>(List.of());
+selector.getSelectedItems().addListener((ListChangeListener<String>) change ->
+        memberOf.set(List.copyOf(selector.getSelectedItems())));
+memberOf.addListener((observable, before, chosen) -> {
+    if (!selector.getSelectedItems().equals(chosen)) {
+        selector.setItems(allGroups, chosen);
+    }
+});
+
+FormSection permissions = form.addSection("Permissions");
+FormEntry<List<String>> groups = permissions
+        .add("Groups", 6, new NodeInput<>(selector, memberOf)).hideLabel();
+```
+
+- `NodeInput` takes the control and a property with its value. Where the control has such a property,
+  that is all: `new NodeInput<>(picker, picker.valueProperty())` for a `ColorPicker`. Where it has
+  none, write the two listeners: what the user does goes into the property, and what is set in the
+  property is shown.
+- A list, a set or a map counts by what is in it, so set a new one with each change, as `List.copyOf`
+  above. A control that keeps an `ObservableList` and shows every change in it needs no listeners:
+  `new NodeInput<>(editor, new SimpleObjectProperty<List<String>>(editor.getItems()))`. The form then
+  fills that very list for each record.
+- `hideLabel()` is for a control with headings of its own. Give the label all the same: it names the
+  field in the footer and for a screen reader.
+- The focus goes to the first part that takes it. Name another one as the third argument.
+- Read-only disables the control, and it cannot be bound to a variable. An input of the library is a
+  `FormInput` already: do not wrap it.
 
 ### File or directory
 

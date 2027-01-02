@@ -3251,6 +3251,26 @@ Text {
     -fx-cursor: default;
 }
 
+/* --- Another control (NodeInput) -------------------------------------
+ * A control of the application's own, in the look it has anywhere. The
+ * warning and the error draw a 1px frame around it, 1px apart from it,
+ * as around a switch: outside its bounds, so they take no room from it,
+ * and beside the control's own border and focus border. */
+.form-node-input:warning {
+    -fx-border-color: -fx-status-paused;
+}
+
+.form-node-input:error {
+    -fx-border-color: -fx-error-border;
+}
+
+.form-node-input:warning,
+.form-node-input:error {
+    -fx-border-width: 1;
+    -fx-border-insets: -2;
+    -fx-border-radius: 5;
+}
+
 /* --- Row (FormField) -------------------------------------------------
  * The label line above the input, the messages under it, 4px apart.
  * The label in the secondary text colour, the required asterisk 2px

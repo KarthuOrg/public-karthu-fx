@@ -24,7 +24,9 @@ import javafx.scene.layout.HBox;
 import javafx.scene.layout.VBox;
 
 import java.util.ArrayList;
+import java.util.IdentityHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.function.Consumer;
 
 /**
@@ -42,7 +44,9 @@ import java.util.function.Consumer;
  * The {@linkplain #descriptionProperty() description} is the label's tooltip, and there is none while the description
  * is empty. The label names the input: it is the {@linkplain Node#accessibleTextProperty() accessible text} of the
  * input's {@linkplain FormInput#getFocusTarget() focus target}, for an input built on a {@link FieldFrame} its text
- * field, unless the application gave that node an accessible text of its own.
+ * field, unless the application gave that node an accessible text of its own. A {@link NodeInput} of several parts is
+ * named as a whole besides. A control with headings of its own needs no label above it: one that is
+ * {@linkplain #labelVisibleProperty() not visible} still names it.
  *
  * <p>The label line stands above the input. An input that asks for it ({@link FormInput#isLabelBeside()}), such as a
  * {@link SwitchInput}, has it beside itself instead, after it on the same line, which is as high as a
@@ -113,6 +117,7 @@ public class FormField extends VBox {
     private static final PseudoClass INPUT_DISABLED_PSEUDO_CLASS = PseudoClass.getPseudoClass("input-disabled");
 
     private final StringProperty label = new SimpleStringProperty(this, "label", "");
+    private final BooleanProperty labelVisible = new SimpleBooleanProperty(this, "labelVisible", true);
     private final BooleanProperty required = new SimpleBooleanProperty(this, "required", false);
     private final StringProperty description = new SimpleStringProperty(this, "description", "");
     private final StringProperty help = new SimpleStringProperty(this, "help", "");
@@ -135,9 +140,8 @@ public class FormField extends VBox {
     private final Tooltip descriptionTooltip = new Tooltip();
     private final VBox messagesBox = new VBox();
 
-    /** The node the label names, and the accessible text the row gave it (both null when it gave none). */
-    private Node labelledNode;
-    private String labelledText;
+    /** The nodes the label names, with the accessible text the row gave each. */
+    private final Map<Node, String> labelledNodes = new IdentityHashMap<>();
 
     /**
      * The input's own messages as the row follows them: the list it listens to, kept so that the row stops listening
@@ -162,13 +166,16 @@ public class FormField extends VBox {
 
         labelNode.getStyleClass().add("form-field-label");
         labelNode.textProperty().bind(label);
+        labelNode.visibleProperty().bind(labelVisible);
+        labelNode.managedProperty().bind(labelVisible);
         label.addListener((observable, oldLabel, newLabel) -> updateLabelTarget());
         asterisk.getStyleClass().add("form-field-required");
         asterisk.visibleProperty().bind(required);
         asterisk.managedProperty().bind(required);
         labelRow.setAlignment(Pos.BASELINE_LEFT);
         // No label line at all for a row that has nothing to show in it, rather than an empty line.
-        labelRow.visibleProperty().bind(label.isNotEmpty().or(required).or(fieldHelp.getIcon().visibleProperty()));
+        labelRow.visibleProperty().bind(label.isNotEmpty().and(labelVisible).or(required)
+                .or(fieldHelp.getIcon().visibleProperty()));
         labelRow.managedProperty().bind(labelRow.visibleProperty());
         descriptionTooltip.textProperty().bind(description);
         description.addListener((observable, oldText, newText) -> updateTooltip());
@@ -241,6 +248,38 @@ public class FormField extends VBox {
      */
     public void setLabel(String value) {
         label.set(value);
+    }
+
+    /**
+     * Whether the row shows its label (default true). A control with headings of its own needs none above it; the
+     * label then still names the control for a screen reader, as its accessible text. The asterisk and the icon of the
+     * help keep their line; the description, the label's tooltip, does not show.
+     *
+     * @return the labelVisible property
+     * @since 1.1.0-RC3
+     */
+    public BooleanProperty labelVisibleProperty() {
+        return labelVisible;
+    }
+
+    /**
+     * Returns whether the row shows its label.
+     *
+     * @return true while it does
+     * @since 1.1.0-RC3
+     */
+    public boolean isLabelVisible() {
+        return labelVisible.get();
+    }
+
+    /**
+     * Sets whether the row shows its label.
+     *
+     * @param value false to hide the label
+     * @since 1.1.0-RC3
+     */
+    public void setLabelVisible(boolean value) {
+        labelVisible.set(value);
     }
 
     /**
@@ -487,30 +526,29 @@ public class FormField extends VBox {
     }
 
     /**
-     * The label names the input's focus target as its accessible text. The row only ever replaces or removes an
-     * accessible text it set itself, so an application's own stays.
+     * The label names the input's focus target as its accessible text, and a control of several parts as a whole. The
+     * row only ever replaces or removes an accessible text it set itself, so an application's own stays.
      */
     private void updateLabelTarget() {
-        if (labelledNode != null && labelledText != null && labelledText.equals(labelledNode.getAccessibleText())
-                && !labelledNode.accessibleTextProperty().isBound()) {
-            labelledNode.setAccessibleText(null);
-        }
-        labelledNode = null;
-        labelledText = null;
+        labelledNodes.forEach((node, given) -> {
+            if (given.equals(node.getAccessibleText()) && !node.accessibleTextProperty().isBound()) {
+                node.setAccessibleText(null);
+            }
+        });
+        labelledNodes.clear();
         FormInput<?> current = input.get();
-        Node target = current == null ? null : current.getFocusTarget();
-        if (target == null || target.accessibleTextProperty().isBound()) {
-            return;
-        }
-        String existing = target.getAccessibleText();
-        if (existing != null && !existing.isEmpty()) {
-            return;
-        }
         String text = label.get();
-        if (text != null && !text.isEmpty()) {
-            target.setAccessibleText(text);
-            labelledNode = target;
-            labelledText = text;
+        if (current == null || text == null || text.isEmpty()) {
+            return;
+        }
+        List<Node> targets = current instanceof NodeInput<?> control ? control.getLabelledNodes()
+                : List.of(current.getFocusTarget());
+        for (Node target : targets) {
+            String existing = target.getAccessibleText();
+            if ((existing == null || existing.isEmpty()) && !target.accessibleTextProperty().isBound()) {
+                target.setAccessibleText(text);
+                labelledNodes.put(target, text);
+            }
         }
     }
 

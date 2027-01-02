@@ -7,8 +7,16 @@ package org.karthu.fx.form;
  *
  * <p><b>Value.</b> The type is the input's own: a text for a {@link TextInput}, the items' type for a
  * {@link ComboInput}, {@code Boolean} for a {@link SwitchInput}, {@code BigDecimal} for a {@link NumberInput},
- * {@code LocalDate} for a {@link DateInput}, and any other through a {@link FormConverter}. Nothing is the empty text for a text, off for a switch, and null for every
- * other type; a text that cannot be read as the entry's type gives null too.
+ * {@code LocalDate} for a {@link DateInput}, the property's for a {@link NodeInput}, and any other through a
+ * {@link FormConverter}. Nothing is the empty text for a text, off for a switch, and null for every other type; a text
+ * that cannot be read as the entry's type gives null too.
+ *
+ * <p><b>Collections.</b> A list, a set or a map, as a {@link NodeInput} may have, counts by what is in it: a list by
+ * its order, a set and a map regardless of one, and an empty one is nothing. An observable collection and one of the
+ * JDK's usual classes, such as an {@code ArrayList} or a {@code HashSet}, is copied on the way in and out, so the
+ * application's does not change with the field nor the field with the application's. Any other is taken as it is, as an
+ * immutable one: the application hands over one that nobody changes afterwards. The entries in a collection are values
+ * too: one that changes itself is no change of the field.
  *
  * <p><b>Place.</b> A section has six columns. An entry takes as many as it was added with, in the order of the code,
  * and goes on to the next line where its columns have no room left; {@link #startRow()} has it begin a line of its own.
@@ -47,6 +55,17 @@ public final class FormEntry<T> {
     public FormEntry<T> startRow() {
         startsRow = true;
         row.requestLayout();
+        return this;
+    }
+
+    /**
+     * Has the row show no label, for a control with headings of its own. The label still names the field wherever the
+     * form speaks of it, and for a screen reader.
+     *
+     * @return this entry
+     */
+    public FormEntry<T> hideLabel() {
+        row.setLabelVisible(false);
         return this;
     }
 

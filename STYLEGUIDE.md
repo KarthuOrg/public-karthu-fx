@@ -1292,6 +1292,7 @@ Application Thread only.
 | `CronInput` | the cron input, a `FieldFrame` and `FormInput<String>`: a Unix or Quartz cron expression in monospace with a format selector, reporting what it means or what is wrong as its own message |
 | `CronFormat` | the syntax of a cron expression: `UNIX` (the Linux crontab), `QUARTZ` (Quartz's), shown as *Unix* and *Quartz* |
 | `SwitchInput` | the switch input, a `ToggleSwitch` as a `FormInput<Boolean>`: on or off, its label beside it, never bound to a variable |
+| `NodeInput<T>` | any other control as a `FormInput<T>`: a node, a property with its value and the part that takes the focus, never bound to a variable |
 | `SearchInput` | the search field, a `FieldFrame` and no `FormInput`: a magnifier, the text with the placeholder *Search*, and a clear button while there is text; it filters a `FilteredList` with one call, counts the matches in the field and hands out highlight nodes that mark the matches in the application's cells |
 | `SuggestionInput<T>` | the search field with a popup of suggestions, a `SearchInput`: the application's own objects as entries, the matching ones in a popup under the field with the typed parts in bold, chosen with the arrows and Enter or a click; the chosen entry as an event and a property |
 
@@ -1488,7 +1489,9 @@ above and below its text, so it is as high as a frame and its text stands on the
 text, and a click on the label gives the input the focus and presses it (the accessible action
 `FIRE`), while marking the label with the mouse does not. The description is the label's tooltip (none while empty), and
 the label is the accessible text of the input's focus target (a frame's text field), unless the
-application gave that node one of its own.
+application gave that node one of its own. `labelVisible` (default true, from 1.1.0-RC3) takes the
+label away from above a control with headings of its own; it stays the accessible text, and the
+asterisk and the help's icon keep their line.
 
 The help (`help`, Markdown, from 1.1.0-RC3) says what the field means, where a description of a few
 words is not enough. While there is one, an icon stands at the end of the label line, after the
@@ -1870,6 +1873,22 @@ binding: its `FieldBinding` is never bindable and never bound, whatever is set o
 |---|---|---|
 | `:warning`, `:error` | `form-switch-input` | the ring around `toggle-switch-track` in `-fx-status-paused`, `-fx-error-border` |
 | `:readonly` | `form-switch-input` | the switch without the hand cursor |
+
+*Another control* (`NodeInput`): a control of the application's own, or one of the library that is no
+form input, without a shell, so it keeps the look it has anywhere. The warning and the error draw a
+1px frame around it, 1px apart from it, beside the control's own border and focus border; the frame
+takes no room. Read-only disables the control, which shows its own disabled look, while the row's
+label stays as it is: only an input that is disabled itself dims its row. It offers no binding, as
+the switch. Rules in `base.css`, section *Another control*.
+
+| Style class | On | Look |
+|---|---|---|
+| `form-node-input` | the input, the region around the control | no look of its own |
+
+| Pseudo-class | On | Look |
+|---|---|---|
+| `:warning`, `:error` | `form-node-input` | the frame in `-fx-status-paused`, `-fx-error-border`, radius 5 |
+| `:readonly` | `form-node-input` | none; the control is disabled |
 
 *Search input* (`SearchInput`): a search field in the look of the form fields, on the frame: the
 magnifier (Bootstrap `SEARCH`) as the shell's leading graphic, the text with the placeholder

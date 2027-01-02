@@ -17,7 +17,8 @@
  * {@link org.karthu.fx.form.TextAreaInput}, {@link org.karthu.fx.form.PathInput},
  * {@link org.karthu.fx.form.DateInput},
  * {@link org.karthu.fx.form.CronInput} with its {@link org.karthu.fx.form.CronFormat},
- * {@link org.karthu.fx.form.SwitchInput}), the row of a form
+ * {@link org.karthu.fx.form.SwitchInput}) and the one that makes an input of any other control
+ * ({@link org.karthu.fx.form.NodeInput}), the row of a form
  * ({@link org.karthu.fx.form.FormField}), a whole form for a record with what of it was changed
  * ({@link org.karthu.fx.form.Form}) and, in the same shell, a search field
  * ({@link org.karthu.fx.form.SearchInput}) and one with a popup of suggestions

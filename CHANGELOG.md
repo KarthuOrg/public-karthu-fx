@@ -26,6 +26,14 @@ someone who uses the library. The sections follow [Keep a Changelog](https://kee
   from any thread (`FormAnswer`), and a footer that says where things stand. Ctrl+S saves from
   every field, or is a command of the window (`registerCommands`), Enter saves nothing by mistake,
   and `FormTexts` holds its texts for all forms of an application.
+- `NodeInput`, which makes a form input of any other control, such as a `TwinColumnSelector`: from
+  the control, a property with its value and, where it is not the first, the part that takes the
+  focus. An error and a warning draw a frame around the control, read-only disables it, and it
+  cannot be bound to a variable. Style class `form-node-input`.
+- A list, a set or a map as the value of a `FormEntry`: it counts by what is in it, an empty one is
+  nothing, and an observable one that the control keeps is filled and brought back in place.
+- `FormField.labelVisible` and `FormEntry.hideLabel()`: no label above a control with headings of
+  its own. The label still names it in the form and for a screen reader.
 - `SideBarTab.badge`, a count on the tab's stripe button, and `SideBar.menuButtonVisible`, which
   leaves out the header's menu button.
 - `SideBarAction` in `SideBar.getActions()`: a button at the foot of the stripe, below the tabs,
